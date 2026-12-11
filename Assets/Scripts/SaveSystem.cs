@@ -14,6 +14,14 @@ public class SaveData
     public int wolfKills;
     public List<SaveEntry> items = new List<SaveEntry>();
     public float[] playerPos = new float[3];
+
+    // Статы и снаряжение (появились в M1; в старых сохранениях полей нет)
+    public int[] statLevels;
+    public float[] statXp;
+    public string weaponId;
+    public string armorId;
+    public List<string> ownedWeapons = new List<string>();
+    public List<string> ownedArmors = new List<string>();
 }
 
 /// <summary>
@@ -31,10 +39,16 @@ public static class SaveSystem
             playerLevel = GameProgress.PlayerLevel,
             banditsKilled = GameProgress.BanditsKilled,
             wolfKills = Wolf.KillCount,
-            items = new List<SaveEntry>()
+            items = new List<SaveEntry>(),
+            statLevels = Stats.LevelSnapshot(),
+            statXp = Stats.XpSnapshot(),
+            weaponId = Equipment.WeaponId,
+            armorId = Equipment.ArmorId
         };
         foreach (var kv in Inventory.Entries)
             data.items.Add(new SaveEntry { key = kv.Key, value = kv.Value });
+        foreach (var id in Equipment.OwnedWeapons) data.ownedWeapons.Add(id);
+        foreach (var id in Equipment.OwnedArmors) data.ownedArmors.Add(id);
 
         var p = GameObject.Find("Player");
         if (p != null)
@@ -57,9 +71,16 @@ public static class SaveSystem
             Wolf.KillCount = data.wolfKills;
             Inventory.Load(data.items);
 
+            Stats.Restore(data.statLevels, data.statXp);
+            Equipment.Restore(data.weaponId, data.armorId, data.ownedWeapons, data.ownedArmors);
+
             var p = GameObject.Find("Player");
             if (p != null && data.playerPos != null && data.playerPos.Length == 3)
                 p.transform.position = new Vector3(data.playerPos[0], data.playerPos[1], data.playerPos[2]);
+
+            // Максимум здоровья вырос вместе со статами — начинаем с полным
+            var combat = p != null ? p.GetComponent<SwordCombat>() : null;
+            if (combat != null) combat.RefillHealth();
 
             return true;
         }

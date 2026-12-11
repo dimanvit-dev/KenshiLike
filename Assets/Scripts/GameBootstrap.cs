@@ -16,6 +16,11 @@ public class GameBootstrap : MonoBehaviour
     private void Awake()
     {
         GameAudio.EnsureInit();
+
+        // Новая игра: снаряжение и статы по умолчанию; сохранение ниже их перезапишет
+        Equipment.EnsureDefaults();
+        Stats.ResetForNewGame();
+
         SetupLighting();
 
         var worldGo = new GameObject("World");
@@ -72,13 +77,21 @@ public class GameBootstrap : MonoBehaviour
         foreach (var w in FindObjectsOfType<Wolf>()) if (w.IsDead) deadWolves++;
 
         float groundAtSpawn = _world != null ? _world.GetHeight(0f, 0f) : 0f;
+        var playerCombat = player != null ? player.GetComponent<SwordCombat>() : null;
+        string loadout = playerCombat != null
+            ? $"hp={playerCombat.Health:0}/{playerCombat.MaxHealth:0}, оружие={Equipment.Weapon.Name} (урон {playerCombat.AttackDamage:0}, " +
+              $"задержка {playerCombat.AttackCooldown:0.00}), броня={Equipment.Armor.Name}, " +
+              $"сила={Stats.Level(Stats.Kind.Strength)}, ловкость={Stats.Level(Stats.Kind.Dexterity)}, " +
+              $"стойкость={Stats.Level(Stats.Kind.Toughness)}, меч={Stats.Level(Stats.Kind.SwordSkill)}"
+            : "игрок без SwordCombat";
+
         Debug.Log($"[DIAG] MeshRenderer={renderers.Length}, валидных материалов={valid}, " +
                   $"бандитов={FindObjectsOfType<Bandit>().Length} (мертвых={deadBandits}), " +
                   $"волков={FindObjectsOfType<Wolf>().Length} (мертвых={deadWolves}), " +
                   $"шейдер={(GameShaders.Diffuse != null ? "OK" : "NULL")}, " +
                   $"player={(player != null ? player.transform.position.ToString() : "нет")}, " +
                   $"camera={(cam != null ? cam.transform.position.ToString() : "нет")}, " +
-                  $"groundAtSpawn={groundAtSpawn:F2}, nearestWolf={nearestWolf:F1}m");
+                  $"groundAtSpawn={groundAtSpawn:F2}, nearestWolf={nearestWolf:F1}m, {loadout}");
     }
 
     private void SetupLighting()
@@ -116,9 +129,10 @@ public class GameBootstrap : MonoBehaviour
         go.AddComponent<Samurai>();
         var combat = go.AddComponent<SwordCombat>();
 
-        // Полоска здоровья игрока над головой
+        // Полоска здоровья игрока над головой (максимум растёт со статами)
         var hb = go.AddComponent<HealthBar>();
         hb.Init(100f, () => combat.Health, new Vector3(0f, 2.35f, 0f));
+        hb.SetMaxProvider(() => combat.MaxHealth);
 
         // Небо с градиентом и облака
         go.AddComponent<SkyAndClouds>();
