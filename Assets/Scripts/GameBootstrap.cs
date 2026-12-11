@@ -39,6 +39,7 @@ public class GameBootstrap : MonoBehaviour
         SpawnWolves();
         SpawnBandits();
         SpawnCamps();
+        Caravan.SpawnAll(3); // B-3: нейтральные караваны между лагерями
 
         // Директор населения: подсеивает новые группы и стычки фракций за пределами видимости
         var director = new GameObject("SpawnDirector").AddComponent<SpawnDirector>();
@@ -52,6 +53,14 @@ public class GameBootstrap : MonoBehaviour
 
         InvokeRepeating(nameof(Diagnose), 1.5f, 15f);
         InvokeRepeating(nameof(AutoSave), 120f, 120f);
+        InvokeRepeating(nameof(CampRespawn), 90f, 90f); // B-4: лагерь не вымирает
+    }
+
+    /// <summary>B-4: у каждого лагеря держится минимум 3 живых бандита.</summary>
+    private void CampRespawn()
+    {
+        if (ControlsHint.IsGameOver) return;
+        BanditCamp.RespawnTick(_world);
     }
 
     /// <summary>Автосохранение раз в две минуты: прогресс не теряется при закрытии игры.</summary>

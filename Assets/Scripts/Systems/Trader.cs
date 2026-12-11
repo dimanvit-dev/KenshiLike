@@ -100,6 +100,12 @@ public class Trader : MonoBehaviour
         return false;
     }
 
+    /// <summary>B-3: мобильный режим (караван) — охрану не спавним, меню едет с группой.</summary>
+    public void SetMobile()
+    {
+        if (_guard != null) { Destroy(_guard.gameObject); _guard = null; }
+    }
+
     private void SpawnGuard()
     {
         // Нейтральный охранник: не преследует игрока, живёт вокруг торговца

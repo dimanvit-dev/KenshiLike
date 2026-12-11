@@ -70,6 +70,7 @@ public class Bandit : MonoBehaviour
     private float _weaponMul = 1f;   // множитель урона от оружия
     private Vector3 _home = new Vector3(0f, 0f, 99999f);
     private float _homeRadius = 0f;
+    private Vector3? _forcedTarget;   // B-3: караванная цель (менеджер Caravan ведёт группу)
     private Faction _faction;
     private Bandit _targetBandit;   // чужак-фракционер, с которым идёт драка
     private float _retargetTimer;   // как часто пересматривается цель
@@ -104,6 +105,12 @@ public class Bandit : MonoBehaviour
 
     /// <summary>Враждебность: нейтральные не преследуют и не атакуют игрока.</summary>
     public void SetHostile(bool hostile) { Hostile = hostile; }
+
+    /// <summary>B-3: принудительная точка маршрута (караваны); null — свободный бродячий режим.</summary>
+    public void SetForcedTarget(Vector3? pos) { _forcedTarget = pos; }
+
+    /// <summary>Центр «дома»/лагеря (B-4: респавн считает бандитов лагеря).</summary>
+    public Vector3 Home => _home;
 
     private static Material Mat(Color c)
     {
@@ -385,25 +392,30 @@ public class Bandit : MonoBehaviour
 
         if (_state == State.Wander)
         {
-            _wanderTimer -= dt;
-            if (_wanderTimer <= 0f)
+            if (_forcedTarget.HasValue)
+                _wanderTimer = 2f; // караван: цель не перекручивать
+            else
             {
-                _wanderTimer = Random.Range(2f, 5f);
-                _wanderTarget = transform.position + new Vector3(Random.Range(-8f, 8f), 0f, Random.Range(-8f, 8f));
-                if (_homeRadius > 0f)
+                _wanderTimer -= dt;
+                if (_wanderTimer <= 0f)
                 {
-                    Vector3 fromHome = _wanderTarget - _home;
-                    fromHome.y = 0f;
-                    if (fromHome.magnitude > _homeRadius)
-                        _wanderTarget = _home + fromHome.normalized * _homeRadius;
+                    _wanderTimer = Random.Range(2f, 5f);
+                    _wanderTarget = transform.position + new Vector3(Random.Range(-8f, 8f), 0f, Random.Range(-8f, 8f));
+                    if (_homeRadius > 0f)
+                    {
+                        Vector3 fromHome = _wanderTarget - _home;
+                        fromHome.y = 0f;
+                        if (fromHome.magnitude > _homeRadius)
+                            _wanderTarget = _home + fromHome.normalized * _homeRadius;
+                    }
                 }
             }
-            Vector3 to = _wanderTarget - transform.position;
+            Vector3 to = (_forcedTarget.HasValue ? _forcedTarget.Value : _wanderTarget) - transform.position;
             to.y = 0f;
             if (to.magnitude > 0.7f)
             {
                 moveDir = to.normalized;
-                speed = 1.4f;
+                speed = _forcedTarget.HasValue ? 1.8f : 1.4f;
             }
         }
         else // Chase: цель — чужак-фракционер или игрок
