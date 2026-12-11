@@ -14,13 +14,19 @@ public class ControlsHint : MonoBehaviour
     private GUIStyle _labelStyle, _buttonStyle, _titleStyle, _dimStyle, _subStyle;
     private bool _gameOver;
     private bool _invOpen;
+    private bool _paused;
+    private bool _showHelp = true;
     private string _deathReason = "";
     private Transform _player;
 
-    private const string Text =
-        "WASD — движение   |   Shift — бег   |   Space — прыжок\n" +
-        "Зажать ПКМ / Q,E — вращение камеры   |   Колесо — зум   |   ЛКМ — удар мечом\n" +
-        "Tab — инвентарь   |   F5 — сохранить   |   F9 — загрузить   |   ESC — выход";
+    /// <summary>Экран окончания игры показан (автосохранение не пишет поверх).</summary>
+    public static bool IsGameOver { get; private set; }
+
+    /// <summary>Подсказка управления: счётчик бинтов и подсказка автопилота живые.</summary>
+    private static string HintText() =>
+        "WASD — движение   |   Shift — бег   |   Space — прыжок   |   ЛКМ — удар мечом\n" +
+        $"Зажать ПКМ / Q,E — вращение камеры   |   Колесо — зум   |   H — перевязка (бинтов: {Inventory.Get(Healing.BandageItem)})\n" +
+        "Tab — инвентарь и снаряжение (1..5 — оружие, 6..0 — броня, R/T — следующее)   |   Y — автопилот   |   F5 — сохранить   |   F9 — загрузить   |   F1 — скрыть подсказку   |   ESC — пауза";
 
     // Всплывающее сообщение (например, «бандит слишком силён»)
     private static string _notice = "";
@@ -35,8 +41,20 @@ public class ControlsHint : MonoBehaviour
 
     private void Update()
     {
-        if (Input.GetKeyDown(KeyCode.Escape))
-            Application.Quit();
+        if (Input.GetKeyDown(KeyCode.F1))
+            _showHelp = !_showHelp;
+
+        // ESC — пауза (выход из неё повторным ESC), а не мгновенное закрытие игры
+        if (_paused)
+        {
+            if (Input.GetKeyDown(KeyCode.Escape)) SetPaused(false);
+            return;
+        }
+        if (Input.GetKeyDown(KeyCode.Escape) && !_gameOver)
+        {
+            SetPaused(true);
+            return;
+        }
 
         // Сохранение / загрузка прогресса и панель инвентаря
         if (Input.GetKeyDown(KeyCode.F5))
@@ -53,6 +71,8 @@ public class ControlsHint : MonoBehaviour
         }
         if (Input.GetKeyDown(KeyCode.Tab))
             _invOpen = !_invOpen;
+        else if (_invOpen)
+            HandleEquipmentKeys();
 
         if (_gameOver) return;
 
@@ -79,6 +99,7 @@ public class ControlsHint : MonoBehaviour
     private void EndGame(string reason)
     {
         _gameOver = true;
+        IsGameOver = true;
         _deathReason = reason;
 
         // Останавливаем игрока под экраном окончания
@@ -112,6 +133,12 @@ public class ControlsHint : MonoBehaviour
             Debug.Log("Restart failed: " + e.Message);
         }
         Application.Quit();
+    }
+
+    private void SetPaused(bool paused)
+    {
+        _paused = paused;
+        Time.timeScale = paused ? 0f : 1f;
     }
 
     private void OnGUI()
@@ -154,10 +181,17 @@ public class ControlsHint : MonoBehaviour
             _noticeStyle.normal.textColor = new Color(1f, 0.75f, 0.3f);
         }
 
+        if (_paused)
+        {
+            DrawPauseMenu();
+            return;
+        }
+
         if (!_gameOver)
         {
-            // Подсказка управления
-            GUI.Label(new Rect(16f, Screen.height - 60f, Screen.width - 32f, 44f), Text, _labelStyle);
+            // Подсказка управления (F1 скрывает/показывает)
+            if (_showHelp)
+                GUI.Label(new Rect(16f, Screen.height - 60f, Screen.width - 32f, 44f), HintText(), _labelStyle);
 
             // Здоровье и счётчик убийств
             var player = GameObject.Find("Player");
@@ -168,55 +202,30 @@ public class ControlsHint : MonoBehaviour
                 Color hpColor = hp > 60 ? new Color(0.5f, 0.9f, 0.4f) : (hp > 25 ? new Color(0.95f, 0.8f, 0.3f) : new Color(0.95f, 0.3f, 0.25f));
                 var hpStyle = new GUIStyle(_labelStyle) { alignment = TextAnchor.UpperLeft };
                 hpStyle.normal.textColor = hpColor;
-                GUI.Label(new Rect(16f, 12f, 560f, 28f),
-                    $"Здоровье: {hp}   |   Волков убито: {Wolf.KillCount}   |   Уровень: {GameProgress.PlayerLevel}   |   Бандитов убито: {GameProgress.BanditsKilled}", hpStyle);
+                string auto = AutoPilot.Active ? $"   |   АВТОПИЛОТ: {AutoPilot.Goal}" : "";
+                GUI.Label(new Rect(16f, 12f, 860f, 28f),
+                    $"Здоровье: {hp}   |   Волков убито: {Wolf.KillCount}   |   Уровень: {GameProgress.PlayerLevel}   |   Бандитов убито: {GameProgress.BanditsKilled}{auto}", hpStyle);
+
+                // Полоска здоровья под строкой: цифры хороши, но глазами быстрее по бару
+                float ratio = combat != null ? Mathf.Clamp01(combat.Health / Mathf.Max(1f, combat.MaxHealth)) : 0f;
+                GUI.color = new Color(0.08f, 0.08f, 0.09f, 0.75f);
+                GUI.DrawTexture(new Rect(16f, 44f, 244f, 10f), Texture2D.whiteTexture);
+                GUI.color = hpColor;
+                GUI.DrawTexture(new Rect(18f, 46f, 240f * ratio, 6f), Texture2D.whiteTexture);
+                GUI.color = Color.white;
             }
 
             // Всплывающее сообщение (гейт уровня бандитов и т.п.)
             if (!string.IsNullOrEmpty(_notice) && Time.realtimeSinceStartup < _noticeUntil)
                 GUI.Label(new Rect(0f, 64f, Screen.width, 32f), _notice, _noticeStyle);
 
-            // Панель инвентаря (Tab)
+            // Панель инвентаря и снаряжения (Tab)
             if (_invOpen)
-            {
-                float pw = 320f;
-                var lines = new System.Collections.Generic.List<string>();
-                foreach (var kv in Inventory.Entries)
-                    lines.Add($"{kv.Key}: {kv.Value}");
-
-                float ph = Mathf.Min(90f + lines.Count * 26f, Screen.height - 140f);
-                var px = new Rect(Screen.width * 0.5f - pw * 0.5f, Screen.height * 0.5f - ph * 0.5f, pw, ph);
-                GUI.Box(px, "", _dimStyle);
-
-                var titleStyle = new GUIStyle(GUI.skin.label)
-                {
-                    fontSize = 20,
-                    alignment = TextAnchor.UpperCenter,
-                    fontStyle = FontStyle.Bold
-                };
-                titleStyle.normal.textColor = Color.white;
-                GUI.Label(new Rect(px.x, px.y + 8f, pw, 30f), "Инвентарь (Tab — закрыть)", titleStyle);
-
-                var listStyle = new GUIStyle(GUI.skin.label)
-                {
-                    fontSize = 16,
-                    alignment = TextAnchor.UpperLeft
-                };
-                listStyle.normal.textColor = new Color(0.9f, 0.9f, 0.9f);
-                float ly = px.y + 44f;
-                foreach (var line in lines)
-                {
-                    GUI.Label(new Rect(px.x + 18f, ly, pw - 36f, 24f), line, listStyle);
-                    ly += 26f;
-                    if (ly > px.yMax - 30f) break;
-                }
-                if (lines.Count == 0)
-                    GUI.Label(new Rect(px.x + 18f, ly, pw - 36f, 24f), "Пусто: убейте волка или бандита", listStyle);
-            }
+                DrawInventoryPanel();
 
             // Кнопка выхода
             if (GUI.Button(new Rect(Screen.width - 132f, 12f, 116f, 32f), "Выход (ESC)", _buttonStyle))
-                Application.Quit();
+                SetPaused(true);
         }
         else
         {
@@ -234,6 +243,168 @@ public class ControlsHint : MonoBehaviour
                 Restart();
             if (GUI.Button(new Rect(cx + bw + 16f, cy, bw, bh), "Выход", _buttonStyle))
                 Application.Quit();
+        }
+    }
+
+    /// <summary>Пауза: ESC открывает меню, время останавливается.</summary>
+    private void DrawPauseMenu()
+    {
+        GUI.Box(new Rect(0f, 0f, Screen.width, Screen.height), "", _dimStyle);
+        GUI.Label(new Rect(0f, Screen.height * 0.28f, Screen.width, 80f), "ПАУЗА", _titleStyle);
+
+        float bw = 240f, bh = 44f;
+        float x = Screen.width * 0.5f - bw * 0.5f;
+        float y = Screen.height * 0.42f;
+
+        if (GUI.Button(new Rect(x, y, bw, bh), "Продолжить (ESC)", _buttonStyle))
+            SetPaused(false);
+        if (GUI.Button(new Rect(x, y + bh + 10f, bw, bh), "Сохранить (F5)", _buttonStyle))
+            SaveSystem.Save();
+        if (GUI.Button(new Rect(x, y + 2f * (bh + 10f), bw, bh), "Выход в Windows", _buttonStyle))
+        {
+            SaveSystem.Save();
+            Application.Quit();
+        }
+
+        GUI.Label(new Rect(0f, y + 3f * (bh + 10f) + 10f, Screen.width, 30f),
+            "F1 — скрыть/показать подсказку управления", _subStyle);
+    }
+
+    /// <summary>1..5 — оружие, 6..0 — броня, R/T — следующее снаряжение (панель Tab).</summary>
+    private void HandleEquipmentKeys()
+    {
+        for (int i = 0; i < 5; i++)
+            if (Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1 + i)))
+                EquipWeaponSlot(i);
+
+        for (int i = 0; i < 5; i++)
+        {
+            KeyCode key = i < 4 ? (KeyCode)((int)KeyCode.Alpha6 + i) : KeyCode.Alpha0;
+            if (Input.GetKeyDown(key))
+                EquipArmorSlot(i);
+        }
+
+        if (Input.GetKeyDown(KeyCode.R) && Equipment.CycleWeapon(1))
+            Notice($"Оружие: {Equipment.Weapon.Name}");
+
+        if (Input.GetKeyDown(KeyCode.T) && Equipment.CycleArmor(1))
+            Notice($"Броня: {Equipment.Armor.Name}");
+    }
+
+    private static void EquipWeaponSlot(int slot)
+    {
+        if (slot >= Equipment.OwnedWeapons.Count) return;
+        string id = Equipment.OwnedWeapons[slot];
+        if (!Equipment.EquipWeapon(id)) return;
+
+        var w = Equipment.FindWeapon(id);
+        Notice($"Оружие: {w.Name} (урон {w.Damage:0}, задержка {w.Cooldown:0.00} с)");
+    }
+
+    private static void EquipArmorSlot(int slot)
+    {
+        if (slot >= Equipment.OwnedArmors.Count) return;
+        string id = Equipment.OwnedArmors[slot];
+        if (!Equipment.EquipArmor(id)) return;
+
+        var a = Equipment.FindArmor(id);
+        Notice($"Броня: {a.Name} (гасит {a.Reduction * 100f:0}% урона)");
+    }
+
+    private struct PanelLine
+    {
+        public string Text;
+        public bool Heading;
+        public bool Dim;
+
+        public static PanelLine Head(string text) => new PanelLine { Text = text, Heading = true };
+        public static PanelLine Body(string text) => new PanelLine { Text = text };
+        public static PanelLine Faint(string text) => new PanelLine { Text = text, Dim = true };
+    }
+
+    /// <summary>Панель Tab: экипировка, клавиши слотов, статы и нажитое добро.</summary>
+    private void DrawInventoryPanel()
+    {
+        var lines = new System.Collections.Generic.List<PanelLine>();
+
+        var weapon = Equipment.Weapon;
+        var armor = Equipment.Armor;
+        float damage = weapon.Damage * Stats.DamageMultiplier;
+        float cooldown = Mathf.Max(0.2f, weapon.Cooldown * Stats.CooldownMultiplier * armor.CooldownMul);
+
+        lines.Add(PanelLine.Head("СНАРЯЖЕНИЕ"));
+        lines.Add(PanelLine.Body($"Оружие: {weapon.Name} — урон {damage:0}, задержка {cooldown:0.00} с, дальность {weapon.Range:0.0} м"));
+        lines.Add(PanelLine.Body($"Броня: {armor.Name} — гасит {armor.Reduction * 100f:0}% урона, задержка удара ×{armor.CooldownMul:0.00}"));
+
+        var slots = new System.Collections.Generic.List<string>();
+        for (int i = 0; i < Equipment.OwnedWeapons.Count && i < 5; i++)
+        {
+            string id = Equipment.OwnedWeapons[i];
+            slots.Add($"{i + 1}: {Equipment.WeaponName(id)}{(id == weapon.Id ? " *" : "")}");
+        }
+        for (int i = 0; i < Equipment.OwnedArmors.Count && i < 5; i++)
+        {
+            string id = Equipment.OwnedArmors[i];
+            string key = i < 4 ? (i + 6).ToString() : "0";
+            slots.Add($"{key}: {Equipment.ArmorName(id)}{(id == armor.Id ? " *" : "")}");
+        }
+        if (slots.Count > 0)
+            lines.Add(PanelLine.Faint("Клавиши: " + string.Join("  |  ", slots)));
+
+        lines.Add(PanelLine.Head("СТАТЫ"));
+        foreach (Stats.Kind kind in System.Enum.GetValues(typeof(Stats.Kind)))
+        {
+            int level = Stats.Level(kind);
+            lines.Add(Stats.IsMaxed(kind)
+                ? PanelLine.Body($"{Stats.Name(kind)}: ур. {level} (максимум)")
+                : PanelLine.Body($"{Stats.Name(kind)}: ур. {level} — опыт {Stats.XpOf(kind):0}/{Stats.XpToNext(kind):0}"));
+        }
+
+        lines.Add(PanelLine.Head("ДОБЫЧА"));
+        int itemCount = 0;
+        foreach (var kv in Inventory.Entries)
+        {
+            lines.Add(PanelLine.Body($"{kv.Key}: {kv.Value}"));
+            itemCount++;
+        }
+        if (itemCount == 0)
+            lines.Add(PanelLine.Faint("Пусто: убейте волка или бандита"));
+
+        int headings = 0;
+        foreach (var line in lines) if (line.Heading) headings++;
+
+        const float lineHeight = 22f;
+        float pw = 560f;
+        float ph = Mathf.Min(30f + lines.Count * lineHeight + headings * 6f, Screen.height - 120f);
+        var px = new Rect(Screen.width * 0.5f - pw * 0.5f, Screen.height * 0.5f - ph * 0.5f, pw, ph);
+        GUI.Box(px, "", _dimStyle);
+
+        var titleStyle = new GUIStyle(GUI.skin.label)
+        {
+            fontSize = 19,
+            alignment = TextAnchor.UpperCenter,
+            fontStyle = FontStyle.Bold
+        };
+        titleStyle.normal.textColor = Color.white;
+        GUI.Label(new Rect(px.x, px.y + 6f, pw, 26f), "Инвентарь и снаряжение (Tab — закрыть)", titleStyle);
+
+        var bodyStyle = new GUIStyle(GUI.skin.label) { fontSize = 15, alignment = TextAnchor.UpperLeft };
+        bodyStyle.normal.textColor = new Color(0.9f, 0.9f, 0.9f);
+
+        var headStyle = new GUIStyle(bodyStyle) { fontSize = 14, fontStyle = FontStyle.Bold };
+        headStyle.normal.textColor = new Color(1f, 0.80f, 0.35f);
+
+        var faintStyle = new GUIStyle(bodyStyle) { fontSize = 13 };
+        faintStyle.normal.textColor = new Color(0.72f, 0.72f, 0.70f);
+
+        float ly = px.y + 34f;
+        foreach (var line in lines)
+        {
+            if (line.Heading) ly += 6f;
+            var style = line.Heading ? headStyle : (line.Dim ? faintStyle : bodyStyle);
+            GUI.Label(new Rect(px.x + 16f, ly, pw - 32f, lineHeight), line.Text, style);
+            ly += lineHeight;
+            if (ly > px.yMax - 18f) break;
         }
     }
 

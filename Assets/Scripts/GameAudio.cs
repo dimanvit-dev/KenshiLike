@@ -8,7 +8,7 @@ public static class GameAudio
 {
     private const int Rate = 44100;
 
-    private static AudioClip _step, _hit, _howl, _thud;
+    private static AudioClip _step, _hit, _howl, _thud, _swing;
     private static bool _init;
 
     public static void EnsureInit()
@@ -51,6 +51,15 @@ public static class GameAudio
             float phase = 2f * Mathf.PI * (glide + vib) * t;
             float env = Mathf.Clamp01(t / 0.12f) * Mathf.Clamp01((1.4f - t) / 0.35f);
             return Mathf.Sin(phase) * env * 0.8f;
+        });
+
+        _swing = MakeClip("swing", 0.26f, (t, _) =>
+        {
+            // свист клинка: шум с огибающей-«волной» и тональным призвуком
+            float n = Random.value * 2f - 1f;
+            float env = Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / 0.26f));
+            float tone = Mathf.Sin(2f * Mathf.PI * Mathf.Lerp(900f, 420f, t / 0.26f) * t) * 0.18f;
+            return (n * 0.55f + tone) * env;
         });
 
         AudioListener.volume = 0.55f;
@@ -96,4 +105,5 @@ public static class GameAudio
     public static AudioClip Hit => _hit;
     public static AudioClip Thud => _thud;
     public static AudioClip Howl => _howl;
+    public static AudioClip Swing => _swing;
 }

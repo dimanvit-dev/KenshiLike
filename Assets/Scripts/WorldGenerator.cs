@@ -36,6 +36,9 @@ public class WorldGenerator : MonoBehaviour
     public float WorldSize => worldSize;
 
     private float _waterLevel = -1.9f;
+
+    /// <summary>РЈСЂРѕРІРµРЅСЊ РІРѕРґС‹ (SpawnDirector РёС‰РµС‚ РЅРёР·РёРЅС‹).</summary>
+    public float WaterLevel => _waterLevel;
     private Transform _player;
     private Transform _water;
     private float _streamTimer;

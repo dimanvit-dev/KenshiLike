@@ -10,12 +10,17 @@ public class GameBootstrap : MonoBehaviour
 {
     private WorldGenerator _world;
 
-    [SerializeField] private int wolfCount = 14;
-    [SerializeField] private int banditCount = 6;   // одинокие бродяги; основные силы — в лагерях
+    [SerializeField] private int wolfCount = 20;
+    [SerializeField] private int banditCount = 12;   // одинокие бродяги; основные силы — в лагерях и у директора спавна
 
     private void Awake()
     {
         GameAudio.EnsureInit();
+
+        // Новая игра: снаряжение и статы по умолчанию; сохранение ниже их перезапишет
+        Equipment.EnsureDefaults();
+        Stats.ResetForNewGame();
+
         SetupLighting();
 
         var worldGo = new GameObject("World");
@@ -35,13 +40,25 @@ public class GameBootstrap : MonoBehaviour
         SpawnBandits();
         SpawnCamps();
 
+        // Директор населения: подсеивает новые группы и стычки фракций за пределами видимости
+        var director = new GameObject("SpawnDirector").AddComponent<SpawnDirector>();
+        director.Init(_world);
+
         // Загружаем сохранение, если оно есть (F5/F9 — вручную)
         if (SaveSystem.Load())
             ControlsHint.Notice("Сохранение загружено (F5 — сохранить)");
 
         gameObject.AddComponent<ControlsHint>();
 
-        InvokeRepeating(nameof(Diagnose), 1.5f, 5f);
+        InvokeRepeating(nameof(Diagnose), 1.5f, 15f);
+        InvokeRepeating(nameof(AutoSave), 120f, 120f);
+    }
+
+    /// <summary>Автосохранение раз в две минуты: прогресс не теряется при закрытии игры.</summary>
+    private void AutoSave()
+    {
+        if (ControlsHint.IsGameOver) return;
+        SaveSystem.Save();
     }
 
     /// <summary>Рантайм-диагностика: пишет в Player.log, что мир реально построен и материалы валидны.</summary>
@@ -73,13 +90,28 @@ public class GameBootstrap : MonoBehaviour
         foreach (var w in FindObjectsOfType<Wolf>()) if (w.IsDead) deadWolves++;
 
         float groundAtSpawn = _world != null ? _world.GetHeight(0f, 0f) : 0f;
+        var playerCombat = player != null ? player.GetComponent<SwordCombat>() : null;
+        string loadout = playerCombat != null
+            ? $"hp={playerCombat.Health:0}/{playerCombat.MaxHealth:0}, оружие={Equipment.Weapon.Name} (урон {playerCombat.AttackDamage:0}, " +
+              $"задержка {playerCombat.AttackCooldown:0.00}), броня={Equipment.Armor.Name}, " +
+              $"сила={Stats.Level(Stats.Kind.Strength)}, ловкость={Stats.Level(Stats.Kind.Dexterity)}, " +
+              $"стойкость={Stats.Level(Stats.Kind.Toughness)}, меч={Stats.Level(Stats.Kind.SwordSkill)}, " +
+              $"бинтов={Inventory.Get(Healing.BandageItem)}, уровень={GameProgress.PlayerLevel}, убито={GameProgress.BanditsKilled}, " +
+              $"волков убито={Wolf.KillCount}, попаданий={SwordCombat.HitsLanded}, " +
+              $"ударов={SwordCombat.Attacks} (в дистанции {SwordCombat.EnemiesInRange}, в конусе {SwordCombat.EnemiesInCone}), " +
+              $"тревога={Ambience.ThreatLevel:0.00}, " +
+              $"отмены_поворота_камерой={PlayerController.CameraFacingOverrides}, " +
+              $"авто={(AutoPilot.Active ? "вкл: " + AutoPilot.Goal : "выкл")}"
+            : "игрок без SwordCombat";
+
         Debug.Log($"[DIAG] MeshRenderer={renderers.Length}, валидных материалов={valid}, " +
-                  $"бандитов={FindObjectsOfType<Bandit>().Length} (мертвых={deadBandits}), " +
-                  $"волков={FindObjectsOfType<Wolf>().Length} (мертвых={deadWolves}), " +
+                  $"бандитов={FindObjectsOfType<Bandit>().Length} (мертвых={deadBandits}, живых={SpawnDirector.AliveBandits()}), " +
+                  $"волков={FindObjectsOfType<Wolf>().Length} (мертвых={deadWolves}, живых={SpawnDirector.AliveWolves()}), " +
+                  $"стычек={SpawnDirector.ActiveSkirmishes()}, " +
                   $"шейдер={(GameShaders.Diffuse != null ? "OK" : "NULL")}, " +
                   $"player={(player != null ? player.transform.position.ToString() : "нет")}, " +
                   $"camera={(cam != null ? cam.transform.position.ToString() : "нет")}, " +
-                  $"groundAtSpawn={groundAtSpawn:F2}, nearestWolf={nearestWolf:F1}m, чанков={(_world != null ? _world.ChunkCount : -1)}, тайников-руин={RuinLoot.SpotCount}");
+                  $"groundAtSpawn={groundAtSpawn:F2}, nearestWolf={nearestWolf:F1}m, чанков={(_world != null ? _world.ChunkCount : -1)}, тайников-руин={RuinLoot.SpotCount}, {loadout}");
     }
 
     private void SetupLighting()
@@ -117,10 +149,18 @@ public class GameBootstrap : MonoBehaviour
         go.AddComponent<PlayerController>();
         go.AddComponent<Samurai>();
         var combat = go.AddComponent<SwordCombat>();
+        go.AddComponent<Healing>();   // H — перевязка бинтом
+        go.AddComponent<AutoPilot>(); // Y — автопилот-прокачка
+        go.AddComponent<Ambience>();  // ветер, дрон и тревога рядом с врагом
+        go.AddComponent<FootDust>();  // пыль из-под ног при беге
 
-        // Полоска здоровья игрока над головой
+        // Стартовый запас бинтов (сохранение ниже перезапишет инвентарь)
+        Inventory.Add(Healing.BandageItem, 3, false);
+
+        // Полоска здоровья игрока над головой (максимум растёт со статами)
         var hb = go.AddComponent<HealthBar>();
         hb.Init(100f, () => combat.Health, new Vector3(0f, 2.35f, 0f));
+        hb.SetMaxProvider(() => combat.MaxHealth);
 
         // Небо с градиентом и облака
         go.AddComponent<SkyAndClouds>();

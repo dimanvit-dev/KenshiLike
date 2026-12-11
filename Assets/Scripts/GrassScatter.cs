@@ -55,6 +55,13 @@ public static class GrassScatter
 
         batch.AddCustom(verts, cols, tris);
         var mesh = batch.Build("GrassChunk");
+
+        // Нормали строго вверх: травинка освещается как поверхность земли.
+        // Иначе смотрящие в стороны квады уходят в чёрные «карточки» на солнце (D-07).
+        var normals = new Vector3[mesh.vertexCount];
+        for (int i = 0; i < normals.Length; i++) normals[i] = Vector3.up;
+        mesh.normals = normals;
+
         return mesh;
     }
 

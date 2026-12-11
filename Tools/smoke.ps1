@@ -19,6 +19,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+# Console may be cp866; keep Cyrillic log lines readable
+try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
+
 if (-not (Test-Path $Exe)) {
     Write-Host "[smoke] FATAL: player not found: $Exe" -ForegroundColor Red
     exit 2
