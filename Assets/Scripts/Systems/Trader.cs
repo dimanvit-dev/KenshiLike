@@ -12,6 +12,13 @@ public class Trader : MonoBehaviour
 
     [SerializeField] private TraderType traderType = TraderType.General;
 
+    /// <summary>Задать тип товаров (вызывается сразу после AddComponent).</summary>
+    public void Init(TraderType type)
+    {
+        traderType = type;
+        SetupInventory();
+    }
+
     private class TraderItem
     {
         public string name;

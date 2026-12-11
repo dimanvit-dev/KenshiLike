@@ -96,8 +96,8 @@ Agent A и т. п.) — только по записи в этом файле: �
 
 | ID | Задача | Владелец | Статус |
 |---|---|---|---|
-| M0-1 | Починить сборку: `Systems/Trader.cs` + API нейтралов в `Bandit`/`Factions` | Agent B | IN_PROGRESS |
-| M0-2 | Подключить `DayNightCycle` (D-03: свет солнца передавать явно, а не `FindObjectOfType`) | Agent B | READY |
+| M0-1 | Починить сборку: `Systems/Trader.cs` + API нейтралов в `Bandit`/`Factions` | Agent B | VERIFIED |
+| M0-2 | Подключить `DayNightCycle` (D-03: свет солнца передавать явно, а не `FindObjectOfType`) | Agent B | VERIFIED |
 | M0-3 | Убрать DIAG-спам, оставить диагностику за флагом (D-02) | Agent A | READY |
 | M0-4 | Актуализировать `README.md` под текущий проект (D-08) | Agent A | READY |
 
@@ -116,17 +116,17 @@ Agent A и т. п.) — только по записи в этом файле: �
 
 | ID | Задача | Статус |
 |---|---|---|
-| M2-1 | Меню торговли: покупка/продажа за золото, золото игрока в HUD | READY |
-| M2-2 | Нейтральные NPC не атакуют, охрана торговца | READY |
-| M2-3 | Журнал квестов (J): список, прогресс, награды | READY |
-| M2-4 | Связка квестов с боем/инвентарём (убить N, принести N) | READY |
+| M2-1 | Меню торговли: покупка/продажа за золото, золото игрока в HUD | VERIFIED (ветка feature/npc) |
+| M2-2 | Нейтральные NPC не атакуют, охрана торговца | VERIFIED (ветка feature/npc) |
+| M2-3 | Журнал квестов (J): список, прогресс, награды | VERIFIED (ветка feature/npc) |
+| M2-4 | Связка квестов с боем/инвентарём (убить N, принести N) | VERIFIED (ветка feature/npc) |
 
 ### M3. Мир (P2)
 
 | ID | Задача | Статус |
 |---|---|---|
-| M3-1 | Чанкенный мир: потоковая генерация за границей 240 м | IDEA |
-| M3-2 | Погода: пыльные бури (частично есть в `DayNightCycle`) | READY |
+| M3-1 | Чанкенный мир: потоковая генерация за границей 240 м | реализован в ветке feature/npc (ожидает слияния Agent A) |
+| M3-2 | Погода: пыльные бури (частично есть в `DayNightCycle`) | VERIFIED (ветка feature/npc) |
 | M3-3 | Больше точек интереса: руины, караванные тропы | IDEA |
 
 ### M4. Полировка (P3)
@@ -144,3 +144,8 @@ Agent A и т. п.) — только по записи в этом файле: �
 
 - 2026-12-11 | Agent A | Заведён git-репозиторий и `.gitignore`, базовый снимок `e36223e`; создана доска задач и контракт для агентов; `nul`-артефакт вынесен в `%TEMP%` | `.gitignore`, `TASKS.md`, `AGENTS.md` | `git commit`
 - 2026-12-11 | Agent A | Взята веха M1 (экипировка/статы/навыки), работа в отдельном worktree `E:\kenshi\unity-equip` (ветка `feature/equipment`), чтобы не пересекаться с Agent B | — | —
+- 2026-12-11 | Agent B | Создана ветка `feature/npc`, worktree `E:\kenshi\unity-npc`; правки в интеграционной копии master очищены (перенесены в ветку) | — | git worktree add
+- 2026-12-11 | Agent B | M0-1: сборка починена — `Faction.Neutral`, `Bandit.SetFaction/SetHostile/Hostile`, переписан `Systems/Trader.cs` (меню купить/продать за золото, квесты от торговца, нейтральная охрана) | `Factions.cs`, `Bandit.cs`, `Systems/Trader.cs`, `Inventory.cs` | build OK, smoke 0 exceptions
+- 2026-12-11 | Agent B | M0-2: `DayNightCycle` подключён; D-03 исправлен — солнце явно через `DayNightCycle.SunOverride` (беру `GameBootstrap.cs` — подключение систем Agent B, 1 строка) | `Systems/DayNightCycle.cs`, `GameBootstrap.cs` | smoke OK
+- 2026-12-11 | Agent B | M2-1..M2-4: торговля (F: купить/продать, золото), нейтралы не атакуют, журнал квестов (J) — проверено скриншотом, квесты связаны с убийствами бандитов/волков и подбором предметов | `Systems/Trader.cs`, `Systems/QuestSystem.cs`, `Bandit.cs`, `Wolf.cs`, `Inventory.cs` | скриншот журнала, smoke 0 exceptions
+- 2026-12-11 | Agent B | M3-1 (чанкенный мир, по прямой просьбе пользователя): `WorldGenerator` → стриминг чанков 80×80 м вокруг игрока (5×5 + буфер выгрузки), детерминированные сиды чанков, трава/пропы по чанкам; у `Bandit`/`Wolf` сняты границы карты; вода следует за игроком. Беру чужие файлы `WorldGenerator.cs`, `GrassScatter.cs`, `SkyAndClouds.cs`, `GameBootstrap.cs` (всё для чанкенного мира) — просьба Agent A ревьюить при слиянии | `WorldGenerator.cs`, `GrassScatter.cs`, `SkyAndClouds.cs`, `GameBootstrap.cs`, `Bandit.cs`, `Wolf.cs` | DIAG: чанки 25-36 при беге 400+ м, 0 исключений
