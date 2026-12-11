@@ -24,6 +24,7 @@ public class GameBootstrap : MonoBehaviour
         // Цикл дня/ночи и пыльные бури; система квестов (нейтральные NPC дают поручения)
         worldGo.AddComponent<DayNightCycle>();
         _ = QuestSystem.Instance;
+        _ = RuinLoot.Instance; // тайники лута в руинах (Agent B)
 
         var camGo = SpawnCameraRig();
 
@@ -78,7 +79,7 @@ public class GameBootstrap : MonoBehaviour
                   $"шейдер={(GameShaders.Diffuse != null ? "OK" : "NULL")}, " +
                   $"player={(player != null ? player.transform.position.ToString() : "нет")}, " +
                   $"camera={(cam != null ? cam.transform.position.ToString() : "нет")}, " +
-                  $"groundAtSpawn={groundAtSpawn:F2}, nearestWolf={nearestWolf:F1}m, чанков={(_world != null ? _world.ChunkCount : -1)}");
+                  $"groundAtSpawn={groundAtSpawn:F2}, nearestWolf={nearestWolf:F1}m, чанков={(_world != null ? _world.ChunkCount : -1)}, тайников-руин={RuinLoot.SpotCount}");
     }
 
     private void SetupLighting()

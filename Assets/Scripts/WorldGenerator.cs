@@ -190,6 +190,11 @@ public class WorldGenerator : MonoBehaviour
         foreach (var m in chunk.meshes)
             if (m != null) Destroy(m);
         Destroy(chunk.root);
+
+        // Руины чанка выгружаются — убираем его тайники лута (Agent B)
+        int ux, uz;
+        Decode(key, out ux, out uz);
+        RuinLoot.Instance.RemoveChunk(ux, uz);
     }
 
     /// <summary>Рельеф чанка: сетка квадов, аналитические нормали (бесшовно между чанками), вершинные цвета.</summary>
@@ -385,6 +390,10 @@ public class WorldGenerator : MonoBehaviour
                 Vector3.one * (float)RR(rng, 0.7f, 1.2f));
             batch.Add(_stumpTpl, m, TrunkColor(rng.NextDouble()) * 0.8f);
         }
+
+        // Руины/POI (Agent B): детерминированы сидом чанка; тайники лута — в RuinLoot
+        var ruinSpots = RuinsScatter.AppendTo(batch, this, cx, cz, rng, chunkSize);
+        RuinLoot.Instance.RegisterSpots(cx, cz, ruinSpots);
 
         var mesh = batch.Build("PropsChunk");
         chunk.meshes.Add(mesh);

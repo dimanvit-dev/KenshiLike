@@ -17,6 +17,7 @@ public class SaveData
     public List<SaveKillRecord> kills = new List<SaveKillRecord>(); // D-04: состояние мира (Agent B)
     public List<SaveEntry> reputation = new List<SaveEntry>();       // фракционная репутация (Agent B)
     public List<SaveEntry> chainStages = new List<SaveEntry>();      // этапы цепочек поручений (Agent B)
+    public List<SaveEntry> ruins = new List<SaveEntry>();              // разграбленные чанки руин (Agent B)
 }
 
 /// <summary>
@@ -42,6 +43,7 @@ public static class SaveSystem
         data.reputation = Reputation.ToSave(); // Agent B
         if (QuestSystem.Instance != null)
             data.chainStages = QuestSystem.Instance.GetChainStages(); // Agent B
+        data.ruins = RuinLoot.ToSave(); // Agent B: разграбленные руины не воскрешаются
 
         var p = GameObject.Find("Player");
         if (p != null)
@@ -67,6 +69,7 @@ public static class SaveSystem
             Reputation.Load(data.reputation); // Agent B
             if (QuestSystem.Instance != null)
                 QuestSystem.Instance.LoadChainStages(data.chainStages); // Agent B
+            RuinLoot.Load(data.ruins); // Agent B
 
             var p = GameObject.Find("Player");
             if (p != null && data.playerPos != null && data.playerPos.Length == 3)
