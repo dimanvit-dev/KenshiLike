@@ -1,4 +1,4 @@
-# Runtime smoke test for KenshiLike: launch the built player, wait, optionally take a
+﻿# Runtime smoke test for KenshiLike: launch the built player, wait, optionally take a
 # screenshot of the primary screen, then inspect the player log for exceptions and the
 # world diagnostics written by GameBootstrap.Diagnose.
 #
@@ -84,7 +84,7 @@ public class SmokeWin32 {
 }
 
 $text = ''
-if (Test-Path $Log) { $text = Get-Content $Log -Raw }
+if (Test-Path $Log) { $text = Get-Content $Log -Raw -Encoding UTF8 }
 else { Write-Host "[smoke] WARN: player log not found: $Log" -ForegroundColor Yellow }
 
 $exceptions = @()
@@ -115,3 +115,4 @@ if (-not $KeepRunning) {
 }
 
 exit $code
+
