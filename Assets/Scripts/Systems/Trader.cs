@@ -2,29 +2,30 @@ using UnityEngine;
 using System.Collections.Generic;
 
 /// <summary>
-/// Нейтральные фракции и торговцы в стиле Kenshi.
-/// Торговец: сидит в своём лагере, продаёт товары за золото, покупает у игрока.
-/// Нейтральная фракция: не атакует игрока, может давать квесты.
+/// Нейтральные торговцы в стиле Kenshi: сидят при лагерях, торгуют за золото.
+/// F рядом с торговцем — меню покупки/продажи; оттуда же можно взять поручение (квест).
+/// Охрана торговца — нейтральный NPC: не атакует игрока.
 /// </summary>
 public class Trader : MonoBehaviour
 {
     public enum TraderType { General, Weapon, Armor, Food }
 
-    [Header("Торговец")]
     [SerializeField] private TraderType traderType = TraderType.General;
-    [SerializeField] private List<TraderItem> inventory = new List<TraderItem>();
-    [SerializeField] private int gold = 500; // золото торговца для покупок у игрока
 
-    [System.Serializable]
-    public class TraderItem
+    private class TraderItem
     {
         public string name;
         public int price;
-        public int stock = 10;
+        public int stock;
+        public TraderItem(string n, int p, int s) { name = n; price = p; stock = s; }
     }
 
-    private Bandit _guard; // охрана торговца (нейтральный бандит)
+    private readonly List<TraderItem> _inventory = new List<TraderItem>();
+    private int _guardGoldPool = 400; // золото торговца на выкуп товаров у игрока
+
+    private Bandit _guard;
     private Transform _player;
+    private bool _menuOpen;
 
     private void Awake()
     {
@@ -34,40 +35,46 @@ public class Trader : MonoBehaviour
 
     private void SetupInventory()
     {
-        inventory.Clear();
+        _inventory.Clear();
         switch (traderType)
         {
             case TraderType.Weapon:
-                inventory.Add(new TraderItem { name = "Дубина", price = 50, stock = 5 });
-                inventory.Add(new TraderItem { name = "Посох", price = 80, stock = 3 });
-                inventory.Add(new TraderItem { name = "Катана", price = 200, stock = 1 });
+                _inventory.Add(new TraderItem("дубина", 50, 5));
+                _inventory.Add(new TraderItem("посох", 80, 3));
+                _inventory.Add(new TraderItem("топор", 140, 3));
+                _inventory.Add(new TraderItem("копьё", 120, 3));
+                _inventory.Add(new TraderItem("катана", 320, 1));
                 break;
             case TraderType.Armor:
-                inventory.Add(new TraderItem { name = "Кожаная броня", price = 100, stock = 5 });
-                inventory.Add(new TraderItem { name = "Кольчуга", price = 150, stock = 3 });
-                inventory.Add(new TraderItem { name = "Латы", price = 300, stock = 1 });
+                _inventory.Add(new TraderItem("кожаная броня", 100, 5));
+                _inventory.Add(new TraderItem("кольчуга", 180, 3));
+                _inventory.Add(new TraderItem("латы", 400, 1));
+                _inventory.Add(new TraderItem("шлем", 90, 4));
                 break;
             case TraderType.Food:
-                inventory.Add(new TraderItem { name = "Сушёное мясо", price = 20, stock = 20 });
-                inventory.Add(new TraderItem { name = "Хлеб", price = 10, stock = 30 });
-                inventory.Add(new TraderItem { name = "Целебное зелье", price = 50, stock = 10 });
+                _inventory.Add(new TraderItem("сушёное мясо", 20, 20));
+                _inventory.Add(new TraderItem("хлеб", 10, 30));
+                _inventory.Add(new TraderItem("целебное зелье", 60, 10));
                 break;
             default:
-                inventory.Add(new TraderItem { name = "Верёвка", price = 30, stock = 10 });
-                inventory.Add(new TraderItem { name = "Факел", price = 15, stock = 15 });
-                inventory.Add(new TraderItem { name = "Аптечка", price = 40, stock = 8 });
+                _inventory.Add(new TraderItem("верёвка", 30, 10));
+                _inventory.Add(new TraderItem("факел", 15, 15));
+                _inventory.Add(new TraderItem("аптечка", 45, 8));
+                _inventory.Add(new TraderItem("целебное зелье", 60, 5));
                 break;
         }
     }
 
     private void SpawnGuard()
     {
-        // Нейтральный бандит-охранник (не атакует игрока)
+        // Нейтральный охранник: не преследует игрока, живёт вокруг торговца
         var guard = new GameObject("TraderGuard");
-        guard.transform.position = transform.position + new Vector3(2f, 0f, 0f);
+        Vector3 pos = transform.position + new Vector3(2.2f, 0f, 0.5f);
+        guard.transform.position = pos;
+        Bandit.ForceNextFaction(Faction.Neutral);
         var bandit = guard.AddComponent<Bandit>();
-        bandit.SetFaction(Faction.Neutral);
         bandit.SetHostile(false);
+        bandit.SetHome(transform.position, 5f);
         _guard = bandit;
     }
 
@@ -78,58 +85,132 @@ public class Trader : MonoBehaviour
             var p = GameObject.Find("Player");
             if (p != null) _player = p.transform;
         }
-
-        // Если игрок рядом — показать меню торговли
         if (_player != null)
         {
             float dist = Vector3.Distance(transform.position, _player.position);
-            if (dist < 3f && Input.GetKeyDown(KeyCode.F))
-            {
-                OpenTradeMenu();
-            }
+            if (dist < 4f && Input.GetKeyDown(KeyCode.F))
+                _menuOpen = !_menuOpen;
+            if (dist > 8f) _menuOpen = false;
         }
     }
 
-    private void OpenTradeMenu()
+    private string TypeName
     {
-        //TODO: UI меню торговли
-        ControlsHint.Notice("Торговец: F — открыть меню (в разработке)");
+        get
+        {
+            switch (traderType)
+            {
+                case TraderType.Weapon: return "Оружие";
+                case TraderType.Armor: return "Броня";
+                case TraderType.Food: return "Провизия";
+                default: return "товары";
+            }
+        }
     }
 
     private void OnGUI()
     {
-        // Простой UI: показать название торговца и товар
-        var player = GameObject.Find("Player");
-        if (player == null) return;
-        float dist = Vector3.Distance(transform.position, player.transform.position);
-        if (dist > 5f) return;
+        if (!_menuOpen) return;
 
-        var style = new GUIStyle(GUI.skin.label) { fontSize = 14, alignment = TextAnchor.UpperLeft };
-        style.normal.textColor = Color.white;
-
-        string typeName = GetTypeName(traderType);
-        GUI.Label(new Rect(10f, 100f, 300f, 30f), $"Торговец: {typeName}", style);
-        GUI.Label(new Rect(10f, 130f, 300f, 30f), $"Золото: {gold}", style);
-
-        int y = 160f;
-        foreach (var item in inventory)
+        var titleStyle = new GUIStyle(GUI.skin.label)
         {
-            if (item.stock > 0)
-            {
-                GUI.Label(new Rect(10f, y, 300f, 25f), $"{item.name}: {item.price} зол. ({item.stock} шт.)", style);
-                y += 25f;
-            }
+            fontSize = 20, alignment = TextAnchor.UpperCenter, fontStyle = FontStyle.Bold
+        };
+        titleStyle.normal.textColor = Color.white;
+
+        var labelStyle = new GUIStyle(GUI.skin.label) { fontSize = 15 };
+        labelStyle.normal.textColor = new Color(0.92f, 0.92f, 0.92f);
+
+        var btnStyle = new GUIStyle(GUI.skin.button) { fontSize = 14 };
+
+        float pw = 460f;
+        float rows = _inventory.Count + 6f;
+        float ph = Mathf.Min(90f + rows * 34f, Screen.height - 100f);
+        var panel = new Rect(Screen.width * 0.5f - pw * 0.5f, Screen.height * 0.5f - ph * 0.5f, pw, ph);
+
+        var dim = new GUIStyle();
+        dim.normal.background = MakeTex(1, 1, new Color(0f, 0f, 0f, 0.78f));
+        GUI.Box(panel, "", dim);
+
+        GUI.Label(new Rect(panel.x, panel.y + 8f, pw, 28f),
+            $"Торговец ({TypeName})   |   Ваше золото: {Inventory.Get("золото")}", titleStyle);
+
+        float y = panel.y + 44f;
+        foreach (var item in _inventory)
+        {
+            GUI.Label(new Rect(panel.x + 16f, y + 4f, 250f, 26f),
+                $"{item.name} — {item.price} зол. (ост. {item.stock})", labelStyle);
+            bool canBuy = Inventory.Get("золото") >= item.price && item.stock > 0;
+            GUI.enabled = canBuy;
+            if (GUI.Button(new Rect(panel.x + 300f, y, 130f, 30f), "Купить", btnStyle) && canBuy)
+                Buy(item);
+            GUI.enabled = true;
+            y += 34f;
+        }
+
+        // Продажа своих предметов по половине цены
+        y += 8f;
+        GUI.Label(new Rect(panel.x + 16f, y, pw - 32f, 24f), "Продажа (½ цены):", labelStyle);
+        y += 28f;
+        int shown = 0;
+        foreach (var kv in new List<KeyValuePair<string, int>>(Inventory.Entries))
+        {
+            if (kv.Key == "золото" || kv.Value <= 0) continue;
+            GUI.Label(new Rect(panel.x + 16f, y + 4f, 250f, 26f), $"{kv.Key}: {kv.Value}", labelStyle);
+            int sellPrice = Mathf.Max(5, EstimatePrice(kv.Key) / 2);
+            if (GUI.Button(new Rect(panel.x + 300f, y, 130f, 30f), $"Продать +{sellPrice}", btnStyle))
+                Sell(kv.Key, sellPrice);
+            y += 34f;
+            if (++shown >= 5 || y > panel.yMax - 80f) break;
+        }
+
+        // Поручение (квест)
+        if (GUI.Button(new Rect(panel.x + 16f, panel.yMax - 44f, 200f, 32f), "Спросить работу", btnStyle))
+            QuestSystem.Instance.OfferRandomQuest();
+
+        if (GUI.Button(new Rect(panel.xMax - 150f, panel.yMax - 44f, 130f, 32f), "Закрыть (F)", btnStyle))
+            _menuOpen = false;
+    }
+
+    private void Buy(TraderItem item)
+    {
+        if (Inventory.Get("золото") < item.price || item.stock <= 0) return;
+        Inventory.Remove("золото", item.price);
+        Inventory.Add(item.name);
+        item.stock--;
+        _guardGoldPool += item.price / 2;
+    }
+
+    private void Sell(string item, int price)
+    {
+        if (!Inventory.Remove(item, 1)) return;
+        Inventory.Add("золото", price);
+    }
+
+    /// <summary>Оценка цены предмета игрока для продажи (эвристика по названию).</summary>
+    private static int EstimatePrice(string name)
+    {
+        switch (name)
+        {
+            case "катана": return 320;
+            case "латы": return 400;
+            case "кольчуга": return 180;
+            case "топор": return 140;
+            case "копьё": return 120;
+            case "посох": return 80;
+            case "дубина": return 50;
+            case "целебное зелье": return 60;
+            default: return 30;
         }
     }
 
-    private string GetTypeName(TraderType type)
+    private static Texture2D MakeTex(int w, int h, Color col)
     {
-        switch (type)
-        {
-            case TraderType.Weapon: return "Оружие";
-            case TraderType.Armor: return "Броня";
-            case TraderType.Food: return "Еда/Зелья";
-            default: return "Общее";
-        }
+        var tex = new Texture2D(w, h);
+        var pixels = new Color[w * h];
+        for (int i = 0; i < pixels.Length; i++) pixels[i] = col;
+        tex.SetPixels(pixels);
+        tex.Apply();
+        return tex;
     }
 }

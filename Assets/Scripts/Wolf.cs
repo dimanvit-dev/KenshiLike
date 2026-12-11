@@ -317,6 +317,7 @@ public class Wolf : MonoBehaviour
         {
             _state = State.Dead;
             KillCount++;
+            QuestSystem.Instance.NotifyEnemyKilled(1, "wolf");
             GameAudio.PlayAt(transform.position, GameAudio.Thud, 0.8f, 1f);
             if (Random.value < 0.7f)
                 Inventory.Add("шкура волка");

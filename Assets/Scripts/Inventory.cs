@@ -17,6 +17,21 @@ public static class Inventory
         _items.TryGetValue(item, out cur);
         _items[item] = cur + count;
         ControlsHint.Notice($"+{count} {item}");
+
+        // Квесты на сбор предметов продвигаются отсюда
+        var qs = QuestSystem.Instance;
+        if (qs != null) qs.NotifyItemCollected(item);
+    }
+
+    /// <summary>Списывает count единиц предмета; false — если нечего списывать.</summary>
+    public static bool Remove(string item, int count = 1)
+    {
+        if (string.IsNullOrEmpty(item) || count <= 0) return false;
+        int cur;
+        if (!_items.TryGetValue(item, out cur) || cur < count) return false;
+        _items[item] = cur - count;
+        if (_items[item] <= 0) _items.Remove(item);
+        return true;
     }
 
     public static int Get(string item)

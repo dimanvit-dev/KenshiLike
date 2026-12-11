@@ -33,6 +33,7 @@ public class QuestSystem : MonoBehaviour
         public string title;
         public string description;
         public QuestType type;
+        public string tag = "";   // "bandit"/"wolf" — какой враг считается
         public int target;
         public int progress;
         public bool completed;
@@ -54,7 +55,7 @@ public class QuestSystem : MonoBehaviour
 
     // ---------------- Публичный API ----------------
 
-    public void StartQuest(string id, string title, string description, QuestType type, int target, int rewardGold = 0, string rewardItem = "")
+    public void StartQuest(string id, string title, string description, QuestType type, int target, int rewardGold = 0, string rewardItem = "", string tag = "")
     {
         foreach (var q in _activeQuests)
             if (q.id == id) return;
@@ -65,6 +66,7 @@ public class QuestSystem : MonoBehaviour
             title = title,
             description = description,
             type = type,
+            tag = tag,
             target = target,
             progress = 0,
             completed = false,
@@ -74,12 +76,13 @@ public class QuestSystem : MonoBehaviour
         ControlsHint.Notice($"Новый квест: {title} (J — журнал)");
     }
 
-    /// <summary>Убит бандит уровня lvl: продвигает квесты на уничтожение врагов.</summary>
-    public void NotifyEnemyKilled(int lvl)
+    /// <summary>Убит враг (тег "bandit"/"wolf"): продвигает подходящие квесты.</summary>
+    public void NotifyEnemyKilled(int lvl, string tag = "bandit")
     {
         foreach (var quest in _activeQuests)
         {
             if (quest.completed || quest.type != QuestType.KillEnemies) continue;
+            if (!string.IsNullOrEmpty(quest.tag) && quest.tag != tag) continue;
             quest.progress++;
             if (quest.progress >= quest.target) CompleteQuest(quest);
             else ControlsHint.Notice($"Квест: {quest.title} ({quest.progress}/{quest.target})");
@@ -121,7 +124,7 @@ public class QuestSystem : MonoBehaviour
             StartQuest($"kill_{System.DateTime.UtcNow.Ticks}",
                 "Зачистка от бандитов",
                 $"Уничтожить {target} бандитов в пустоши",
-                QuestType.KillEnemies, target, gold, "");
+                QuestType.KillEnemies, target, gold, "", "bandit");
         }
         else if (roll == 1)
         {
@@ -139,7 +142,7 @@ public class QuestSystem : MonoBehaviour
             StartQuest($"hunt_{System.DateTime.UtcNow.Ticks}",
                 "Охота на волков",
                 $"Уничтожить {target} волков — они гоняют караваны",
-                QuestType.KillEnemies, target, gold, "шкура волка");
+                QuestType.KillEnemies, target, gold, "шкура волка", "wolf");
         }
     }
 
