@@ -9,6 +9,7 @@ public class HealthBar : MonoBehaviour
 {
     private Func<float> _current;
     private float _max = 1f;
+    private Func<float> _maxProvider;
     private Transform _fill;
     private Material _fillMat;
     private Vector3 _offset;
@@ -46,11 +47,16 @@ public class HealthBar : MonoBehaviour
         _fill = fill.transform;
     }
 
+    /// <summary>Источник максимума здоровья: полоска пересчитывается, когда он растёт.</summary>
+    public void SetMaxProvider(Func<float> max) { _maxProvider = max; }
+
     private void Update()
     {
         if (_fill == null || _current == null) return;
 
-        float ratio = Mathf.Clamp01(_current() / _max);
+        // Максимум может расти (стойкость, уровень игрока) — полоска тянется за ним
+        float max = _maxProvider != null ? Mathf.Max(0.001f, _maxProvider()) : _max;
+        float ratio = Mathf.Clamp01(_current() / max);
         _fill.localScale = new Vector3(Width * ratio, Height, 0.08f);
         _fill.localPosition = _offset + new Vector3(-Width * (1f - ratio) * 0.5f, 0f, 0f);
 
@@ -64,7 +70,6 @@ public class HealthBar : MonoBehaviour
     {
         var cam = Camera.main;
         if (cam == null) return;
-
         Vector3 d = cam.transform.position - transform.position;
         d.y = 0f;
         if (d.sqrMagnitude < 0.000001f) return;
