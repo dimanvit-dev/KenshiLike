@@ -90,16 +90,31 @@ public class QuestSystem : MonoBehaviour
         }
     }
 
-    /// <summary>Игрок подобрал предмет: продвигает квесты на сбор.</summary>
+    /// <summary>Игрок подобрал/купил предмет: продвигает квесты на сбор (tag = конкретный предмет).</summary>
     public void NotifyItemCollected(string item)
     {
         foreach (var quest in _activeQuests)
         {
             if (quest.completed || quest.type != QuestType.CollectItems) continue;
+            if (!string.IsNullOrEmpty(quest.tag) && quest.tag != item) continue;
             quest.progress++;
             if (quest.progress >= quest.target) CompleteQuest(quest);
             else ControlsHint.Notice($"Квест: {quest.title} ({quest.progress}/{quest.target})");
         }
+    }
+
+    /// <summary>B-2: поручение на конкретный предмет («найди копьё», «принеси шкуры»).</summary>
+    public void OfferCollectQuest(string itemId, string itemName, int target, int gold)
+    {
+        if (_activeQuests.Count >= 4)
+        {
+            ControlsHint.Notice("Слишком много незавершённых поручений");
+            return;
+        }
+        StartQuest($"collect_item:{itemId}",
+            $"Заказ: {itemName}",
+            $"Найти/купить {target} шт. — {itemName}",
+            QuestType.CollectItems, target, gold, "", itemName);
     }
 
     public List<Quest> GetActiveQuests() => _activeQuests;

@@ -4,6 +4,7 @@ using System.Collections.Generic;
 /// <summary>
 /// Нейтральные торговцы в стиле Kenshi: сидят при лагерях, торгуют за золото.
 /// F рядом с торговцем — меню покупки/продажи; оттуда же можно взять поручение (квест).
+/// Оружие/броня продаются по id из каталога Equipment (покупка → рюкзак, Tab-панель).
 /// Охрана торговца — нейтральный NPC: не атакует игрока.
 /// </summary>
 public class Trader : MonoBehaviour
@@ -31,10 +32,11 @@ public class Trader : MonoBehaviour
 
     private class TraderItem
     {
+        public string id;      // id каталога Equipment (weapon/armor) или "" для расходников
         public string name;
         public int price;
         public int stock;
-        public TraderItem(string n, int p, int s) { name = n; price = p; stock = s; }
+        public TraderItem(string id, string n, int p, int s) { this.id = id; name = n; price = p; stock = s; }
     }
 
     private readonly List<TraderItem> _inventory = new List<TraderItem>();
@@ -51,36 +53,51 @@ public class Trader : MonoBehaviour
         SpawnGuard();
     }
 
+    // ---------------- цены из каталога Equipment ----------------
+
+    private static int WeaponPrice(Equipment.WeaponDef w) => Mathf.RoundToInt(w.Damage * 8f);
+    private static int ArmorPrice(Equipment.ArmorDef a) => Mathf.RoundToInt(a.Reduction * 900f) + 60;
+
     private void SetupInventory()
     {
         _inventory.Clear();
         switch (traderType)
         {
             case TraderType.Weapon:
-                _inventory.Add(new TraderItem("дубина", 50, 5));
-                _inventory.Add(new TraderItem("посох", 80, 3));
-                _inventory.Add(new TraderItem("топор", 140, 3));
-                _inventory.Add(new TraderItem("копьё", 120, 3));
-                _inventory.Add(new TraderItem("катана", 320, 1));
+                foreach (var w in Equipment.WeaponCatalog)
+                    if (w.Id != "katana_rusty") // стартовое не продаём
+                        _inventory.Add(new TraderItem(w.Id, w.Name, WeaponPrice(w), 2));
+                _inventory.Add(new TraderItem("", "бинт", 25, 10));
+                _inventory.Add(new TraderItem("", "сушёное мясо", 20, 12));
                 break;
             case TraderType.Armor:
-                _inventory.Add(new TraderItem("кожаная броня", 100, 5));
-                _inventory.Add(new TraderItem("кольчуга", 180, 3));
-                _inventory.Add(new TraderItem("латы", 400, 1));
-                _inventory.Add(new TraderItem("шлем", 90, 4));
+                foreach (var a in Equipment.ArmorCatalog)
+                    if (a.Id != "rags")
+                        _inventory.Add(new TraderItem(a.Id, a.Name, ArmorPrice(a), 2));
+                _inventory.Add(new TraderItem("", "бинт", 25, 10));
                 break;
             case TraderType.Food:
-                _inventory.Add(new TraderItem("сушёное мясо", 20, 20));
-                _inventory.Add(new TraderItem("хлеб", 10, 30));
-                _inventory.Add(new TraderItem("целебное зелье", 60, 10));
+                _inventory.Add(new TraderItem("", "бинт", 25, 15));
+                _inventory.Add(new TraderItem("", "сушёное мясо", 20, 20));
+                _inventory.Add(new TraderItem("", "хлеб", 10, 20));
+                _inventory.Add(new TraderItem("", "целебное зелье", 60, 10));
                 break;
             default:
-                _inventory.Add(new TraderItem("верёвка", 30, 10));
-                _inventory.Add(new TraderItem("факел", 15, 15));
-                _inventory.Add(new TraderItem("аптечка", 45, 8));
-                _inventory.Add(new TraderItem("целебное зелье", 60, 5));
+                _inventory.Add(new TraderItem("spear", Equipment.FindWeapon("spear").Name,
+                    WeaponPrice(Equipment.FindWeapon("spear")), 2));
+                _inventory.Add(new TraderItem("leather", Equipment.FindArmor("leather").Name,
+                    ArmorPrice(Equipment.FindArmor("leather")), 2));
+                _inventory.Add(new TraderItem("", "бинт", 25, 8));
+                _inventory.Add(new TraderItem("", "целебное зелье", 60, 5));
                 break;
         }
+    }
+
+    private bool OwnsEquipment(string id)
+    {
+        foreach (var wid in Equipment.OwnedWeapons) if (wid == id) return true;
+        foreach (var aid in Equipment.OwnedArmors) if (aid == id) return true;
+        return false;
     }
 
     private void SpawnGuard()
@@ -149,9 +166,9 @@ public class Trader : MonoBehaviour
 
         var btnStyle = new GUIStyle(GUI.skin.button) { fontSize = 14 };
 
-        float pw = 460f;
-        float rows = _inventory.Count + 6f;
-        float ph = Mathf.Min(90f + rows * 34f, Screen.height - 100f);
+        float pw = 480f;
+        float rows = _inventory.Count + 8f;
+        float ph = Mathf.Min(120f + rows * 34f, Screen.height - 60f);
         var panel = new Rect(Screen.width * 0.5f - pw * 0.5f, Screen.height * 0.5f - ph * 0.5f, pw, ph);
 
         var dim = new GUIStyle();
@@ -166,11 +183,14 @@ public class Trader : MonoBehaviour
         foreach (var item in _inventory)
         {
             int price = Mathf.RoundToInt(item.price * repMul);
-            GUI.Label(new Rect(panel.x + 16f, y + 4f, 250f, 26f),
+            bool owned = !string.IsNullOrEmpty(item.id) && OwnsEquipment(item.id);
+            GUI.Label(new Rect(panel.x + 16f, y + 4f, 260f, 26f),
                 $"{item.name} — {price} зол. (ост. {item.stock})", labelStyle);
-            bool canBuy = Inventory.Get("золото") >= price && item.stock > 0;
+
+            bool canBuy = !owned && Inventory.Get("золото") >= price && item.stock > 0;
             GUI.enabled = canBuy;
-            if (GUI.Button(new Rect(panel.x + 300f, y, 130f, 30f), "Купить", btnStyle) && canBuy)
+            string btnLabel = owned ? "в рюкзаке" : "Купить";
+            if (GUI.Button(new Rect(panel.x + 300f, y, 140f, 30f), btnLabel, btnStyle) && canBuy)
                 Buy(item, price);
             GUI.enabled = true;
             y += 34f;
@@ -184,30 +204,86 @@ public class Trader : MonoBehaviour
         foreach (var kv in new List<KeyValuePair<string, int>>(Inventory.Entries))
         {
             if (kv.Key == "золото" || kv.Value <= 0) continue;
-            GUI.Label(new Rect(panel.x + 16f, y + 4f, 250f, 26f), $"{kv.Key}: {kv.Value}", labelStyle);
+            GUI.Label(new Rect(panel.x + 16f, y + 4f, 260f, 26f), $"{kv.Key}: {kv.Value}", labelStyle);
             int sellPrice = Mathf.Max(5, Mathf.RoundToInt(EstimatePrice(kv.Key) * 0.5f * repMul));
-            if (GUI.Button(new Rect(panel.x + 300f, y, 130f, 30f), $"Продать +{sellPrice}", btnStyle))
+            if (GUI.Button(new Rect(panel.x + 300f, y, 140f, 30f), $"Продать +{sellPrice}", btnStyle))
                 Sell(kv.Key, sellPrice);
             y += 34f;
-            if (++shown >= 5 || y > panel.yMax - 80f) break;
+            if (++shown >= 5 || y > panel.yMax - 110f) break;
         }
 
         // Цепочное поручение (этапы нарастают, как работа за торговца в Kenshi)
         string chainId = (traderType == TraderType.Weapon || traderType == TraderType.Armor)
             ? "bandit_hunt" : (traderType == TraderType.Food ? "supply_run" : "wolf_hunt");
-        if (GUI.Button(new Rect(panel.x + 16f, panel.yMax - 44f, 260f, 32f),
-            $"Спросить работу (выполнено этапов: {QuestSystem.Instance.GetChainStage(chainId)})", btnStyle))
+        if (GUI.Button(new Rect(panel.x + 16f, panel.yMax - 44f, 220f, 32f),
+            $"Спросить работу (этапов: {QuestSystem.Instance.GetChainStage(chainId)})", btnStyle))
             QuestSystem.Instance.OfferChainQuest(chainId);
 
-        if (GUI.Button(new Rect(panel.xMax - 150f, panel.yMax - 44f, 130f, 32f), "Закрыть (F)", btnStyle))
+        // B-2: поручение на конкретное снаряжение/расходники
+        GUI.enabled = QuestSystem.Instance.ActiveCount < 4;
+        if (GUI.Button(new Rect(panel.x + 248f, panel.yMax - 44f, 220f, 32f), SpecificWorkLabel(), btnStyle))
+            OfferSpecificWork();
+        GUI.enabled = true;
+
+        if (GUI.Button(new Rect(panel.xMax - 150f, panel.yMax - 88f, 134f, 32f), "Закрыть (F)", btnStyle))
             _menuOpen = false;
+    }
+
+    /// <summary>Подпись кнопки «работа» под тип торговца.</summary>
+    private string SpecificWorkLabel()
+    {
+        switch (traderType)
+        {
+            case TraderType.Weapon: return "Работа: найти копьё";
+            case TraderType.Armor: return "Работа: найти кожаную броню";
+            case TraderType.Food: return "Работа: шкуры волков";
+            default: return "Работа: бинты";
+        }
+    }
+
+    /// <summary>B-2: квест на конкретный предмет (сбор/покупка).</summary>
+    private void OfferSpecificWork()
+    {
+        switch (traderType)
+        {
+            case TraderType.Weapon:
+                QuestSystem.Instance.OfferCollectQuest("spear", Equipment.FindWeapon("spear").Name, 1, 180);
+                break;
+            case TraderType.Armor:
+                QuestSystem.Instance.OfferCollectQuest("leather", Equipment.FindArmor("leather").Name, 1, 220);
+                break;
+            case TraderType.Food:
+                QuestSystem.Instance.OfferCollectQuest("шкура волка", "шкура волка", 3, 120);
+                break;
+            default:
+                QuestSystem.Instance.OfferCollectQuest("бинт", "бинт", 3, 100);
+                break;
+        }
     }
 
     private void Buy(TraderItem item, int price)
     {
         if (Inventory.Get("золото") < price || item.stock <= 0) return;
-        Inventory.Remove("золото", price);
-        Inventory.Add(item.name);
+
+        if (!string.IsNullOrEmpty(item.id))
+        {
+            // Снаряжение из каталога Equipment: кладём в рюкзак (видно в Tab)
+            bool isNew = Equipment.UnlockWeapon(item.id);
+            if (!isNew) isNew = Equipment.UnlockArmor(item.id);
+            if (!isNew)
+            {
+                ControlsHint.Notice($"{item.name} уже в рюкзаке");
+                return;
+            }
+            Inventory.Remove("золото", price);
+            QuestSystem.Instance.NotifyItemCollected(item.name); // квест «найди X» продвигается покупкой
+            ControlsHint.Notice($"Куплено: {item.name} (рюкзак, Tab)");
+        }
+        else
+        {
+            Inventory.Remove("золото", price);
+            Inventory.Add(item.name);
+        }
         item.stock--;
         _guardGoldPool += price / 2;
     }
@@ -218,9 +294,14 @@ public class Trader : MonoBehaviour
         Inventory.Add("золото", price);
     }
 
-    /// <summary>Оценка цены предмета игрока для продажи (эвристика по названию).</summary>
+    /// <summary>Оценка цены предмета игрока для продажи: каталог Equipment, иначе эвристика по имени.</summary>
     private static int EstimatePrice(string name)
     {
+        foreach (var w in Equipment.WeaponCatalog)
+            if (w.Name == name) return WeaponPrice(w);
+        foreach (var a in Equipment.ArmorCatalog)
+            if (a.Name == name) return ArmorPrice(a);
+
         switch (name)
         {
             case "катана": return 320;
