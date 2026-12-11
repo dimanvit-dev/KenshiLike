@@ -1,0 +1,229 @@
+using UnityEngine;
+using System.Collections.Generic;
+
+/// <summary>
+/// Система квестов в стиле Kenshi: нейтральные NPC (торговцы) дают задания.
+/// Типы: убить N бандитов, собрать N предметов, доставить в точку.
+/// Журнал — клавиша J. Награды: золото + предметы.
+/// </summary>
+public class QuestSystem : MonoBehaviour
+{
+    private static QuestSystem _instance;
+    public static QuestSystem Instance
+    {
+        get
+        {
+            if (_instance == null)
+            {
+                var go = new GameObject("QuestSystem");
+                _instance = go.AddComponent<QuestSystem>();
+            }
+            return _instance;
+        }
+    }
+
+    private readonly List<Quest> _activeQuests = new List<Quest>();
+    private readonly List<Quest> _completedQuests = new List<Quest>();
+    private bool _showQuestLog;
+
+    [System.Serializable]
+    public class Quest
+    {
+        public string id;
+        public string title;
+        public string description;
+        public QuestType type;
+        public int target;
+        public int progress;
+        public bool completed;
+        public int rewardGold;
+        public string rewardItem;
+    }
+
+    public enum QuestType { KillEnemies, CollectItems, Delivery }
+
+    private void Awake()
+    {
+        if (_instance != null && _instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+        _instance = this;
+    }
+
+    // ---------------- Публичный API ----------------
+
+    public void StartQuest(string id, string title, string description, QuestType type, int target, int rewardGold = 0, string rewardItem = "")
+    {
+        foreach (var q in _activeQuests)
+            if (q.id == id) return;
+
+        _activeQuests.Add(new Quest
+        {
+            id = id,
+            title = title,
+            description = description,
+            type = type,
+            target = target,
+            progress = 0,
+            completed = false,
+            rewardGold = rewardGold,
+            rewardItem = rewardItem
+        });
+        ControlsHint.Notice($"Новый квест: {title} (J — журнал)");
+    }
+
+    /// <summary>Убит бандит уровня lvl: продвигает квесты на уничтожение врагов.</summary>
+    public void NotifyEnemyKilled(int lvl)
+    {
+        foreach (var quest in _activeQuests)
+        {
+            if (quest.completed || quest.type != QuestType.KillEnemies) continue;
+            quest.progress++;
+            if (quest.progress >= quest.target) CompleteQuest(quest);
+            else ControlsHint.Notice($"Квест: {quest.title} ({quest.progress}/{quest.target})");
+        }
+    }
+
+    /// <summary>Игрок подобрал предмет: продвигает квесты на сбор.</summary>
+    public void NotifyItemCollected(string item)
+    {
+        foreach (var quest in _activeQuests)
+        {
+            if (quest.completed || quest.type != QuestType.CollectItems) continue;
+            quest.progress++;
+            if (quest.progress >= quest.target) CompleteQuest(quest);
+            else ControlsHint.Notice($"Квест: {quest.title} ({quest.progress}/{quest.target})");
+        }
+    }
+
+    public List<Quest> GetActiveQuests() => _activeQuests;
+    public List<Quest> GetCompletedQuests() => _completedQuests;
+    public int ActiveCount => _activeQuests.Count;
+
+    /// <summary>Торговец предлагает случайную работу (вызывается из меню торговца).</summary>
+    public void OfferRandomQuest()
+    {
+        // Не более 3 активных поручений
+        if (_activeQuests.Count >= 3)
+        {
+            ControlsHint.Notice("Слишком много незавершённых поручений");
+            return;
+        }
+
+        int roll = Random.Range(0, 3);
+        int lvl = GameProgress.PlayerLevel;
+        if (roll == 0)
+        {
+            int target = Random.Range(3, 6);
+            int gold = 60 + target * 25 + lvl * 10;
+            StartQuest($"kill_{System.DateTime.UtcNow.Ticks}",
+                "Зачистка от бандитов",
+                $"Уничтожить {target} бандитов в пустоши",
+                QuestType.KillEnemies, target, gold, "");
+        }
+        else if (roll == 1)
+        {
+            int target = Random.Range(3, 8);
+            int gold = 40 + target * 15;
+            StartQuest($"collect_{System.DateTime.UtcNow.Ticks}",
+                "Сбор припасов",
+                $"Собрать {target} единиц припасов (шкуры, оружие, зелья)",
+                QuestType.CollectItems, target, gold, "");
+        }
+        else
+        {
+            int target = Random.Range(2, 4);
+            int gold = 80 + target * 30;
+            StartQuest($"hunt_{System.DateTime.UtcNow.Ticks}",
+                "Охота на волков",
+                $"Уничтожить {target} волков — они гоняют караваны",
+                QuestType.KillEnemies, target, gold, "шкура волка");
+        }
+    }
+
+    private void CompleteQuest(Quest quest)
+    {
+        quest.completed = true;
+        _activeQuests.Remove(quest);
+        _completedQuests.Add(quest);
+
+        if (quest.rewardGold > 0)
+        {
+            Inventory.Add("золото", quest.rewardGold);
+            ControlsHint.Notice($"Квест выполнен: {quest.title} (+{quest.rewardGold} золота)");
+        }
+        if (!string.IsNullOrEmpty(quest.rewardItem))
+            Inventory.Add(quest.rewardItem);
+
+        GameAudio.PlayAt(PlayerPosition(), GameAudio.Thud, 0.5f, 1.3f);
+    }
+
+    private static Vector3 PlayerPosition()
+    {
+        var p = GameObject.Find("Player");
+        return p != null ? p.transform.position : Vector3.zero;
+    }
+
+    // ---------------- UI ----------------
+
+    private void Update()
+    {
+        if (Input.GetKeyDown(KeyCode.J)) _showQuestLog = !_showQuestLog;
+    }
+
+    private void OnGUI()
+    {
+        if (!_showQuestLog) return;
+
+        var titleStyle = new GUIStyle(GUI.skin.label)
+        {
+            fontSize = 20, alignment = TextAnchor.UpperCenter, fontStyle = FontStyle.Bold
+        };
+        titleStyle.normal.textColor = Color.white;
+
+        var itemStyle = new GUIStyle(GUI.skin.label) { fontSize = 15 };
+        itemStyle.normal.textColor = new Color(0.92f, 0.92f, 0.92f);
+
+        float pw = 420f;
+        float ph = Mathf.Min(120f + (_activeQuests.Count + _completedQuests.Count) * 46f, Screen.height - 120f);
+        var panel = new Rect(Screen.width * 0.5f - pw * 0.5f, Screen.height * 0.5f - ph * 0.5f, pw, ph);
+
+        var dim = new GUIStyle();
+        dim.normal.background = MakeTex(1, 1, new Color(0f, 0f, 0f, 0.72f));
+        GUI.Box(panel, "", dim);
+
+        GUI.Label(new Rect(panel.x, panel.y + 10f, pw, 30f), "Журнал квестов (J — закрыть)", titleStyle);
+
+        float y = panel.y + 48f;
+        if (_activeQuests.Count == 0 && _completedQuests.Count == 0)
+        {
+            GUI.Label(new Rect(panel.x + 18f, y, pw - 36f, 26f), "Поручений нет. Спросите торговца о работе.", itemStyle);
+            return;
+        }
+
+        foreach (var q in _activeQuests)
+        {
+            GUI.Label(new Rect(panel.x + 18f, y, pw - 36f, 24f), $"• {q.title} ({q.progress}/{q.target})", itemStyle);
+            y += 22f;
+            GUI.Label(new Rect(panel.x + 30f, y, pw - 48f, 22f), q.description + $" — награда: {q.rewardGold} зол.", itemStyle);
+            y += 30f;
+        }
+        if (_completedQuests.Count > 0)
+        {
+            y += 6f;
+            GUI.Label(new Rect(panel.x + 18f, y, pw - 36f, 24f), $"Выполнено: {_completedQuests.Count}", itemStyle);
+        }
+    }
+
+    private static Texture2D MakeTex(int w, int h, Color col)
+    {
+        var tex = new Texture2D(w, h);
+        var pixels = new Color[w * h];
+        for (int i = 0; i < pixels.Length; i++) pixels[i] = col;
+        tex.SetPixels(pixels);
+        tex.Apply();
+        return tex;
+    }
+}

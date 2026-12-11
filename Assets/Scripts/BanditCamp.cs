@@ -1,0 +1,156 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// Бандитский лагерь: палатки, частокол из кольев, костёр (точечный свет +
+/// мерцающее пламя), ящики и бочки. Всё склеено в один меш (один draw call).
+/// Вокруг лагеря бутстрап спавнит бандитов с привязкой к центру лагеря.
+/// </summary>
+public class BanditCamp : MonoBehaviour
+{
+    private static readonly Dictionary<Color, Material> _materials = new Dictionary<Color, Material>();
+
+    private static readonly Color RagDark  = new Color(0.30f, 0.14f, 0.12f);
+    private static readonly Color RagRed   = new Color(0.42f, 0.16f, 0.13f);
+    private static readonly Color WoodCol  = new Color(0.36f, 0.26f, 0.16f);
+    private static readonly Color StoneCol = new Color(0.42f, 0.40f, 0.38f);
+    private static readonly Color FlameCol = new Color(1f, 0.55f, 0.12f);
+
+    private Light _fireLight;
+    private readonly List<Transform> _flames = new List<Transform>();
+    private float _t;
+
+    private static Material Mat(Color c)
+    {
+        Material m;
+        if (!_materials.TryGetValue(c, out m))
+        {
+            m = GameShaders.CreateMaterial(c);
+            _materials[c] = m;
+        }
+        return m;
+    }
+
+    /// <summary>Строит лагерь в точке center. Возвращает позицию костра.</summary>
+    public static Vector3 Build(Vector3 center, WorldGenerator world, int tier)
+    {
+        var go = new GameObject("BanditCamp");
+        go.transform.position = center;
+        var camp = go.AddComponent<BanditCamp>();
+        camp.BuildStructures();
+        return camp._firePos;
+    }
+
+    private Vector3 _firePos;
+
+    private void BuildStructures()
+    {
+        var batch = new ProceduralMesh.Batch();
+        var root = transform;
+
+        // Палатки: 2-3 конуса-шатра вокруг центра
+        int tents = Random.Range(2, 4);
+        for (int i = 0; i < tents; i++)
+        {
+            float ang = Random.Range(0f, 360f) * Mathf.Deg2Rad;
+            float rad = Random.Range(2.5f, 5f);
+            Vector3 pos = new Vector3(Mathf.Cos(ang) * rad, -0.05f, Mathf.Sin(ang) * rad);
+            batch.Add(ProceduralMesh.TaperedCylinder(6, 1.5f, 0.05f, 2.1f, 1),
+                ProceduralMesh.TRS(pos, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), Vector3.one),
+                Random.value < 0.5f ? RagDark : RagRed);
+        }
+
+        // Частокол: дуга кольев вокруг лагеря (с проходом)
+        int stakes = Random.Range(10, 16);
+        float startAng = Random.Range(0f, 360f);
+        for (int i = 0; i < stakes; i++)
+        {
+            float ang = (startAng + i * (300f / stakes)) * Mathf.Deg2Rad;
+            float rad = 6.5f + Random.Range(-0.4f, 0.4f);
+            Vector3 pos = new Vector3(Mathf.Cos(ang) * rad, -0.2f, Mathf.Sin(ang) * rad);
+            float h = Random.Range(1.8f, 2.5f);
+            batch.Add(ProceduralMesh.TaperedCylinder(5, 0.10f, 0.06f, h, 1),
+                ProceduralMesh.TRS(pos, Quaternion.Euler(Random.Range(-4f, 4f), 0f, Random.Range(-4f, 4f)), Vector3.one),
+                WoodCol);
+        }
+
+        // Костёр: камни в круг + брёвна
+        _firePos = transform.position;
+        for (int i = 0; i < 6; i++)
+        {
+            float ang = i / 6f * Mathf.PI * 2f;
+            Vector3 pos = new Vector3(Mathf.Cos(ang) * 0.8f, 0f, Mathf.Sin(ang) * 0.8f);
+            batch.Add(ProceduralMesh.Prim(PrimitiveType.Sphere),
+                ProceduralMesh.TRS(pos, Quaternion.identity, Vector3.one * Random.Range(0.18f, 0.3f)),
+                StoneCol);
+        }
+        for (int i = 0; i < 3; i++)
+        {
+            float ang = Random.Range(0f, 360f);
+            batch.Add(ProceduralMesh.TaperedCylinder(6, 0.09f, 0.07f, 1.1f, 1),
+                ProceduralMesh.TRS(Vector3.zero, Quaternion.Euler(90f, ang, 0f), Vector3.one),
+                WoodCol);
+        }
+
+        // Ящики и бочки
+        for (int i = 0; i < Random.Range(2, 5); i++)
+        {
+            float ang = Random.Range(0f, 360f);
+            float rad = Random.Range(1.5f, 4f);
+            Vector3 pos = new Vector3(Mathf.Cos(ang) * rad, 0.2f, Mathf.Sin(ang) * rad);
+            batch.Add(ProceduralMesh.Prim(PrimitiveType.Cube),
+                ProceduralMesh.TRS(pos, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), Vector3.one * Random.Range(0.35f, 0.6f)),
+                WoodCol);
+        }
+        for (int i = 0; i < 2; i++)
+        {
+            float ang = Random.Range(0f, 360f);
+            float rad = Random.Range(1.5f, 4f);
+            Vector3 pos = new Vector3(Mathf.Cos(ang) * rad, 0.35f, Mathf.Sin(ang) * rad);
+            batch.Add(ProceduralMesh.TaperedCylinder(8, 0.28f, 0.24f, 0.7f, 1),
+                ProceduralMesh.TRS(pos, Quaternion.identity, Vector3.one),
+                WoodCol * 0.8f);
+        }
+
+        var mesh = batch.Build("CampMesh");
+        gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
+        gameObject.AddComponent<MeshRenderer>().sharedMaterial = Mat(Color.white);
+
+        // Пламя: три неосвещаемых конуса, мерцают в Update
+        var flameMat = GameShaders.CreateUnlitMaterial(FlameCol);
+        var flameMesh = ProceduralMesh.TaperedCylinder(6, 0.22f, 0.02f, 0.7f, 1);
+        for (int i = 0; i < 3; i++)
+        {
+            var fl = new GameObject("Flame");
+            fl.transform.SetParent(root, false);
+            fl.transform.localPosition = new Vector3(Random.Range(-0.15f, 0.15f), 0.1f, Random.Range(-0.15f, 0.15f));
+            fl.AddComponent<MeshFilter>().sharedMesh = flameMesh;
+            fl.AddComponent<MeshRenderer>().sharedMaterial = flameMat;
+            _flames.Add(fl.transform);
+        }
+
+        // Тёплый свет костра
+        var lightGo = new GameObject("FireLight");
+        lightGo.transform.SetParent(root, false);
+        lightGo.transform.localPosition = new Vector3(0f, 0.6f, 0f);
+        _fireLight = lightGo.AddComponent<Light>();
+        _fireLight.type = LightType.Point;
+        _fireLight.color = new Color(1f, 0.6f, 0.25f);
+        _fireLight.range = 14f;
+        _fireLight.shadows = LightShadows.None;
+    }
+
+    private void Update()
+    {
+        _t += Time.deltaTime;
+
+        if (_fireLight != null)
+            _fireLight.intensity = 1.4f + Mathf.Sin(_t * 11f) * 0.3f + Random.Range(-0.1f, 0.1f);
+
+        foreach (var fl in _flames)
+        {
+            float s = 1f + Mathf.Sin(_t * 13f + fl.localPosition.x * 7f) * 0.25f;
+            fl.localScale = new Vector3(s, 1f + Mathf.Sin(_t * 17f) * 0.3f, s);
+        }
+    }
+}

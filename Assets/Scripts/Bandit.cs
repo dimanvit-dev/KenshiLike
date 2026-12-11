@@ -1,0 +1,555 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// Бандит: процедурный гуманоид (рваная одежда, соломенная шляпа, дубина)
+/// с уровнем от 1 до 10; уровень светится над головой (LevelLabel).
+/// ИИ как у волков: бродяга -> погоня за игроком (радиус 14 м) -> удар дубиной.
+/// Бандит выше уровня игрока убить нельзя (урон блокирует SwordCombat);
+/// при смерти вызывается GameProgress.OnBanditKilled() — уровень игрока +1.
+/// </summary>
+public class Bandit : MonoBehaviour
+{
+    public int Level { get; private set; }
+    public bool IsDead { get; private set; }
+
+    /// <summary>Враждебность: нейтральные NPC (охрана торговцев) не преследуют игрока.</summary>
+    public bool Hostile { get; private set; } = true;
+    public Faction CurrentFaction => _faction;
+
+    // Для бутстрапа: жёстко задать уровень следующему заспавненному бандиту
+    // (гарантия слабых бандитов первого уровня на старте).
+    private static int _forcedLevel = -1;
+    public static void ForceNextLevel(int lvl) { _forcedLevel = lvl; }
+
+    // Для бутстрапа: жёстко задать фракцию следующему заспавненному бандиту
+    private static Faction? _forcedFaction = null;
+    public static void ForceNextFaction(Faction f) { _forcedFaction = f; }
+
+    private enum State { Wander, Chase, Dead }
+
+    private static readonly List<Bandit> _all = new List<Bandit>();
+    private static readonly Dictionary<Color, Material> _materials = new Dictionary<Color, Material>();
+
+    private static readonly Color[] Rags =
+    {
+        new Color(0.42f, 0.20f, 0.13f),  // ржавый
+        new Color(0.35f, 0.28f, 0.18f),  // коричневый
+        new Color(0.24f, 0.23f, 0.20f),  // грязно-серый
+        new Color(0.38f, 0.36f, 0.24f),  // пыльная олива
+    };
+    private static readonly Color Pants = new Color(0.13f, 0.12f, 0.15f);
+    private static readonly Color[] Skins =
+    {
+        new Color(0.78f, 0.58f, 0.45f),  // смуглый
+        new Color(0.87f, 0.68f, 0.55f),  // светлый
+        new Color(0.55f, 0.40f, 0.30f),  // тёмный
+    };
+    private static readonly Color Straw = new Color(0.70f, 0.60f, 0.36f);
+    private static readonly Color Wood  = new Color(0.40f, 0.28f, 0.17f);
+    private static readonly Color Hair  = new Color(0.09f, 0.08f, 0.07f);
+
+    private State _state = State.Wander;
+    private WorldGenerator _world;
+    private Transform _player;
+    private SwordCombat _playerCombat;
+
+    private float _health;
+    private float _attackCooldown;
+    private float _wanderTimer;
+    private Vector3 _wanderTarget;
+    private float _legPhase;
+    private float _yaw;
+    private float _deathT = -1f;
+    private float _swingT = -1f;
+    private float _stagger;
+    private string _weaponName;
+    private float _weaponMul = 1f;   // множитель урона от оружия
+    private Vector3 _home = new Vector3(0f, 0f, 99999f);
+    private float _homeRadius = 0f;
+    private Faction _faction;
+
+    private readonly Transform[] _hipPivots = new Transform[2];
+    private readonly Transform[] _armPivots = new Transform[2];
+
+    private void Awake()
+    {
+        Level = _forcedLevel > 0 ? _forcedLevel : Random.Range(1, 11); // 1..10
+        _forcedLevel = -1;
+        _health = 40f + 20f * Level;
+        _all.Add(this);
+        _faction = _forcedFaction ?? Factions.Random();
+        _forcedFaction = null;
+        _yaw = Random.Range(0f, 360f);
+        Build();
+    }
+
+    private void OnDestroy() { _all.Remove(this); }
+
+    /// <summary>Привязка к лагерю: бродячий режим не уходит дальше радиуса от центра.</summary>
+    public void SetHome(Vector3 center, float radius)
+    {
+        _home = center;
+        _homeRadius = radius;
+    }
+
+    /// <summary>Задать фракцию (для нейтральных NPC; вызывается сразу после AddComponent).</summary>
+    public void SetFaction(Faction f) { _faction = f; }
+
+    /// <summary>Враждебность: нейтральные не преследуют и не атакуют игрока.</summary>
+    public void SetHostile(bool hostile) { Hostile = hostile; }
+
+    private static Material Mat(Color c)
+    {
+        Material m;
+        if (!_materials.TryGetValue(c, out m))
+        {
+            m = GameShaders.CreateMaterial(c);
+            _materials[c] = m;
+        }
+        return m;
+    }
+
+    private GameObject Part(string name, Transform parent, Vector3 pos, Vector3 scale, PrimitiveType type, Color color, Quaternion rot = default)
+    {
+        var go = GameObject.CreatePrimitive(type);
+        go.name = name;
+        Destroy(go.GetComponent<Collider>());
+        var mf = go.GetComponent<MeshFilter>();
+        GameShaders.EnsureWhiteVertexColors(mf.sharedMesh);
+        go.GetComponent<MeshRenderer>().sharedMaterial = Mat(color);
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = pos;
+        go.transform.localScale = scale;
+        go.transform.localRotation = rot;
+        return go;
+    }
+
+    private GameObject Empty(string name, Transform parent, Vector3 pos)
+    {
+        var go = new GameObject(name);
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = pos;
+        return go;
+    }
+
+    /// <summary>Сегмент конечности (капсула), висящий от pivot-а вниз на length.</summary>
+    private GameObject Limb(string name, Transform parent, float length, float radius, Color color)
+    {
+        return Part(name, parent, new Vector3(0f, -length * 0.5f, 0f),
+                    new Vector3(radius * 2f, length * 0.5f, radius * 2f),
+                    PrimitiveType.Capsule, color);
+    }
+
+    private void Build()
+    {
+        Faction fac = _faction;
+        float hm, bm;
+        Factions.Proportions(fac, out hm, out bm);
+
+        // Палитра: пустынники — разнообразные лохмотья; Шек/Хиверы — цвета фракции
+        Color rag, skin;
+        if (fac == Faction.Dustmen)
+        {
+            rag = Rags[Random.Range(0, Rags.Length)];
+            skin = Skins[Random.Range(0, Skins.Length)];
+        }
+        else
+        {
+            rag = Factions.Cloth(fac);
+            skin = Factions.Skin(fac);
+        }
+
+        // Тело — отдельный масштабируемый родитель: пропорции фракции (рост/телосложение).
+        // Подписи уровня/здоровья живут вне его — остаются читаемыми.
+        var bodyGo = new GameObject("Body");
+        bodyGo.transform.SetParent(transform, false);
+        bodyGo.transform.localScale = new Vector3(bm, hm, bm);
+        var root = bodyGo.transform;
+
+        // Корпус: нагрудник + obi + ремень + шарф
+        Part("Chest", root, new Vector3(0f, 1.15f, 0f), new Vector3(0.36f, 0.46f, 0.22f), PrimitiveType.Cube, rag);
+        Part("Obi", root, new Vector3(0f, 0.90f, 0f), new Vector3(0.38f, 0.10f, 0.24f), PrimitiveType.Cube, new Color(rag.r * 0.6f, rag.g * 0.6f, rag.b * 0.6f));
+        Part("Belt", root, new Vector3(0f, 0.98f, 0f), new Vector3(0.39f, 0.06f, 0.25f), PrimitiveType.Cube, new Color(0.1f, 0.08f, 0.06f));
+        Part("Scarf", root, new Vector3(0f, 1.44f, 0f), new Vector3(0.26f, 0.09f, 0.26f), PrimitiveType.Cube, new Color(rag.r * 0.7f, rag.g * 0.7f, rag.b * 0.7f));
+
+        // Голова + волосы; головной убор разнообразен: каса-шляпа / капюшон / лысый
+        Part("Head", root, new Vector3(0f, 1.62f, 0f), new Vector3(0.20f, 0.22f, 0.20f), PrimitiveType.Sphere, skin);
+        if (Random.value < 0.4f)
+            Part("Mask", root, new Vector3(0f, 1.62f, 0f), new Vector3(0.22f, 0.08f, 0.22f), PrimitiveType.Cube, Hair);
+        Part("Hair", root, new Vector3(0f, 1.70f, 0f), new Vector3(0.21f, 0.10f, 0.21f), PrimitiveType.Sphere, Hair);
+
+        // Головной убор и особые приметы зависят от фракции
+        if (fac == Faction.Shek)
+        {
+            // Шек: хитиновый гребень, мандибулы, усики, хитиновые наплечники
+            Part("CarapaceRidge", root, new Vector3(0f, 1.76f, 0f), new Vector3(0.15f, 0.09f, 0.26f), PrimitiveType.Cube, Factions.Accent(fac) * 0.7f);
+            Part("MandibleL", root, new Vector3(0.055f, 1.55f, 0.10f), new Vector3(0.05f, 0.16f, 0.05f), PrimitiveType.Capsule, Hair, Quaternion.Euler(35f, 0f, -12f));
+            Part("MandibleR", root, new Vector3(-0.055f, 1.55f, 0.10f), new Vector3(0.05f, 0.16f, 0.05f), PrimitiveType.Capsule, Hair, Quaternion.Euler(35f, 0f, 12f));
+            Part("AntennaL", root, new Vector3(0.07f, 1.90f, -0.02f), new Vector3(0.03f, 0.24f, 0.03f), PrimitiveType.Capsule, Hair, Quaternion.Euler(-10f, 0f, -18f));
+            Part("AntennaR", root, new Vector3(-0.07f, 1.90f, -0.02f), new Vector3(0.03f, 0.24f, 0.03f), PrimitiveType.Capsule, Hair, Quaternion.Euler(-10f, 0f, 18f));
+            Part("CarapaceShoulderL", root, new Vector3(0.26f, 1.42f, 0f), new Vector3(0.16f, 0.10f, 0.22f), PrimitiveType.Cube, Factions.Accent(fac) * 0.6f);
+            Part("CarapaceShoulderR", root, new Vector3(-0.26f, 1.42f, 0f), new Vector3(0.16f, 0.10f, 0.22f), PrimitiveType.Cube, Factions.Accent(fac) * 0.6f);
+        }
+        else if (fac == Faction.Hivers)
+        {
+            // Хиверы: высокая маска + обтягивающий капор
+            var mask = new GameObject("TallMask");
+            mask.transform.SetParent(root, false);
+            mask.transform.localPosition = new Vector3(0f, 1.60f, 0f);
+            mask.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.TaperedCylinder(8, 0.14f, 0.10f, 0.46f, 1);
+            mask.AddComponent<MeshRenderer>().sharedMaterial = Mat(Factions.ClothDark(fac));
+            Part("HiverCapor", root, new Vector3(0f, 1.82f, 0f), new Vector3(0.20f, 0.08f, 0.20f), PrimitiveType.Sphere, Factions.Accent(fac) * 0.5f);
+        }
+        else
+        {
+            // Пустынники: каса-шляпа / капюшон / лысый
+            float headgear = Random.value;
+            if (headgear < 0.42f)
+            {
+                var hat = new GameObject("Kasa");
+                hat.transform.SetParent(root, false);
+                hat.transform.localPosition = new Vector3(0f, 1.76f, 0f);
+                hat.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.TaperedCylinder(12, 0.30f, 0.04f, 0.10f, 1);
+                hat.AddComponent<MeshRenderer>().sharedMaterial = Mat(Straw);
+            }
+            else if (headgear < 0.72f)
+            {
+                var hood = new GameObject("Hood");
+                hood.transform.SetParent(root, false);
+                hood.transform.localPosition = new Vector3(0f, 1.48f, 0f);
+                hood.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.TaperedCylinder(8, 0.17f, 0.10f, 0.32f, 1);
+                hood.AddComponent<MeshRenderer>().sharedMaterial = Mat(rag * 0.75f);
+            }
+        }
+
+        // Броня зависит от уровня: сильные бандиты бронированнее (разнообразие толпы)
+        if (Level >= 5)
+        {
+            Color armor = Factions.Accent(fac) * 0.8f;
+            Part("ChestArmor", root, new Vector3(0f, 1.16f, 0f), new Vector3(0.42f, 0.34f, 0.27f), PrimitiveType.Cube, armor);
+            Part("PauldronL", root, new Vector3(0.27f, 1.44f, 0f), new Vector3(0.15f, 0.09f, 0.21f), PrimitiveType.Cube, armor);
+            Part("PauldronR", root, new Vector3(-0.27f, 1.44f, 0f), new Vector3(0.15f, 0.09f, 0.21f), PrimitiveType.Cube, armor);
+        }
+
+        // Светящийся уровень + полоска здоровья над головой (вне масштабированного тела)
+        float labelY = 2.10f * hm;
+        var labelGo = new GameObject("LevelLabel");
+        labelGo.transform.SetParent(transform, false);
+        labelGo.transform.localPosition = new Vector3(0f, labelY, 0f);
+        labelGo.AddComponent<LevelLabel>().SetLevel(Level);
+
+        var hbGo = new GameObject("HealthBar");
+        hbGo.transform.SetParent(transform, false);
+        hbGo.transform.localPosition = new Vector3(0f, labelY + 0.35f, 0f);
+        hbGo.AddComponent<HealthBar>().Init(40f + 20f * Level, () => Health);
+
+        // Руки: плечо -> локоть -> кисть; в правой — дубина
+        for (int i = 0; i < 2; i++)
+        {
+            float x = i == 0 ? 0.24f : -0.24f;
+            var shoulder = Empty("Shoulder" + i, root, new Vector3(x, 1.38f, 0f)).transform;
+            _armPivots[i] = shoulder;
+
+            Limb("UpperArm" + i, shoulder, 0.28f, 0.05f, rag);
+            var elbow = Empty("Elbow" + i, shoulder, new Vector3(0f, -0.28f, 0f)).transform;
+            Limb("Forearm" + i, elbow, 0.26f, 0.045f, rag);
+            Part("Hand" + i, elbow, new Vector3(0f, -0.27f, 0f), new Vector3(0.07f, 0.08f, 0.06f), PrimitiveType.Cube, skin);
+
+            if (i == 0) // оружие в правой руке (правая = +X): дубина / посох / катана
+            {
+                var weapon = new GameObject("Weapon");
+                weapon.transform.SetParent(elbow, false);
+                weapon.transform.localPosition = new Vector3(0f, -0.27f, 0.02f);
+                weapon.transform.localRotation = Quaternion.Euler(95f, 0f, 0f);
+
+                // Оружие бандита зависит от уровня: слабее — дубина/посох, сильнее — топор/копьё/катана
+                float roll = Random.value;
+                float tierT = Mathf.Clamp01((Level - 1) / 9f);
+                float pick = roll * (0.35f + 0.65f * tierT); // сильные чаще получают хорошее оружие
+                _weaponName = "дубина";
+                _weaponMul = 1f;
+                if (pick < 0.30f) // дубина
+                {
+                    _weaponName = "дубина";
+                    weapon.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.TaperedCylinder(6, 0.055f, 0.035f, 0.55f, 1);
+                    weapon.AddComponent<MeshRenderer>().sharedMaterial = Mat(Wood);
+                }
+                else if (pick < 0.55f) // посох
+                {
+                    _weaponName = "посох";
+                    _weaponMul = 0.9f;
+                    weapon.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.TaperedCylinder(6, 0.03f, 0.03f, 1.1f, 1);
+                    weapon.AddComponent<MeshRenderer>().sharedMaterial = Mat(new Color(0.5f, 0.38f, 0.22f));
+                }
+                else if (pick < 0.72f) // топор
+                {
+                    _weaponName = "топор";
+                    _weaponMul = 1.25f;
+                    var shaft = new GameObject("AxeShaft");
+                    shaft.transform.SetParent(weapon.transform, false);
+                    shaft.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.TaperedCylinder(6, 0.03f, 0.028f, 0.8f, 1);
+                    shaft.AddComponent<MeshRenderer>().sharedMaterial = Mat(Wood);
+                    var head = new GameObject("AxeHead");
+                    head.transform.SetParent(weapon.transform, false);
+                    head.transform.localPosition = new Vector3(0f, -0.34f, 0.06f);
+                    head.transform.localRotation = Quaternion.Euler(20f, 0f, 0f);
+                    head.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.Prim(PrimitiveType.Cube);
+                    head.AddComponent<MeshRenderer>().sharedMaterial = Mat(new Color(0.55f, 0.56f, 0.58f));
+                    head.transform.localScale = new Vector3(0.16f, 0.20f, 0.05f);
+                }
+                else if (pick < 0.88f) // копьё
+                {
+                    _weaponName = "копьё";
+                    _weaponMul = 1.1f;
+                    weapon.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.TaperedCylinder(6, 0.025f, 0.025f, 1.6f, 1);
+                    weapon.AddComponent<MeshRenderer>().sharedMaterial = Mat(Wood);
+                    var tip = new GameObject("SpearTip");
+                    tip.transform.SetParent(weapon.transform, false);
+                    tip.transform.localPosition = new Vector3(0f, -0.85f, 0f);
+                    tip.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.TaperedCylinder(6, 0.045f, 0.005f, 0.18f, 1);
+                    tip.AddComponent<MeshRenderer>().sharedMaterial = Mat(new Color(0.62f, 0.64f, 0.68f));
+                }
+                else // катана
+                {
+                    _weaponName = "катана";
+                    _weaponMul = 1.45f;
+                    var blade = new GameObject("Blade");
+                    blade.transform.SetParent(weapon.transform, false);
+                    blade.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.TaperedCylinder(8, 0.028f, 0.018f, 0.85f, 1);
+                    blade.AddComponent<MeshRenderer>().sharedMaterial = Mat(new Color(0.62f, 0.64f, 0.68f));
+                    var hilt = new GameObject("Hilt");
+                    hilt.transform.SetParent(weapon.transform, false);
+                    hilt.transform.localPosition = new Vector3(0f, -0.26f, 0f);
+                    hilt.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.TaperedCylinder(6, 0.035f, 0.03f, 0.26f, 1);
+                    hilt.AddComponent<MeshRenderer>().sharedMaterial = Mat(new Color(0.3f, 0.08f, 0.08f));
+                }
+            }
+        }
+
+        // Ноги: бедро -> колено -> голень -> ступня
+        for (int i = 0; i < 2; i++)
+        {
+            float x = i == 0 ? 0.11f : -0.11f;
+            var hip = Empty("HipPivot" + i, root, new Vector3(x, 0.86f, 0f)).transform;
+            _hipPivots[i] = hip;
+
+            Limb("Thigh" + i, hip, 0.42f, 0.07f, Pants);
+            var knee = Empty("Knee" + i, hip, new Vector3(0f, -0.42f, 0f)).transform;
+            Limb("Shin" + i, knee, 0.42f, 0.06f, Pants);
+            Part("Foot" + i, knee, new Vector3(0f, -0.46f, 0.05f), new Vector3(0.10f, 0.07f, 0.22f), PrimitiveType.Cube, Wood);
+        }
+    }
+
+    private void Update()
+    {
+        if (_state == State.Dead)
+        {
+            AnimateDeath();
+            return;
+        }
+
+        if (_world == null)
+        {
+            var wg = FindObjectOfType<WorldGenerator>();
+            if (wg != null) _world = wg; else return;
+        }
+        if (_player == null)
+        {
+            var p = GameObject.Find("Player");
+            if (p != null) _player = p.transform;
+        }
+
+        _attackCooldown -= Time.deltaTime;
+        float dt = Time.deltaTime;
+
+        float distToPlayer = _player != null ? DistanceFlat(transform.position, _player.position) : 999f;
+
+        if (_state == State.Wander && Hostile && distToPlayer < 14f)
+            _state = State.Chase;
+        else if (_state == State.Chase && (!Hostile || distToPlayer > 20f))
+            _state = State.Wander;
+
+        Vector3 moveDir = Vector3.zero;
+        float speed = 0f;
+
+        if (_state == State.Wander)
+        {
+            _wanderTimer -= dt;
+            if (_wanderTimer <= 0f)
+            {
+                _wanderTimer = Random.Range(2f, 5f);
+                _wanderTarget = transform.position + new Vector3(Random.Range(-8f, 8f), 0f, Random.Range(-8f, 8f));
+                if (_homeRadius > 0f)
+                {
+                    Vector3 fromHome = _wanderTarget - _home;
+                    fromHome.y = 0f;
+                    if (fromHome.magnitude > _homeRadius)
+                        _wanderTarget = _home + fromHome.normalized * _homeRadius;
+                }
+            }
+            Vector3 to = _wanderTarget - transform.position;
+            to.y = 0f;
+            if (to.magnitude > 0.7f)
+            {
+                moveDir = to.normalized;
+                speed = 1.4f;
+            }
+        }
+        else // Chase
+        {
+            if (_player != null)
+            {
+                Vector3 toP = _player.position - transform.position;
+                toP.y = 0f;
+                if (toP.magnitude > 1.6f)
+                {
+                    moveDir = toP.normalized;
+                    speed = Mathf.Min(4.2f, 2.8f + 0.14f * Level);
+                }
+                else if (_attackCooldown <= 0f)
+                {
+                    _attackCooldown = 1.2f;
+                    _swingT = 0f;
+                    HitPlayer();
+                }
+            }
+        }
+
+        // Расталкивание, чтобы стая не сваливалась в кучу
+        Vector3 sep = Vector3.zero;
+        foreach (var other in _all)
+        {
+            if (other == this || other._state == State.Dead) continue;
+            Vector3 d = transform.position - other.transform.position;
+            d.y = 0f;
+            float m = d.magnitude;
+            if (m < 0.9f && m > 0.001f) sep += d / m * (0.9f - m);
+        }
+
+        // оглушение: бандит замирает на четверть секунды
+        if (_stagger > 0f)
+        {
+            _stagger -= dt;
+            moveDir = Vector3.zero;
+            speed = 0f;
+        }
+
+        // во время погони бандит всегда смотрит на игрока
+        float targetYaw = _yaw;
+        if (_state == State.Chase && _player != null)
+        {
+            Vector3 toP = _player.position - transform.position;
+            targetYaw = Mathf.Atan2(toP.x, toP.z) * Mathf.Rad2Deg;
+        }
+        else if (moveDir.sqrMagnitude > 0.0001f)
+            targetYaw = Mathf.Atan2(moveDir.x, moveDir.z) * Mathf.Rad2Deg;
+
+        Vector3 move = moveDir * speed + sep * 2.2f;
+        if (move.sqrMagnitude > 0.0001f)
+        {
+            move = Vector3.ClampMagnitude(move, 4.5f);
+            transform.position += move * dt;
+        }
+        _yaw = Mathf.LerpAngle(_yaw, targetYaw, 1f - Mathf.Exp(-8f * dt));
+
+        float cx = transform.position.x;
+        float cz = transform.position.z;
+        transform.position = new Vector3(cx, _world.GetHeight(cx, cz), cz);
+        transform.rotation = Quaternion.Euler(0f, _yaw, 0f);
+
+        Animate(speed, dt);
+    }
+
+    private void HitPlayer()
+    {
+        if (_playerCombat == null && _player != null)
+            _playerCombat = _player.GetComponent<SwordCombat>();
+        if (_playerCombat != null)
+            _playerCombat.TakeDamage((6f + 2f * Level) * _weaponMul);
+    }
+
+    public float Health => Mathf.Max(0f, _health);
+
+    /// <summary>Урон бандиту (СwordCombat): отбрасывание, оглушение, брызги; смерть -> уровень игрока +1.</summary>
+    public void TakeDamage(float amount, Vector3 fromPos = default)
+    {
+        if (_state == State.Dead) return;
+        _health -= amount;
+
+        // отброс от атакующего + короткое оглушение
+        if (fromPos != Vector3.zero)
+        {
+            Vector3 kb = transform.position - fromPos;
+            kb.y = 0f;
+            if (kb.sqrMagnitude > 0.0001f)
+                transform.position += kb.normalized * 0.3f;
+        }
+        _stagger = 0.25f;
+        BloodFX.Burst(transform.position + Vector3.up * 1.2f, new Color(0.5f, 0.08f, 0.06f), 8);
+
+        if (_health <= 0f)
+        {
+            _state = State.Dead;
+            IsDead = true;
+            if (Hostile)
+            {
+                GameProgress.OnBanditKilled();
+                QuestSystem.Instance.NotifyEnemyKilled(Level);
+            }
+            else
+                ControlsHint.Notice("Вы убили нейтрала. Пустошь это помнит...");
+            GameAudio.PlayAt(transform.position, GameAudio.Thud, 0.9f, 1f);
+            Inventory.Add(_weaponName ?? "дубина");
+            Inventory.Add("золото", Random.Range(1, 5));
+            _deathT = 0f;
+            BloodFX.Burst(transform.position + Vector3.up * 1.0f, new Color(0.45f, 0.07f, 0.05f), 16, 3f);
+        }
+    }
+
+    private void Animate(float speed, float dt)
+    {
+        _legPhase += speed * dt * 3.0f;
+        float amp = speed > 0.05f ? Mathf.Clamp(speed * 7f, 8f, 34f) : 0f;
+        float s = Mathf.Sin(_legPhase);
+
+        if (_hipPivots[0] != null) _hipPivots[0].localRotation = Quaternion.Euler(s * amp, 0f, 0f);
+        if (_hipPivots[1] != null) _hipPivots[1].localRotation = Quaternion.Euler(-s * amp, 0f, 0f);
+
+        // Руки качаются в противофазе ног; при ударе — замах правой
+        float armAmp = amp * 0.8f;
+        if (_armPivots[0] != null) _armPivots[0].localRotation = Quaternion.Euler(-s * armAmp, 0f, 0f);
+        if (_armPivots[1] != null) _armPivots[1].localRotation = Quaternion.Euler(s * armAmp, 0f, 0f);
+
+        if (_swingT >= 0f)
+        {
+            _swingT += dt;
+            float t = _swingT / 0.4f;
+            if (t >= 1f) { _swingT = -1f; }
+            else if (_armPivots[0] != null)
+            {
+                // дубина идёт вверх-вперёд и возвращается
+                _armPivots[0].localRotation = Quaternion.Euler(-Mathf.Sin(t * Mathf.PI) * 110f, 0f, 0f);
+            }
+        }
+    }
+
+    /// <summary>Смерть: падение на бок, погружение в землю, исчезновение.</summary>
+    private void AnimateDeath()
+    {
+        _deathT += Time.deltaTime;
+        float t = Mathf.Clamp01(_deathT / 0.5f);
+        transform.rotation = Quaternion.Euler(0f, _yaw, 90f * t);
+
+        if (_deathT > 0.6f)
+            transform.position -= Vector3.up * 0.35f * Time.deltaTime;
+
+        if (_deathT > 3f)
+            Destroy(gameObject);
+    }
+
+    private static float DistanceFlat(Vector3 a, Vector3 b)
+    {
+        return new Vector2(a.x - b.x, a.z - b.z).magnitude;
+    }
+}

@@ -1,0 +1,156 @@
+using UnityEngine;
+
+/// <summary>
+/// Цикл дня/ночи и пыльные бури в стиле Kenshi.
+/// Время суток: 0-24 часа, скорость настраивается. Пыльная буря: случайное событие,
+/// затемнение неба, усиление тумана, частицы пыли, снижение видимости.
+/// </summary>
+public class DayNightCycle : MonoBehaviour
+{
+    [Header("Время")]
+    [SerializeField] private float dayLengthSeconds = 600f; // реальных секунд в одних игровых сутках
+    [SerializeField] private float timeScale = 1f;
+    private float _timeOfDay = 8f; // начинаем с утра (8 часов)
+
+    [Header("Солнце")]
+    [SerializeField] private float sunIntensityDay = 1.15f;
+    [SerializeField] private float sunIntensityNight = 0.15f;
+    [SerializeField] private Color sunColorDay = new Color(1f, 0.93f, 0.80f);
+    [SerializeField] private Color sunColorNight = new Color(0.4f, 0.45f, 0.6f);
+    private Light _sun;
+
+    [Header("Небо и туман")]
+    [SerializeField] private Color fogColorDay = new Color(0.70f, 0.62f, 0.48f);
+    [SerializeField] private Color fogColorNight = new Color(0.15f, 0.18f, 0.25f);
+    [SerializeField] private float fogStartDay = 40f;
+    [SerializeField] private float fogEndDay = 210f;
+    [SerializeField] private float fogStartNight = 20f;
+    [SerializeField] private float fogEndNight = 120f;
+
+    [Header("Пыльная буря")]
+    [SerializeField] private float stormChancePerMinute = 0.05f; // шанс бури в минуту
+    [SerializeField] private float stormDuration = 45f; // длительность бури (сек)
+    [SerializeField] private float stormCooldown = 180f; // кулдаун между бурями
+    private bool _stormActive;
+    private float _stormTimer;
+    private float _stormCooldownTimer;
+    private ParticleSystem _dustParticles;
+
+    public float TimeOfDay => _timeOfDay;
+    public bool IsStorm => _stormActive;
+    public float StormIntensity => _stormActive ? 1f : 0f;
+
+    private void Start()
+    {
+        _sun = FindObjectOfType<Light>();
+        if (_sun == null)
+        {
+            var lightGo = new GameObject("Directional Light");
+            lightGo.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
+            _sun = lightGo.AddComponent<Light>();
+            _sun.type = LightType.Directional;
+        }
+        SetupDustParticles();
+    }
+
+    private void Update()
+    {
+        float dt = Time.deltaTime * timeScale;
+        _timeOfDay += (dt / dayLengthSeconds) * 24f;
+        if (_timeOfDay >= 24f) _timeOfDay -= 24f;
+
+        UpdateLighting();
+        UpdateStorm();
+    }
+
+    private void UpdateLighting()
+    {
+        // Плавный переход день/ночь (рассвет 5-7, закат 17-19)
+        float t = GetDayNightT();
+        Color sunColor = Color.Lerp(sunColorNight, sunColorDay, t);
+        float intensity = Mathf.Lerp(sunIntensityNight, sunIntensityDay, t);
+
+        if (_sun != null)
+        {
+            _sun.color = sunColor;
+            _sun.intensity = intensity * (1f - StormIntensity * 0.7f);
+        }
+
+        // Туман и небо
+        Color fogColor = Color.Lerp(fogColorNight, fogColorDay, t);
+        float fogStart = Mathf.Lerp(fogStartNight, fogStartDay, t);
+        float fogEnd = Mathf.Lerp(fogEndNight, fogEndDay, t);
+
+        RenderSettings.fogColor = fogColor;
+        RenderSettings.fogStartDistance = fogStart * (1f - StormIntensity * 0.5f);
+        RenderSettings.fogEndDistance = fogEnd * (1f - StormIntensity * 0.6f);
+
+        //Ambient
+        RenderSettings.ambientLight = new Color(
+            Mathf.Lerp(0.15f, 0.52f, t),
+            Mathf.Lerp(0.18f, 0.48f, t),
+            Mathf.Lerp(0.25f, 0.42f, t)
+        );
+    }
+
+    private float GetDayNightT()
+    {
+        // 0 = ночь, 1 = день; плавные сумерки
+        if (_timeOfDay < 5f || _timeOfDay > 19f) return 0f;
+        if (_timeOfDay < 7f) return (_timeOfDay - 5f) / 2f;
+        if (_timeOfDay > 17f) return (19f - _timeOfDay) / 2f;
+        return 1f;
+    }
+
+    private void UpdateStorm()
+    {
+        _stormCooldownTimer -= Time.deltaTime;
+
+        if (_stormActive)
+        {
+            _stormTimer -= Time.deltaTime;
+            if (_stormTimer <= 0f)
+            {
+                _stormActive = false;
+                _stormCooldownTimer = stormCooldown;
+                if (_dustParticles != null) _dustParticles.Stop();
+                ControlsHint.Notice("Пыльная буря закончилась");
+            }
+        }
+        else if (_stormCooldownTimer <= 0f && Random.value < stormChancePerMinute * (Time.deltaTime / 60f))
+        {
+            StartStorm();
+        }
+    }
+
+    private void StartStorm()
+    {
+        _stormActive = true;
+        _stormTimer = stormDuration;
+        ControlsHint.Notice("Началась пыльная буря!");
+        if (_dustParticles != null) _dustParticles.Play();
+    }
+
+    private void SetupDustParticles()
+    {
+        var go = new GameObject("DustParticles");
+        go.transform.position = new Vector3(0f, 5f, 0f);
+        _dustParticles = go.AddComponent<ParticleSystem>();
+        var main = _dustParticles.main;
+        main.startColor = new Color(0.7f, 0.6f, 0.4f, 0.3f);
+        main.startSize = new ParticleSystem.MinMaxCurve(0.3f, 0.8f);
+        main.startLifetime = 8f;
+        main.startSpeed = new ParticleSystem.MinMaxCurve(2f, 5f);
+        main.maxParticles = 500;
+        main.simulationSpace = ParticleSystemSimulationSpace.World;
+
+        var emission = _dustParticles.emission;
+        emission.rateOverTime = 100f;
+
+        var shape = _dustParticles.shape;
+        shape.shapeType = ParticleSystemShapeType.Box;
+        shape.scale = new Vector3(80f, 20f, 80f);
+
+        _dustParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+    }
+}
