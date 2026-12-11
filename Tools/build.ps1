@@ -1,4 +1,4 @@
-# Batch build for KenshiLike (Unity 6000.6.0f1).
+﻿# Batch build for KenshiLike (Unity 6000.6.0f1).
 # Serializes Unity builds across agents with a named mutex, because Unity locks
 # the project folder: two concurrent batch builds corrupt Library or fail.
 #
@@ -65,7 +65,7 @@ try {
     $proc.Refresh()
 
     $logText = ''
-    if (Test-Path $log) { $logText = Get-Content $log -Raw }
+    if (Test-Path $log) { $logText = Get-Content $log -Raw -Encoding UTF8 }
     $errors = @()
     if ($logText) {
         $errors = [regex]::Matches($logText, '(?m)^.*error CS\d+:.*$') | ForEach-Object { $_.Value } | Select-Object -Unique
@@ -82,8 +82,8 @@ try {
         $code = 1
     }
     else {
-        $done = [regex]::Match($logText, '(?m)^.*Build completed.*$').Value
-        if ($done) { Write-Host "[build] OK $done" } else { Write-Host "[build] OK (no 'Build completed' marker; check $log)" }
+        $done = [regex]::Match($logText, '(?m)^Build Finished, Result: .*$').Value
+        if ($done) { Write-Host "[build] OK $done" } else { Write-Host "[build] OK (no 'Build Finished' marker; check $log)" }
         $code = 0
     }
 }
@@ -104,3 +104,4 @@ if ($code -eq 0 -and $Run) {
 }
 
 exit $code
+
