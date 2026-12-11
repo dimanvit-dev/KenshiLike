@@ -14,14 +14,19 @@ public class ControlsHint : MonoBehaviour
     private GUIStyle _labelStyle, _buttonStyle, _titleStyle, _dimStyle, _subStyle;
     private bool _gameOver;
     private bool _invOpen;
+    private bool _paused;
+    private bool _showHelp = true;
     private string _deathReason = "";
     private Transform _player;
+
+    /// <summary>Экран окончания игры показан (автосохранение не пишет поверх).</summary>
+    public static bool IsGameOver { get; private set; }
 
     /// <summary>Подсказка управления: счётчик бинтов и подсказка автопилота живые.</summary>
     private static string HintText() =>
         "WASD — движение   |   Shift — бег   |   Space — прыжок   |   ЛКМ — удар мечом\n" +
         $"Зажать ПКМ / Q,E — вращение камеры   |   Колесо — зум   |   H — перевязка (бинтов: {Inventory.Get(Healing.BandageItem)})\n" +
-        "Tab — инвентарь и снаряжение (1..5 — оружие, 6..0 — броня)   |   Y — автопилот   |   F5 — сохранить   |   F9 — загрузить   |   ESC — выход";
+        "Tab — инвентарь и снаряжение (1..5 — оружие, 6..0 — броня, R/T — следующее)   |   Y — автопилот   |   F5 — сохранить   |   F9 — загрузить   |   F1 — скрыть подсказку   |   ESC — пауза";
 
     // Всплывающее сообщение (например, «бандит слишком силён»)
     private static string _notice = "";
@@ -36,8 +41,20 @@ public class ControlsHint : MonoBehaviour
 
     private void Update()
     {
-        if (Input.GetKeyDown(KeyCode.Escape))
-            Application.Quit();
+        if (Input.GetKeyDown(KeyCode.F1))
+            _showHelp = !_showHelp;
+
+        // ESC — пауза (выход из неё повторным ESC), а не мгновенное закрытие игры
+        if (_paused)
+        {
+            if (Input.GetKeyDown(KeyCode.Escape)) SetPaused(false);
+            return;
+        }
+        if (Input.GetKeyDown(KeyCode.Escape) && !_gameOver)
+        {
+            SetPaused(true);
+            return;
+        }
 
         // Сохранение / загрузка прогресса и панель инвентаря
         if (Input.GetKeyDown(KeyCode.F5))
@@ -82,6 +99,7 @@ public class ControlsHint : MonoBehaviour
     private void EndGame(string reason)
     {
         _gameOver = true;
+        IsGameOver = true;
         _deathReason = reason;
 
         // Останавливаем игрока под экраном окончания
@@ -115,6 +133,12 @@ public class ControlsHint : MonoBehaviour
             Debug.Log("Restart failed: " + e.Message);
         }
         Application.Quit();
+    }
+
+    private void SetPaused(bool paused)
+    {
+        _paused = paused;
+        Time.timeScale = paused ? 0f : 1f;
     }
 
     private void OnGUI()
@@ -157,10 +181,17 @@ public class ControlsHint : MonoBehaviour
             _noticeStyle.normal.textColor = new Color(1f, 0.75f, 0.3f);
         }
 
+        if (_paused)
+        {
+            DrawPauseMenu();
+            return;
+        }
+
         if (!_gameOver)
         {
-            // Подсказка управления
-            GUI.Label(new Rect(16f, Screen.height - 60f, Screen.width - 32f, 44f), HintText(), _labelStyle);
+            // Подсказка управления (F1 скрывает/показывает)
+            if (_showHelp)
+                GUI.Label(new Rect(16f, Screen.height - 60f, Screen.width - 32f, 44f), HintText(), _labelStyle);
 
             // Здоровье и счётчик убийств
             var player = GameObject.Find("Player");
@@ -174,6 +205,14 @@ public class ControlsHint : MonoBehaviour
                 string auto = AutoPilot.Active ? $"   |   АВТОПИЛОТ: {AutoPilot.Goal}" : "";
                 GUI.Label(new Rect(16f, 12f, 860f, 28f),
                     $"Здоровье: {hp}   |   Волков убито: {Wolf.KillCount}   |   Уровень: {GameProgress.PlayerLevel}   |   Бандитов убито: {GameProgress.BanditsKilled}{auto}", hpStyle);
+
+                // Полоска здоровья под строкой: цифры хороши, но глазами быстрее по бару
+                float ratio = combat != null ? Mathf.Clamp01(combat.Health / Mathf.Max(1f, combat.MaxHealth)) : 0f;
+                GUI.color = new Color(0.08f, 0.08f, 0.09f, 0.75f);
+                GUI.DrawTexture(new Rect(16f, 44f, 244f, 10f), Texture2D.whiteTexture);
+                GUI.color = hpColor;
+                GUI.DrawTexture(new Rect(18f, 46f, 240f * ratio, 6f), Texture2D.whiteTexture);
+                GUI.color = Color.white;
             }
 
             // Всплывающее сообщение (гейт уровня бандитов и т.п.)
@@ -186,7 +225,7 @@ public class ControlsHint : MonoBehaviour
 
             // Кнопка выхода
             if (GUI.Button(new Rect(Screen.width - 132f, 12f, 116f, 32f), "Выход (ESC)", _buttonStyle))
-                Application.Quit();
+                SetPaused(true);
         }
         else
         {
@@ -207,9 +246,31 @@ public class ControlsHint : MonoBehaviour
         }
     }
 
-    // ----- Снаряжение и статы (панель Tab) -----
+    /// <summary>Пауза: ESC открывает меню, время останавливается.</summary>
+    private void DrawPauseMenu()
+    {
+        GUI.Box(new Rect(0f, 0f, Screen.width, Screen.height), "", _dimStyle);
+        GUI.Label(new Rect(0f, Screen.height * 0.28f, Screen.width, 80f), "ПАУЗА", _titleStyle);
 
-    /// <summary>1..5 — оружие, 6..9 и 0 — броня (работают при открытой панели).</summary>
+        float bw = 240f, bh = 44f;
+        float x = Screen.width * 0.5f - bw * 0.5f;
+        float y = Screen.height * 0.42f;
+
+        if (GUI.Button(new Rect(x, y, bw, bh), "Продолжить (ESC)", _buttonStyle))
+            SetPaused(false);
+        if (GUI.Button(new Rect(x, y + bh + 10f, bw, bh), "Сохранить (F5)", _buttonStyle))
+            SaveSystem.Save();
+        if (GUI.Button(new Rect(x, y + 2f * (bh + 10f), bw, bh), "Выход в Windows", _buttonStyle))
+        {
+            SaveSystem.Save();
+            Application.Quit();
+        }
+
+        GUI.Label(new Rect(0f, y + 3f * (bh + 10f) + 10f, Screen.width, 30f),
+            "F1 — скрыть/показать подсказку управления", _subStyle);
+    }
+
+    /// <summary>1..5 — оружие, 6..0 — броня, R/T — следующее снаряжение (панель Tab).</summary>
     private void HandleEquipmentKeys()
     {
         for (int i = 0; i < 5; i++)
@@ -222,6 +283,12 @@ public class ControlsHint : MonoBehaviour
             if (Input.GetKeyDown(key))
                 EquipArmorSlot(i);
         }
+
+        if (Input.GetKeyDown(KeyCode.R) && Equipment.CycleWeapon(1))
+            Notice($"Оружие: {Equipment.Weapon.Name}");
+
+        if (Input.GetKeyDown(KeyCode.T) && Equipment.CycleArmor(1))
+            Notice($"Броня: {Equipment.Armor.Name}");
     }
 
     private static void EquipWeaponSlot(int slot)

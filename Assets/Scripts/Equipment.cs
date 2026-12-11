@@ -25,6 +25,7 @@ public static class Equipment
         public string Name;
         public float Reduction;    // доля погашенного входящего урона, 0..0.6
         public float CooldownMul;  // плата за вес: множитель задержки удара
+        public float MoveMul;      // плата за вес: множитель скорости ходьбы и бега
     }
 
     // Ржавая катана = базовая точка баланса: 40 урона при 80 HP у волка — два удара,
@@ -36,15 +37,18 @@ public static class Equipment
         new WeaponDef { Id = "wakizashi",    Name = "Вакидзаси",       Damage = 34f, Cooldown = 0.34f, Range = 2.2f },
         new WeaponDef { Id = "spear",        Name = "Копьё",           Damage = 42f, Cooldown = 0.70f, Range = 3.6f },
         new WeaponDef { Id = "staff",        Name = "Посох странника", Damage = 36f, Cooldown = 0.45f, Range = 3.0f },
+        new WeaponDef { Id = "naginata",     Name = "Нагината",        Damage = 54f, Cooldown = 0.95f, Range = 3.9f },
+        new WeaponDef { Id = "sickle",       Name = "Серп",            Damage = 26f, Cooldown = 0.30f, Range = 2.0f },
     };
 
     public static readonly ArmorDef[] ArmorCatalog =
     {
-        new ArmorDef { Id = "rags",    Name = "Лохмотья",           Reduction = 0.00f, CooldownMul = 1.00f },
-        new ArmorDef { Id = "leather", Name = "Кожаная броня",      Reduction = 0.15f, CooldownMul = 1.04f },
-        new ArmorDef { Id = "chain",   Name = "Кольчуга",           Reduction = 0.28f, CooldownMul = 1.10f },
-        new ArmorDef { Id = "lacquer", Name = "Лакированная броня", Reduction = 0.42f, CooldownMul = 1.18f },
-        new ArmorDef { Id = "plate",   Name = "Самурайские латы",   Reduction = 0.52f, CooldownMul = 1.28f },
+        new ArmorDef { Id = "rags",    Name = "Лохмотья",           Reduction = 0.00f, CooldownMul = 1.00f, MoveMul = 1.00f },
+        new ArmorDef { Id = "leather", Name = "Кожаная броня",      Reduction = 0.15f, CooldownMul = 1.04f, MoveMul = 0.99f },
+        new ArmorDef { Id = "chain",   Name = "Кольчуга",           Reduction = 0.28f, CooldownMul = 1.10f, MoveMul = 0.96f },
+        new ArmorDef { Id = "scale",   Name = "Чешуйчатая броня",   Reduction = 0.36f, CooldownMul = 1.14f, MoveMul = 0.94f },
+        new ArmorDef { Id = "lacquer", Name = "Лакированная броня", Reduction = 0.42f, CooldownMul = 1.18f, MoveMul = 0.92f },
+        new ArmorDef { Id = "plate",   Name = "Самурайские латы",   Reduction = 0.52f, CooldownMul = 1.28f, MoveMul = 0.88f },
     };
 
     private static readonly List<string> _ownedWeapons = new List<string>();

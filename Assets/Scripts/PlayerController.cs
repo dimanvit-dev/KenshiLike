@@ -22,6 +22,7 @@ public class PlayerController : MonoBehaviour
 
     private CharacterController _controller;
     private ThirdPersonCamera _camera;
+    private WorldGenerator _world;
     private float _verticalVelocity;
 
     // Внешнее управление (автопилот): направление в мировых координатах
@@ -78,6 +79,13 @@ public class PlayerController : MonoBehaviour
     public Vector3 LastMove { get; private set; }
     public float LastSpeed => LastMove.magnitude;
 
+    /// <summary>Тяжёлая броня замедляет: MoveMul из каталога экипировки.</summary>
+    private static float SpeedMul()
+    {
+        var armor = Equipment.Armor;
+        return armor != null ? Mathf.Clamp(armor.MoveMul, 0.7f, 1.1f) : 1f;
+    }
+
     private void Awake()
     {
         _controller = GetComponent<CharacterController>();
@@ -88,6 +96,22 @@ public class PlayerController : MonoBehaviour
         // Камеру ищем лениво — на случай порядка инициализации
         if (_camera == null)
             _camera = Camera.main != null ? Camera.main.GetComponent<ThirdPersonCamera>() : null;
+
+        // Край мира: за ним пустота и падение — мягко возвращаем героя внутрь
+        if (_world == null) _world = FindObjectOfType<WorldGenerator>();
+        if (_world != null)
+        {
+            float edge = _world.WorldSize * 0.5f - 6f;
+            Vector3 p = transform.position;
+            float cx = Mathf.Clamp(p.x, -edge, edge);
+            float cz = Mathf.Clamp(p.z, -edge, edge);
+            if (cx != p.x || cz != p.z)
+            {
+                _controller.Move(new Vector3(cx - p.x, 0f, cz - p.z));
+                if (Time.frameCount % 240 == 0)
+                    ControlsHint.Notice("Край пустоши: дальше не пройти");
+            }
+        }
 
         // Защита от «протухшего» внешнего ввода: автопилот обновляет его каждый кадр,
         // а порядок Update у компонентов не гарантирован — даём запас в два кадра,
@@ -109,15 +133,15 @@ public class PlayerController : MonoBehaviour
             moving = _externalDir.sqrMagnitude > 0.0001f;
             if (moving)
             {
-                float speed = _externalRun ? runSpeed : walkSpeed;
+                float speed = (_externalRun ? runSpeed : walkSpeed) * SpeedMul();
                 move = _externalDir.normalized * speed;
             }
         }
         else
         {
             moving = new Vector2(h, v).sqrMagnitude > 0.01f;
-            float speed = (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift))
-                ? runSpeed : walkSpeed;
+            float speed = ((Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift))
+                ? runSpeed : walkSpeed) * SpeedMul();
 
             if (moving && _camera != null)
             {
@@ -138,9 +162,9 @@ public class PlayerController : MonoBehaviour
                 Quaternion target = Quaternion.LookRotation(flat);
                 if (_external)
                 {
-                    // Автопилот: разворот мгновенный, иначе герой «ходит задом наперёд»,
-                    // пока Slerp догоняет убегающую цель
-                    transform.rotation = target;
+                    // Автопилот: точный разворот на цель; если в этом кадре вызван
+                    // FaceTowards — не перебиваем его разворотом по движению
+                    if (Time.frameCount != _faceLockFrame) transform.rotation = target;
                 }
                 else
                 {

@@ -42,6 +42,7 @@ public class Samurai : MonoBehaviour
     private float _attackT = -1f;                 // время с начала удара (-1 = не бьёт)
     private int _lastStepIdx;                      // индекс шага для звука подошв
     private float _attackDuration = 0.55f;         // задаётся SwordCombat под скорость оружия
+    private float _comboDir = 1f;                  // сторона диагонали в комбо
 
     /// <summary>Доля длительности удара, когда лезвие проходит через цель (на рубящем проходе).</summary>
     public const float HitPhase = 0.42f;
@@ -99,6 +100,7 @@ public class Samurai : MonoBehaviour
     {
         _attackDuration = Mathf.Clamp(duration, 0.30f, 0.90f);
         _attackT = 0f; // быстрый повторный удар перехватывает замах, а не ждёт конца
+        _comboDir = -_comboDir; // следующий удар — по другой диагонали
     }
 
     private GameObject Empty(string name, Transform parent, Vector3 pos)
@@ -164,7 +166,9 @@ public class Samurai : MonoBehaviour
 
         // Катана в правой руке (правая сторона при взгляде по +Z — это -X)
         var swordGo = Empty("Katana", _elbowR, new Vector3(0f, -0.29f, 0.03f));
-        swordGo.transform.localRotation = Quaternion.Euler(100f, 0f, 0f);
+        // 172° — клинок продолжает линию предплечья: удар идёт вперёд-вниз,
+        // а не назад через плечо (было 100°, из-за чего взмах читался как «бьёт назад»)
+        swordGo.transform.localRotation = Quaternion.Euler(172f, 0f, 0f);
         var saya = new GameObject("Saya");
         saya.transform.SetParent(swordGo.transform, false);
         saya.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.TaperedCylinder(8, 0.030f, 0.020f, 0.72f, 1);
@@ -341,6 +345,11 @@ public class Samurai : MonoBehaviour
                 lean = Mathf.Lerp(10f, 0f, u);
                 hipShift = Mathf.Lerp(0.06f, 0f, u);
             }
+
+            // Комбо: каждый следующий удар идёт по другой диагонали (слева/справа)
+            armZ *= _comboDir;
+            torsoYaw *= _comboDir;
+            hipsYaw *= _comboDir;
 
             _shoulderR.localRotation = Quaternion.Euler(armX, 0f, armZ);
             _elbowR.localRotation = Quaternion.Euler(elbowX, 0f, 0f);

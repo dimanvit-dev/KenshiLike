@@ -50,6 +50,14 @@ public class GameBootstrap : MonoBehaviour
         gameObject.AddComponent<ControlsHint>();
 
         InvokeRepeating(nameof(Diagnose), 1.5f, 15f);
+        InvokeRepeating(nameof(AutoSave), 120f, 120f);
+    }
+
+    /// <summary>Автосохранение раз в две минуты: прогресс не теряется при закрытии игры.</summary>
+    private void AutoSave()
+    {
+        if (ControlsHint.IsGameOver) return;
+        SaveSystem.Save();
     }
 
     /// <summary>Рантайм-диагностика: пишет в Player.log, что мир реально построен и материалы валидны.</summary>
@@ -142,6 +150,7 @@ public class GameBootstrap : MonoBehaviour
         go.AddComponent<Healing>();   // H — перевязка бинтом
         go.AddComponent<AutoPilot>(); // Y — автопилот-прокачка
         go.AddComponent<Ambience>();  // ветер, дрон и тревога рядом с врагом
+        go.AddComponent<FootDust>();  // пыль из-под ног при беге
 
         // Стартовый запас бинтов (сохранение ниже перезапишет инвентарь)
         Inventory.Add(Healing.BandageItem, 3, false);

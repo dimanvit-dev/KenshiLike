@@ -27,6 +27,13 @@ public class ThirdPersonCamera : MonoBehaviour
     private float _yaw;
     private float _pitch = 25f;
     private bool _initialized;
+    private static float _shake;
+
+    /// <summary>Встряска камеры: попадания, полученный урон, тяжёлые удары.</summary>
+    public static void Shake(float amount)
+    {
+        _shake = Mathf.Min(0.5f, Mathf.Max(_shake, amount));
+    }
 
     /// <summary>Направление "вперёд" камеры, спроецированное на горизонт (для движения WASD).</summary>
     public Vector3 ForwardOnPlane
@@ -41,7 +48,6 @@ public class ThirdPersonCamera : MonoBehaviour
     private void LateUpdate()
     {
         if (Target == null) return;
-
         if (Input.GetMouseButton(1))
         {
             _yaw += Input.GetAxis("Mouse X") * sensitivity;
@@ -76,5 +82,12 @@ public class ThirdPersonCamera : MonoBehaviour
         }
 
         transform.rotation = rotation;
+
+        // Встряска затухает сама
+        if (_shake > 0.0001f)
+        {
+            transform.position += Random.insideUnitSphere * _shake;
+            _shake = Mathf.MoveTowards(_shake, 0f, Time.deltaTime * 1.6f);
+        }
     }
 }
