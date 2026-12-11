@@ -98,6 +98,25 @@ finally {
 
 Write-Host ("[build] elapsed {0:N1}s" -f $sw.Elapsed.TotalSeconds)
 
+# Unity stores assets in <exe name>_Data. If the exe was renamed by hand (or copied),
+# the player fails with "There should be 'X_Data' folder next to the executable".
+# Fix automatically: rename the product data folder to match the exe name.
+if ($code -eq 0) {
+    $exeBase = [System.IO.Path]::GetFileNameWithoutExtension($Out)
+    $exeDir = Split-Path $Out
+    $dataDir = Join-Path $exeDir ($exeBase + '_Data')
+    if (-not (Test-Path $dataDir)) {
+        $productData = Join-Path $exeDir 'KenshiLike_Data'
+        if (Test-Path $productData) {
+            Rename-Item -Path $productData -NewName ($exeBase + '_Data')
+            Write-Host "[build] FIXED: data folder renamed to match exe -> $dataDir"
+        }
+        else {
+            Write-Host "[build] WARN: no '$(exeBase)_Data' next to $Out - the player will not start" -ForegroundColor Yellow
+        }
+    }
+}
+
 if ($code -eq 0 -and $Run) {
     Write-Host "[build] launching $Out"
     Start-Process -FilePath $Out | Out-Null
