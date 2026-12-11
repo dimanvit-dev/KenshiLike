@@ -159,6 +159,7 @@ public class QuestSystem : MonoBehaviour
         }
         if (!string.IsNullOrEmpty(quest.rewardItem))
             Inventory.Add(quest.rewardItem);
+        Reputation.Add(Faction.Neutral, 3); // выполненное поручение — +репутация Нейтралов
 
         GameAudio.PlayAt(PlayerPosition(), GameAudio.Thud, 0.5f, 1.3f);
     }

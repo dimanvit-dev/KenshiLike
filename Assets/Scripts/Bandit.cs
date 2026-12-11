@@ -497,6 +497,7 @@ public class Bandit : MonoBehaviour
             _state = State.Dead;
             IsDead = true;
             KillRegistry.Record("bandit", SpawnIndex, Level);
+            Reputation.OnBanditKilled(_faction, !Hostile);
             if (Hostile)
             {
                 GameProgress.OnBanditKilled();

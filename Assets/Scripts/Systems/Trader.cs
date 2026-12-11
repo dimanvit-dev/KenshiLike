@@ -12,10 +12,14 @@ public class Trader : MonoBehaviour
 
     [SerializeField] private TraderType traderType = TraderType.General;
 
+    /// <summary>Фракция торговца: её репутация влияет на цены (Reputation.PriceMultiplier).</summary>
+    public Faction TraderFaction { get; private set; }
+
     /// <summary>Задать тип товаров (вызывается сразу после AddComponent).</summary>
     public void Init(TraderType type)
     {
         traderType = type;
+        TraderFaction = Factions.Random();
         SetupInventory();
     }
 
@@ -33,6 +37,7 @@ public class Trader : MonoBehaviour
     private Bandit _guard;
     private Transform _player;
     private bool _menuOpen;
+    private bool _guardsTurnedHostile;
 
     private void Awake()
     {
@@ -99,6 +104,14 @@ public class Trader : MonoBehaviour
                 _menuOpen = !_menuOpen;
             if (dist > 8f) _menuOpen = false;
         }
+
+        // Репутация Нейтралов запала — охрана становится враждебной (как в Kenshi)
+        if (!_guardsTurnedHostile && Reputation.GuardsHostile && _guard != null && !_guard.IsDead)
+        {
+            _guardsTurnedHostile = true;
+            _guard.SetHostile(true);
+            ControlsHint.Notice("Ваша репутация запала — охрана торговцев враждебна!");
+        }
     }
 
     private string TypeName
@@ -139,18 +152,20 @@ public class Trader : MonoBehaviour
         dim.normal.background = MakeTex(1, 1, new Color(0f, 0f, 0f, 0.78f));
         GUI.Box(panel, "", dim);
 
+        float repMul = Reputation.PriceMultiplier(TraderFaction);
         GUI.Label(new Rect(panel.x, panel.y + 8f, pw, 28f),
-            $"Торговец ({TypeName})   |   Ваше золото: {Inventory.Get("золото")}", titleStyle);
+            $"Торговец ({TypeName}, {Factions.Russian(TraderFaction)})   |   Золото: {Inventory.Get("золото")}   |   Репутация: {Reputation.Get(TraderFaction)} (цены {Mathf.RoundToInt(repMul * 100f)}%)", titleStyle);
 
         float y = panel.y + 44f;
         foreach (var item in _inventory)
         {
+            int price = Mathf.RoundToInt(item.price * repMul);
             GUI.Label(new Rect(panel.x + 16f, y + 4f, 250f, 26f),
-                $"{item.name} — {item.price} зол. (ост. {item.stock})", labelStyle);
-            bool canBuy = Inventory.Get("золото") >= item.price && item.stock > 0;
+                $"{item.name} — {price} зол. (ост. {item.stock})", labelStyle);
+            bool canBuy = Inventory.Get("золото") >= price && item.stock > 0;
             GUI.enabled = canBuy;
             if (GUI.Button(new Rect(panel.x + 300f, y, 130f, 30f), "Купить", btnStyle) && canBuy)
-                Buy(item);
+                Buy(item, price);
             GUI.enabled = true;
             y += 34f;
         }
@@ -164,7 +179,7 @@ public class Trader : MonoBehaviour
         {
             if (kv.Key == "золото" || kv.Value <= 0) continue;
             GUI.Label(new Rect(panel.x + 16f, y + 4f, 250f, 26f), $"{kv.Key}: {kv.Value}", labelStyle);
-            int sellPrice = Mathf.Max(5, EstimatePrice(kv.Key) / 2);
+            int sellPrice = Mathf.Max(5, Mathf.RoundToInt(EstimatePrice(kv.Key) * 0.5f * repMul));
             if (GUI.Button(new Rect(panel.x + 300f, y, 130f, 30f), $"Продать +{sellPrice}", btnStyle))
                 Sell(kv.Key, sellPrice);
             y += 34f;
@@ -179,13 +194,13 @@ public class Trader : MonoBehaviour
             _menuOpen = false;
     }
 
-    private void Buy(TraderItem item)
+    private void Buy(TraderItem item, int price)
     {
-        if (Inventory.Get("золото") < item.price || item.stock <= 0) return;
-        Inventory.Remove("золото", item.price);
+        if (Inventory.Get("золото") < price || item.stock <= 0) return;
+        Inventory.Remove("золото", price);
         Inventory.Add(item.name);
         item.stock--;
-        _guardGoldPool += item.price / 2;
+        _guardGoldPool += price / 2;
     }
 
     private void Sell(string item, int price)

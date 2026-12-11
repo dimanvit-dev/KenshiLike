@@ -15,6 +15,7 @@ public class SaveData
     public List<SaveEntry> items = new List<SaveEntry>();
     public float[] playerPos = new float[3];
     public List<SaveKillRecord> kills = new List<SaveKillRecord>(); // D-04: состояние мира (Agent B)
+    public List<SaveEntry> reputation = new List<SaveEntry>();       // фракционная репутация (Agent B)
 }
 
 /// <summary>
@@ -37,6 +38,7 @@ public static class SaveSystem
         foreach (var kv in Inventory.Entries)
             data.items.Add(new SaveEntry { key = kv.Key, value = kv.Value });
         data.kills = new List<SaveKillRecord>(KillRegistry.Records); // D-04 (Agent B)
+        data.reputation = Reputation.ToSave(); // Agent B
 
         var p = GameObject.Find("Player");
         if (p != null)
@@ -59,6 +61,7 @@ public static class SaveSystem
             Wolf.KillCount = data.wolfKills;
             Inventory.Load(data.items);
             KillRegistry.Load(data.kills); // D-04: тихо удалить ранее убитых врагов (Agent B)
+            Reputation.Load(data.reputation); // Agent B
 
             var p = GameObject.Find("Player");
             if (p != null && data.playerPos != null && data.playerPos.Length == 3)
