@@ -52,6 +52,12 @@ public class GrassScatter : MonoBehaviour
         batch.AddCustom(verts, cols, tris);
         var mesh = batch.Build("Grass");
 
+        // Нормали строго вверх: травинка освещается как поверхность земли.
+        // Иначе смотрящие в стороны квады уходят в чёрные «карточки» на солнце.
+        var normals = new Vector3[mesh.vertexCount];
+        for (int i = 0; i < normals.Length; i++) normals[i] = Vector3.up;
+        mesh.normals = normals;
+
         var go = new GameObject("Grass");
         go.transform.SetParent(transform, false);
         go.AddComponent<MeshFilter>().sharedMesh = mesh;
