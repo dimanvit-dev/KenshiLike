@@ -50,8 +50,8 @@ public class SwordCombat : MonoBehaviour
         + healthPerToughness * (Stats.Level(Stats.Kind.Toughness) - 1)
         + healthPerPlayerLevel * (GameProgress.PlayerLevel - 1);
 
-    /// <summary>Урон удара: оружие × сила.</summary>
-    public float AttackDamage => Equipment.Weapon.Damage * Stats.DamageMultiplier;
+    /// <summary>Урон удара: оружие × сила × бонус уровня игрока.</summary>
+    public float AttackDamage => Equipment.Weapon.Damage * Stats.DamageMultiplier * (1f + 0.02f * (GameProgress.PlayerLevel - 1));
 
     /// <summary>Задержка удара: оружие × ловкость × вес брони.</summary>
     public float AttackCooldown =>
@@ -140,6 +140,8 @@ public class SwordCombat : MonoBehaviour
             wolf.TakeDamage(damage, transform.position);
             HitsLanded++;
             GameAudio.PlayAt(wolf.transform.position + Vector3.up * 0.6f, GameAudio.Hit, 0.5f, Random.Range(0.9f, 1.1f));
+            DamagePopup.Show(wolf.transform.position + Vector3.up * 0.8f, damage, false);
+            ThirdPersonCamera.Shake(0.05f);
 
             Stats.AddXp(Stats.Kind.SwordSkill, xpSwordHit * 0.7f);
             Stats.AddXp(Stats.Kind.Strength, xpStrengthHit * 0.6f);
@@ -169,9 +171,14 @@ public class SwordCombat : MonoBehaviour
                 }
             }
 
+            bool crit = Random.value < Stats.CritChance;
+            float dealt = crit ? damage * 1.6f : damage;
+
             bool wasAlive = !bandit.IsDead;
-            bandit.TakeDamage(damage, transform.position, true);
+            bandit.TakeDamage(dealt, transform.position, true);
             HitsLanded++;
+            DamagePopup.Show(bandit.transform.position + Vector3.up * 1.4f, dealt, crit);
+            ThirdPersonCamera.Shake(crit ? 0.12f : 0.06f);
             GameAudio.PlayAt(bandit.transform.position + Vector3.up * 1.0f, GameAudio.Hit, 0.5f, Random.Range(0.9f, 1.1f));
 
             Stats.AddXp(Stats.Kind.SwordSkill, xpSwordHit);
@@ -185,6 +192,10 @@ public class SwordCombat : MonoBehaviour
     private void OnBanditKilled(Bandit bandit)
     {
         Stats.AddXp(Stats.Kind.SwordSkill, xpSwordKill);
+
+        // Уровень игрока уже вырос в GameProgress — даём телесный отклик и лечение
+        Health = Mathf.Min(MaxHealth, Health + 15f);
+        ControlsHint.Notice($"Уровень {GameProgress.PlayerLevel}: +15 HP, урон {AttackDamage:0}");
 
         string weaponId, armorId;
         Equipment.RollLoot(bandit.Level, out weaponId, out armorId);
@@ -216,6 +227,7 @@ public class SwordCombat : MonoBehaviour
             Health = Mathf.Min(MaxHealth, Health + healthPerToughness);
 
         GameAudio.PlayAt(transform.position + Vector3.up, GameAudio.Thud, 0.45f, 1.15f);
+        ThirdPersonCamera.Shake(0.10f);
     }
 
     /// <summary>Загруженное сохранение начинает бой с полным здоровьем нового максимума.</summary>

@@ -29,6 +29,7 @@ public class AutoPilot : MonoBehaviour
     private float _lootTimer;
     private float _stuckTimer;
     private float _debugTimer = 3f;
+    private float _backstepTimer;
     private Vector3 _lastPos;
 
     public static bool Active { get; private set; }
@@ -134,27 +135,41 @@ public class AutoPilot : MonoBehaviour
             Vector3 to = _target.position - transform.position;
             to.y = 0f;
             float dist = to.magnitude;
+            float stopDist = Mathf.Max(1.2f, _combat.AttackRange - 0.25f);
 
-            // (стая учитывается только при отступлении на низком HP — иначе герой
-            // вообще не вступает в бой и умирает отступая)
+            // Выпад после удара: шаг назад, но лицом к врагу — получаем меньше урона в ответ
+            if (_backstepTimer > 0f)
+            {
+                _backstepTimer -= Time.deltaTime;
+                _move.FaceTowards(_target.position);
+                _move.SetExternalInput(-to.normalized, false);
+                Goal = $"выпад ({_target.name})";
+                return;
+            }
+
             Goal = $"бой с {_target.name}{TargetInfo()} ({dist:0} м)";
 
-            // держимся у верхней границы досягаемости: у самой цели клинок проходит мимо
-            float stopDist = Mathf.Max(1.2f, _combat.AttackRange - 0.25f);
+            // Стая: двое и больше рядом при неполном HP — сначала отойти
+            int near = HostilesWithin(7f);
+            if (near >= 2 && _combat.Health / _combat.MaxHealth < 0.7f && Inventory.Get(Healing.BandageItem) > 0)
+            {
+                _move.SetExternalInput(ChooseRetreatDirection(_target.position), true);
+                Goal = $"отход от стаи ({near})";
+                return;
+            }
+
             if (dist > stopDist)
             {
                 _move.SetExternalInput(to.normalized, dist > chargeDistance);
             }
             else
             {
-                // поворачиваемся к ближайшему врагу В РАДИУСЕ УДАРА (не шире — иначе
-                // герой разворачивается к дальнему, а стоящего вплотную не видит)
                 Transform face = NearestEnemyInRange(_combat.AttackRange * 0.9f);
                 if (face == null) face = _target;
 
                 _move.FaceTowards(face.position);
                 _move.SetExternalInput(Vector3.zero, false);
-                _combat.TryAttack(true); // автопилот уже развернул корпус — конус не нужен
+                if (_combat.TryAttack(true)) _backstepTimer = 0.26f;
             }
         }
         else
@@ -200,26 +215,38 @@ public class AutoPilot : MonoBehaviour
                   $"разворотов={PlayerController.FaceCalls}");
     }
 
-    /// <summary>Выбор ближайшего живого врага: любой враждебный бандит или волк.</summary>
-    private void Scan()    {
-        // Цель — всегда ближайший враг: иначе герой бьёт старого, пока его кусают сзади
+    /// <summary>
+    /// Выбор цели: бандиты дают уровень, поэтому приоритетнее волков.
+    /// Из бандитов берём ближних и слабых (score = дистанция + 4×уровень),
+    /// на заведомо сильного не лезем.
+    /// </summary>
+    private void Scan()
+    {
         _target = null;
 
-        float best = scanRadius;
+        Transform bestBandit = null, bestWolf = null;
+        float bestBanditScore = float.MaxValue, bestWolfScore = float.MaxValue;
+
         foreach (var bandit in FindObjectsOfType<Bandit>())
         {
             if (bandit.IsDead || !bandit.Hostile) continue;
-            // не лезем на заведомо сильного: удары по нему почти не проходят
             if (bandit.Level > GameProgress.PlayerLevel + 1) continue;
             float d = Flat(transform.position, bandit.transform.position);
-            if (d < best) { best = d; _target = bandit.transform; }
+            if (d > scanRadius) continue;
+            float score = d + bandit.Level * 4f;
+            if (score < bestBanditScore) { bestBanditScore = score; bestBandit = bandit.transform; }
         }
+
         foreach (var wolf in FindObjectsOfType<Wolf>())
         {
             if (wolf.IsDead) continue;
             float d = Flat(transform.position, wolf.transform.position);
-            if (d < best) { best = d; _target = wolf.transform; }
+            if (d > scanRadius) continue;
+            if (d < bestWolfScore) { bestWolfScore = d; bestWolf = wolf.transform; }
         }
+
+        // Волк берётся, только если бандит совсем далеко
+        _target = bestBandit != null && bestBanditScore <= bestWolfScore + 20f ? bestBandit : bestWolf;
     }
 
     /// <summary>

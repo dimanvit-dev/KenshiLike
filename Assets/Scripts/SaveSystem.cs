@@ -9,6 +9,7 @@ public class SaveEntry { public string key; public int value; }
 [Serializable]
 public class SaveData
 {
+    public int version = 2;   // 2: статы, экипировка, рюкзак; 1 — старые сейвы без них
     public int playerLevel;
     public int banditsKilled;
     public int wolfKills;

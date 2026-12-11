@@ -102,8 +102,8 @@ public class SkyAndClouds : MonoBehaviour
             _clouds.Rotate(0f, 0.5f * Time.deltaTime, 0f, Space.World);
         }
 
-        // DIAG: видно ли облака вообще
-        if (_clouds != null && Time.frameCount % 300 == 0)
+        // DIAG: видно ли облака вообще (редко — чтобы не засорять лог)
+        if (_clouds != null && Time.frameCount % 1800 == 0)
         {
             var mr = _clouds.GetComponent<MeshRenderer>();
             var mf = _clouds.GetComponent<MeshFilter>();

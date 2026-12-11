@@ -64,6 +64,9 @@ public static class Stats
     /// <summary>Навык меча: +8% к шансу пробить врага выше уровнем за уровень.</summary>
     public static float BlockPierce => 0.08f * (Levels[(int)Kind.SwordSkill] - 1);
 
+    /// <summary>Шанс критического удара: 3% + 1% за уровень меча, не больше 25%.</summary>
+    public static float CritChance => Mathf.Min(0.25f, 0.03f + 0.01f * (Levels[(int)Kind.SwordSkill] - 1));
+
     // ----- Сохранение / новая игра -----
 
     public static void ResetForNewGame()
