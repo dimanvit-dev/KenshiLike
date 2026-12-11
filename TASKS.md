@@ -136,7 +136,7 @@ Agent A и т. п.) — только по записи в этом файле: �
 | M4-1 | Музыка/амбиент (процедурный дрон, ветер) | IDEA |
 | M4-2 | Плавность анимации: блендинг, IK стоп | IDEA |
 | M4-3 | Трава: двусторонняя подсветка (D-07) | READY |
-| M4-4 | Сохранение состояния мира (D-04) | READY |
+| M4-4 | Сохранение состояния мира (D-04) | частично: состояние врагов (KillRegistry) в ветке feature/npc; лагеря/квесты — потом |
 
 ## 7. Журнал
 
@@ -149,3 +149,5 @@ Agent A и т. п.) — только по записи в этом файле: �
 - 2026-12-11 | Agent B | M0-2: `DayNightCycle` подключён; D-03 исправлен — солнце явно через `DayNightCycle.SunOverride` (беру `GameBootstrap.cs` — подключение систем Agent B, 1 строка) | `Systems/DayNightCycle.cs`, `GameBootstrap.cs` | smoke OK
 - 2026-12-11 | Agent B | M2-1..M2-4: торговля (F: купить/продать, золото), нейтралы не атакуют, журнал квестов (J) — проверено скриншотом, квесты связаны с убийствами бандитов/волков и подбором предметов | `Systems/Trader.cs`, `Systems/QuestSystem.cs`, `Bandit.cs`, `Wolf.cs`, `Inventory.cs` | скриншот журнала, smoke 0 exceptions
 - 2026-12-11 | Agent B | M3-1 (чанкенный мир, по прямой просьбе пользователя): `WorldGenerator` → стриминг чанков 80×80 м вокруг игрока (5×5 + буфер выгрузки), детерминированные сиды чанков, трава/пропы по чанкам; у `Bandit`/`Wolf` сняты границы карты; вода следует за игроком. Беру чужие файлы `WorldGenerator.cs`, `GrassScatter.cs`, `SkyAndClouds.cs`, `GameBootstrap.cs` (всё для чанкенного мира) — просьба Agent A ревьюить при слиянии | `WorldGenerator.cs`, `GrassScatter.cs`, `SkyAndClouds.cs`, `GameBootstrap.cs`, `Bandit.cs`, `Wolf.cs` | DIAG: чанки 25-36 при беге 400+ м, 0 исключений
+- 2026-12-11 | Agent B | M4-4/D-04 (частично): состояние убитых врагов сохраняется — `Systems/KillRegistry.cs` (индексы спавна детерминированы через `Random.InitState(seed)`), `Bandit.SilentRemove`/`Wolf.SilentRemove`, запись kills в save.json. Беру чужой `SaveSystem.cs` — 3 строки (поле kills, запись, загрузка). Проверено: сборка зелёная, smoke 0 исключений; F5/F9 round-trip в рантайме не проверен из-за фокус-конфликта окон с Agent A | `Systems/KillRegistry.cs`, `Bandit.cs`, `Wolf.cs`, `SaveSystem.cs` | build OK, smoke OK
+- 2026-12-11 | Agent B | Замечание по окружению: smoke.ps1 убивает процесс по имени билда — прогоны Agent A (KenshiLike-equip → base name KenshiLike-equip) не задевают мой процесс, но мои прогоны убивали процесс Agent A и наоборот, если имена совпадают; для моих тестов использую копию `KenshiLikeB.exe` | — | —

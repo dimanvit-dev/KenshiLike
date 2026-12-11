@@ -17,6 +17,9 @@ public class Bandit : MonoBehaviour
     public bool Hostile { get; private set; } = true;
     public Faction CurrentFaction => _faction;
 
+    /// <summary>Детерминированный индекс спавна (D-04: сохранение состояния мира).</summary>
+    public int SpawnIndex { get; private set; }
+
     // Для бутстрапа: жёстко задать уровень следующему заспавненному бандиту
     // (гарантия слабых бандитов первого уровня на старте).
     private static int _forcedLevel = -1;
@@ -74,6 +77,7 @@ public class Bandit : MonoBehaviour
 
     private void Awake()
     {
+        SpawnIndex = KillRegistry.NextIndex("bandit");
         Level = _forcedLevel > 0 ? _forcedLevel : Random.Range(1, 11); // 1..10
         _forcedLevel = -1;
         _health = 40f + 20f * Level;
@@ -492,6 +496,7 @@ public class Bandit : MonoBehaviour
         {
             _state = State.Dead;
             IsDead = true;
+            KillRegistry.Record("bandit", SpawnIndex, Level);
             if (Hostile)
             {
                 GameProgress.OnBanditKilled();
@@ -532,6 +537,15 @@ public class Bandit : MonoBehaviour
                 _armPivots[0].localRotation = Quaternion.Euler(-Mathf.Sin(t * Mathf.PI) * 110f, 0f, 0f);
             }
         }
+    }
+
+    /// <summary>Тихое удаление без лута/уровня (KillRegistry после загрузки сохранения, D-04).</summary>
+    public void SilentRemove()
+    {
+        if (_state == State.Dead) return;
+        _state = State.Dead;
+        IsDead = true;
+        Destroy(gameObject);
     }
 
     /// <summary>Смерть: падение на бок, погружение в землю, исчезновение.</summary>
