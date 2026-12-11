@@ -39,6 +39,9 @@ public class WorldGenerator : MonoBehaviour
     /// <summary>Размер участка в метрах (для GrassScatter).</summary>
     public float WorldSize => worldSize;
 
+    /// <summary>Уровень воды (вычисляется в Awake как 5-й перцентиль высот).</summary>
+    public float WaterLevel => waterLevel;
+
     private void Awake()
     {
         Random.InitState(seed);

@@ -1,8 +1,10 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 /// <summary>
 /// Движение игрока в духе Kenshi: WASD относительно камеры,
 /// CharacterController, бег на Shift, прыжок на Space.
+/// Автопилот может подменить ввод своим вектором движения (SetExternalInput),
+/// не дублируя физику и поворот персонажа.
 /// </summary>
 [RequireComponent(typeof(CharacterController))]
 public class PlayerController : MonoBehaviour
@@ -22,6 +24,60 @@ public class PlayerController : MonoBehaviour
     private ThirdPersonCamera _camera;
     private float _verticalVelocity;
 
+    // Внешнее управление (автопилот): направление в мировых координатах
+    private bool _external;
+    private Vector3 _externalDir;
+    private bool _externalRun;
+    private bool _externalJump;
+    private int _externalFrame = -10;
+    private int _faceLockFrame = -10;
+
+    /// <summary>Автопилот задаёт движение напрямую, без привязки к камере.</summary>
+    public void SetExternalInput(Vector3 worldDirection, bool run)
+    {
+        _external = true;
+        _externalDir = new Vector3(worldDirection.x, 0f, worldDirection.z);
+        _externalRun = run;
+        _externalFrame = Time.frameCount;
+    }
+
+    public void ClearExternalInput()
+    {
+        _external = false;
+        _externalDir = Vector3.zero;
+        _externalRun = false;
+    }
+
+    /// <summary>Прыжок по требованию автопилота (перелезть камень, выйти из залипания).</summary>
+    public void RequestJump() => _externalJump = true;
+
+    /// <summary>Развернуть корпус в точку — автопилоту нужно лицо к цели, а не к движению.</summary>
+    public void FaceTowards(Vector3 worldPoint)
+    {
+        Vector3 dir = worldPoint - transform.position;
+        dir.y = 0f;
+        if (dir.sqrMagnitude < 0.0001f) return;
+
+        Quaternion target = Quaternion.LookRotation(dir);
+        // Автопилоту нужен точный разворот: сглаживание оставляем только ручному управлению
+        transform.rotation = target;
+        _faceLockFrame = Time.frameCount;
+
+        FaceCalls++;
+        FaceDebug = $"dir=({dir.x:0.00},{dir.z:0.00}) yaw={transform.eulerAngles.y:0}";
+    }
+
+    /// <summary>Сколько раз камера разворачивала героя вопреки автопилоту (диагностика).</summary>
+    public static int CameraFacingOverrides { get; private set; }
+
+    /// <summary>Диагностика разворотов автопилотом.</summary>
+    public static int FaceCalls { get; private set; }
+    public static string FaceDebug { get; private set; } = "";
+
+    /// <summary>Последнее фактическое движение — для диагностики направления.</summary>
+    public Vector3 LastMove { get; private set; }
+    public float LastSpeed => LastMove.magnitude;
+
     private void Awake()
     {
         _controller = GetComponent<CharacterController>();
@@ -33,40 +89,79 @@ public class PlayerController : MonoBehaviour
         if (_camera == null)
             _camera = Camera.main != null ? Camera.main.GetComponent<ThirdPersonCamera>() : null;
 
+        // Защита от «протухшего» внешнего ввода: автопилот обновляет его каждый кадр,
+        // а порядок Update у компонентов не гарантирован — даём запас в два кадра,
+        // иначе герой скользит по прошлому направлению («ходит задом наперёд»)
+        if (_external && Time.frameCount - _externalFrame > 2)
+        {
+            _external = false;
+            _externalDir = Vector3.zero;
+            _externalRun = false;
+        }
+
         float h = Input.GetAxisRaw("Horizontal");
         float v = Input.GetAxisRaw("Vertical");
-        bool moving = new Vector2(h, v).sqrMagnitude > 0.01f;
+        bool moving;
+        Vector3 move = Vector3.zero;
 
-        float speed = (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift))
-            ? runSpeed : walkSpeed;
-
-        if (moving && _camera != null)
+        if (_external)
         {
-            Vector3 forward = _camera.ForwardOnPlane;
-            Vector3 right = new Vector3(forward.z, 0f, -forward.x);
+            moving = _externalDir.sqrMagnitude > 0.0001f;
+            if (moving)
+            {
+                float speed = _externalRun ? runSpeed : walkSpeed;
+                move = _externalDir.normalized * speed;
+            }
+        }
+        else
+        {
+            moving = new Vector2(h, v).sqrMagnitude > 0.01f;
+            float speed = (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift))
+                ? runSpeed : walkSpeed;
 
-            Vector3 move = forward * v + right * h;
-            move = move.normalized * speed;
+            if (moving && _camera != null)
+            {
+                Vector3 forward = _camera.ForwardOnPlane;
+                Vector3 right = new Vector3(forward.z, 0f, -forward.x);
+                move = (forward * v + right * h).normalized * speed;
+            }
+        }
+
+        if (moving && move.sqrMagnitude > 0.0001f)
+        {
+            LastMove = move;
 
             // Разворачиваем персонажа в сторону движения
             var flat = new Vector3(move.x, 0f, move.z);
             if (flat.sqrMagnitude > 0.0001f)
             {
                 Quaternion target = Quaternion.LookRotation(flat);
-                float t = 1f - Mathf.Exp(-rotationSpeed * Time.deltaTime);
-                transform.rotation = Quaternion.Slerp(transform.rotation, target, t);
+                if (_external)
+                {
+                    // Автопилот: разворот мгновенный, иначе герой «ходит задом наперёд»,
+                    // пока Slerp догоняет убегающую цель
+                    transform.rotation = target;
+                }
+                else
+                {
+                    float t = 1f - Mathf.Exp(-rotationSpeed * Time.deltaTime);
+                    transform.rotation = Quaternion.Slerp(transform.rotation, target, t);
+                }
             }
 
             _controller.Move(move * Time.deltaTime + Vector3.up * _verticalVelocity * Time.deltaTime);
         }
         else
         {
+            LastMove = Vector3.zero;
             _controller.Move(Vector3.up * _verticalVelocity * Time.deltaTime);
 
             // В покое персонаж стоит лицом туда, куда смотрит камера —
-            // иначе создаётся ощущение, что он «ходит спиной»
-            if (_camera != null)
+            // иначе создаётся ощущение, что он «ходит спиной» (автопилот рулит сам)
+            if (!_external && Time.frameCount != _faceLockFrame && _camera != null)
             {
+                if (AutoPilot.Active) CameraFacingOverrides++;
+
                 Vector3 f = _camera.ForwardOnPlane;
                 if (f.sqrMagnitude > 0.0001f)
                 {
@@ -80,10 +175,11 @@ public class PlayerController : MonoBehaviour
         // Гравитация и прыжок
         if (_controller.isGrounded)
         {
-            if (Input.GetButtonDown("Jump"))
+            if (Input.GetButtonDown("Jump") || _externalJump)
                 _verticalVelocity = Mathf.Sqrt(2f * -gravity * jumpHeight);
             else
                 _verticalVelocity = -2f; // прижимаем к земле
+            _externalJump = false;
         }
         else
         {

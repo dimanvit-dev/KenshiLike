@@ -15,7 +15,7 @@ public class SwordCombat : MonoBehaviour
 
     [Header("Удар")]
     [SerializeField] private float hitDelay = 0.16f;    // проверка попадания в середине замаха
-    [SerializeField] private float attackAngleCos = 0.15f; // конус ~100° перед игроком
+    [SerializeField] private float attackAngleCos = -0.10f; // конус ~200°: удар не промахивается вплотную
 
     [Header("Опыт за бой")]
     [SerializeField] private float xpSwordHit = 6f;
@@ -23,12 +23,27 @@ public class SwordCombat : MonoBehaviour
     [SerializeField] private float xpSwordKill = 10f;
     [SerializeField] private float xpToughnessPerDamage = 0.5f;
 
+    [Header("Естественное заживление")]
+    [SerializeField] private float regenDelay = 6f;        // секунд без урона до начала
+    [SerializeField] private float regenPerSecond = 1.2f;  // медленно, чтобы перевязка оставалась нужной
+
+    private float _lastDamageTime;
+    private bool _ignoreFacing;
+
     private Samurai _samurai;
     private float _cooldown;
     private float _pendingHit = -1f;
     private bool _hitApplied;
 
     public float Health { get; private set; }
+
+    /// <summary>Счётчик успешных попаданий (диагностика автопилота и баланса).</summary>
+    public static int HitsLanded { get; private set; }
+
+    // Диагностика конуса удара: видно, на каком шаге теряются цели
+    public static int Attacks;
+    public static int EnemiesInRange;
+    public static int EnemiesInCone;
 
     public float MaxHealth =>
         baseHealth
@@ -55,14 +70,12 @@ public class SwordCombat : MonoBehaviour
     {
         _cooldown -= Time.deltaTime;
 
-        // Удар мечом
-        if (Input.GetMouseButtonDown(0) && _cooldown <= 0f)
-        {
-            _cooldown = AttackCooldown;
-            _pendingHit = hitDelay;
-            _hitApplied = false;
-            if (_samurai != null) _samurai.TriggerAttack();
-        }
+        // Удар мечом (ЛКМ); автопилот вызывает TryAttack напрямую
+        if (Input.GetMouseButtonDown(0)) TryAttack();
+
+        // Естественное заживление: медленно восстанавливается, если долго не били
+        if (Health > 0f && Health < MaxHealth && Time.time - _lastDamageTime > regenDelay)
+            Health = Mathf.Min(MaxHealth, Health + regenPerSecond * Time.deltaTime);
 
         // Проверка попадания, когда меч проходит сквозь цель
         if (_pendingHit >= 0f)
@@ -76,8 +89,38 @@ public class SwordCombat : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Начать удар, если оружие готово (ЛКМ и автопилот используют один путь).
+    /// ignoreFacing — автопилот уже развернул корпус к цели, конус не нужен.
+    /// Возвращает false, если удар ещё на перезарядке.
+    /// </summary>
+    public bool TryAttack(bool ignoreFacing = false)
+    {
+        if (_cooldown > 0f) return false;
+
+        float duration = Mathf.Clamp(AttackCooldown, 0.32f, 0.85f);
+        _cooldown = duration;
+        _pendingHit = _samurai != null ? duration * Samurai.HitPhase : hitDelay;
+        _hitApplied = false;
+        _ignoreFacing = ignoreFacing;
+
+        if (_samurai != null) _samurai.TriggerAttack(duration);
+        GameAudio.PlayAt(transform.position + Vector3.up, GameAudio.Swing, 0.45f, Random.Range(0.92f, 1.08f));
+        return true;
+    }
+
+    /// <summary>Лечение (перевязка): не поднимает здоровье выше текущего максимума.</summary>
+    public void Heal(float amount)
+    {
+        Health = Mathf.Min(MaxHealth, Health + Mathf.Max(0f, amount));
+    }
+
     private void ApplyAttack()
     {
+        Attacks++;
+        bool ignoreFacing = _ignoreFacing;
+        _ignoreFacing = false;
+
         Vector3 origin = transform.position + Vector3.up * 0.9f;
         Vector3 forward = Quaternion.Euler(0f, transform.eulerAngles.y, 0f) * Vector3.forward;
 
@@ -90,9 +133,12 @@ public class SwordCombat : MonoBehaviour
 
             Vector3 to = wolf.transform.position + Vector3.up * 0.5f - origin;
             if (to.magnitude > range) continue;
-            if (Vector3.Dot(to.normalized, forward) < attackAngleCos) continue;
+            EnemiesInRange++;
+            if (!ignoreFacing && Vector3.Dot(to.normalized, forward) < attackAngleCos) continue;
+            EnemiesInCone++;
 
             wolf.TakeDamage(damage, transform.position);
+            HitsLanded++;
             GameAudio.PlayAt(wolf.transform.position + Vector3.up * 0.6f, GameAudio.Hit, 0.5f, Random.Range(0.9f, 1.1f));
 
             Stats.AddXp(Stats.Kind.SwordSkill, xpSwordHit * 0.7f);
@@ -106,7 +152,9 @@ public class SwordCombat : MonoBehaviour
 
             Vector3 to = bandit.transform.position + Vector3.up * 1.0f - origin;
             if (to.magnitude > range + 0.4f) continue; // бандиты выше волков
-            if (Vector3.Dot(to.normalized, forward) < attackAngleCos) continue;
+            EnemiesInRange++;
+            if (!ignoreFacing && Vector3.Dot(to.normalized, forward) < attackAngleCos) continue;
+            EnemiesInCone++;
 
             int diff = bandit.Level - GameProgress.PlayerLevel;
             if (diff > 0)
@@ -122,7 +170,8 @@ public class SwordCombat : MonoBehaviour
             }
 
             bool wasAlive = !bandit.IsDead;
-            bandit.TakeDamage(damage, transform.position);
+            bandit.TakeDamage(damage, transform.position, true);
+            HitsLanded++;
             GameAudio.PlayAt(bandit.transform.position + Vector3.up * 1.0f, GameAudio.Hit, 0.5f, Random.Range(0.9f, 1.1f));
 
             Stats.AddXp(Stats.Kind.SwordSkill, xpSwordHit);
@@ -145,12 +194,17 @@ public class SwordCombat : MonoBehaviour
 
         if (armorId != null && Equipment.UnlockArmor(armorId))
             ControlsHint.Notice($"Добыча: {Equipment.ArmorName(armorId)} (Tab — экипировать)");
+
+        // Бинты — расходник для перевязки; без них лечение недоступно
+        if (Random.value < 0.35f)
+            Inventory.Add(Healing.BandageItem, Random.Range(1, 3), false);
     }
 
     /// <summary>Урон игроку (вызывается волками и бандитами): гасится бронёй и стойкостью.</summary>
     public void TakeDamage(float amount)    {
         if (Health <= 0f) return;
 
+        _lastDamageTime = Time.time;
         float mitigated = amount * (1f - Equipment.Armor.Reduction) * Stats.DamageTakenMultiplier;
         Health = Mathf.Max(0f, Health - mitigated);
 

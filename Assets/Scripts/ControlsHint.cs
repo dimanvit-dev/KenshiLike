@@ -17,10 +17,11 @@ public class ControlsHint : MonoBehaviour
     private string _deathReason = "";
     private Transform _player;
 
-    private const string Text =
-        "WASD — движение   |   Shift — бег   |   Space — прыжок\n" +
-        "Зажать ПКМ / Q,E — вращение камеры   |   Колесо — зум   |   ЛКМ — удар мечом\n" +
-        "Tab — инвентарь и снаряжение (1..5 — оружие, 6..0 — броня)   |   F5 — сохранить   |   F9 — загрузить   |   ESC — выход";
+    /// <summary>Подсказка управления: счётчик бинтов и подсказка автопилота живые.</summary>
+    private static string HintText() =>
+        "WASD — движение   |   Shift — бег   |   Space — прыжок   |   ЛКМ — удар мечом\n" +
+        $"Зажать ПКМ / Q,E — вращение камеры   |   Колесо — зум   |   H — перевязка (бинтов: {Inventory.Get(Healing.BandageItem)})\n" +
+        "Tab — инвентарь и снаряжение (1..5 — оружие, 6..0 — броня)   |   Y — автопилот   |   F5 — сохранить   |   F9 — загрузить   |   ESC — выход";
 
     // Всплывающее сообщение (например, «бандит слишком силён»)
     private static string _notice = "";
@@ -159,7 +160,7 @@ public class ControlsHint : MonoBehaviour
         if (!_gameOver)
         {
             // Подсказка управления
-            GUI.Label(new Rect(16f, Screen.height - 60f, Screen.width - 32f, 44f), Text, _labelStyle);
+            GUI.Label(new Rect(16f, Screen.height - 60f, Screen.width - 32f, 44f), HintText(), _labelStyle);
 
             // Здоровье и счётчик убийств
             var player = GameObject.Find("Player");
@@ -170,8 +171,9 @@ public class ControlsHint : MonoBehaviour
                 Color hpColor = hp > 60 ? new Color(0.5f, 0.9f, 0.4f) : (hp > 25 ? new Color(0.95f, 0.8f, 0.3f) : new Color(0.95f, 0.3f, 0.25f));
                 var hpStyle = new GUIStyle(_labelStyle) { alignment = TextAnchor.UpperLeft };
                 hpStyle.normal.textColor = hpColor;
-                GUI.Label(new Rect(16f, 12f, 560f, 28f),
-                    $"Здоровье: {hp}   |   Волков убито: {Wolf.KillCount}   |   Уровень: {GameProgress.PlayerLevel}   |   Бандитов убито: {GameProgress.BanditsKilled}", hpStyle);
+                string auto = AutoPilot.Active ? $"   |   АВТОПИЛОТ: {AutoPilot.Goal}" : "";
+                GUI.Label(new Rect(16f, 12f, 860f, 28f),
+                    $"Здоровье: {hp}   |   Волков убито: {Wolf.KillCount}   |   Уровень: {GameProgress.PlayerLevel}   |   Бандитов убито: {GameProgress.BanditsKilled}{auto}", hpStyle);
             }
 
             // Всплывающее сообщение (гейт уровня бандитов и т.п.)
