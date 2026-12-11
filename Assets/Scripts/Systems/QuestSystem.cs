@@ -24,6 +24,7 @@ public class QuestSystem : MonoBehaviour
 
     private readonly List<Quest> _activeQuests = new List<Quest>();
     private readonly List<Quest> _completedQuests = new List<Quest>();
+    private readonly Dictionary<string, int> _chainStage = new Dictionary<string, int>();
     private bool _showQuestLog;
 
     [System.Serializable]
@@ -105,6 +106,73 @@ public class QuestSystem : MonoBehaviour
     public List<Quest> GetCompletedQuests() => _completedQuests;
     public int ActiveCount => _activeQuests.Count;
 
+    /// <summary>
+    /// Цепочка поручений в духе Kenshi: stages нарастают (6→8→10→... бандитов),
+    /// награды растут; этап хранится в _chainStage и сохраняется (F5/F9).
+    /// chainId: "bandit_hunt" | "wolf_hunt" | "supply_run".
+    /// </summary>
+    public void OfferChainQuest(string chainId)
+    {
+        int done;
+        _chainStage.TryGetValue(chainId, out done);
+        int stage = done + 1;
+        string tag = "";
+        QuestType type = QuestType.KillEnemies;
+        string title, desc;
+        int target, gold;
+
+        switch (chainId)
+        {
+            case "bandit_hunt":
+                target = Mathf.Min(4 + stage * 2, 16);
+                gold = 80 + stage * 45 + GameProgress.PlayerLevel * 10;
+                title = $"Зачистка: бандиты ({stage})";
+                desc = $"Уничтожить {target} бандитов — с каждым эта платят больше";
+                tag = "bandit";
+                break;
+            case "wolf_hunt":
+                target = Mathf.Min(2 + stage, 10);
+                gold = 60 + stage * 35;
+                title = $"Охота: волки ({stage})";
+                desc = $"Уничтожить {target} волков — они гоняют караваны";
+                tag = "wolf";
+                break;
+            default: // supply_run
+                type = QuestType.CollectItems;
+                target = Mathf.Min(4 + stage * 2, 20);
+                gold = 50 + stage * 30;
+                title = $"Снабжение ({stage})";
+                desc = $"Собрать {target} единиц припасов (шкуры, оружие, зелья)";
+                break;
+        }
+
+        StartQuest($"chain:{chainId}:{stage}", title, desc, type, target, gold, "", tag);
+    }
+
+    /// <summary>Сколько этапов цепочки уже выполнено (для кнопки торговца).</summary>
+    public int GetChainStage(string chainId)
+    {
+        int v;
+        _chainStage.TryGetValue(chainId, out v);
+        return v;
+    }
+
+    /// <summary>Этапы цепочек для сохранения.</summary>
+    public List<SaveEntry> GetChainStages()
+    {
+        var list = new List<SaveEntry>();
+        foreach (var kv in _chainStage)
+            list.Add(new SaveEntry { key = kv.Key, value = kv.Value });
+        return list;
+    }
+
+    public void LoadChainStages(List<SaveEntry> entries)
+    {
+        if (entries == null) return;
+        foreach (var e in entries)
+            if (!string.IsNullOrEmpty(e.key)) _chainStage[e.key] = e.value;
+    }
+
     /// <summary>Торговец предлагает случайную работу (вызывается из меню торговца).</summary>
     public void OfferRandomQuest()
     {
@@ -151,6 +219,18 @@ public class QuestSystem : MonoBehaviour
         quest.completed = true;
         _activeQuests.Remove(quest);
         _completedQuests.Add(quest);
+
+        // Цепочки поручений: повышаем этап — следующий станет доступен у торговца
+        if (quest.id.StartsWith("chain:"))
+        {
+            string[] parts = quest.id.Split(':'); // chain:<id>:<stage>
+            if (parts.Length == 3)
+            {
+                int cur;
+                _chainStage.TryGetValue(parts[1], out cur);
+                _chainStage[parts[1]] = Mathf.Max(cur, int.Parse(parts[2]));
+            }
+        }
 
         if (quest.rewardGold > 0)
         {

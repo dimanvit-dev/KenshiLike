@@ -18,8 +18,14 @@ public class Trader : MonoBehaviour
     /// <summary>Задать тип товаров (вызывается сразу после AddComponent).</summary>
     public void Init(TraderType type)
     {
+        Init(type, Factions.Random());
+    }
+
+    /// <summary>Тип товаров + фракция торговца (её репутация влияет на цены).</summary>
+    public void Init(TraderType type, Faction faction)
+    {
         traderType = type;
-        TraderFaction = Factions.Random();
+        TraderFaction = faction;
         SetupInventory();
     }
 
@@ -186,9 +192,12 @@ public class Trader : MonoBehaviour
             if (++shown >= 5 || y > panel.yMax - 80f) break;
         }
 
-        // Поручение (квест)
-        if (GUI.Button(new Rect(panel.x + 16f, panel.yMax - 44f, 200f, 32f), "Спросить работу", btnStyle))
-            QuestSystem.Instance.OfferRandomQuest();
+        // Цепочное поручение (этапы нарастают, как работа за торговца в Kenshi)
+        string chainId = (traderType == TraderType.Weapon || traderType == TraderType.Armor)
+            ? "bandit_hunt" : (traderType == TraderType.Food ? "supply_run" : "wolf_hunt");
+        if (GUI.Button(new Rect(panel.x + 16f, panel.yMax - 44f, 260f, 32f),
+            $"Спросить работу (выполнено этапов: {QuestSystem.Instance.GetChainStage(chainId)})", btnStyle))
+            QuestSystem.Instance.OfferChainQuest(chainId);
 
         if (GUI.Button(new Rect(panel.xMax - 150f, panel.yMax - 44f, 130f, 32f), "Закрыть (F)", btnStyle))
             _menuOpen = false;

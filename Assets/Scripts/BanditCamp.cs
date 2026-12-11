@@ -19,6 +19,7 @@ public class BanditCamp : MonoBehaviour
     private Light _fireLight;
     private readonly List<Transform> _flames = new List<Transform>();
     private float _t;
+    private Faction _faction = Faction.Dustmen;
 
     private static Material Mat(Color c)
     {
@@ -34,9 +35,16 @@ public class BanditCamp : MonoBehaviour
     /// <summary>Строит лагерь в точке center. Возвращает позицию костра.</summary>
     public static Vector3 Build(Vector3 center, WorldGenerator world, int tier)
     {
-        var go = new GameObject("BanditCamp");
+        return Build(center, world, tier, Factions.Random());
+    }
+
+    /// <summary>Фракционный лагерь в духе Kenshi: палатки и знамёна в цветах фракции.</summary>
+    public static Vector3 Build(Vector3 center, WorldGenerator world, int tier, Faction faction)
+    {
+        var go = new GameObject($"BanditCamp_{faction}");
         go.transform.position = center;
         var camp = go.AddComponent<BanditCamp>();
+        camp._faction = faction;
         camp.BuildStructures();
         return camp._firePos;
     }
@@ -48,6 +56,10 @@ public class BanditCamp : MonoBehaviour
         var batch = new ProceduralMesh.Batch();
         var root = transform;
 
+        // Цвета лагеря — палитра фракции (в духе Kenshi: лагерь принадлежит фракции)
+        Color tentA = Factions.ClothDark(_faction) * 0.9f;
+        Color tentB = Factions.Accent(_faction) * 0.55f;
+
         // Палатки: 2-3 конуса-шатра вокруг центра
         int tents = Random.Range(2, 4);
         for (int i = 0; i < tents; i++)
@@ -57,7 +69,20 @@ public class BanditCamp : MonoBehaviour
             Vector3 pos = new Vector3(Mathf.Cos(ang) * rad, -0.05f, Mathf.Sin(ang) * rad);
             batch.Add(ProceduralMesh.TaperedCylinder(6, 1.5f, 0.05f, 2.1f, 1),
                 ProceduralMesh.TRS(pos, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), Vector3.one),
-                Random.value < 0.5f ? RagDark : RagRed);
+                Random.value < 0.5f ? tentA : tentB);
+        }
+
+        // Знамёна фракции: два шеста с флагом у входа в лагерь
+        for (int i = 0; i < 2; i++)
+        {
+            float ang = (150f + i * 60f) * Mathf.Deg2Rad;
+            Vector3 pos = new Vector3(Mathf.Cos(ang) * 6.5f, 0f, Mathf.Sin(ang) * 6.5f);
+            batch.Add(ProceduralMesh.TaperedCylinder(5, 0.07f, 0.05f, 3.6f, 1),
+                ProceduralMesh.TRS(pos, Quaternion.identity, Vector3.one), WoodCol);
+            batch.Add(ProceduralMesh.Prim(PrimitiveType.Cube),
+                ProceduralMesh.TRS(pos + Vector3.up * 3.1f + new Vector3(0.35f, 0f, 0f),
+                    Quaternion.Euler(0f, 0f, 0f), new Vector3(0.7f, 0.45f, 0.04f)),
+                Factions.Accent(_faction));
         }
 
         // Частокол: дуга кольев вокруг лагеря (с проходом)

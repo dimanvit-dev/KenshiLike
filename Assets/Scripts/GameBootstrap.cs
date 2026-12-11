@@ -199,6 +199,8 @@ public class GameBootstrap : MonoBehaviour
             Trader.TraderType.General, Trader.TraderType.Weapon,
             Trader.TraderType.Armor, Trader.TraderType.Food, Trader.TraderType.General,
         };
+        // Фракционные лагеря (как Kenshi): каждый лагерь принадлежит своей фракции
+        Faction[] campFactions = { Faction.Dustmen, Faction.Shek, Faction.Hivers, Faction.Dustmen, Faction.Shek };
 
         for (int i = 0; i < campCount; i++)
         {
@@ -224,7 +226,8 @@ public class GameBootstrap : MonoBehaviour
             centers.Add(center);
 
             int tier = Mathf.Clamp(i * 2, 0, 8);   // чем дальше по списку — тем сильнее лагерь
-            BanditCamp.Build(center, _world, tier);
+            Faction campFaction = campFactions[i % campFactions.Length];
+            BanditCamp.Build(center, _world, tier, campFaction);
 
             int bandits = Random.Range(3, 6);
             for (int b = 0; b < bandits; b++)
@@ -238,15 +241,16 @@ public class GameBootstrap : MonoBehaviour
                 go.transform.position = new Vector3(px, _world.GetHeight(px, pz), pz);
                 go.transform.localScale = Vector3.one * Random.Range(0.95f, 1.1f);
                 Bandit.ForceNextLevel(Mathf.Clamp(tier + Random.Range(0, 3), 1, 10));
+                Bandit.ForceNextFaction(campFaction);   // бандиты лагеря — одной фракции
                 go.AddComponent<Bandit>();
                 go.GetComponent<Bandit>().SetHome(center, 14f);
             }
 
-            // Торговец при лагере (нейтральная фракция, F рядом — меню торговли)
+            // Торговец при лагере (F рядом — меню торговли); репутация его фракции влияет на цены
             var traderGo = new GameObject("Trader");
             traderGo.transform.position = center + Vector3.up * 0.1f;
             var trader = traderGo.AddComponent<Trader>();
-            trader.Init(traderTypes[i % traderTypes.Length]);
+            trader.Init(traderTypes[i % traderTypes.Length], campFaction);
         }
 
         Debug.Log($"[World] лагерей заспавнено: {centers.Count}");
