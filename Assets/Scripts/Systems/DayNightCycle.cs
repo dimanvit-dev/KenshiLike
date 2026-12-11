@@ -40,6 +40,9 @@ public class DayNightCycle : MonoBehaviour
 
     public float TimeOfDay => _timeOfDay;
     public bool IsStorm => _stormActive;
+
+    /// <summary>B-5: ночь (20:00-06:00) — danger-time: ночью волки подходят к игроку.</summary>
+    public static bool IsNight { get; private set; }
     public float StormIntensity => _stormActive ? 1f : 0f;
 
     /// <summary>Солнце задаётся явно из GameBootstrap (D-03: FindObjectOfType<Light>
@@ -70,6 +73,7 @@ public class DayNightCycle : MonoBehaviour
         float dt = Time.deltaTime * timeScale;
         _timeOfDay += (dt / dayLengthSeconds) * 24f;
         if (_timeOfDay >= 24f) _timeOfDay -= 24f;
+        IsNight = _timeOfDay < 6f || _timeOfDay > 20f;
 
         if (_player == null)
         {

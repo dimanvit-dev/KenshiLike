@@ -40,6 +40,7 @@ public class GameBootstrap : MonoBehaviour
         SpawnBandits();
         SpawnCamps();
         Caravan.SpawnAll(3); // B-3: нейтральные караваны между лагерями
+        NightWatch.Ensure();  // B-5: ночные стаи волков
 
         // Директор населения: подсеивает новые группы и стычки фракций за пределами видимости
         var director = new GameObject("SpawnDirector").AddComponent<SpawnDirector>();
