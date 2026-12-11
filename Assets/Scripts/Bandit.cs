@@ -68,6 +68,8 @@ public class Bandit : MonoBehaviour
     private Vector3 _home = new Vector3(0f, 0f, 99999f);
     private float _homeRadius = 0f;
     private Faction _faction;
+    private Bandit _targetBandit;   // чужак-фракционер, с которым идёт драка
+    private float _retargetTimer;   // как часто пересматривается цель
 
     private readonly Transform[] _hipPivots = new Transform[2];
     private readonly Transform[] _armPivots = new Transform[2];
@@ -365,10 +367,14 @@ public class Bandit : MonoBehaviour
 
         float distToPlayer = _player != null ? DistanceFlat(transform.position, _player.position) : 999f;
 
-        if (_state == State.Wander && Hostile && distToPlayer < 14f)
-            _state = State.Chase;
-        else if (_state == State.Chase && (!Hostile || distToPlayer > 20f))
-            _state = State.Wander;
+        // Фракционная вражда: сначала ищем чужака-фракционера, потом игрока.
+        // Цель пересматривается раз в 0.6 с — дешевле, чем перебор каждый кадр.
+        _retargetTimer -= dt;
+        if (_retargetTimer <= 0f)
+        {
+            _retargetTimer = 0.6f;
+            AcquireTarget(distToPlayer);
+        }
 
         Vector3 moveDir = Vector3.zero;
         float speed = 0f;
@@ -396,22 +402,33 @@ public class Bandit : MonoBehaviour
                 speed = 1.4f;
             }
         }
-        else // Chase
+        else // Chase: цель — чужак-фракционер или игрок
         {
-            if (_player != null)
+            Transform target = _targetBandit != null ? _targetBandit.transform : _player;
+            if (target != null)
             {
-                Vector3 toP = _player.position - transform.position;
-                toP.y = 0f;
-                if (toP.magnitude > 1.6f)
+                Vector3 toT = target.position - transform.position;
+                toT.y = 0f;
+                float reach = _targetBandit != null ? 1.5f : 1.6f;
+                if (toT.magnitude > reach)
                 {
-                    moveDir = toP.normalized;
+                    moveDir = toT.normalized;
                     speed = Mathf.Min(4.2f, 2.8f + 0.14f * Level);
                 }
                 else if (_attackCooldown <= 0f)
                 {
                     _attackCooldown = 1.2f;
                     _swingT = 0f;
-                    HitPlayer();
+                    if (_targetBandit != null)
+                    {
+                        // междоусобица: урон фракционеру, прогресс игрока не растёт
+                        _targetBandit.TakeDamage((6f + 2f * Level) * _weaponMul, transform.position);
+                        if (_targetBandit.IsDead) _targetBandit = null;
+                    }
+                    else
+                    {
+                        HitPlayer();
+                    }
                 }
             }
         }
@@ -435,12 +452,13 @@ public class Bandit : MonoBehaviour
             speed = 0f;
         }
 
-        // во время погони бандит всегда смотрит на игрока
+        // во время погони бандит смотрит на свою цель (чужак или игрок)
         float targetYaw = _yaw;
-        if (_state == State.Chase && _player != null)
+        Transform chaseTarget = _targetBandit != null ? _targetBandit.transform : _player;
+        if (_state == State.Chase && chaseTarget != null)
         {
-            Vector3 toP = _player.position - transform.position;
-            targetYaw = Mathf.Atan2(toP.x, toP.z) * Mathf.Rad2Deg;
+            Vector3 toT = chaseTarget.position - transform.position;
+            targetYaw = Mathf.Atan2(toT.x, toT.z) * Mathf.Rad2Deg;
         }
         else if (moveDir.sqrMagnitude > 0.0001f)
             targetYaw = Mathf.Atan2(moveDir.x, moveDir.z) * Mathf.Rad2Deg;
@@ -461,6 +479,41 @@ public class Bandit : MonoBehaviour
         Animate(speed, dt);
     }
 
+    /// <summary>
+    /// Выбор цели: ближайший враждебный фракционер в 18 м, иначе игрок в 14 м.
+    /// Нейтралы не воюют вообще, а драка с чужаком важнее игрока — как в Kenshi,
+    /// где банды дерутся между собой без участия игрока.
+    /// </summary>
+    private void AcquireTarget(float distToPlayer)
+    {
+        _targetBandit = null;
+        if (!Hostile)
+        {
+            if (_state == State.Chase) _state = State.Wander;
+            return;
+        }
+
+        Bandit best = null;
+        float bestDist = 18f;
+        foreach (var other in _all)
+        {
+            if (other == this || other.IsDead || !other.Hostile) continue;
+            if (!FactionRelations.AreHostile(_faction, other._faction)) continue;
+            float d = DistanceFlat(transform.position, other.transform.position);
+            if (d < bestDist) { bestDist = d; best = other; }
+        }
+
+        if (best != null)
+        {
+            _targetBandit = best;
+            _state = State.Chase;
+            return;
+        }
+
+        if (distToPlayer < 14f) _state = State.Chase;
+        else if (_state == State.Chase) _state = State.Wander;
+    }
+
     private void HitPlayer()
     {
         if (_playerCombat == null && _player != null)
@@ -471,8 +524,11 @@ public class Bandit : MonoBehaviour
 
     public float Health => Mathf.Max(0f, _health);
 
-    /// <summary>Урон бандиту (СwordCombat): отбрасывание, оглушение, брызги; смерть -> уровень игрока +1.</summary>
-    public void TakeDamage(float amount, Vector3 fromPos = default)
+    /// <summary>
+    /// Урон бандиту: отбрасывание, оглушение, брызги. killedByPlayer отделяет честное
+    /// убийство (уровень игрока, добыча) от смерти в междоусобной драке фракций.
+    /// </summary>
+    public void TakeDamage(float amount, Vector3 fromPos = default, bool killedByPlayer = false)
     {
         if (_state == State.Dead) return;
         _health -= amount;
@@ -492,16 +548,25 @@ public class Bandit : MonoBehaviour
         {
             _state = State.Dead;
             IsDead = true;
-            if (Hostile)
+
+            if (killedByPlayer)
             {
-                GameProgress.OnBanditKilled();
-                QuestSystem.Instance.NotifyEnemyKilled(Level);
+                if (Hostile)
+                {
+                    GameProgress.OnBanditKilled();
+                    QuestSystem.Instance.NotifyEnemyKilled(Level);
+                }
+                else
+                    ControlsHint.Notice("Вы убили нейтрала. Пустошь это помнит...");
+                Inventory.Add(_weaponName ?? "дубина");
+                Inventory.Add("золото", Random.Range(1, 5));
             }
             else
-                ControlsHint.Notice("Вы убили нейтрала. Пустошь это помнит...");
+            {
+                Debug.Log($"[Fight] {Factions.Russian(_faction)} пал в междоусобной драке (уровень {Level})");
+            }
+
             GameAudio.PlayAt(transform.position, GameAudio.Thud, 0.9f, 1f);
-            Inventory.Add(_weaponName ?? "дубина");
-            Inventory.Add("золото", Random.Range(1, 5));
             _deathT = 0f;
             BloodFX.Burst(transform.position + Vector3.up * 1.0f, new Color(0.45f, 0.07f, 0.05f), 16, 3f);
         }

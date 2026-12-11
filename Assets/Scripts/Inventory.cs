@@ -10,13 +10,13 @@ public static class Inventory
 {
     private static readonly Dictionary<string, int> _items = new Dictionary<string, int>();
 
-    public static void Add(string item, int count = 1)
+    public static void Add(string item, int count = 1, bool notify = true)
     {
         if (string.IsNullOrEmpty(item) || count <= 0) return;
         int cur;
         _items.TryGetValue(item, out cur);
         _items[item] = cur + count;
-        ControlsHint.Notice($"+{count} {item}");
+        if (notify) ControlsHint.Notice($"+{count} {item}");
 
         // Квесты на сбор предметов продвигаются отсюда
         var qs = QuestSystem.Instance;

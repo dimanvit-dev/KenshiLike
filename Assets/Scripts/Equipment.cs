@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -27,13 +27,15 @@ public static class Equipment
         public float CooldownMul;  // плата за вес: множитель задержки удара
     }
 
+    // Ржавая катана = базовая точка баланса: 40 урона при 80 HP у волка — два удара,
+    // как в прототипе до экипировки. Дальше оружие усиливается по урону/скорости/дальности.
     public static readonly WeaponDef[] WeaponCatalog =
     {
-        new WeaponDef { Id = "katana_rusty", Name = "Ржавая катана",   Damage = 26f, Cooldown = 0.55f, Range = 2.6f },
-        new WeaponDef { Id = "katana",       Name = "Катана",          Damage = 34f, Cooldown = 0.50f, Range = 2.7f },
-        new WeaponDef { Id = "wakizashi",    Name = "Вакидзаси",       Damage = 22f, Cooldown = 0.34f, Range = 2.2f },
-        new WeaponDef { Id = "spear",        Name = "Копьё",           Damage = 30f, Cooldown = 0.70f, Range = 3.6f },
-        new WeaponDef { Id = "staff",        Name = "Посох странника", Damage = 24f, Cooldown = 0.45f, Range = 3.0f },
+        new WeaponDef { Id = "katana_rusty", Name = "Ржавая катана",   Damage = 40f, Cooldown = 0.55f, Range = 2.6f },
+        new WeaponDef { Id = "katana",       Name = "Катана",          Damage = 46f, Cooldown = 0.50f, Range = 2.7f },
+        new WeaponDef { Id = "wakizashi",    Name = "Вакидзаси",       Damage = 34f, Cooldown = 0.34f, Range = 2.2f },
+        new WeaponDef { Id = "spear",        Name = "Копьё",           Damage = 42f, Cooldown = 0.70f, Range = 3.6f },
+        new WeaponDef { Id = "staff",        Name = "Посох странника", Damage = 36f, Cooldown = 0.45f, Range = 3.0f },
     };
 
     public static readonly ArmorDef[] ArmorCatalog =
