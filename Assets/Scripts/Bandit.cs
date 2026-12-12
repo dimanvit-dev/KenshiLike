@@ -22,6 +22,9 @@ public class Bandit : MonoBehaviour
     /// <summary>Позиция спавна — стабильный ключ KillRegistry (аудит B-1).</summary>
     public Vector3 SpawnPos => _spawnPos;
 
+    /// <summary>N-1: главарь лагеря — крупнее, HP x1.5, дроп редкого снаряжения.</summary>
+    public bool IsBoss => _isBoss;
+
     // Для бутстрапа: жёстко задать уровень следующему заспавненному бандиту
     // (гарантия слабых бандитов первого уровня на старте).
     private static int _forcedLevel = -1;
@@ -30,6 +33,13 @@ public class Bandit : MonoBehaviour
     // Для бутстрапа: жёстко задать фракцию следующему заспавненному бандиту
     private static Faction? _forcedFaction = null;
     public static void ForceNextFaction(Faction f) { _forcedFaction = f; }
+
+    // N-1: следующий спавн — главарь лагеря (HP x1.5, редкое оружие, крупнее)
+    private static bool _forcedBoss;
+    public static void ForceNextBoss() { _forcedBoss = true; }
+    private bool _isBoss;
+    private string _bossWeaponId = "";
+    private float _healthMax;
 
     private enum State { Wander, Chase, Dead }
 
@@ -74,6 +84,12 @@ public class Bandit : MonoBehaviour
     private Vector3 _home = new Vector3(0f, 0f, 99999f);
     private float _homeRadius = 0f;
     private Vector3? _forcedTarget;   // B-3: караванная цель (менеджер Caravan ведёт группу)
+
+    // N-2: патруль фракции — кольцо [_patrolMinR, _patrolMaxR] вокруг лагеря
+    private Vector3 _patrolCenter = new Vector3(0f, 0f, 99999f);
+    private float _patrolMinR;
+    private float _patrolMaxR;
+    private float _patrolAngle;
     private Faction _faction;
     private Bandit _targetBandit;   // чужак-фракционер, с которым идёт драка
     private float _retargetTimer;   // как часто пересматривается цель
@@ -87,7 +103,10 @@ public class Bandit : MonoBehaviour
         _spawnPos = transform.position; // аудит B-1: ключ KillRegistry = тип + позиция спавна
         Level = _forcedLevel > 0 ? _forcedLevel : Random.Range(1, 11); // 1..10
         _forcedLevel = -1;
-        _health = 40f + 20f * Level;
+        if (_forcedBoss) { _forcedBoss = false; _isBoss = true; }   // N-1: главарь
+        _bossWeaponId = Level >= 7 ? "naginata" : Level >= 4 ? "katana" : "wakizashi";
+        _healthMax = (40f + 20f * Level) * (_isBoss ? 1.5f : 1f);
+        _health = _healthMax;
         _all.Add(this);
         _faction = _forcedFaction ?? Factions.Random();
         _forcedFaction = null;
@@ -115,6 +134,15 @@ public class Bandit : MonoBehaviour
 
     /// <summary>Центр «дома»/лагеря (B-4: респавн считает бандитов лагеря).</summary>
     public Vector3 Home => _home;
+
+    /// <summary>N-2: патрульный режим — бандит обходит кольцо [minR, maxR] вокруг лагеря и не уезжает дальше.</summary>
+    public void SetPatrol(Vector3 center, float minR, float maxR)
+    {
+        _patrolCenter = center;
+        _patrolMinR = minR;
+        _patrolMaxR = maxR;
+        _patrolAngle = Random.Range(0f, 360f) * Mathf.Deg2Rad;
+    }
 
     private static Material Mat(Color c)
     {
@@ -259,7 +287,7 @@ public class Bandit : MonoBehaviour
         var hbGo = new GameObject("HealthBar");
         hbGo.transform.SetParent(transform, false);
         hbGo.transform.localPosition = new Vector3(0f, labelY + 0.35f, 0f);
-        hbGo.AddComponent<HealthBar>().Init(40f + 20f * Level, () => Health);
+        hbGo.AddComponent<HealthBar>().Init(_healthMax, () => Health);
 
         // Руки: плечо -> локоть -> кисть; в правой — дубина
         for (int i = 0; i < 2; i++)
@@ -286,7 +314,24 @@ public class Bandit : MonoBehaviour
                 float pick = roll * (0.35f + 0.65f * tierT); // сильные чаще получают хорошее оружие
                 _weaponName = "дубина";
                 _weaponMul = 1f;
-                if (pick < 0.30f) // дубина
+                if (_isBoss) // N-1: оружие главаря — длинное древко, сталь и золото
+                {
+                    _weaponName = _bossWeaponId;
+                    _weaponMul = 1.6f;
+                    weapon.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.TaperedCylinder(8, 0.035f, 0.02f, 1.9f, 1);
+                    weapon.AddComponent<MeshRenderer>().sharedMaterial = Mat(new Color(0.30f, 0.26f, 0.18f));
+                    var bb = new GameObject("BossBlade");
+                    bb.transform.SetParent(weapon.transform, false);
+                    bb.transform.localPosition = new Vector3(0f, -1.1f, 0f);
+                    bb.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.TaperedCylinder(8, 0.03f, 0.012f, 0.8f, 1);
+                    bb.AddComponent<MeshRenderer>().sharedMaterial = Mat(new Color(0.66f, 0.68f, 0.72f));
+                    var bh = new GameObject("BossHilt");
+                    bh.transform.SetParent(weapon.transform, false);
+                    bh.transform.localPosition = new Vector3(0f, -0.3f, 0f);
+                    bh.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.TaperedCylinder(6, 0.045f, 0.04f, 0.3f, 1);
+                    bh.AddComponent<MeshRenderer>().sharedMaterial = Mat(new Color(0.85f, 0.68f, 0.22f));
+                }
+                else if (pick < 0.30f) // дубина
                 {
                     _weaponName = "дубина";
                     weapon.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.TaperedCylinder(6, 0.055f, 0.035f, 0.55f, 1);
@@ -404,13 +449,24 @@ public class Bandit : MonoBehaviour
                 if (_wanderTimer <= 0f)
                 {
                     _wanderTimer = Random.Range(2f, 5f);
-                    _wanderTarget = transform.position + new Vector3(Random.Range(-8f, 8f), 0f, Random.Range(-8f, 8f));
-                    if (_homeRadius > 0f)
+                    if (_patrolMaxR > 0f)
                     {
-                        Vector3 fromHome = _wanderTarget - _home;
-                        fromHome.y = 0f;
-                        if (fromHome.magnitude > _homeRadius)
-                            _wanderTarget = _home + fromHome.normalized * _homeRadius;
+                        // N-2: патруль идёт по кольцу вокруг лагеря (угол медленно «загибается»)
+                        _patrolAngle += Random.Range(0.6f, 1.6f) * (Random.value < 0.5f ? -1f : 1f);
+                        float r = _patrolMinR + (_patrolMaxR - _patrolMinR) *
+                                  (0.5f + 0.5f * Mathf.Sin(_patrolAngle * 0.37f + _spawnPos.x));
+                        _wanderTarget = _patrolCenter + new Vector3(Mathf.Cos(_patrolAngle) * r, 0f, Mathf.Sin(_patrolAngle) * r);
+                    }
+                    else
+                    {
+                        _wanderTarget = transform.position + new Vector3(Random.Range(-8f, 8f), 0f, Random.Range(-8f, 8f));
+                        if (_homeRadius > 0f)
+                        {
+                            Vector3 fromHome = _wanderTarget - _home;
+                            fromHome.y = 0f;
+                            if (fromHome.magnitude > _homeRadius)
+                                _wanderTarget = _home + fromHome.normalized * _homeRadius;
+                        }
                     }
                 }
             }
@@ -450,6 +506,19 @@ public class Bandit : MonoBehaviour
                         HitPlayer();
                     }
                 }
+            }
+        }
+
+        // N-2: патруль не преследует игрока дальше, чем на maxR+25 от лагеря — возвращается домой
+        if (_patrolMaxR > 0f && _state == State.Chase)
+        {
+            Vector3 fromC = transform.position - _patrolCenter;
+            fromC.y = 0f;
+            if (fromC.magnitude > _patrolMaxR + 25f)
+            {
+                _state = State.Wander;
+                _patrolAngle = Mathf.Atan2(fromC.z, fromC.x);
+                _wanderTimer = 0.1f;
             }
         }
 
@@ -578,7 +647,15 @@ public class Bandit : MonoBehaviour
                 if (Hostile)
                 {
                     GameProgress.OnBanditKilled();
-                    QuestSystem.Instance.NotifyEnemyKilled(Level);
+                    QuestSystem.Instance.NotifyEnemyKilled(Level, Factions.Id(_faction)); // N-3: зачистка по фракции
+                    if (_isBoss)
+                    {
+                        // N-1: главарь дропает редкое снаряжение и золото
+                        Equipment.UnlockWeapon(_bossWeaponId);
+                        int bossGold = 120 + Level * 20;
+                        Inventory.Add("золото", bossGold);
+                        ControlsHint.Notice($"Главарь повержен: {Equipment.WeaponName(_bossWeaponId)} в рюкзаке, +{bossGold} золота");
+                    }
                 }
                 else
                     ControlsHint.Notice("Вы убили нейтрала. Пустошь это помнит...");

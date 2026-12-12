@@ -36,7 +36,8 @@ public class Trader : MonoBehaviour
         public string name;
         public int price;
         public int stock;
-        public TraderItem(string id, string n, int p, int s) { this.id = id; name = n; price = p; stock = s; }
+        public int initialStock; // N-4: ресток возвращает к этому значению
+        public TraderItem(string id, string n, int p, int s) { this.id = id; name = n; price = p; stock = s; initialStock = s; }
     }
 
     private readonly List<TraderItem> _inventory = new List<TraderItem>();
@@ -46,12 +47,23 @@ public class Trader : MonoBehaviour
     private Transform _player;
     private bool _menuOpen;
     private bool _guardsTurnedHostile;
+    private bool _guardsByFire; // N-5: охрана греется у костра ночью
 
     private void Awake()
     {
         SetupInventory();
+        _restockTimer = Random.Range(180f, 300f);
         // Аудит B-3: охрана спавнится лениво (при первом открытии меню),
         // караваны (Mobile) охрану не получают вовсе.
+    }
+
+    private float _restockTimer;
+
+    /// <summary>N-4: ресток каждые 3-5 минут — stock возвращается к начальному.</summary>
+    private void Restock()
+    {
+        foreach (var item in _inventory)
+            item.stock = item.initialStock;
     }
 
     // ---------------- цены из каталога Equipment ----------------
@@ -125,18 +137,41 @@ public class Trader : MonoBehaviour
 
     private void Update()
     {
+        // N-4: ресток товаров
+        _restockTimer -= Time.deltaTime;
+        if (_restockTimer <= 0f)
+        {
+            _restockTimer = Random.Range(180f, 300f);
+            Restock();
+        }
+
         if (_player == null)
         {
             var p = GameObject.Find("Player");
             if (p != null) _player = p.transform;
         }
+        // (поле N-5) _guardsByFire объявлено рядом с прочими полями
         if (_player != null)
         {
             float dist = Vector3.Distance(transform.position, _player.position);
             if (dist < 4f && Input.GetKeyDown(KeyCode.F))
-                _menuOpen = !_menuOpen;
+            {
+                // N-5: ночью лавка закрыта
+                if (DayNightCycle.IsNight)
+                    ControlsHint.Notice("Ночью лавка закрыта — приходите днём");
+                else
+                    _menuOpen = !_menuOpen;
+            }
             if (dist > 8f) _menuOpen = false;
             if (_menuOpen && _guard == null && !Mobile) SpawnGuard();
+
+            // N-5: ночью охрана греется у костра торговца (мелкое кольцо вокруг лавки)
+            if (_guard != null && !_guard.IsDead && DayNightCycle.IsNight != _guardsByFire)
+            {
+                _guardsByFire = DayNightCycle.IsNight;
+                if (_guardsByFire) _guard.SetPatrol(transform.position, 1f, 5f);
+                else _guard.SetPatrol(Vector3.zero, 0f, 0f);
+            }
         }
 
         // Репутация Нейтралов запала — охрана становится враждебной (как в Kenshi)
@@ -178,7 +213,8 @@ public class Trader : MonoBehaviour
         var btnStyle = new GUIStyle(GUI.skin.button) { fontSize = 14 };
 
         float pw = 480f;
-        float rows = _inventory.Count + 8f;
+        float ownedCount = Equipment.OwnedWeapons.Count + Equipment.OwnedArmors.Count;
+        float rows = _inventory.Count + 8f + Mathf.Min(10f, ownedCount);
         float ph = Mathf.Min(120f + rows * 34f, Screen.height - 60f);
         var panel = new Rect(Screen.width * 0.5f - pw * 0.5f, Screen.height * 0.5f - ph * 0.5f, pw, ph);
 
@@ -237,7 +273,44 @@ public class Trader : MonoBehaviour
             OfferSpecificWork();
         GUI.enabled = true;
 
-        if (GUI.Button(new Rect(panel.xMax - 150f, panel.yMax - 88f, 134f, 32f), "Закрыть (F)", btnStyle))
+        // N-4: продажа снаряжения из рюкзака — 50% цены каталога; проданное убирается (двойная продажа невозможна)
+        y += 8f;
+        GUI.Label(new Rect(panel.x + 16f, y, pw - 32f, 24f), "Продажа снаряжения (50%):", labelStyle);
+        y += 28f;
+        shown = 0;
+        foreach (var wid in new List<string>(Equipment.OwnedWeapons))
+        {
+            var wdef = Equipment.FindWeapon(wid);
+            if (wdef == null) continue;
+            int sp = Mathf.Max(5, Mathf.RoundToInt(WeaponPrice(wdef) * 0.5f * repMul));
+            GUI.Label(new Rect(panel.x + 16f, y + 4f, 260f, 26f), $"{wdef.Name} — в рюкзаке", labelStyle);
+            if (GUI.Button(new Rect(panel.x + 300f, y, 140f, 30f), $"Продать +{sp}", btnStyle) && Equipment.RemoveWeapon(wid))
+                Inventory.Add("золото", sp);
+            y += 34f;
+            if (++shown >= 4 || y > panel.yMax - 170f) break;
+        }
+        shown = 0;
+        foreach (var aid in new List<string>(Equipment.OwnedArmors))
+        {
+            var adef = Equipment.FindArmor(aid);
+            if (adef == null) continue;
+            int sp = Mathf.Max(5, Mathf.RoundToInt(ArmorPrice(adef) * 0.5f * repMul));
+            GUI.Label(new Rect(panel.x + 16f, y + 4f, 260f, 26f), $"{adef.Name} — в рюкзаке", labelStyle);
+            if (GUI.Button(new Rect(panel.x + 300f, y, 140f, 30f), $"Продать +{sp}", btnStyle) && Equipment.RemoveArmor(aid))
+                Inventory.Add("золото", sp);
+            y += 34f;
+            if (++shown >= 4 || y > panel.yMax - 170f) break;
+        }
+
+        // N-3: доставка письма в чужой лагерь / зачистка чужой фракции (разовые)
+        GUI.enabled = QuestSystem.Instance.ActiveCount < 4;
+        if (GUI.Button(new Rect(panel.x + 16f, panel.yMax - 88f, 210f, 32f), "Письмо в лагерь", btnStyle))
+            OfferDeliveryWork();
+        if (GUI.Button(new Rect(panel.x + 238f, panel.yMax - 88f, 210f, 32f), "Зачистка лагеря", btnStyle))
+            OfferSweepWork();
+        GUI.enabled = true;
+
+        if (GUI.Button(new Rect(panel.xMax - 150f, panel.yMax - 132f, 134f, 32f), "Закрыть (F)", btnStyle))
             _menuOpen = false;
     }
 
@@ -271,6 +344,32 @@ public class Trader : MonoBehaviour
                 QuestSystem.Instance.OfferCollectQuest("бинт", "бинт", 3, 100);
                 break;
         }
+    }
+
+    /// <summary>N-3: письмо в случайный лагерь другой фракции.</summary>
+    private void OfferDeliveryWork()
+    {
+        var camps = BanditCamp.Camps;
+        if (camps.Count == 0) { ControlsHint.Notice("Лагерей нет — пустошь пуста"); return; }
+        var options = new List<BanditCamp.CampInfo>();
+        foreach (var c in camps)
+            if (c.faction != TraderFaction) options.Add(c);
+        if (options.Count == 0) options.AddRange(camps);
+        var camp = options[Random.Range(0, options.Count)];
+        QuestSystem.Instance.OfferDeliveryQuest(camp.center, Factions.Russian(camp.faction), 90 + camp.tier * 20, "");
+    }
+
+    /// <summary>N-3: зачистка бандитов чужой фракции.</summary>
+    private void OfferSweepWork()
+    {
+        var camps = BanditCamp.Camps;
+        if (camps.Count == 0) { ControlsHint.Notice("Лагерей нет — пустошь пуста"); return; }
+        var options = new List<BanditCamp.CampInfo>();
+        foreach (var c in camps)
+            if (c.faction != TraderFaction) options.Add(c);
+        if (options.Count == 0) options.AddRange(camps);
+        var camp = options[Random.Range(0, options.Count)];
+        QuestSystem.Instance.OfferSweepQuest(Factions.Id(camp.faction), Factions.Russian(camp.faction), 4, 110 + camp.tier * 25);
     }
 
     private void Buy(TraderItem item, int price)

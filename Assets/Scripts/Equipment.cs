@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -112,6 +112,26 @@ public static class Equipment
         EnsureDefaults();
         if (FindArmor(id) == null || _ownedArmors.Contains(id)) return false;
         _ownedArmors.Add(id);
+        return true;
+    }
+
+    /// <summary>N-4 (Agent B): убрать проданное снаряжение из рюкзака; если продали надетое — переключение на имеющееся.</summary>
+    public static bool RemoveWeapon(string id)
+    {
+        EnsureDefaults();
+        if (string.IsNullOrEmpty(id) || !_ownedWeapons.Remove(id)) return false;
+        if (_weaponId == id)
+            _weaponId = _ownedWeapons.Count > 0 ? _ownedWeapons[_ownedWeapons.Count - 1] : WeaponCatalog[0].Id;
+        return true;
+    }
+
+    /// <summary>N-4 (Agent B): то же для брони.</summary>
+    public static bool RemoveArmor(string id)
+    {
+        EnsureDefaults();
+        if (string.IsNullOrEmpty(id) || !_ownedArmors.Remove(id)) return false;
+        if (_armorId == id)
+            _armorId = _ownedArmors.Count > 0 ? _ownedArmors[_ownedArmors.Count - 1] : ArmorCatalog[0].Id;
         return true;
     }
 

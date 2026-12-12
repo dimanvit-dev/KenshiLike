@@ -59,8 +59,27 @@ public class BanditCamp : MonoBehaviour
         var camp = go.AddComponent<BanditCamp>();
         camp._faction = faction;
         camp.BuildStructures();
+        SpawnBoss(center, world, tier, faction); // N-1: главарь лагеря
+        PatrolManager.AddCamp(center, faction);    // N-2: патруль фракции
         _camps.Add(new CampInfo { center = center, faction = faction, tier = tier }); // B-4
         return camp._firePos;
+    }
+
+    /// <summary>N-1: главарь лагеря — крупнее (x1.3), уровень tier+3, HP x1.5, редкий дроп.</summary>
+    private static void SpawnBoss(Vector3 center, WorldGenerator world, int tier, Faction faction)
+    {
+        if (world == null) return;
+        float ang = Random.Range(0f, 360f) * Mathf.Deg2Rad;
+        float x = center.x + Mathf.Cos(ang) * 3f;
+        float z = center.z + Mathf.Sin(ang) * 3f;
+        var go = new GameObject("Boss");
+        go.transform.position = new Vector3(x, world.GetHeight(x, z), z);
+        go.transform.localScale = Vector3.one * 1.3f;
+        Bandit.ForceNextLevel(Mathf.Clamp(tier + 3, 1, 10));
+        Bandit.ForceNextFaction(faction);
+        Bandit.ForceNextBoss();
+        go.AddComponent<Bandit>();
+        go.GetComponent<Bandit>().SetHome(center, 18f);
     }
 
     /// <summary>B-4: держать у лагеря минимум 3 живых бандита; вызывается раз в 90 с.</summary>
@@ -214,7 +233,12 @@ public class BanditCamp : MonoBehaviour
         _t += Time.deltaTime;
 
         if (_fireLight != null)
-            _fireLight.intensity = 1.4f + Mathf.Sin(_t * 11f) * 0.3f + Random.Range(-0.1f, 0.1f);
+        {
+            // N-5: ночью огонь лагерей ярче и дальше светит
+            float nightMul = DayNightCycle.IsNight ? 1.8f : 1f;
+            _fireLight.intensity = (1.4f + Mathf.Sin(_t * 11f) * 0.3f + Random.Range(-0.1f, 0.1f)) * nightMul;
+            _fireLight.range = DayNightCycle.IsNight ? 20f : 14f;
+        }
 
         foreach (var fl in _flames)
         {
