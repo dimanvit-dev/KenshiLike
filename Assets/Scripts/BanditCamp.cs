@@ -60,6 +60,7 @@ public class BanditCamp : MonoBehaviour
         camp._faction = faction;
         camp.BuildStructures();
         SpawnBoss(center, world, tier, faction); // N-1: главарь лагеря
+        PatrolManager.AddCamp(center, faction);    // N-2: патруль фракции
         _camps.Add(new CampInfo { center = center, faction = faction, tier = tier }); // B-4
         return camp._firePos;
     }

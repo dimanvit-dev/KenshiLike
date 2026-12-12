@@ -84,6 +84,12 @@ public class Bandit : MonoBehaviour
     private Vector3 _home = new Vector3(0f, 0f, 99999f);
     private float _homeRadius = 0f;
     private Vector3? _forcedTarget;   // B-3: караванная цель (менеджер Caravan ведёт группу)
+
+    // N-2: патруль фракции — кольцо [_patrolMinR, _patrolMaxR] вокруг лагеря
+    private Vector3 _patrolCenter = new Vector3(0f, 0f, 99999f);
+    private float _patrolMinR;
+    private float _patrolMaxR;
+    private float _patrolAngle;
     private Faction _faction;
     private Bandit _targetBandit;   // чужак-фракционер, с которым идёт драка
     private float _retargetTimer;   // как часто пересматривается цель
@@ -128,6 +134,15 @@ public class Bandit : MonoBehaviour
 
     /// <summary>Центр «дома»/лагеря (B-4: респавн считает бандитов лагеря).</summary>
     public Vector3 Home => _home;
+
+    /// <summary>N-2: патрульный режим — бандит обходит кольцо [minR, maxR] вокруг лагеря и не уезжает дальше.</summary>
+    public void SetPatrol(Vector3 center, float minR, float maxR)
+    {
+        _patrolCenter = center;
+        _patrolMinR = minR;
+        _patrolMaxR = maxR;
+        _patrolAngle = Random.Range(0f, 360f) * Mathf.Deg2Rad;
+    }
 
     private static Material Mat(Color c)
     {
@@ -434,13 +449,24 @@ public class Bandit : MonoBehaviour
                 if (_wanderTimer <= 0f)
                 {
                     _wanderTimer = Random.Range(2f, 5f);
-                    _wanderTarget = transform.position + new Vector3(Random.Range(-8f, 8f), 0f, Random.Range(-8f, 8f));
-                    if (_homeRadius > 0f)
+                    if (_patrolMaxR > 0f)
                     {
-                        Vector3 fromHome = _wanderTarget - _home;
-                        fromHome.y = 0f;
-                        if (fromHome.magnitude > _homeRadius)
-                            _wanderTarget = _home + fromHome.normalized * _homeRadius;
+                        // N-2: патруль идёт по кольцу вокруг лагеря (угол медленно «загибается»)
+                        _patrolAngle += Random.Range(0.6f, 1.6f) * (Random.value < 0.5f ? -1f : 1f);
+                        float r = _patrolMinR + (_patrolMaxR - _patrolMinR) *
+                                  (0.5f + 0.5f * Mathf.Sin(_patrolAngle * 0.37f + _spawnPos.x));
+                        _wanderTarget = _patrolCenter + new Vector3(Mathf.Cos(_patrolAngle) * r, 0f, Mathf.Sin(_patrolAngle) * r);
+                    }
+                    else
+                    {
+                        _wanderTarget = transform.position + new Vector3(Random.Range(-8f, 8f), 0f, Random.Range(-8f, 8f));
+                        if (_homeRadius > 0f)
+                        {
+                            Vector3 fromHome = _wanderTarget - _home;
+                            fromHome.y = 0f;
+                            if (fromHome.magnitude > _homeRadius)
+                                _wanderTarget = _home + fromHome.normalized * _homeRadius;
+                        }
                     }
                 }
             }
@@ -480,6 +506,19 @@ public class Bandit : MonoBehaviour
                         HitPlayer();
                     }
                 }
+            }
+        }
+
+        // N-2: патруль не преследует игрока дальше, чем на maxR+25 от лагеря — возвращается домой
+        if (_patrolMaxR > 0f && _state == State.Chase)
+        {
+            Vector3 fromC = transform.position - _patrolCenter;
+            fromC.y = 0f;
+            if (fromC.magnitude > _patrolMaxR + 25f)
+            {
+                _state = State.Wander;
+                _patrolAngle = Mathf.Atan2(fromC.z, fromC.x);
+                _wanderTimer = 0.1f;
             }
         }
 
