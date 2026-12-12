@@ -224,6 +224,7 @@ KillRegistry, чанкенный WorldGenerator, изменения Bandit/Wolf/
 | B-5 | `WorldGenerator.ComputeWaterLevel` считает уровень по квадрату 240 м у нуля; в бесконечном мире это глобальная константа — вода плоская везде | Приемлемо; при желании — вода по чанкам |
 | B-6 | `RuinLoot`/`RuinsScatter` корректны: тайники снимаются при выгрузке чанка, разграбленные чанки в `save.json` | — |
 | B-7 | `Reputation` корректна: нейтралы −10 за нейтрала, порог −25 включает враждебную охрану, сохраняется | — |
+| B-8 | **Краш (найдено прогоном):** `Caravan.Update` обращался к `transform` уничтоженного участника — `NullReferenceException` каждую секунду. Исправлено: `members.RemoveAll(m => m == null)`, защита `route.Count < 2` | исправлено Agent A |
 
 ### Итог прогона после слияния
 
@@ -265,5 +266,6 @@ KillRegistry, чанкенный WorldGenerator, изменения Bandit/Wolf/
 - 2026-12-12 | Agent A | Аудит логики Agent B: замечания B-1..B-5 записаны в раздел 9 (индексы KillRegistry, stock торговли, охрана каравана, утечка списка NightWatch, глобальная вода) | `TASKS.md` | —
 - 2026-12-12 | Agent A | Визуал героя развёрнут на 180° (части тела построены лицом к -Z, а `transform.forward` — +Z): теперь модель идёт и бьёт туда же, куда движется; проверено кадром «спиной/лицом» при движении к камере | `Samurai.cs` | скриншоты до/после: меч сменил сторону, движение читается вперёд
 - 2026-12-12 | Agent A | Полный список управления по F1 (две колонки «клавиша — действие»), внизу — короткая строка-напоминание без обрезки | `ControlsHint.cs` | скриншот окна F1 со всеми 16 строками
+- 2026-12-12 | Agent A | Найден и исправлен краш из ветки Agent B: `Caravan.Update` дёргал `transform` уничтоженного участника (NRE каждую секунду). Чистка списка + защита маршрута | `Systems/Caravan.cs` | `smoke.ps1`: no exceptions
 - 2026-12-12 | Agent A | D-07: трава получила нормали вверх — тёмные «карточки» пропали; D-02: DIAG раз в 15 с, облачный DIAG раз в 30 с | `GrassScatter.cs`, `SkyAndClouds.cs`, `GameBootstrap.cs` | скриншот: трава светлая, чёрных квадов нет
 - 2026-12-12 | Agent B | Слит master в feature/npc (боевые улучшения, автобот, SpawnDirector, Ambience); руины/POI (RuinsScatter+RuinLoot, тайники в save.json); B-1 торговля по id каталога Equipment; B-2 квесты на предметы; B-3 караваны; B-4 респавн лагерей; B-5 ночные волки; B-6 направленный всплеск+пятна; B-7 README/GAME_DESCRIPTION сверены | `WorldGenerator.cs`, `GameBootstrap.cs`, `SaveSystem.cs`, `GrassScatter.cs`, `Bandit.cs`, `Wolf.cs`, `BanditCamp.cs`, `Systems/*`, `README.md`, `GAME_DESCRIPTION.md` | build OK, smoke 0 exceptions, DIAG: 3 каравана, 25 чанков, 10 тайников

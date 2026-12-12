@@ -73,17 +73,21 @@ public class Caravan : MonoBehaviour
 
         foreach (var group in _groups)
         {
-            if (group.members.Count == 0) continue;
+            // Убираем уничтоженных участников (убиты или выгружены вместе с чанком):
+            // обращение к transform у destroyed-объекта даёт NullReferenceException
+            group.members.RemoveAll(m => m == null);
+
+            if (group.members.Count == 0 || group.route.Count < 2) continue;
 
             // Если половина группы у WAYPOINT-а — переходим на следующий этап маршрута
-            Vector3 wp = group.route[group.leg];
+            Vector3 wp = group.route[group.leg % group.route.Count];
             int arrived = 0;
             foreach (var m in group.members)
                 if (!m.IsDead && Vector3.Distance(m.transform.position, wp) < 4f) arrived++;
             if (arrived >= Mathf.CeilToInt(group.members.Count * 0.5f))
                 group.leg = (group.leg + 1) % group.route.Count;
 
-            wp = group.route[group.leg];
+            wp = group.route[group.leg % group.route.Count];
             foreach (var m in group.members)
                 if (!m.IsDead) m.SetForcedTarget(wp);
         }
