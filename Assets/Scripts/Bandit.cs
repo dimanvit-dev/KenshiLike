@@ -19,6 +19,8 @@ public class Bandit : MonoBehaviour
 
     /// <summary>Детерминированный индекс спавна (D-04: сохранение состояния мира).</summary>
     public int SpawnIndex { get; private set; }
+    /// <summary>Позиция спавна — стабильный ключ KillRegistry (аудит B-1).</summary>
+    public Vector3 SpawnPos => _spawnPos;
 
     // Для бутстрапа: жёстко задать уровень следующему заспавненному бандиту
     // (гарантия слабых бандитов первого уровня на старте).
@@ -53,6 +55,7 @@ public class Bandit : MonoBehaviour
     private static readonly Color Hair  = new Color(0.09f, 0.08f, 0.07f);
 
     private State _state = State.Wander;
+    private Vector3 _spawnPos;
     private WorldGenerator _world;
     private Transform _player;
     private SwordCombat _playerCombat;
@@ -81,6 +84,7 @@ public class Bandit : MonoBehaviour
     private void Awake()
     {
         SpawnIndex = KillRegistry.NextIndex("bandit");
+        _spawnPos = transform.position; // аудит B-1: ключ KillRegistry = тип + позиция спавна
         Level = _forcedLevel > 0 ? _forcedLevel : Random.Range(1, 11); // 1..10
         _forcedLevel = -1;
         _health = 40f + 20f * Level;
@@ -566,7 +570,7 @@ public class Bandit : MonoBehaviour
         {
             _state = State.Dead;
             IsDead = true;
-            KillRegistry.Record("bandit", SpawnIndex, Level);
+            KillRegistry.Record("bandit", _spawnPos, Level);
 
             if (killedByPlayer)
             {
