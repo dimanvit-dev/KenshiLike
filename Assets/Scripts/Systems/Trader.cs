@@ -50,7 +50,8 @@ public class Trader : MonoBehaviour
     private void Awake()
     {
         SetupInventory();
-        SpawnGuard();
+        // Аудит B-3: охрана спавнится лениво (при первом открытии меню),
+        // караваны (Mobile) охрану не получают вовсе.
     }
 
     // ---------------- цены из каталога Equipment ----------------
@@ -100,11 +101,14 @@ public class Trader : MonoBehaviour
         return false;
     }
 
-    /// <summary>B-3: мобильный режим (караван) — охрану не спавним, меню едет с группой.</summary>
+    /// <summary>Аудит B-3: мобильный режим (караван) — охрану не спавним, меню едет с группой.</summary>
     public void SetMobile()
     {
+        Mobile = true;
         if (_guard != null) { Destroy(_guard.gameObject); _guard = null; }
     }
+
+    private bool Mobile;
 
     private void SpawnGuard()
     {
@@ -132,6 +136,7 @@ public class Trader : MonoBehaviour
             if (dist < 4f && Input.GetKeyDown(KeyCode.F))
                 _menuOpen = !_menuOpen;
             if (dist > 8f) _menuOpen = false;
+            if (_menuOpen && _guard == null && !Mobile) SpawnGuard();
         }
 
         // Репутация Нейтралов запала — охрана становится враждебной (как в Kenshi)
@@ -195,7 +200,8 @@ public class Trader : MonoBehaviour
 
             bool canBuy = !owned && Inventory.Get("золото") >= price && item.stock > 0;
             GUI.enabled = canBuy;
-            string btnLabel = owned ? "в рюкзаке" : "Купить";
+            // Аудит B-2: stock снаряжения виден, кончился — «продано»
+            string btnLabel = owned ? "в рюкзаке" : (item.stock <= 0 ? "продано" : "Купить");
             if (GUI.Button(new Rect(panel.x + 300f, y, 140f, 30f), btnLabel, btnStyle) && canBuy)
                 Buy(item, price);
             GUI.enabled = true;

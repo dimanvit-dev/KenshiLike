@@ -28,6 +28,14 @@ public class NightWatch : MonoBehaviour
     {
         if (ControlsHint.IsGameOver) return;
 
+        // Аудит B-4: чистка списка от уничтоженных/мёртвых волков
+        _nightWolves.RemoveAll(go => go == null);
+        for (int i = _nightWolves.Count - 1; i >= 0; i--)
+        {
+            var w = _nightWolves[i].GetComponent<Wolf>();
+            if (w != null && w.IsDead) _nightWolves.RemoveAt(i);
+        }
+
         if (!DayNightCycle.IsNight)
         {
             // Рассвет: ночные волки уходят

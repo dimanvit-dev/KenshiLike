@@ -46,10 +46,14 @@ public class Wolf : MonoBehaviour
 
     /// <summary>Детерминированный индекс спавна (D-04: сохранение состояния мира).</summary>
     public int SpawnIndex { get; private set; }
+    private Vector3 _spawnPos;
+    /// <summary>Позиция спавна — стабильный ключ KillRegistry (аудит B-1).</summary>
+    public Vector3 SpawnPos => _spawnPos;
 
     private void Awake()
     {
         SpawnIndex = KillRegistry.NextIndex("wolf");
+        _spawnPos = transform.position; // аудит B-1
         _all.Add(this);
         _yaw = Random.Range(0f, 360f);
         _howlTimer = Random.Range(3f, 20f);
@@ -331,7 +335,7 @@ public class Wolf : MonoBehaviour
         {
             _state = State.Dead;
             KillCount++;
-            KillRegistry.Record("wolf", SpawnIndex, 1);
+            KillRegistry.Record("wolf", _spawnPos, 1);
             QuestSystem.Instance.NotifyEnemyKilled(1, "wolf");
             GameAudio.PlayAt(transform.position, GameAudio.Thud, 0.8f, 1f);
             if (Random.value < 0.7f)
