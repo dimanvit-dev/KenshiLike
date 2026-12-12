@@ -15,7 +15,7 @@ public class SwordCombat : MonoBehaviour
 
     [Header("Удар")]
     [SerializeField] private float hitDelay = 0.16f;    // проверка попадания в середине замаха
-    [SerializeField] private float attackAngleCos = -0.10f; // конус ~200°: удар не промахивается вплотную
+    [SerializeField] private float attackAngleCos = -0.55f; // конус ~250°: мах задевает почти всё вокруг
 
     [Header("Опыт за бой")]
     [SerializeField] private float xpSwordHit = 6f;
@@ -126,7 +126,7 @@ public class SwordCombat : MonoBehaviour
         Vector3 forward = Quaternion.Euler(0f, transform.eulerAngles.y, 0f) * Vector3.forward;
 
         float damage = AttackDamage;
-        float range = AttackRange + 0.35f;   // запас на отбрасывание и разницу высот
+        float range = AttackRange + 0.65f;   // широкий замах: попасть проще
 
         foreach (var wolf in FindObjectsOfType<Wolf>())
         {
@@ -137,7 +137,9 @@ public class SwordCombat : MonoBehaviour
             to.y = 0f;
             if (to.magnitude > range) continue;
             EnemiesInRange++;
-            if (!ignoreFacing && Vector3.Dot(to.normalized, forward) < attackAngleCos) continue;
+            // вплотную удар задевает независимо от направления, дальше — по конусу
+            bool pointBlank = to.magnitude < 1.6f;
+            if (!ignoreFacing && !pointBlank && Vector3.Dot(to.normalized, forward) < attackAngleCos) continue;
             EnemiesInCone++;
 
             wolf.TakeDamage(damage, transform.position);
@@ -159,14 +161,17 @@ public class SwordCombat : MonoBehaviour
             to.y = 0f;
             if (to.magnitude > range + 0.2f) continue; // бандиты выше волков
             EnemiesInRange++;
-            if (!ignoreFacing && Vector3.Dot(to.normalized, forward) < attackAngleCos) continue;
+            // вплотную удар задевает независимо от направления, дальше — по конусу
+            bool pointBlank = to.magnitude < 1.6f;
+            if (!ignoreFacing && !pointBlank && Vector3.Dot(to.normalized, forward) < attackAngleCos) continue;
             EnemiesInCone++;
 
             int diff = bandit.Level - GameProgress.PlayerLevel;
             if (diff > 0)
             {
-                // Разница уровней даёт шанс 1/(diff+1), навык меча его повышает
-                float chance = Mathf.Clamp01(1f / (diff + 1f) + Stats.BlockPierce);
+                // Шанс пробить врага выше уровнем: база 50% + 6% за уровень меча + бонус за разницу.
+                // Урон при попадании полный — ограничение только на шанс.
+                float chance = Mathf.Clamp01(0.50f + 0.06f * (Stats.Level(Stats.Kind.SwordSkill) - 1) + 0.12f / (diff + 1f));
                 if (Random.value > chance)
                 {
                     ControlsHint.Notice(

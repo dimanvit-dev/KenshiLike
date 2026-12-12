@@ -335,6 +335,10 @@ public class Wolf : MonoBehaviour
         {
             _state = State.Dead;
             KillCount++;
+            int levelBefore = GameProgress.PlayerLevel;
+            GameProgress.OnWolfKilled();
+            if (GameProgress.PlayerLevel > levelBefore)
+                ControlsHint.Notice($"Уровень {GameProgress.PlayerLevel}! Волков до следующего: {GameProgress.WolvesLeft}");
             KillRegistry.Record("wolf", _spawnPos, 1);
             QuestSystem.Instance.NotifyEnemyKilled(1, "wolf");
             GameAudio.PlayAt(transform.position, GameAudio.Thud, 0.8f, 1f);

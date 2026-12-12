@@ -13,6 +13,7 @@ public class SaveData
     public int playerLevel;
     public int banditsKilled;
     public int wolfKills;
+    public int wolfProgress;
     public List<SaveEntry> items = new List<SaveEntry>();
     public float[] playerPos = new float[3];
     public List<SaveKillRecord> kills = new List<SaveKillRecord>(); // D-04: состояние мира (Agent B)
@@ -51,6 +52,7 @@ public static class SaveSystem
             playerLevel = GameProgress.PlayerLevel,
             banditsKilled = GameProgress.BanditsKilled,
             wolfKills = Wolf.KillCount,
+            wolfProgress = GameProgress.WolfProgress,
             items = new List<SaveEntry>(),
             statLevels = Stats.LevelSnapshot(),
             statXp = Stats.XpSnapshot(),
@@ -86,6 +88,7 @@ public static class SaveSystem
             GameProgress.PlayerLevel = data.playerLevel;
             GameProgress.BanditsKilled = data.banditsKilled;
             Wolf.KillCount = data.wolfKills;
+            GameProgress.WolfProgress = data.wolfProgress;
             Inventory.Load(data.items);
             KillRegistry.Load(data.kills); // D-04: тихо удалить ранее убитых врагов (Agent B)
             Reputation.Load(data.reputation); // Agent B
