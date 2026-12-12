@@ -11,6 +11,10 @@ public class SkyAndClouds : MonoBehaviour
     private Transform _clouds;
     private Transform _dome;
 
+    /// <summary>Статические ссылки на материалы неба/облаков: DayNightCycle тонировает их ночью.</summary>
+    public static Material SkyMat;
+    public static Material CloudMat;
+
     private void Awake()
     {
         BuildDome();
@@ -44,6 +48,7 @@ public class SkyAndClouds : MonoBehaviour
         var mat = GameShaders.CreateSkyMaterial(Color.white);
         mat.renderQueue = 998;
         go.AddComponent<MeshRenderer>().sharedMaterial = mat;
+        SkyMat = mat;
         go.transform.localScale = Vector3.one * 1120f; // радиус 560
         _dome = go.transform;
     }
@@ -79,6 +84,7 @@ public class SkyAndClouds : MonoBehaviour
         // Корневой объект мира: не наследует поворот игрока.
         go.AddComponent<MeshFilter>().sharedMesh = mesh;
         var mat = GameShaders.CreateSkyMaterial(Color.white);
+        CloudMat = mat;
         mat.renderQueue = 999; // после купола (998)
         var mr = go.AddComponent<MeshRenderer>();
         mr.sharedMaterial = mat;

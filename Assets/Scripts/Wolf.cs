@@ -44,8 +44,12 @@ public class Wolf : MonoBehaviour
     public bool IsDead => _state == State.Dead;
     public float Health => _health;
 
+    /// <summary>Детерминированный индекс спавна (D-04: сохранение состояния мира).</summary>
+    public int SpawnIndex { get; private set; }
+
     private void Awake()
     {
+        SpawnIndex = KillRegistry.NextIndex("wolf");
         _all.Add(this);
         _yaw = Random.Range(0f, 360f);
         _howlTimer = Random.Range(3f, 20f);
@@ -56,6 +60,14 @@ public class Wolf : MonoBehaviour
         hbGo.transform.SetParent(transform, false);
         hbGo.transform.localPosition = new Vector3(0f, 1.45f, 0f);
         hbGo.AddComponent<HealthBar>().Init(80f, () => Health);
+    }
+
+    /// <summary>Тихое удаление без лута/счёта (KillRegistry после загрузки сохранения, D-04).</summary>
+    public void SilentRemove()
+    {
+        if (_state == State.Dead) return;
+        _state = State.Dead;
+        Destroy(gameObject);
     }
 
     private void OnDestroy()
@@ -311,12 +323,15 @@ public class Wolf : MonoBehaviour
                 transform.position += kb.normalized * 0.3f;
         }
         _stagger = 0.25f;
-        BloodFX.Burst(transform.position + Vector3.up * 0.7f, new Color(0.5f, 0.08f, 0.06f), 8);
+        // B-6: направленный всплеск от точки удара
+        Vector3 bdir = fromPos != Vector3.zero ? (transform.position - fromPos).normalized + Vector3.up * 0.4f : Vector3.up;
+        BloodFX.BurstDirectional(transform.position + Vector3.up * 0.7f, bdir, new Color(0.5f, 0.08f, 0.06f), 8);
 
         if (_health <= 0f)
         {
             _state = State.Dead;
             KillCount++;
+            KillRegistry.Record("wolf", SpawnIndex, 1);
             QuestSystem.Instance.NotifyEnemyKilled(1, "wolf");
             GameAudio.PlayAt(transform.position, GameAudio.Thud, 0.8f, 1f);
             if (Random.value < 0.7f)

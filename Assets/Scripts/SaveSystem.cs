@@ -15,6 +15,10 @@ public class SaveData
     public int wolfKills;
     public List<SaveEntry> items = new List<SaveEntry>();
     public float[] playerPos = new float[3];
+    public List<SaveKillRecord> kills = new List<SaveKillRecord>(); // D-04: состояние мира (Agent B)
+    public List<SaveEntry> reputation = new List<SaveEntry>();       // фракционная репутация (Agent B)
+    public List<SaveEntry> chainStages = new List<SaveEntry>();      // этапы цепочек поручений (Agent B)
+    public List<SaveEntry> ruins = new List<SaveEntry>();              // разграбленные чанки руин (Agent B)
 
     // Статы и снаряжение (появились в M1; в старых сохранениях полей нет)
     public int[] statLevels;
@@ -48,6 +52,11 @@ public static class SaveSystem
         };
         foreach (var kv in Inventory.Entries)
             data.items.Add(new SaveEntry { key = kv.Key, value = kv.Value });
+        data.kills = new List<SaveKillRecord>(KillRegistry.Records); // D-04 (Agent B)
+        data.reputation = Reputation.ToSave(); // Agent B
+        if (QuestSystem.Instance != null)
+            data.chainStages = QuestSystem.Instance.GetChainStages(); // Agent B
+        data.ruins = RuinLoot.ToSave(); // Agent B: разграбленные руины не воскрешаются
         foreach (var id in Equipment.OwnedWeapons) data.ownedWeapons.Add(id);
         foreach (var id in Equipment.OwnedArmors) data.ownedArmors.Add(id);
 
@@ -71,6 +80,11 @@ public static class SaveSystem
             GameProgress.BanditsKilled = data.banditsKilled;
             Wolf.KillCount = data.wolfKills;
             Inventory.Load(data.items);
+            KillRegistry.Load(data.kills); // D-04: тихо удалить ранее убитых врагов (Agent B)
+            Reputation.Load(data.reputation); // Agent B
+            if (QuestSystem.Instance != null)
+                QuestSystem.Instance.LoadChainStages(data.chainStages); // Agent B
+            RuinLoot.Load(data.ruins); // Agent B
 
             Stats.Restore(data.statLevels, data.statXp);
             Equipment.Restore(data.weaponId, data.armorId, data.ownedWeapons, data.ownedArmors);

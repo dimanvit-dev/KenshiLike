@@ -26,9 +26,10 @@ public class GameBootstrap : MonoBehaviour
         var worldGo = new GameObject("World");
         _world = worldGo.AddComponent<WorldGenerator>();
 
-        // Трава: отдельный компонент на том же объекте мира
-        var grassGo = new GameObject("GrassRoot");
-        grassGo.AddComponent<GrassScatter>().Init(_world);
+        // Цикл дня/ночи и пыльные бури; система квестов (нейтральные NPC дают поручения)
+        worldGo.AddComponent<DayNightCycle>();
+        _ = QuestSystem.Instance;
+        _ = RuinLoot.Instance; // тайники лута в руинах (Agent B)
 
         var camGo = SpawnCameraRig();
 
@@ -38,6 +39,8 @@ public class GameBootstrap : MonoBehaviour
         SpawnWolves();
         SpawnBandits();
         SpawnCamps();
+        Caravan.SpawnAll(3); // B-3: нейтральные караваны между лагерями
+        NightWatch.Ensure();  // B-5: ночные стаи волков
 
         // Директор населения: подсеивает новые группы и стычки фракций за пределами видимости
         var director = new GameObject("SpawnDirector").AddComponent<SpawnDirector>();
@@ -51,6 +54,14 @@ public class GameBootstrap : MonoBehaviour
 
         InvokeRepeating(nameof(Diagnose), 1.5f, 15f);
         InvokeRepeating(nameof(AutoSave), 120f, 120f);
+        InvokeRepeating(nameof(CampRespawn), 90f, 90f); // B-4: лагерь не вымирает
+    }
+
+    /// <summary>B-4: у каждого лагеря держится минимум 3 живых бандита.</summary>
+    private void CampRespawn()
+    {
+        if (ControlsHint.IsGameOver) return;
+        BanditCamp.RespawnTick(_world);
     }
 
     /// <summary>Автосохранение раз в две минуты: прогресс не теряется при закрытии игры.</summary>
@@ -110,7 +121,7 @@ public class GameBootstrap : MonoBehaviour
                   $"шейдер={(GameShaders.Diffuse != null ? "OK" : "NULL")}, " +
                   $"player={(player != null ? player.transform.position.ToString() : "нет")}, " +
                   $"camera={(cam != null ? cam.transform.position.ToString() : "нет")}, " +
-                  $"groundAtSpawn={groundAtSpawn:F2}, nearestWolf={nearestWolf:F1}m, {loadout}");
+                  $"groundAtSpawn={groundAtSpawn:F2}, nearestWolf={nearestWolf:F1}m, чанков={(_world != null ? _world.ChunkCount : -1)}, тайников-руин={RuinLoot.SpotCount}, {loadout}");
     }
 
     private void SetupLighting()
@@ -125,6 +136,7 @@ public class GameBootstrap : MonoBehaviour
         light.intensity = 1.15f;
         light.shadows = LightShadows.Soft;
         light.color = new Color(1f, 0.93f, 0.80f);   // тёплое пыльное солнце
+        DayNightCycle.SunOverride = light;            // D-03: солнце явно, не через FindObjectOfType
 
         // Пыльная дымка пустоши: тёплый туман, чуть ближе — атмосфера Kenshi
         RenderSettings.fog = true;
@@ -225,14 +237,21 @@ public class GameBootstrap : MonoBehaviour
     }
 
     /// <summary>
-    /// Бандитские лагеря: 5 точек, rejection-сэмплинг (не у спавна, не на склонах,
-    /// далеко друг от друга). Вокруг каждого — 3-5 бандитов с привязкой к центру лагеря.
+    /// Бандитские лагеря: мир теперь бесконечный — лагеря раскинуты кольцом
+    /// вокруг точки появления (70-260 м). Вокруг каждого: 3-5 бандитов + торговец
+    /// с нейтральной охраной.
     /// </summary>
     private void SpawnCamps()
     {
-        float half = _world.WorldSize * 0.5f - 20f;
         var centers = new List<Vector3>();
         const int campCount = 5;
+        Trader.TraderType[] traderTypes =
+        {
+            Trader.TraderType.General, Trader.TraderType.Weapon,
+            Trader.TraderType.Armor, Trader.TraderType.Food, Trader.TraderType.General,
+        };
+        // Фракционные лагеря (как Kenshi): каждый лагерь принадлежит своей фракции
+        Faction[] campFactions = { Faction.Dustmen, Faction.Shek, Faction.Hivers, Faction.Dustmen, Faction.Shek };
 
         for (int i = 0; i < campCount; i++)
         {
@@ -240,13 +259,15 @@ public class GameBootstrap : MonoBehaviour
             bool found = false;
             for (int tries = 0; tries < 60 && !found; tries++)
             {
-                float x = Random.Range(-half, half);
-                float z = Random.Range(-half, half);
-                if (new Vector2(x, z).magnitude < 45f) continue;              // не у точки появления
+                // Кольцевое распределение: расстояние 70-260 м в случайном направлении
+                float dist = Random.Range(70f, 260f);
+                float ang = Random.Range(0f, 360f) * Mathf.Deg2Rad;
+                float x = Mathf.Cos(ang) * dist;
+                float z = Mathf.Sin(ang) * dist;
                 if (_world.GetSlope(x, z, 2f) > 0.55f) continue;              // не на крутом склоне
                 bool tooClose = false;
                 foreach (var c in centers)
-                    if ((c - new Vector3(x, 0f, z)).magnitude < 70f) { tooClose = true; break; }
+                    if ((c - new Vector3(x, 0f, z)).magnitude < 60f) { tooClose = true; break; }
                 if (tooClose) continue;
 
                 center = new Vector3(x, _world.GetHeight(x, z), z);
@@ -256,7 +277,8 @@ public class GameBootstrap : MonoBehaviour
             centers.Add(center);
 
             int tier = Mathf.Clamp(i * 2, 0, 8);   // чем дальше по списку — тем сильнее лагерь
-            BanditCamp.Build(center, _world, tier);
+            Faction campFaction = campFactions[i % campFactions.Length];
+            BanditCamp.Build(center, _world, tier, campFaction);
 
             int bandits = Random.Range(3, 6);
             for (int b = 0; b < bandits; b++)
@@ -270,9 +292,16 @@ public class GameBootstrap : MonoBehaviour
                 go.transform.position = new Vector3(px, _world.GetHeight(px, pz), pz);
                 go.transform.localScale = Vector3.one * Random.Range(0.95f, 1.1f);
                 Bandit.ForceNextLevel(Mathf.Clamp(tier + Random.Range(0, 3), 1, 10));
+                Bandit.ForceNextFaction(campFaction);   // бандиты лагеря — одной фракции
                 go.AddComponent<Bandit>();
                 go.GetComponent<Bandit>().SetHome(center, 14f);
             }
+
+            // Торговец при лагере (F рядом — меню торговли); репутация его фракции влияет на цены
+            var traderGo = new GameObject("Trader");
+            traderGo.transform.position = center + Vector3.up * 0.1f;
+            var trader = traderGo.AddComponent<Trader>();
+            trader.Init(traderTypes[i % traderTypes.Length], campFaction);
         }
 
         Debug.Log($"[World] лагерей заспавнено: {centers.Count}");

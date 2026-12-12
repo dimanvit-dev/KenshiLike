@@ -2,30 +2,453 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Процедурный "кусок мира": heightmap-рельеф (плотная сетка, макро-шумовая
-/// палитра: луга/проплешины/скальные склоны/песок) + деревья двух пород и камни.
-/// Все деревья/камни склеены в По одному мешу на группу (один draw call).
-/// Всё генерируется в Awake из кода.
+/// Чанкенный ("бесконечный") мир в духе Kenshi: рельеф — детерминированный
+/// шум Перлина ( heightmap-сетка на каждый чанк 80×80 м ), поэтому любой чанк
+/// можно выгрузить и построить заново с идентичным содержанием.
+/// Вокруг игрока держится квадрат чанков (радиус chunkRadius); дальние выгружаются.
+/// Растительность/камни каждого чанка детерминированы сидом чанка — при возврате
+/// мир выглядит одинаково. Все меши склеены: 1 рендерер props + 1 grass на чанк.
 /// </summary>
 public class WorldGenerator : MonoBehaviour
 {
     [Header("Рельеф")]
-    [SerializeField] private int gridSize = 192;          // клеток по стороне
-    [SerializeField] private float worldSize = 240f;      // размер участка в метрах
     [SerializeField] private float heightScale = 14f;     // максимальный перепад высот
     [SerializeField] private float noiseScale = 0.012f;   // частота шума
     [SerializeField] private int seed = 2026;
 
-    [Header("Растительность и камни")]
-    [SerializeField] private int treeCount = 110;
-    [SerializeField] private int rockCount = 110;
-    [SerializeField] private int bushCount = 150;
-    [SerializeField] private int flowerCount = 200;    // пустошь: вместо цветов — сухие травы
-    [SerializeField] private int logCount = 14;
-    [SerializeField] private int stumpCount = 18;
+    [Header("Чанки мира")]
+    [SerializeField] private float chunkSize = 80f;        // метр на чанк
+    [SerializeField] private int chunkQuads = 64;          // квадов на сторону (1.25 м)
+    [SerializeField] private int chunkRadius = 2;          // радиус загруженных чанков (5×5)
+    [SerializeField] private int chunksPerFrame = 2;       // бюджет достройки за кадр
 
-    [Header("Вода")]
-    [SerializeField] private float waterLevel = -1.9f;   // ниже — пруды/озёра
+    [Header("Пропы на чанк (80×80 м)")]
+    [SerializeField] private int treePerChunk = 12;
+    [SerializeField] private int rockClustersPerChunk = 2;
+    [SerializeField] private int bushPerChunk = 16;
+    [SerializeField] private int flowerPerChunk = 20;
+    [SerializeField] private int logPerChunk = 2;
+    [SerializeField] private int stumpPerChunk = 3;
+    [SerializeField] private int grassPerChunk = 2800;
+
+    /// <summary>Размер "родной" зоны 240 м — для спавна волков/бандитов/лагерей.</summary>
+    public const float worldSize = 240f;
+    public float WorldSize => worldSize;
+
+    private float _waterLevel = -1.9f;
+
+    /// <summary>РЈСЂРѕРІРµРЅСЊ РІРѕРґС‹ (SpawnDirector РёС‰РµС‚ РЅРёР·РёРЅС‹).</summary>
+    public float WaterLevel => _waterLevel;
+    private Transform _player;
+    private Transform _water;
+    private float _streamTimer;
+
+    private class Chunk
+    {
+        public readonly GameObject root = new GameObject("chunk");
+        public readonly List<Mesh> meshes = new List<Mesh>();
+    }
+
+    private readonly Dictionary<string, Chunk> _chunks = new Dictionary<string, Chunk>();
+    private readonly Queue<string> _buildQueue = new Queue<string>();
+    private readonly HashSet<string> _queued = new HashSet<string>();
+
+    // ---------------- shared materials/templates ----------------
+    private static Material _whiteMat;
+    private static Material _cloudShadowMat;
+    private static bool _templatesBuilt;
+    private static Mesh _broadTrunk, _crown1, _crown2, _coniferTrunk, _coniferFoliage, _deadTrunk, _bushBlob, _petal, _stumpTpl;
+    private static readonly Mesh[] RockTpl = new Mesh[4];
+    private static readonly Mesh[] LogTpl = new Mesh[2];
+
+    private void Awake()
+    {
+        Random.InitState(seed);
+        _waterLevel = ComputeWaterLevel();
+        EnsureTemplates();
+        BuildWater();
+
+        // Стартовый квадрат чанков вокруг точки появления игрока (0,0)
+        for (int dz = -chunkRadius; dz <= chunkRadius; dz++)
+            for (int dx = -chunkRadius; dx <= chunkRadius; dx++)
+                BuildChunk(dx, dz);
+
+        Debug.Log($"[World] чанкенный мир: стартовых чанков {_chunks.Count}, размер чанка {chunkSize} м");
+    }
+
+    private void Update()
+    {
+        _streamTimer -= Time.deltaTime;
+        if (_streamTimer > 0f) return;
+        _streamTimer = 0.35f;
+
+        if (_player == null)
+        {
+            var p = GameObject.Find("Player");
+            if (p == null) return;
+            _player = p.transform;
+        }
+
+        int pcx = Mathf.FloorToInt(_player.position.x / chunkSize);
+        int pcz = Mathf.FloorToInt(_player.position.z / chunkSize);
+
+        // 1) постановка в очередь недостающих чанков (ближайшие первыми)
+        var missing = new List<string>();
+        for (int dz = -chunkRadius; dz <= chunkRadius; dz++)
+            for (int dx = -chunkRadius; dx <= chunkRadius; dx++)
+            {
+                string key = Key(pcx + dx, pcz + dz);
+                if (!_chunks.ContainsKey(key) && !_queued.Contains(key))
+                {
+                    _queued.Add(key);
+                    missing.Add(key);
+                }
+            }
+        missing.Sort((a, b) =>
+        {
+            int ax, az, bx, bz;
+            Decode(a, out ax, out az); Decode(b, out bx, out bz);
+            float da = (ax - pcx) * (ax - pcx) + (az - pcz) * (az - pcz);
+            float db = (bx - pcx) * (bx - pcx) + (bz - pcz) * (bz - pcz);
+            return da.CompareTo(db);
+        });
+        foreach (var k in missing) _buildQueue.Enqueue(k);
+
+        // 2) достройка с бюджетом за кадр
+        int built = 0;
+        while (_buildQueue.Count > 0 && built < chunksPerFrame)
+        {
+            string key = _buildQueue.Dequeue();
+            _queued.Remove(key);
+            if (_chunks.ContainsKey(key)) continue;
+            int cx, cz;
+            Decode(key, out cx, out cz);
+            BuildChunk(cx, cz);
+            built++;
+        }
+
+        // 3) выгрузка дальних чанков (с запасом в 1, чтобы не дёргать при границы)
+        var toRemove = new List<string>();
+        foreach (var kv in _chunks)
+        {
+            int cx, cz;
+            Decode(kv.Key, out cx, out cz);
+            if (Mathf.Abs(cx - pcx) > chunkRadius + 1 || Mathf.Abs(cz - pcz) > chunkRadius + 1)
+                toRemove.Add(kv.Key);
+        }
+        foreach (var key in toRemove) UnloadChunk(key);
+
+        // 4) водная гладь следует за игроком (сетка шагов 12.5 м — фазы волн стабильны)
+        if (_water != null)
+        {
+            float step = 1200f / 96f;
+            float wx = Mathf.Round(_player.position.x / step) * step;
+            float wz = Mathf.Round(_player.position.z / step) * step;
+            _water.position = new Vector3(wx, _waterLevel, wz);
+        }
+    }
+
+    /// <summary>Сколько чанков сейчас загружено (для диагностики).</summary>
+    public int ChunkCount => _chunks.Count;
+
+    private static string Key(int cx, int cz) => cx + "|" + cz;
+    private static void Decode(string key, out int cx, out int cz)
+    {
+        int bar = key.IndexOf('|');
+        cx = int.Parse(key.Substring(0, bar));
+        cz = int.Parse(key.Substring(bar + 1));
+    }
+
+    private int ChunkSeed(int cx, int cz)
+    {
+        unchecked
+        {
+            uint h = (uint)cx * 0x9E3779B1u ^ (uint)cz * 0x85EBCA6Bu ^ (uint)seed ^ 0xC2B2AE3Du;
+            return (int)(h & 0x7FFFFFFFu);
+        }
+    }
+
+    private static double RR(System.Random rng, double min, double max) => min + rng.NextDouble() * (max - min);
+
+    // ---------------- построение чанка ----------------
+
+    private void BuildChunk(int cx, int cz)
+    {
+        var rng = new System.Random(ChunkSeed(cx, cz));
+        var chunk = new Chunk();
+        chunk.root.name = $"Chunk_{cx}_{cz}";
+        chunk.root.transform.SetParent(transform, false);
+
+        BuildTerrainChunk(chunk, cx, cz);
+        BuildPropsChunk(chunk, cx, cz, rng);
+        BuildGrassChunk(chunk, cx, cz, rng);
+
+        _chunks[Key(cx, cz)] = chunk;
+    }
+
+    private void UnloadChunk(string key)
+    {
+        if (!_chunks.TryGetValue(key, out var chunk)) return;
+        _chunks.Remove(key);
+        foreach (var m in chunk.meshes)
+            if (m != null) Destroy(m);
+        Destroy(chunk.root);
+
+        // Руины чанка выгружаются — убираем его тайники лута (Agent B)
+        int ux, uz;
+        Decode(key, out ux, out uz);
+        RuinLoot.Instance.RemoveChunk(ux, uz);
+    }
+
+    /// <summary>Рельеф чанка: сетка квадов, аналитические нормали (бесшовно между чанками), вершинные цвета.</summary>
+    private void BuildTerrainChunk(Chunk chunk, int cx, int cz)
+    {
+        int q = chunkQuads;
+        int vps = q + 1;
+        float step = chunkSize / q;
+        float x0 = cx * chunkSize;
+        float z0 = cz * chunkSize;
+
+        var vertices = new Vector3[vps * vps];
+        var colors = new Color[vps * vps];
+        var normals = new Vector3[vps * vps];
+        var triangles = new int[q * q * 6];
+
+        for (int z = 0; z < vps; z++)
+            for (int x = 0; x < vps; x++)
+            {
+                float wx = x0 + x * step;
+                float wz = z0 + z * step;
+                float h = GetHeight(wx, wz);
+                float slope = GetSlope(wx, wz, step);
+
+                int i = z * vps + x;
+                vertices[i] = new Vector3(wx, h, wz);
+                colors[i] = ColorFor(h, slope, wx, wz);
+
+                // Аналитическая нормаль из градиента — совпадает на границах чанков
+                float dhdx = (GetHeight(wx + step, wz) - GetHeight(wx - step, wz)) / (2f * step);
+                float dhdz = (GetHeight(wx, wz + step) - GetHeight(wx, wz - step)) / (2f * step);
+                normals[i] = new Vector3(-dhdx, 1f, -dhdz).normalized;
+            }
+
+        // Квады: два треугольника. Unity (left-handed): front-face при взгляде сверху — [i0,i3,i1]/[i0,i2,i3], нормаль +Y.
+        int t = 0;
+        for (int z = 0; z < q; z++)
+            for (int x = 0; x < q; x++)
+            {
+                int i0 = z * vps + x;
+                int i1 = i0 + 1;
+                int i2 = i0 + vps;
+                int i3 = i2 + 1;
+
+                triangles[t++] = i0; triangles[t++] = i3; triangles[t++] = i1;
+                triangles[t++] = i0; triangles[t++] = i2; triangles[t++] = i3;
+            }
+
+        var mesh = new Mesh { name = "TerrainChunk", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+        mesh.SetVertices(vertices);
+        mesh.SetColors(colors);
+        mesh.SetNormals(normals);
+        mesh.SetTriangles(triangles, 0);
+        mesh.RecalculateBounds();
+        chunk.meshes.Add(mesh);
+
+        var mat = WhiteMat();
+        var go = new GameObject("Terrain");
+        go.transform.SetParent(chunk.root.transform, false);
+        go.AddComponent<MeshFilter>().sharedMesh = mesh;
+        go.AddComponent<MeshRenderer>().sharedMaterial = mat;
+        go.AddComponent<MeshCollider>();
+
+        // Мягкие тени от облаков: тот же меш + fbm-шейдер
+        var shadowGo = new GameObject("CloudShadows");
+        shadowGo.transform.SetParent(chunk.root.transform, false);
+        shadowGo.AddComponent<MeshFilter>().sharedMesh = mesh;
+        var sr = shadowGo.AddComponent<MeshRenderer>();
+        sr.sharedMaterial = CloudShadowMat();
+        sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        sr.receiveShadows = false;
+    }
+
+    /// <summary>Пропы чанка: деревья/камни/кусты/цветы/валуны/пни — один склеенный меш.</summary>
+    private void BuildPropsChunk(Chunk chunk, int cx, int cz, System.Random rng)
+    {
+        EnsureTemplates();
+        var batch = new ProceduralMesh.Batch();
+        float x0 = cx * chunkSize;
+        float z0 = cz * chunkSize;
+        float pad = 2f;
+
+        // Деревья
+        for (int i = 0; i < treePerChunk; i++)
+        {
+            float px = x0 + pad + (float)RR(rng, 0f, chunkSize - 2f * pad);
+            float pz = z0 + pad + (float)RR(rng, 0f, chunkSize - 2f * pad);
+            float ground = GetHeight(px, pz);
+            if (GetSlope(px, pz, 1f) > 0.9f) continue;
+
+            Matrix4x4 m = ProceduralMesh.TRS(
+                new Vector3(px, ground - 0.1f, pz),
+                Quaternion.Euler(0f, (float)RR(rng, 0f, 360f), 0f),
+                Vector3.one * (float)RR(rng, 0.75, 1.3));
+
+            double species = rng.NextDouble();
+            if (species < 0.52) // широколистное
+            {
+                batch.Add(_broadTrunk, m, TrunkColor(rng.NextDouble()));
+                batch.Add(rng.NextDouble() < 0.5 ? _crown1 : _crown2, m, CrownColor(rng));
+            }
+            else if (species < 0.74) // хвойное
+            {
+                batch.Add(_coniferTrunk, m, TrunkColor(0.9));
+                batch.Add(_coniferFoliage, m, ConiferColor(rng));
+            }
+            else if (species < 0.88) // мёртвое дерево
+            {
+                batch.Add(_broadTrunk, m, new Color(0.72f, 0.68f, 0.60f) * (float)RR(rng, 0.9f, 1.05f));
+                batch.Add(rng.NextDouble() < 0.5 ? _crown1 : _crown2, m, new Color(0.52f, 0.44f, 0.24f) * (float)RR(rng, 0.9f, 1.1f));
+            }
+            else // сухое дерево
+            {
+                batch.Add(_deadTrunk, m, new Color(0.44f, 0.38f, 0.32f) * (float)RR(rng, 0.85f, 1.1f));
+            }
+        }
+
+        // Камни кластерами
+        for (int c = 0; c < rockClustersPerChunk; c++)
+        {
+            float ccx = x0 + (float)RR(rng, 4f, chunkSize - 4f);
+            float ccz = z0 + (float)RR(rng, 4f, chunkSize - 4f);
+            int per = (int)RR(rng, 3, 7);
+            for (int i = 0; i < per; i++)
+            {
+                float px = ccx + (float)RR(rng, -2.5f, 2.5f);
+                float pz = ccz + (float)RR(rng, -2.5f, 2.5f);
+                float ground = GetHeight(px, pz);
+                Matrix4x4 m = ProceduralMesh.TRS(
+                    new Vector3(px, ground - 0.15f, pz),
+                    Quaternion.Euler((float)RR(rng, -8f, 8f), (float)RR(rng, 0f, 360f), (float)RR(rng, -8f, 8f)),
+                    new Vector3((float)RR(rng, 0.4f, 1.5f), (float)RR(rng, 0.3f, 1.1f), (float)RR(rng, 0.4f, 1.5f)));
+                batch.Add(RockTpl[rng.Next(RockTpl.Length)], m, RockColor(rng));
+            }
+        }
+
+        // Кусты: кластеры сплюснутых сфер
+        var bushBlob = _bushBlob;
+        for (int i = 0; i < bushPerChunk; i++)
+        {
+            float px = x0 + (float)RR(rng, 1f, chunkSize - 1f);
+            float pz = z0 + (float)RR(rng, 1f, chunkSize - 1f);
+            float ground = GetHeight(px, pz);
+            if (GetSlope(px, pz, 1f) > 0.9f) continue;
+
+            Color col = ConiferColor(rng);
+            int blobs = (int)RR(rng, 2, 4);
+            for (int b = 0; b < blobs; b++)
+            {
+                Vector3 off = new Vector3((float)RR(rng, -0.4f, 0.4f), (float)RR(rng, 0f, 0.3f), (float)RR(rng, -0.4f, 0.4f));
+                float s = (float)RR(rng, 0.35f, 0.7f);
+                batch.Add(bushBlob,
+                    ProceduralMesh.TRS(new Vector3(px + off.x, ground + 0.12f + off.y, pz + off.z),
+                        Quaternion.Euler(0f, (float)RR(rng, 0f, 360f), 0f), Vector3.one * s),
+                    col * (float)RR(rng, 0.8f, 1.15f));
+            }
+        }
+
+        // Цветы: мелкие цветные кубики в траве
+        for (int i = 0; i < flowerPerChunk; i++)
+        {
+            float px = x0 + (float)RR(rng, 1f, chunkSize - 1f);
+            float pz = z0 + (float)RR(rng, 1f, chunkSize - 1f);
+            float ground = GetHeight(px, pz);
+            if (GetSlope(px, pz, 0.7f) > 0.7f) continue;
+
+            float s = (float)RR(rng, 0.05f, 0.10f);
+            batch.Add(_petal,
+                ProceduralMesh.TRS(new Vector3(px, ground + (float)RR(rng, 0.10f, 0.30f), pz),
+                    Quaternion.Euler(0f, (float)RR(rng, 0f, 360f), 0f), Vector3.one * s),
+                FlowerPalette[rng.Next(FlowerPalette.Length)]);
+        }
+
+        // Валунные брёвна и пни
+        for (int i = 0; i < logPerChunk; i++)
+        {
+            float px = x0 + (float)RR(rng, 2f, chunkSize - 2f);
+            float pz = z0 + (float)RR(rng, 2f, chunkSize - 2f);
+            float ground = GetHeight(px, pz);
+            Matrix4x4 m = ProceduralMesh.TRS(
+                new Vector3(px, ground + 0.14f, pz),
+                Quaternion.Euler(0f, (float)RR(rng, 0f, 360f), 90f), Vector3.one);
+            batch.Add(LogTpl[rng.Next(LogTpl.Length)], m, TrunkColor(rng.NextDouble()));
+        }
+        for (int i = 0; i < stumpPerChunk; i++)
+        {
+            float px = x0 + (float)RR(rng, 2f, chunkSize - 2f);
+            float pz = z0 + (float)RR(rng, 2f, chunkSize - 2f);
+            float ground = GetHeight(px, pz);
+            Matrix4x4 m = ProceduralMesh.TRS(
+                new Vector3(px, ground - 0.05f, pz),
+                Quaternion.Euler(0f, (float)RR(rng, 0f, 360f), 0f),
+                Vector3.one * (float)RR(rng, 0.7f, 1.2f));
+            batch.Add(_stumpTpl, m, TrunkColor(rng.NextDouble()) * 0.8f);
+        }
+
+        // Руины/POI (Agent B): детерминированы сидом чанка; тайники лута — в RuinLoot
+        var ruinSpots = RuinsScatter.AppendTo(batch, this, cx, cz, rng, chunkSize);
+        RuinLoot.Instance.RegisterSpots(cx, cz, ruinSpots);
+
+        var mesh = batch.Build("PropsChunk");
+        chunk.meshes.Add(mesh);
+        var go = new GameObject("Props");
+        go.transform.SetParent(chunk.root.transform, false);
+        go.AddComponent<MeshFilter>().sharedMesh = mesh;
+        go.AddComponent<MeshRenderer>().sharedMaterial = WhiteMat();
+    }
+
+    /// <summary>Трава чанка.</summary>
+    private void BuildGrassChunk(Chunk chunk, int cx, int cz, System.Random rng)
+    {
+        var mesh = GrassScatter.BuildChunkMesh(this, cx * chunkSize, cz * chunkSize, chunkSize, rng, grassPerChunk);
+        chunk.meshes.Add(mesh);
+        var go = new GameObject("Grass");
+        go.transform.SetParent(chunk.root.transform, false);
+        go.AddComponent<MeshFilter>().sharedMesh = mesh;
+        go.AddComponent<MeshRenderer>().sharedMaterial = WhiteMat();
+    }
+
+    // ---------------- материалы/шаблоны ----------------
+
+    private static Material WhiteMat()
+    {
+        if (_whiteMat == null) _whiteMat = GameShaders.CreateMaterial(Color.white);
+        return _whiteMat;
+    }
+
+    private static Material CloudShadowMat()
+    {
+        if (_cloudShadowMat == null) _cloudShadowMat = GameShaders.CreateCloudShadowMaterial();
+        return _cloudShadowMat;
+    }
+
+    private static void EnsureTemplates()
+    {
+        if (_templatesBuilt) return;
+        _templatesBuilt = true;
+
+        _broadTrunk = MakeBroadleafTrunk();
+        _crown1 = MakeCrownCluster(1);
+        _crown2 = MakeCrownCluster(2);
+        _coniferTrunk = ProceduralMesh.TaperedCylinder(8, 0.16f, 0.03f, 4.6f, 2);
+        _coniferFoliage = MakeConiferFoliage();
+        _deadTrunk = MakeDeadTrunk();
+        _bushBlob = MakeBushBlob();
+        _petal = ProceduralMesh.Prim(PrimitiveType.Cube);
+        _stumpTpl = ProceduralMesh.TaperedCylinder(8, 0.30f, 0.22f, 0.6f, 1);
+        for (int i = 0; i < RockTpl.Length; i++) RockTpl[i] = MakeRockMesh();
+        LogTpl[0] = ProceduralMesh.TaperedCylinder(7, 0.16f, 0.11f, 2.4f, 1);
+        LogTpl[1] = ProceduralMesh.TaperedCylinder(7, 0.16f, 0.11f, 3.2f, 1);
+    }
 
     private static readonly Color[] FlowerPalette =
     {
@@ -36,60 +459,11 @@ public class WorldGenerator : MonoBehaviour
         new Color(0.45f, 0.42f, 0.25f),  // сухая олива
     };
 
-    /// <summary>Размер участка в метрах (для GrassScatter).</summary>
-    public float WorldSize => worldSize;
-
-    /// <summary>Уровень воды (вычисляется в Awake как 5-й перцентиль высот).</summary>
-    public float WaterLevel => waterLevel;
-
-    private void Awake()
-    {
-        Random.InitState(seed);
-        // Вода — по квантилю реального распределения высот: ~8% карты затапливается,
-        // пруды в низинах при любой форме шума.
-        waterLevel = ComputeWaterLevel();
-        BuildTerrain();
-        ScatterProps();
-        BuildWater();
-        BuildCloudShadows();
-    }
-
-    /// <summary>Меш рельефа — общий с прозрачным слоем теней от облаков.</summary>
-    private Mesh _terrainMesh;
-
-    /// <summary>Мягкие тени от облаков: тот же меш рельефа +fbm-шейдер, без теней от света.</summary>
-    private void BuildCloudShadows()
-    {
-        if (_terrainMesh == null) return;
-
-        var go = new GameObject("CloudShadows");
-        go.AddComponent<MeshFilter>().sharedMesh = _terrainMesh;
-        var r = go.AddComponent<MeshRenderer>();
-        r.sharedMaterial = GameShaders.CreateCloudShadowMaterial();
-        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        r.receiveShadows = false;
-    }
-
-    /// <summary>8-й перцентиль высот сетки: уровень воды для прудов в низинах.</summary>
-    private float ComputeWaterLevel()
-    {
-        const int samples = 64;
-        var heights = new List<float>(samples * samples);
-        for (int z = 0; z < samples; z++)
-            for (int x = 0; x < samples; x++)
-            {
-                float wx = -worldSize * 0.5f + worldSize * x / (samples - 1f);
-                float wz = -worldSize * 0.5f + worldSize * z / (samples - 1f);
-                heights.Add(GetHeight(wx, wz));
-            }
-        heights.Sort();
-        int idx = Mathf.Clamp((int)(heights.Count * 0.05f), 0, heights.Count - 1);
-        return heights[idx];
-    }
+    // ---------------- рельеф (детерминированный, бесконечный) ----------------
 
     /// <summary>
-    /// Высота рельефа в точке (фрактальный шум Перлина, 4 октавы).
-    /// Используется и для меша, и для расстановки объектов, и для спавна игрока.
+    /// Высота рельефа в точке (фрактальный шум Перлина, 4 октавы + плато + вади).
+    /// Чистая функция координат — любой чанк восстанавливается идентично.
     /// </summary>
     public float GetHeight(float x, float z)
     {
@@ -103,14 +477,10 @@ public class WorldGenerator : MonoBehaviour
         }
         n /= norm;
 
-        // Слегка растягиваем диапазон, чтобы рельеф не был слишком плоским
         float t = Mathf.Clamp01((n - 0.35f) / 0.55f);
         float h = t * heightScale - 2f;
 
-        // === В стиле Kenshi: эродированные плато/мезы ===
-        // Редкая маска выбирает области плато; там высота террасами — плоские столы.
-        // Подъёмники между ярусами — пологие склоны (не вертикальные стены),
-        // чтобы мир был проходим: к любому лагерю можно дойти пешком.
+        // Эродированные плато/мезы: террасы с пологими подъёмниками (мир проходим)
         float plateau = Mathf.PerlinNoise(x * 0.008f + 500f, z * 0.008f + 900f);
         plateau = Mathf.SmoothStep(0.50f, 0.72f, plateau);
         if (plateau > 0.01f)
@@ -119,13 +489,12 @@ public class WorldGenerator : MonoBehaviour
             float fr = h / stepSize;
             float fl = Mathf.Floor(fr);
             float ft = fr - fl;
-            float riser = Mathf.SmoothStep(0.25f, 0.75f, ft);   // пологий подъёмник между ярусами
+            float riser = Mathf.SmoothStep(0.25f, 0.75f, ft);
             float terraced = (fl + riser) * stepSize + stepSize * 0.5f;
             h = Mathf.Lerp(h, terraced, plateau * 0.85f);
         }
 
-        // === В стиле Kenshi: сухие русла (вади) ===
-        // Меандрующие каналы вдоль изопинт шума; пологие стенки — по ним можно спускаться и подниматься.
+        // Сухие русла (вади): пологие стенки, спуск/подъём возможен
         float wadiNoise = Mathf.PerlinNoise(x * 0.014f + 777f, z * 0.014f + 333f);
         float wadi = 1f - Mathf.Abs(wadiNoise * 2f - 1f);
         wadi = Mathf.SmoothStep(0.62f, 0.97f, wadi);
@@ -143,268 +512,57 @@ public class WorldGenerator : MonoBehaviour
     }
 
     /// <summary>
-    /// Цвет поверхности в стиле пустоши Kenshi: пыльная охра, выжженная
-    /// земля, ржавые пятна; камень на склонах. Зелени нет.
+    /// Цвет поверхности: пыльная охра, выжженная земля, ржавые пятна; камень на склонах.
+    /// Вариация оттенка — детерминированная (от координат), чтобы чанки не мерцали.
     /// </summary>
     private Color ColorFor(float height, float slope, float x, float z)
     {
         float macro = Mathf.PerlinNoise(x * 0.02f + 311f, z * 0.02f + 77f);
 
-        // Пыльная охра: выжженная земля
         Color dustA = new Color(0.52f, 0.42f, 0.27f);
         Color dustB = new Color(0.64f, 0.54f, 0.37f);
         Color dust = Color.Lerp(dustA, dustB, macro);
 
-        // Ржавые пятна оксида железа
         if (macro > 0.58f)
             dust = Color.Lerp(dust, new Color(0.54f, 0.30f, 0.17f), (macro - 0.58f) / 0.42f * 0.8f);
 
         Color rock = new Color(0.47f, 0.43f, 0.39f);
-        Color sand = new Color(0.72f, 0.62f, 0.44f);   // бледный песок в низинах
+        Color sand = new Color(0.72f, 0.62f, 0.44f);
 
         Color c = Color.Lerp(sand, dust, Mathf.Clamp01((height + 2.4f) / 2.6f));
         c = Color.Lerp(c, rock, Mathf.Clamp01((slope - 0.4f) / 0.8f));
 
-        // Пыльные бледные столы плато (вместо снежных шапок)
         if (height > 7f)
             c = Color.Lerp(c, new Color(0.80f, 0.73f, 0.58f), Mathf.Clamp01((height - 7f) / 4f) * 0.55f);
 
-        // Лёгкая вариация оттенка, чтобы не было однотонно
-        float v = Random.Range(0.94f, 1.06f);
+        // Детерминированная вариация оттенка (без Random — иначе чанки бы "мерцали")
+        float v = 0.94f + 0.12f * Mathf.PerlinNoise(x * 3.1f + 7.7f, z * 3.3f - 4.1f);
         return new Color(c.r * v, c.g * v, c.b * v);
     }
 
-    private void BuildTerrain()
+    /// <summary>5-й перцентиль высот стартовой зоны: уровень воды для прудов.</summary>
+    private float ComputeWaterLevel()
     {
-        int vps = gridSize + 1;                 // вершин по стороне
-        int quadCount = gridSize * gridSize;
-
-        var vertices = new Vector3[vps * vps];
-        var colors = new Color[vps * vps];
-        var triangles = new int[quadCount * 6];
-
-        float half = worldSize * 0.5f;
-        float step = worldSize / gridSize;
-
-        for (int z = 0; z < vps; z++)
-        {
-            for (int x = 0; x < vps; x++)
+        const int samples = 64;
+        var heights = new List<float>(samples * samples);
+        for (int z = 0; z < samples; z++)
+            for (int x = 0; x < samples; x++)
             {
-                float wx = -half + x * step;
-                float wz = -half + z * step;
-                float h = GetHeight(wx, wz);
-                float slope = GetSlope(wx, wz, step);
-
-                int i = z * vps + x;
-                vertices[i] = new Vector3(wx, h, wz);
-                colors[i] = ColorFor(h, slope, wx, wz);
+                float wx = -worldSize * 0.5f + worldSize * x / (samples - 1f);
+                float wz = -worldSize * 0.5f + worldSize * z / (samples - 1f);
+                heights.Add(GetHeight(wx, wz));
             }
-        }
-
-        // Квады: два треугольника. Unity (left-handed): front-face = обход по часовой
-        // при взгляде на грань; при взгляде сверху это [i0,i3,i1]/[i0,i2,i3] — нормаль +Y.
-        int t = 0;
-        for (int z = 0; z < gridSize; z++)
-        {
-            for (int x = 0; x < gridSize; x++)
-            {
-                int i0 = z * vps + x;          // левый-верхний
-                int i1 = i0 + 1;               // правый-верхний
-                int i2 = i0 + vps;             // левый-нижний
-                int i3 = i2 + 1;               // правый-нижний
-
-                triangles[t++] = i0;
-                triangles[t++] = i3;
-                triangles[t++] = i1;
-
-                triangles[t++] = i0;
-                triangles[t++] = i2;
-                triangles[t++] = i3;
-            }
-        }
-
-        var mesh = new Mesh
-        {
-            name = "TerrainChunk",
-            indexFormat = UnityEngine.Rendering.IndexFormat.UInt32
-        };
-        _terrainMesh = mesh;
-        mesh.SetVertices(vertices);
-        mesh.SetColors(colors);
-        mesh.SetTriangles(triangles, 0);
-        mesh.RecalculateNormals();
-        mesh.RecalculateBounds();
-
-        var mat = GameShaders.CreateMaterial(Color.white);
-
-        var go = new GameObject("Terrain");
-        go.AddComponent<MeshFilter>().sharedMesh = mesh;
-        go.AddComponent<MeshRenderer>().sharedMaterial = mat;
-        go.AddComponent<MeshCollider>();
+        heights.Sort();
+        int idx = Mathf.Clamp((int)(heights.Count * 0.05f), 0, heights.Count - 1);
+        return heights[idx];
     }
 
-    // ---- Палитра деревьев/камней (пустошь: сухие соломенные и выжженные тона) ----
-    private static Color TrunkColor(float v) => Color.Lerp(new Color(0.38f, 0.26f, 0.16f), new Color(0.27f, 0.18f, 0.11f), v);
-    private static Color CrownColor()
-    {
-        float v = Random.value;
-        // Сухая крона: солома, выжженная олива
-        Color dry = Color.Lerp(new Color(0.56f, 0.46f, 0.22f), new Color(0.40f, 0.35f, 0.19f), v);
-        // Редкие ржавые деревья (~10%)
-        if (Random.value < 0.10f) dry = new Color(0.58f, 0.38f, 0.16f);
-        return dry * Random.Range(0.9f, 1.1f);
-    }
-    private static Color ConiferColor() => new Color(0.34f, 0.35f, 0.19f) * Random.Range(0.85f, 1.15f);
-    private static Color RockColor() => new Color(0.46f, 0.44f, 0.41f) * Random.Range(0.8f, 1.15f);
-
-    private void ScatterProps()
-    {
-        var treeBatch = new ProceduralMesh.Batch();
-        var rockBatch = new ProceduralMesh.Batch();
-
-        // Шаблоны частей
-        Mesh broadTrunk = MakeBroadleafTrunk();
-        Mesh crown1 = MakeCrownCluster(1);
-        Mesh crown2 = MakeCrownCluster(2);
-        Mesh coniferTrunk = ProceduralMesh.TaperedCylinder(8, 0.16f, 0.03f, 4.6f, 2);
-        Mesh coniferFoliage = MakeConiferFoliage();
-        Mesh[] rockTpl = { MakeRockMesh(), MakeRockMesh(), MakeRockMesh(), MakeRockMesh() };
-        Mesh deadTrunk = MakeDeadTrunk();
-        Mesh bushBlob = MakeBushBlob();
-
-        float half = worldSize * 0.5f - 8f;
-
-        for (int i = 0; i < treeCount; i++)
-        {
-            Vector2 p = RandomPointInBounds(half);
-            float ground = GetHeight(p.x, p.y);
-            float slope = GetSlope(p.x, p.y, 1f);
-            if (slope > 0.9f) continue; // на крутых склонах не сажаем
-
-            Matrix4x4 m = ProceduralMesh.TRS(
-                new Vector3(p.x, ground - 0.1f, p.y),
-                Quaternion.Euler(0f, Random.Range(0f, 360f), 0f),
-                Vector3.one * Random.Range(0.75f, 1.3f));
-
-            float species = Random.value;
-            if (species < 0.52f) // широколистное
-            {
-                treeBatch.Add(broadTrunk, m, TrunkColor(Random.value));
-                treeBatch.Add(Random.value < 0.5f ? crown1 : crown2, m, CrownColor());
-            }
-            else if (species < 0.74f) // хвойное
-            {
-                treeBatch.Add(coniferTrunk, m, TrunkColor(0.9f));
-                treeBatch.Add(coniferFoliage, m, ConiferColor());
-            }
-            else if (species < 0.88f) // мёртвое дерево: белёсый ствол, сухая крона
-            {
-                treeBatch.Add(broadTrunk, m, new Color(0.72f, 0.68f, 0.60f) * Random.Range(0.9f, 1.05f));
-                treeBatch.Add(Random.value < 0.5f ? crown1 : crown2, m, new Color(0.52f, 0.44f, 0.24f) * Random.Range(0.9f, 1.1f));
-            }
-            else // сухое дерево
-            {
-                treeBatch.Add(deadTrunk, m, new Color(0.44f, 0.38f, 0.32f) * Random.Range(0.85f, 1.1f));
-            }
-        }
-
-        // Камни кластерами (как в природе: гряды, а не ровный шум)
-        int clusters = Mathf.Max(4, rockCount / 5);
-        for (int c = 0; c < clusters; c++)
-        {
-            Vector2 center = RandomPointInBounds(half);
-            int per = Random.Range(3, 7);
-            for (int i = 0; i < per; i++)
-            {
-                Vector2 p = center + new Vector2(Random.Range(-2.5f, 2.5f), Random.Range(-2.5f, 2.5f));
-                p.x = Mathf.Clamp(p.x, -half, half);
-                p.y = Mathf.Clamp(p.y, -half, half);
-                float ground = GetHeight(p.x, p.y);
-
-                Matrix4x4 m = ProceduralMesh.TRS(
-                    new Vector3(p.x, ground - 0.15f, p.y),
-                    Quaternion.Euler(Random.Range(-8f, 8f), Random.Range(0f, 360f), Random.Range(-8f, 8f)),
-                    new Vector3(Random.Range(0.4f, 1.5f), Random.Range(0.3f, 1.1f), Random.Range(0.4f, 1.5f)));
-
-                rockBatch.Add(rockTpl[Random.Range(0, rockTpl.Length)], m, RockColor());
-            }
-        }
-
-        // Кусты: кластеры сплюснутых сфер
-        var bushBatch = new ProceduralMesh.Batch();
-        for (int i = 0; i < bushCount; i++)
-        {
-            Vector2 p = RandomPointInBounds(half);
-            float ground = GetHeight(p.x, p.y);
-            if (GetSlope(p.x, p.y, 1f) > 0.9f) continue;
-
-            Color col = ConiferColor();
-            int blobs = Random.Range(2, 4);
-            for (int bI = 0; bI < blobs; bI++)
-            {
-                Vector3 off = new Vector3(Random.Range(-0.4f, 0.4f), Random.Range(0f, 0.3f), Random.Range(-0.4f, 0.4f));
-                float s = Random.Range(0.35f, 0.7f);
-                bushBatch.Add(bushBlob,
-                    ProceduralMesh.TRS(new Vector3(p.x + off.x, ground + 0.12f + off.y, p.y + off.z),
-                        Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), Vector3.one * s),
-                    col * Random.Range(0.8f, 1.15f));
-            }
-        }
-
-        // Цветы: мелкие цветные кубики в траве
-        var flowerBatch = new ProceduralMesh.Batch();
-        Mesh petal = ProceduralMesh.Prim(PrimitiveType.Cube);
-        for (int i = 0; i < flowerCount; i++)
-        {
-            Vector2 p = RandomPointInBounds(half);
-            float ground = GetHeight(p.x, p.y);
-            if (GetSlope(p.x, p.y, 0.7f) > 0.7f) continue;
-
-            float s = Random.Range(0.05f, 0.10f);
-            flowerBatch.Add(petal,
-                ProceduralMesh.TRS(new Vector3(p.x, ground + Random.Range(0.10f, 0.30f), p.y),
-                    Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), Vector3.one * s),
-                FlowerPalette[Random.Range(0, FlowerPalette.Length)]);
-        }
-
-        // Валунные валы и пни: мёртвое дерево ландшафта
-        var debrisBatch = new ProceduralMesh.Batch();
-        for (int i = 0; i < logCount; i++)
-        {
-            Vector2 p = RandomPointInBounds(half);
-            float ground = GetHeight(p.x, p.y);
-            var logMesh = ProceduralMesh.TaperedCylinder(7, 0.16f, 0.11f, Random.Range(2.2f, 3.4f), 1);
-            Matrix4x4 m = ProceduralMesh.TRS(
-                new Vector3(p.x, ground + 0.14f, p.y),
-                Quaternion.Euler(0f, Random.Range(0f, 360f), 90f), Vector3.one);
-            debrisBatch.Add(logMesh, m, TrunkColor(Random.value));
-        }
-        Mesh stumpTpl = ProceduralMesh.TaperedCylinder(8, 0.30f, 0.22f, 0.6f, 1);
-        for (int i = 0; i < stumpCount; i++)
-        {
-            Vector2 p = RandomPointInBounds(half);
-            float ground = GetHeight(p.x, p.y);
-            Matrix4x4 m = ProceduralMesh.TRS(
-                new Vector3(p.x, ground - 0.05f, p.y),
-                Quaternion.Euler(0f, Random.Range(0f, 360f), 0f),
-                Vector3.one * Random.Range(0.7f, 1.2f));
-            debrisBatch.Add(stumpTpl, m, TrunkColor(Random.value) * 0.8f);
-        }
-
-        CreateMerged("Trees", treeBatch.Build("TreesMesh"), GameShaders.CreateMaterial(Color.white));
-        CreateMerged("Rocks", rockBatch.Build("RocksMesh"), GameShaders.CreateMaterial(Color.white));
-        CreateMerged("Bushes", bushBatch.Build("BushesMesh"), GameShaders.CreateMaterial(Color.white));
-        CreateMerged("Flowers", flowerBatch.Build("FlowersMesh"), GameShaders.CreateMaterial(Color.white));
-        CreateMerged("Debris", debrisBatch.Build("DebrisMesh"), GameShaders.CreateMaterial(Color.white));
-        Debug.Log($"[World] деревьев+камней+кустов+цветов: {treeBatch.TriangleCount + rockBatch.TriangleCount + bushBatch.TriangleCount + flowerBatch.TriangleCount + debrisBatch.TriangleCount} треугольников в слитных мешах");
-    }
-
-    /// <summary>Вода: сетка квадов на уровне waterLevel — пруды в низинах + волны в шейдере.</summary>
+    /// <summary>Вода: большая плоскость на уровне воды; следует за игроком (см. Update).</summary>
     private void BuildWater()
     {
-        float half = worldSize * 0.5f + 60f;
         const int n = 96;
         int vps = n + 1;
+        float half = 600f;
         float step = half * 2f / n;
 
         var verts = new Vector3[vps * vps];
@@ -415,7 +573,7 @@ public class WorldGenerator : MonoBehaviour
             for (int x = 0; x < vps; x++)
             {
                 int i = z * vps + x;
-                verts[i] = new Vector3(-half + x * step, waterLevel, -half + z * step);
+                verts[i] = new Vector3(-half + x * step, 0f, -half + z * step);
                 cols[i] = Color.white;
             }
 
@@ -431,20 +589,31 @@ public class WorldGenerator : MonoBehaviour
                 tris[t++] = i1; tris[t++] = i3; tris[t++] = i2;
             }
 
-        var mesh = new Mesh
-        {
-            name = "WaterSurface",
-            indexFormat = UnityEngine.Rendering.IndexFormat.UInt32
-        };
+        var mesh = new Mesh { name = "WaterSurface", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
         mesh.SetVertices(verts);
         mesh.SetColors(cols);
         mesh.SetTriangles(tris, 0);
         mesh.RecalculateBounds();
 
         var go = new GameObject("Water");
+        go.transform.SetParent(transform, false);
         go.AddComponent<MeshFilter>().sharedMesh = mesh;
         go.AddComponent<MeshRenderer>().sharedMaterial = GameShaders.CreateWaterMaterial();
+        _water = go.transform;
     }
+
+    // ---------------- палитра/шаблоны пропов ----------------
+
+    private static Color TrunkColor(double v) => Color.Lerp(new Color(0.38f, 0.26f, 0.16f), new Color(0.27f, 0.18f, 0.11f), (float)v);
+    private static Color CrownColor(System.Random rng)
+    {
+        double v = rng.NextDouble();
+        Color dry = Color.Lerp(new Color(0.56f, 0.46f, 0.22f), new Color(0.40f, 0.35f, 0.19f), (float)v);
+        if (rng.NextDouble() < 0.10) dry = new Color(0.58f, 0.38f, 0.16f);
+        return dry * (float)RR(rng, 0.9, 1.1);
+    }
+    private static Color ConiferColor(System.Random rng) => new Color(0.34f, 0.35f, 0.19f) * (float)RR(rng, 0.85, 1.15);
+    private static Color RockColor(System.Random rng) => new Color(0.46f, 0.44f, 0.41f) * (float)RR(rng, 0.8, 1.15);
 
     /// <summary>Сухое дерево: ствол с голыми сукровинами, без кроны.</summary>
     private static Mesh MakeDeadTrunk()
@@ -478,11 +647,11 @@ public class WorldGenerator : MonoBehaviour
         batch.Add(ProceduralMesh.TaperedCylinder(6, 0.07f, 0.02f, 1.15f, 1),
             ProceduralMesh.TRS(new Vector3(0.12f, 2.3f, 0.08f), Quaternion.Euler(10f, 0f, -48f), Vector3.one), Color.white);
         batch.Add(ProceduralMesh.TaperedCylinder(6, 0.06f, 0.02f, 1.0f, 1),
-            ProceduralMesh.TRS(new Vector3(-0.1f, 2.75f, -0.06f), Quaternion.Euler(-15f, 0f, 45f), Vector3.one), Color.white);
+            ProceduralMesh.TRS(new Vector3(-0.10f, 2.75f, -0.06f), Quaternion.Euler(-15f, 0f, 45f), Vector3.one), Color.white);
         return batch.Build("BroadleafTrunk");
     }
 
-    /// <summary>Крона: кластер из 6 случайно деформированных сфер (варианты формы).</summary>
+    /// <summary>Крона: кластер из 6 случайно деформированных сфер.</summary>
     private static Mesh MakeCrownCluster(int variant)
     {
         var batch = new ProceduralMesh.Batch();
@@ -515,7 +684,7 @@ public class WorldGenerator : MonoBehaviour
         return batch.Build("CrownCluster" + variant);
     }
 
-    /// <summary>Хвоя: четыре яруса конусов, уменьшающихся кверху.</summary>
+    /// <summary>Хвоя: четыре яруса конусов.</summary>
     private static Mesh MakeConiferFoliage()
     {
         var batch = new ProceduralMesh.Batch();
@@ -526,24 +695,11 @@ public class WorldGenerator : MonoBehaviour
         return batch.Build("ConiferFoliage");
     }
 
-    private Vector2 RandomPointInBounds(float half)
-    {
-        return new Vector2(Random.Range(-half, half), Random.Range(-half, half));
-    }
-
-    private static void CreateMerged(string name, Mesh mesh, Material material)
-    {
-        var go = new GameObject(name);
-        go.AddComponent<MeshFilter>().sharedMesh = mesh;
-        go.AddComponent<MeshRenderer>().sharedMaterial = material;
-    }
-
     /// <summary>Камешек: сфера со случайно деформированными вершинами.</summary>
     private static Mesh MakeRockMesh()
     {
         var rock = Object.Instantiate(ProceduralMesh.Prim(PrimitiveType.Sphere));
         rock.name = "RockMesh";
-
         var verts = rock.vertices;
         for (int i = 0; i < verts.Length; i++)
             verts[i] *= Random.Range(0.7f, 1.3f);

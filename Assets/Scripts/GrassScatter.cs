@@ -2,16 +2,15 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Трава: тысячи травинок склеиваются в ОДИН меш (один рендерер, один draw call).
-/// Каждая травинка — двусторонний квад (4 треугольника), поэтому видна с любой стороны.
-/// Плотность пятнистая (шум Перлина): луга чередуются с открытыми проплешинамы;
-/// на крутых склонах трава не растёт.
+/// Трава пустоши Kenshi: тысячи травинок склеиваются в ОДИН меш на чанк
+/// (один рендерер, один draw call). Каждая травинка — двусторонний квад.
+/// Плотность пятнистая (шум Перлина): луга чередуются с проплешинами;
+/// на крутых склонах трава не растёт. Билд детерминирован сидом чанка.
 /// </summary>
-public class GrassScatter : MonoBehaviour
+public static class GrassScatter
 {
-    [SerializeField] private int bladeCount = 36000;
-    [SerializeField] private float minHeight = 0.20f;
-    [SerializeField] private float maxHeight = 0.50f;
+    private const float MinHeight = 0.20f;
+    private const float MaxHeight = 0.50f;
 
     // Пустошь Kenshi: трава вся сухая, соломенно-охристая
     private static readonly Color GrassBase = new Color(0.50f, 0.44f, 0.24f);
@@ -19,23 +18,28 @@ public class GrassScatter : MonoBehaviour
     private static readonly Color DryBase  = new Color(0.56f, 0.47f, 0.26f);
     private static readonly Color DryTip   = new Color(0.70f, 0.62f, 0.35f);
 
-    /// <summary>Строит траву и вешает на дочерний объект. Вызывается сразу после AddComponent.</summary>
-    public void Init(WorldGenerator world)
+    private static double RR(System.Random rng, double min, double max) => min + rng.NextDouble() * (max - min);
+
+    /// <summary>
+    /// Строит меш травы для одного чанка [x0, x0+chunkSize] × [z0, z0+chunkSize].
+    /// rng — детерминированный сид чанка, чтобы повторный заход давал ту же траву.
+    /// </summary>
+    public static Mesh BuildChunkMesh(WorldGenerator world, float x0, float z0, float chunkSize,
+                                       System.Random rng, int bladeCount)
     {
         var batch = new ProceduralMesh.Batch();
         var verts = new List<Vector3>(bladeCount * 4);
         var cols = new List<Color32>(bladeCount * 4);
         var tris = new List<int>(bladeCount * 4);
 
-        float half = world.WorldSize * 0.5f - 4f;
         int attempts = 0;
         int placed = 0;
 
         while (placed < bladeCount && attempts < bladeCount * 4)
         {
             attempts++;
-            float x = Random.Range(-half, half);
-            float z = Random.Range(-half, half);
+            float x = x0 + (float)RR(rng, 0.5, chunkSize - 0.5);
+            float z = z0 + (float)RR(rng, 0.5, chunkSize - 0.5);
 
             // Пятнистая плотность: проплешины сухой земли
             float patch = Mathf.PerlinNoise(x * 0.03f + 91f, z * 0.03f + 17f);
@@ -45,43 +49,38 @@ public class GrassScatter : MonoBehaviour
             float slope = world.GetSlope(x, z, 0.5f);
             if (slope > 0.75f) continue; // на крутых склонах не растёт
 
-            AddBlade(verts, cols, tris, x, ground, z, patch);
+            AddBlade(verts, cols, tris, x, ground, z, patch, rng);
             placed++;
         }
 
         batch.AddCustom(verts, cols, tris);
-        var mesh = batch.Build("Grass");
+        var mesh = batch.Build("GrassChunk");
 
         // Нормали строго вверх: травинка освещается как поверхность земли.
-        // Иначе смотрящие в стороны квады уходят в чёрные «карточки» на солнце.
+        // Иначе смотрящие в стороны квады уходят в чёрные «карточки» на солнце (D-07).
         var normals = new Vector3[mesh.vertexCount];
         for (int i = 0; i < normals.Length; i++) normals[i] = Vector3.up;
         mesh.normals = normals;
 
-        var go = new GameObject("Grass");
-        go.transform.SetParent(transform, false);
-        go.AddComponent<MeshFilter>().sharedMesh = mesh;
-        go.AddComponent<MeshRenderer>().sharedMaterial = GameShaders.CreateMaterial(Color.white);
-
-        Debug.Log($"[Grass] травинок: {placed}, треугольников: {mesh.triangles.Length / 3}");
+        return mesh;
     }
 
     /// <summary>Одна травинка: двусторонний квад со случайным поворотом, высотой и наклоном.</summary>
-    private void AddBlade(List<Vector3> v, List<Color32> c, List<int> t,
-                          float x, float groundY, float z, float patch)
+    private static void AddBlade(List<Vector3> v, List<Color32> c, List<int> t,
+                                 float x, float groundY, float z, float patch, System.Random rng)
     {
         bool dry = patch > 0.62f;
-        float tint = Random.Range(0.85f, 1.15f);
+        float tint = (float)RR(rng, 0.85, 1.15);
         Color baseCol = (dry ? DryBase : GrassBase) * tint;
         Color tipCol  = (dry ? DryTip  : GrassTip) * tint;
 
-        float h = Random.Range(minHeight, maxHeight) * (dry ? 1.2f : 1f);
-        float w = Random.Range(0.035f, 0.065f);
-        float yaw = Random.Range(0f, 360f);
+        float h = (float)RR(rng, MinHeight, MaxHeight) * (dry ? 1.2f : 1f);
+        float w = (float)RR(rng, 0.035, 0.065);
+        float yaw = (float)RR(rng, 0f, 360f);
 
         // Наклон кончика в случайную сторону
-        float leanA = Random.Range(0f, Mathf.PI * 2f);
-        float leanR = Random.Range(0f, 0.14f) * h;
+        float leanA = (float)RR(rng, 0f, Mathf.PI * 2f);
+        float leanR = (float)RR(rng, 0f, 0.14) * h;
         float lx = Mathf.Cos(leanA) * leanR;
         float lz = Mathf.Sin(leanA) * leanR;
 
@@ -90,7 +89,7 @@ public class GrassScatter : MonoBehaviour
 
         int b = v.Count;
         // ВАЖНО: задняя сторона получает СВОИ вершины (дубликаты), иначе
-        // RecalculateNormals усреднит противоположные нормали в ноль и трава станет чёрной.
+        // нормали усреднятся в ноль и трава станет чёрной.
         Vector3 p0 = rot * new Vector3(-w, 0f, 0f) + pos;
         Vector3 p1 = rot * new Vector3( w, 0f, 0f) + pos;
         Vector3 p2 = rot * new Vector3( w + lx, h, lz) + pos;

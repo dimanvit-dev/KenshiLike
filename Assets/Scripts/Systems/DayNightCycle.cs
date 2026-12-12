@@ -35,14 +35,29 @@ public class DayNightCycle : MonoBehaviour
     private float _stormTimer;
     private float _stormCooldownTimer;
     private ParticleSystem _dustParticles;
+    private GameObject _dustGo;
+    private Transform _player;
 
     public float TimeOfDay => _timeOfDay;
     public bool IsStorm => _stormActive;
+
+    /// <summary>B-5: ночь (20:00-06:00) — danger-time: ночью волки подходят к игроку.</summary>
+    public static bool IsNight { get; private set; }
     public float StormIntensity => _stormActive ? 1f : 0f;
+
+    /// <summary>Солнце задаётся явно из GameBootstrap (D-03: FindObjectOfType<Light>
+    /// мог выбрать точечный свет костра лагеря вместо направленного солнца).</summary>
+    public static Light SunOverride;
 
     private void Start()
     {
-        _sun = FindObjectOfType<Light>();
+        _sun = SunOverride;
+        if (_sun == null)
+        {
+            // Запасной вариант: ищем именно НАПРАВЛЕННЫЙ свет (не костёр)
+            foreach (var l in FindObjectsOfType<Light>())
+                if (l.type == LightType.Directional) { _sun = l; break; }
+        }
         if (_sun == null)
         {
             var lightGo = new GameObject("Directional Light");
@@ -58,6 +73,17 @@ public class DayNightCycle : MonoBehaviour
         float dt = Time.deltaTime * timeScale;
         _timeOfDay += (dt / dayLengthSeconds) * 24f;
         if (_timeOfDay >= 24f) _timeOfDay -= 24f;
+        IsNight = _timeOfDay < 6f || _timeOfDay > 20f;
+
+        if (_player == null)
+        {
+            var p = GameObject.Find("Player");
+            if (p != null) _player = p.transform;
+        }
+
+        // Пылевые частицы следуют за игроком, иначе буря привязана к точке спавна
+        if (_dustGo != null && _player != null)
+            _dustGo.transform.position = _player.position + Vector3.up * 6f;
 
         UpdateLighting();
         UpdateStorm();
@@ -91,6 +117,11 @@ public class DayNightCycle : MonoBehaviour
             Mathf.Lerp(0.18f, 0.48f, t),
             Mathf.Lerp(0.25f, 0.42f, t)
         );
+
+        // Небо и облака тонироваются ночью (шейдер Sky умножает _Color на вершинный цвет)
+        Color skyTint = Color.Lerp(new Color(0.16f, 0.20f, 0.34f), Color.white, t);
+        if (SkyAndClouds.SkyMat != null) SkyAndClouds.SkyMat.color = skyTint;
+        if (SkyAndClouds.CloudMat != null) SkyAndClouds.CloudMat.color = Color.Lerp(new Color(0.30f, 0.34f, 0.48f), Color.white, t);
     }
 
     private float GetDayNightT()
@@ -135,6 +166,7 @@ public class DayNightCycle : MonoBehaviour
     {
         var go = new GameObject("DustParticles");
         go.transform.position = new Vector3(0f, 5f, 0f);
+        _dustGo = go;
         _dustParticles = go.AddComponent<ParticleSystem>();
         var main = _dustParticles.main;
         main.startColor = new Color(0.7f, 0.6f, 0.4f, 0.3f);
