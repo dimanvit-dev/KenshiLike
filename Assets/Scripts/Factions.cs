@@ -21,6 +21,9 @@ public static class Factions
         return Faction.Hivers;
     }
 
+    /// <summary>N-3: строковый id фракции для тегов квестов («зачисти лагерь Y»).</summary>
+    public static string Id(Faction f) => f.ToString();
+
     public static string Russian(Faction f)
     {
         switch (f)
