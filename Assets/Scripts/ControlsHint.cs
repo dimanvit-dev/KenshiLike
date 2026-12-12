@@ -15,18 +15,16 @@ public class ControlsHint : MonoBehaviour
     private bool _gameOver;
     private bool _invOpen;
     private bool _paused;
-    private bool _showHelp = true;
+    private bool _helpOpen;   // полный список управления по F1
     private string _deathReason = "";
     private Transform _player;
 
     /// <summary>Экран окончания игры показан (автосохранение не пишет поверх).</summary>
     public static bool IsGameOver { get; private set; }
 
-    /// <summary>Подсказка управления: счётчик бинтов и подсказка автопилота живые.</summary>
+    /// <summary>Короткая строка внизу: полный список клавиш — по F1.</summary>
     private static string HintText() =>
-        "WASD — движение   |   Shift — бег   |   Space — прыжок   |   ЛКМ — удар мечом\n" +
-        $"Зажать ПКМ / Q,E — вращение камеры   |   Колесо — зум   |   H — перевязка (бинтов: {Inventory.Get(Healing.BandageItem)})\n" +
-        "Tab — инвентарь и снаряжение (1..5 — оружие, 6..0 — броня, R/T — следующее)   |   Y — автопилот   |   F5 — сохранить   |   F9 — загрузить   |   F1 — скрыть подсказку   |   ESC — пауза";
+        $"F1 — всё управление   |   Tab — снаряжение   |   H — перевязка (бинтов: {Inventory.Get(Healing.BandageItem)})   |   Y — автопилот   |   ESC — пауза";
 
     // Всплывающее сообщение (например, «бандит слишком силён»)
     private static string _notice = "";
@@ -42,7 +40,7 @@ public class ControlsHint : MonoBehaviour
     private void Update()
     {
         if (Input.GetKeyDown(KeyCode.F1))
-            _showHelp = !_showHelp;
+            _helpOpen = !_helpOpen;
 
         // ESC — пауза (выход из неё повторным ESC), а не мгновенное закрытие игры
         if (_paused)
@@ -189,9 +187,8 @@ public class ControlsHint : MonoBehaviour
 
         if (!_gameOver)
         {
-            // Подсказка управления (F1 скрывает/показывает)
-            if (_showHelp)
-                GUI.Label(new Rect(16f, Screen.height - 60f, Screen.width - 32f, 44f), HintText(), _labelStyle);
+            // Короткая строка-напоминание; полный список — по F1
+            GUI.Label(new Rect(16f, Screen.height - 30f, Screen.width - 32f, 24f), HintText(), _labelStyle);
 
             // Здоровье и счётчик убийств
             var player = GameObject.Find("Player");
@@ -244,6 +241,72 @@ public class ControlsHint : MonoBehaviour
             if (GUI.Button(new Rect(cx + bw + 16f, cy, bw, bh), "Выход", _buttonStyle))
                 Application.Quit();
         }
+
+        if (_helpOpen) DrawHelpOverlay();
+    }
+
+    private static readonly string[,] HelpRows =
+    {
+        { "WASD", "движение" },
+        { "Shift", "бег" },
+        { "Space", "прыжок" },
+        { "ПКМ + мышь / Q, E", "вращение камеры" },
+        { "Колесо мыши", "зум камеры" },
+        { "ЛКМ", "удар мечом (комбо, криты)" },
+        { "H", "перевязка бинтом (бинт тратится при завершении)" },
+        { "Y", "автопилот-прокачка (герой играет сам)" },
+        { "Tab", "инвентарь, снаряжение, статы" },
+        { "1..5 / 6..0", "сменить оружие / броню" },
+        { "R / T", "следующее оружие / броня" },
+        { "F", "торговля рядом с торговцем" },
+        { "J", "журнал квестов" },
+        { "F5 / F9", "сохранить / загрузить" },
+        { "F1", "это окно" },
+        { "ESC", "пауза: продолжить / сохранить / выход" },
+    };
+
+    /// <summary>Полный список управления по F1: две колонки «клавиша — действие».</summary>
+    private void DrawHelpOverlay()
+    {
+        var titleStyle = new GUIStyle(GUI.skin.label)
+        {
+            fontSize = 24,
+            fontStyle = FontStyle.Bold,
+            alignment = TextAnchor.UpperCenter
+        };
+        titleStyle.normal.textColor = Color.white;
+
+        var keyStyle = new GUIStyle(GUI.skin.label)
+        {
+            fontSize = 16,
+            fontStyle = FontStyle.Bold,
+            alignment = TextAnchor.UpperLeft
+        };
+        keyStyle.normal.textColor = new Color(1f, 0.82f, 0.35f);
+
+        var actStyle = new GUIStyle(GUI.skin.label) { fontSize = 16, alignment = TextAnchor.UpperLeft };
+        actStyle.normal.textColor = new Color(0.93f, 0.93f, 0.90f);
+
+        var footStyle = new GUIStyle(GUI.skin.label) { fontSize = 14, alignment = TextAnchor.UpperCenter };
+        footStyle.normal.textColor = new Color(0.80f, 0.80f, 0.75f);
+
+        const float rowH = 26f;
+        float pw = 660f;
+        float ph = Mathf.Min(70f + HelpRows.GetLength(0) * rowH, Screen.height - 60f);
+        var panel = new Rect(Screen.width * 0.5f - pw * 0.5f, Screen.height * 0.5f - ph * 0.5f, pw, ph);
+
+        GUI.Box(panel, "", _dimStyle);
+        GUI.Label(new Rect(panel.x, panel.y + 10f, pw, 30f), "УПРАВЛЕНИЕ", titleStyle);
+
+        float y = panel.y + 46f;
+        for (int i = 0; i < HelpRows.GetLength(0); i++)
+        {
+            GUI.Label(new Rect(panel.x + 26f, y, 220f, rowH), HelpRows[i, 0], keyStyle);
+            GUI.Label(new Rect(panel.x + 250f, y, pw - 276f, rowH), HelpRows[i, 1], actStyle);
+            y += rowH;
+        }
+
+        GUI.Label(new Rect(panel.x, panel.yMax - 26f, pw, 22f), "F1 — закрыть", footStyle);
     }
 
     /// <summary>Пауза: ESC открывает меню, время останавливается.</summary>
@@ -267,7 +330,7 @@ public class ControlsHint : MonoBehaviour
         }
 
         GUI.Label(new Rect(0f, y + 3f * (bh + 10f) + 10f, Screen.width, 30f),
-            "F1 — скрыть/показать подсказку управления", _subStyle);
+            "F1 — полный список управления", _subStyle);
     }
 
     /// <summary>1..5 — оружие, 6..0 — броня, R/T — следующее снаряжение (панель Tab).</summary>

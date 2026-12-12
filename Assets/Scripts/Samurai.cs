@@ -122,7 +122,12 @@ public class Samurai : MonoBehaviour
 
     private void Build()
     {
-        var hipsGo = Empty("Hips", transform, new Vector3(0f, HipY, 0f));
+        // Визуал развёрнут на 180°: части тела построены лицом к -Z, а transform.forward — +Z.
+        // Без этого герой визуально «ходит и бьёт спиной вперёд» относительно направления движения.
+        var visual = Empty("Visual", transform, Vector3.zero);
+        visual.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+
+        var hipsGo = Empty("Hips", visual.transform, new Vector3(0f, HipY, 0f));
         _hips = hipsGo.transform;
 
         Part("Pelvis", _hips, new Vector3(0f, 0.02f, 0f), new Vector3(0.30f, 0.18f, 0.22f), PrimitiveType.Cube, Hakama);
