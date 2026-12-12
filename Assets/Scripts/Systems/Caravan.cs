@@ -18,29 +18,39 @@ public class Caravan : MonoBehaviour
     private static readonly List<Group> _groups = new List<Group>();
     private float _timer;
 
-    /// <summary>Заспавнить караваны между лагерями (вызывать после SpawnCamps).</summary>
+    /// <summary>
+    /// Заспавнить караваны. Маршруты прокладываются между городами (если они построены),
+    /// иначе между лагерями — так караваны ходят по «обжитым» землям.
+    /// </summary>
     public static void SpawnAll(int count = 3)
     {
         var camps = BanditCamp.Camps;
-        if (camps.Count < 2) return;
+
+        // Точки маршрутов: сначала города, если их нет — лагеря
+        var nodes = new List<Vector3>();
+        foreach (var city in Cities.All) nodes.Add(city.Center);
+        if (nodes.Count < 2)
+            foreach (var camp in camps) nodes.Add(camp.center);
+        if (nodes.Count < 2) return;
 
         var go = new GameObject("Caravans");
         go.AddComponent<Caravan>();
 
         for (int c = 0; c < count; c++)
         {
-            int a = Random.Range(0, camps.Count);
-            int b = (a + 1 + Random.Range(0, camps.Count - 1)) % camps.Count;
+            int a = Random.Range(0, nodes.Count);
+            int b = (a + 1 + Random.Range(0, nodes.Count - 1)) % nodes.Count;
             if (a == b) continue;
 
             var group = new Group();
-            group.route.Add(camps[a].center);
-            group.route.Add(camps[b].center);
+            group.route.Add(nodes[a]);
+            group.route.Add(nodes[b]);
 
             int size = Random.Range(2, 4);
             for (int i = 0; i < size; i++)
             {
-                Vector3 start = camps[a].center;
+                // старт — у ворот города/лагеря, с разбросом
+                Vector3 start = nodes[a];
                 start.x += Random.Range(-3f, 3f);
                 start.z += Random.Range(-3f, 3f);
 
@@ -49,7 +59,7 @@ public class Caravan : MonoBehaviour
                 Bandit.ForceNextFaction(Faction.Neutral);
                 var bandit = ngo.AddComponent<Bandit>();
                 bandit.SetHostile(false);
-                bandit.SetForcedTarget(camps[b].center);
+                bandit.SetForcedTarget(nodes[b]);
                 group.members.Add(bandit);
 
                 // Лидер — ходячий торговец: F открывает меню в пути
@@ -62,7 +72,7 @@ public class Caravan : MonoBehaviour
             }
             _groups.Add(group);
         }
-        Debug.Log($"[Caravan] караванов заспавнено: {_groups.Count}");
+        Debug.Log($"[Caravan] караванов заспавнено: {_groups.Count} (маршруты: {(Cities.All.Count >= 2 ? "города" : "лагеря")})");
     }
 
     private void Update()

@@ -39,8 +39,8 @@ public class GameBootstrap : MonoBehaviour
         SpawnWolves();
         SpawnBandits();
         SpawnCamps();
-        Caravan.SpawnAll(3); // B-3: нейтральные караваны между лагерями
         Cities.BuildAll(_world, _world.Seed); // города: стены, дома, рынок, стража и торговцы
+        Caravan.SpawnAll(3); // караваны между городами (или лагерями, если городов нет)
         NightWatch.Ensure();  // B-5: ночные стаи волков
 
         // Директор населения: подсеивает новые группы и стычки фракций за пределами видимости

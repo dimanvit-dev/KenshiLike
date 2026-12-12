@@ -658,7 +658,10 @@ public class Bandit : MonoBehaviour
                     }
                 }
                 else
+                {
                     ControlsHint.Notice("Вы убили нейтрала. Пустошь это помнит...");
+                    CityWatch.ReportCrime(transform.position); // стража города берётся за оружие
+                }
                 Inventory.Add(_weaponName ?? "дубина");
                 Inventory.Add("золото", Random.Range(1, 5));
             }

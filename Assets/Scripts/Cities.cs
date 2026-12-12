@@ -245,11 +245,62 @@ public static class Cities
         // Коллизия на всю застройку: стены/дома не проходятся насквозь
         root.AddComponent<MeshCollider>().sharedMesh = mesh;
 
-        SpawnPopulation(root.transform, center);
+        var watch = root.AddComponent<CityWatch>();
+        watch.CityName = name;
+        watch.Radius = radius + 12f;
+        SpawnPopulation(root.transform, center, watch);
+        AddGateSign(root.transform, name);
+    }
+
+    /// <summary>Табличка с названием города у ворот (доска + текст).</summary>
+    private static void AddGateSign(Transform root, string name)
+    {
+        var sign = new GameObject("GateSign");
+        sign.transform.SetParent(root, false);
+        sign.transform.localPosition = new Vector3(-7.5f, 0f, -14.6f);
+        // без разворота: тексты ставим с двух сторон доски, чтобы читались с любой стороны
+
+        var pole = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        Object.Destroy(pole.GetComponent<Collider>());
+        GameShaders.EnsureWhiteVertexColors(pole.GetComponent<MeshFilter>().sharedMesh);
+        pole.GetComponent<MeshRenderer>().sharedMaterial = Mat(new Color(0.36f, 0.24f, 0.14f));
+        pole.transform.SetParent(sign.transform, false);
+        pole.transform.localPosition = new Vector3(0f, 1.5f, 0f);
+        pole.transform.localScale = new Vector3(0.16f, 1.5f, 0.16f);
+
+        var board = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        Object.Destroy(board.GetComponent<Collider>());
+        GameShaders.EnsureWhiteVertexColors(board.GetComponent<MeshFilter>().sharedMesh);
+        board.GetComponent<MeshRenderer>().sharedMaterial = Mat(new Color(0.55f, 0.42f, 0.24f));
+        board.transform.SetParent(sign.transform, false);
+        board.transform.localPosition = new Vector3(0f, 3.05f, 0f);
+        board.transform.localScale = new Vector3(3.6f, 0.9f, 0.12f);
+
+        var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        if (font == null) font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+
+        // Два текста по сторонам доски: с юга и с севера — оба читаются
+        for (int side = -1; side <= 1; side += 2)
+        {
+            var textGo = new GameObject(side < 0 ? "SignTextSouth" : "SignTextNorth");
+            textGo.transform.SetParent(sign.transform, false);
+            textGo.transform.localPosition = new Vector3(0f, 3.05f, -0.12f * side);
+            textGo.transform.localRotation = side < 0 ? Quaternion.Euler(0f, 180f, 0f) : Quaternion.identity;
+            var tm = textGo.AddComponent<TextMesh>();
+            tm.text = name;
+            tm.font = font;
+            tm.fontSize = 64;
+            tm.characterSize = 0.055f;
+            tm.anchor = TextAnchor.MiddleCenter;
+            tm.alignment = TextAlignment.Center;
+            tm.color = new Color(0.12f, 0.09f, 0.06f);
+            var tr = textGo.GetComponent<MeshRenderer>();
+            if (font != null) tr.sharedMaterial = font.material;
+        }
     }
 
     /// <summary>Население города: стража, торговцы, горожане — все нейтральные.</summary>
-    private static void SpawnPopulation(Transform root, Vector3 center)
+    private static void SpawnPopulation(Transform root, Vector3 center, CityWatch watch)
     {
         // стража у ворот и на площади
         for (int i = 0; i < 3; i++)
@@ -262,6 +313,7 @@ public static class Cities
             var bandit = go.AddComponent<Bandit>();
             bandit.SetHostile(false);
             bandit.SetHome(center, 18f);
+            watch.Register(bandit);
         }
 
         // торговцы: общий, оружие, броня
