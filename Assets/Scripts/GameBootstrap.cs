@@ -189,6 +189,7 @@ public class GameBootstrap : MonoBehaviour
         go.AddComponent<AutoPilot>(); // Y — автопилот-прокачка
         go.AddComponent<Ambience>();  // ветер, дрон и тревога рядом с врагом
         go.AddComponent<FootDust>();  // пыль из-под ног при беге
+        go.AddComponent<InventoryUI>(); // Tab — RPG-инвентарь с иконками и drag & drop
 
         // Стартовый запас бинтов (сохранение ниже перезапишет инвентарь)
         Inventory.Add(Healing.BandageItem, 3, false);

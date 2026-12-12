@@ -13,7 +13,6 @@ public class ControlsHint : MonoBehaviour
 
     private GUIStyle _labelStyle, _buttonStyle, _titleStyle, _dimStyle, _subStyle;
     private bool _gameOver;
-    private bool _invOpen;
     private bool _paused;
     private bool _helpOpen;   // полный список управления по F1
     private string _deathReason = "";
@@ -69,10 +68,6 @@ public class ControlsHint : MonoBehaviour
             else
                 Notice("Сохранение не найдено");
         }
-        if (Input.GetKeyDown(KeyCode.Tab))
-            _invOpen = !_invOpen;
-        else if (_invOpen)
-            HandleEquipmentKeys();
 
         if (_gameOver) return;
 
@@ -204,9 +199,6 @@ public class ControlsHint : MonoBehaviour
             if (!string.IsNullOrEmpty(_notice) && Time.realtimeSinceStartup < _noticeUntil)
                 GUI.Label(new Rect(0f, 64f, Screen.width, 32f), _notice, _noticeStyle);
 
-            // Панель инвентаря и снаряжения (Tab)
-            if (_invOpen)
-                DrawInventoryPanel();
 
             // Кнопка выхода
             if (GUI.Button(new Rect(Screen.width - 132f, 12f, 116f, 32f), "Выход (ESC)", _buttonStyle))
@@ -324,144 +316,6 @@ public class ControlsHint : MonoBehaviour
 
         GUI.Label(new Rect(0f, y + 4f * (bh + 10f) + 10f, Screen.width, 30f),
             "F1 — полный список управления   |   Новая игра стирает сохранение", _subStyle);
-    }
-
-    /// <summary>1..5 — оружие, 6..0 — броня, R/T — следующее снаряжение (панель Tab).</summary>
-    private void HandleEquipmentKeys()
-    {
-        for (int i = 0; i < 5; i++)
-            if (Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1 + i)))
-                EquipWeaponSlot(i);
-
-        for (int i = 0; i < 5; i++)
-        {
-            KeyCode key = i < 4 ? (KeyCode)((int)KeyCode.Alpha6 + i) : KeyCode.Alpha0;
-            if (Input.GetKeyDown(key))
-                EquipArmorSlot(i);
-        }
-
-        if (Input.GetKeyDown(KeyCode.R) && Equipment.CycleWeapon(1))
-            Notice($"Оружие: {Equipment.Weapon.Name}");
-
-        if (Input.GetKeyDown(KeyCode.T) && Equipment.CycleArmor(1))
-            Notice($"Броня: {Equipment.Armor.Name}");
-    }
-
-    private static void EquipWeaponSlot(int slot)
-    {
-        if (slot >= Equipment.OwnedWeapons.Count) return;
-        string id = Equipment.OwnedWeapons[slot];
-        if (!Equipment.EquipWeapon(id)) return;
-
-        var w = Equipment.FindWeapon(id);
-        Notice($"Оружие: {w.Name} (урон {w.Damage:0}, задержка {w.Cooldown:0.00} с)");
-    }
-
-    private static void EquipArmorSlot(int slot)
-    {
-        if (slot >= Equipment.OwnedArmors.Count) return;
-        string id = Equipment.OwnedArmors[slot];
-        if (!Equipment.EquipArmor(id)) return;
-
-        var a = Equipment.FindArmor(id);
-        Notice($"Броня: {a.Name} (гасит {a.Reduction * 100f:0}% урона)");
-    }
-
-    private struct PanelLine
-    {
-        public string Text;
-        public bool Heading;
-        public bool Dim;
-
-        public static PanelLine Head(string text) => new PanelLine { Text = text, Heading = true };
-        public static PanelLine Body(string text) => new PanelLine { Text = text };
-        public static PanelLine Faint(string text) => new PanelLine { Text = text, Dim = true };
-    }
-
-    /// <summary>Панель Tab: экипировка, клавиши слотов, статы и нажитое добро.</summary>
-    private void DrawInventoryPanel()
-    {
-        var lines = new System.Collections.Generic.List<PanelLine>();
-
-        var weapon = Equipment.Weapon;
-        var armor = Equipment.Armor;
-        float damage = weapon.Damage * Stats.DamageMultiplier;
-        float cooldown = Mathf.Max(0.2f, weapon.Cooldown * Stats.CooldownMultiplier * armor.CooldownMul);
-
-        lines.Add(PanelLine.Head("СНАРЯЖЕНИЕ"));
-        lines.Add(PanelLine.Body($"Оружие: {weapon.Name} — урон {damage:0}, задержка {cooldown:0.00} с, дальность {weapon.Range:0.0} м"));
-        lines.Add(PanelLine.Body($"Броня: {armor.Name} — гасит {armor.Reduction * 100f:0}% урона, задержка удара ×{armor.CooldownMul:0.00}"));
-
-        var slots = new System.Collections.Generic.List<string>();
-        for (int i = 0; i < Equipment.OwnedWeapons.Count && i < 5; i++)
-        {
-            string id = Equipment.OwnedWeapons[i];
-            slots.Add($"{i + 1}: {Equipment.WeaponName(id)}{(id == weapon.Id ? " *" : "")}");
-        }
-        for (int i = 0; i < Equipment.OwnedArmors.Count && i < 5; i++)
-        {
-            string id = Equipment.OwnedArmors[i];
-            string key = i < 4 ? (i + 6).ToString() : "0";
-            slots.Add($"{key}: {Equipment.ArmorName(id)}{(id == armor.Id ? " *" : "")}");
-        }
-        if (slots.Count > 0)
-            lines.Add(PanelLine.Faint("Клавиши: " + string.Join("  |  ", slots)));
-
-        lines.Add(PanelLine.Head("СТАТЫ"));
-        foreach (Stats.Kind kind in System.Enum.GetValues(typeof(Stats.Kind)))
-        {
-            int level = Stats.Level(kind);
-            lines.Add(Stats.IsMaxed(kind)
-                ? PanelLine.Body($"{Stats.Name(kind)}: ур. {level} (максимум)")
-                : PanelLine.Body($"{Stats.Name(kind)}: ур. {level} — опыт {Stats.XpOf(kind):0}/{Stats.XpToNext(kind):0}"));
-        }
-
-        lines.Add(PanelLine.Head("ДОБЫЧА"));
-        int itemCount = 0;
-        foreach (var kv in Inventory.Entries)
-        {
-            lines.Add(PanelLine.Body($"{kv.Key}: {kv.Value}"));
-            itemCount++;
-        }
-        if (itemCount == 0)
-            lines.Add(PanelLine.Faint("Пусто: убейте волка или бандита"));
-
-        int headings = 0;
-        foreach (var line in lines) if (line.Heading) headings++;
-
-        const float lineHeight = 22f;
-        float pw = 560f;
-        float ph = Mathf.Min(30f + lines.Count * lineHeight + headings * 6f, Screen.height - 120f);
-        var px = new Rect(Screen.width * 0.5f - pw * 0.5f, Screen.height * 0.5f - ph * 0.5f, pw, ph);
-        GUI.Box(px, "", _dimStyle);
-
-        var titleStyle = new GUIStyle(GUI.skin.label)
-        {
-            fontSize = 19,
-            alignment = TextAnchor.UpperCenter,
-            fontStyle = FontStyle.Bold
-        };
-        titleStyle.normal.textColor = Color.white;
-        GUI.Label(new Rect(px.x, px.y + 6f, pw, 26f), "Инвентарь и снаряжение (Tab — закрыть)", titleStyle);
-
-        var bodyStyle = new GUIStyle(GUI.skin.label) { fontSize = 15, alignment = TextAnchor.UpperLeft };
-        bodyStyle.normal.textColor = new Color(0.9f, 0.9f, 0.9f);
-
-        var headStyle = new GUIStyle(bodyStyle) { fontSize = 14, fontStyle = FontStyle.Bold };
-        headStyle.normal.textColor = new Color(1f, 0.80f, 0.35f);
-
-        var faintStyle = new GUIStyle(bodyStyle) { fontSize = 13 };
-        faintStyle.normal.textColor = new Color(0.72f, 0.72f, 0.70f);
-
-        float ly = px.y + 34f;
-        foreach (var line in lines)
-        {
-            if (line.Heading) ly += 6f;
-            var style = line.Heading ? headStyle : (line.Dim ? faintStyle : bodyStyle);
-            GUI.Label(new Rect(px.x + 16f, ly, pw - 32f, lineHeight), line.Text, style);
-            ly += lineHeight;
-            if (ly > px.yMax - 18f) break;
-        }
     }
 
     private static Texture2D MakeTex(int w, int h, Color col)

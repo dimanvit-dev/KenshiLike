@@ -70,8 +70,9 @@ public class SwordCombat : MonoBehaviour
     {
         _cooldown -= Time.deltaTime;
 
-        // Удар мечом (ЛКМ); автопилот вызывает TryAttack напрямую
-        if (Input.GetMouseButtonDown(0)) TryAttack();
+        // Удар мечом (ЛКМ); автопилот вызывает TryAttack напрямую.
+        // При открытом инвентаре ЛКМ работает как «взять предмет», а не удар.
+        if (Input.GetMouseButtonDown(0) && !InventoryUI.IsOpen) TryAttack();
 
         // Естественное заживление: медленно восстанавливается, если долго не били
         if (Health > 0f && Health < MaxHealth && Time.time - _lastDamageTime > regenDelay)

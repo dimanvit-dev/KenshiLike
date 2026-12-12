@@ -243,6 +243,8 @@ KillRegistry, чанкенный WorldGenerator, изменения Bandit/Wolf/
 
 - 2026-12-12 | Agent A | Принял и проверил пакет N-1..N-5 от Agent B: merge `origin/feature/npc` (`37d6919`..`5048c11`), 9 файлов, +406 строк. Diff по моему `Equipment.cs` — только два новых метода `RemoveWeapon/RemoveArmor` (BOM снят, логика не тронута). Сборка OK 16.2 с, smoke 0 исключений, `[DIAG]`: 52 бандита (5 главарей + 15 патрулей), 30 чанков; прогон автопилота 160 с — 0 исключений, `[Patrol] патрулей на карте: 5`, герой жив, уровень 2 | `master` | merge + build + smoke + autopilot
 
+- 2026-12-12 | Agent A | Инвентарь в классическом RPG-виде: `InventoryUI` (сетка 6×4, слоты оружия/брони, drag & drop, правый клик — надеть, подсказки, статы, золото) и `ItemIcons` (процедурные иконки 64×64 на все предметы). ЛКМ при открытом инвентаре не бьёт. Старая текстовая панель из `ControlsHint` удалена, горячие клавиши 1..5/6..0/R/T перенесены в новый UI | `InventoryUI.cs`, `ItemIcons.cs`, `ControlsHint.cs`, `SwordCombat.cs`, `GameBootstrap.cs`, `README.md` | build OK 16.2 с, скриншот панели с иконками
+
 ## 10. Журнал
 
 Формат: `YYYY-MM-DD | агент | что сделано | файлы | проверка`.
