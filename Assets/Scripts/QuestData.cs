@@ -1,0 +1,149 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+
+/// <summary>
+/// Описание квеста для системы диалогов. Хранится в JSON
+/// (`persistentDataPath/quests.json`), редактируется инструментом F2 или вручную.
+/// Поля намеренно простые: тип задачи, цель, награда и тексты для NPC.
+/// </summary>
+[Serializable]
+public class QuestDef
+{
+    public string id = "new_quest";
+    public string giver = "any";        // any / trader / citizen
+    public string title = "Новое поручение";
+    public string greeting = "Путник, есть работа.";
+    public string offerText = "Сделай это — и я заплачу.";
+    public string doneText = "Вот твоя плата. Пустошь не забывает услуг.";
+    public string task = "bandit";      // bandit / wolf / item / deliver
+    public string itemId = "шкура волка"; // для task=item
+    public string cityName = "";        // для task=deliver
+    public int target = 1;
+    public int rewardGold = 50;
+    public string rewardItem = "";
+}
+
+/// <summary>
+/// База квестов: загрузка/сохранение JSON, значения по умолчанию, поиск по id.
+/// Файл лежит рядом с save.json и переживает перезапуск; если его нет — создаётся
+/// набор стартовых поручений, чтобы игра работала «из коробки».
+/// </summary>
+public static class QuestDatabase
+{
+    public static string FilePath => Path.Combine(Application.persistentDataPath, "quests.json");
+
+    private static readonly List<QuestDef> _quests = new List<QuestDef>();
+    private static bool _loaded;
+
+    public static IReadOnlyList<QuestDef> All => _quests;
+
+    [Serializable]
+    private class Wrapper { public List<QuestDef> quests = new List<QuestDef>(); }
+
+    public static void EnsureLoaded()
+    {
+        if (_loaded) return;
+        _loaded = true;
+        Load();
+    }
+
+    /// <summary>Читает JSON с диска; при ошибке — значения по умолчанию.</summary>
+    public static void Load()
+    {
+        _quests.Clear();
+        try
+        {
+            if (File.Exists(FilePath))
+            {
+                var json = File.ReadAllText(FilePath);
+                var data = JsonUtility.FromJson<Wrapper>(json);
+                if (data != null && data.quests != null && data.quests.Count > 0)
+                {
+                    _quests.AddRange(data.quests);
+                    return;
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            Debug.Log("[QuestDB] ошибка чтения: " + e.Message);
+        }
+
+        _quests.AddRange(Defaults());
+        Save();
+    }
+
+    public static void Save()
+    {
+        try
+        {
+            var json = JsonUtility.ToJson(new Wrapper { quests = new List<QuestDef>(_quests) }, true);
+            File.WriteAllText(FilePath, json);
+            Debug.Log($"[QuestDB] сохранено {_quests.Count} квестов -> {FilePath}");
+        }
+        catch (Exception e)
+        {
+            Debug.Log("[QuestDB] ошибка записи: " + e.Message);
+        }
+    }
+
+    public static QuestDef Find(string id)
+    {
+        foreach (var q in _quests)
+            if (q != null && q.id == id) return q;
+        return null;
+    }
+
+    public static void Add(QuestDef quest)
+    {
+        if (quest == null) return;
+        // уникальный id
+        string baseId = string.IsNullOrEmpty(quest.id) ? "quest" : quest.id;
+        string id = baseId;
+        int n = 2;
+        while (Find(id) != null) id = baseId + "_" + n++;
+        quest.id = id;
+        _quests.Add(quest);
+    }
+
+    public static void Remove(QuestDef quest) => _quests.Remove(quest);
+
+    /// <summary>Стартовый набор: охота, сбор и доставка.</summary>
+    public static List<QuestDef> Defaults() => new List<QuestDef>
+    {
+        new QuestDef
+        {
+            id = "hunt_bandits", giver = "trader", title = "Проредить бандитов",
+            greeting = "Бандиты обнаглели: лагеря растут как грибы.",
+            offerText = "Убей пятерых — заплачу сотню.",
+            doneText = "Хорошая работа. Вот золото.",
+            task = "bandit", target = 5, rewardGold = 100
+        },
+        new QuestDef
+        {
+            id = "hunt_wolves", giver = "citizen", title = "Волки у дороги",
+            greeting = "Волки задрали двух наших.",
+            offerText = "Убей трёх волков, и мы вздохнём спокойно.",
+            doneText = "Спасибо, путник. Держи монеты.",
+            task = "wolf", target = 3, rewardGold = 60
+        },
+        new QuestDef
+        {
+            id = "bring_pelts", giver = "trader", title = "Шкуры для торговца",
+            greeting = "Мне нужны шкуры — на подстилки и ремни.",
+            offerText = "Принеси две волчьи шкуры.",
+            doneText = "Отлично, шкуры крепкие. Получай плату.",
+            task = "item", itemId = "шкура волка", target = 2, rewardGold = 40
+        },
+        new QuestDef
+        {
+            id = "deliver_letter", giver = "trader", title = "Письмо в Каменный Брод",
+            greeting = "Надо передать письмо в Каменный Брод.",
+            offerText = "Дойди до города и передай — тебе заплатят.",
+            doneText = "Письмо дошло? Вот твоя награда.",
+            task = "deliver", cityName = "Каменный Брод", target = 1, rewardGold = 80
+        },
+    };
+}

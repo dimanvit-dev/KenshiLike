@@ -192,6 +192,8 @@ public class GameBootstrap : MonoBehaviour
         go.AddComponent<FootDust>();  // пыль из-под ног при беге
         go.AddComponent<InventoryUI>(); // Tab — RPG-инвентарь с иконками и drag & drop
         go.AddComponent<Minimap>();     // карта справа сверху (M — скрыть)
+        go.AddComponent<DialogueSystem>(); // E — разговор с NPC и поручения
+        go.AddComponent<QuestEditor>();    // F2 — редактор квестов и диалогов
 
         // Стартовый запас бинтов (сохранение ниже перезапишет инвентарь)
         Inventory.Add(Healing.BandageItem, 3, false);

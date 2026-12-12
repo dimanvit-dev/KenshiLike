@@ -15,6 +15,7 @@ public class SaveData
     public int wolfKills;
     public int wolfProgress;
     public List<SaveEntry> items = new List<SaveEntry>();
+    public List<SaveEntry> quests = new List<SaveEntry>();   // активные и сданные поручения
     public float[] playerPos = new float[3];
     public List<SaveKillRecord> kills = new List<SaveKillRecord>(); // D-04: состояние мира (Agent B)
     public List<SaveEntry> reputation = new List<SaveEntry>();       // фракционная репутация (Agent B)
@@ -61,6 +62,7 @@ public static class SaveSystem
         };
         foreach (var kv in Inventory.Entries)
             data.items.Add(new SaveEntry { key = kv.Key, value = kv.Value });
+        data.quests = QuestLog.ToSave();
         data.kills = new List<SaveKillRecord>(KillRegistry.Records); // D-04 (Agent B)
         data.reputation = Reputation.ToSave(); // Agent B
         if (QuestSystem.Instance != null)
@@ -90,6 +92,7 @@ public static class SaveSystem
             Wolf.KillCount = data.wolfKills;
             GameProgress.WolfProgress = data.wolfProgress;
             Inventory.Load(data.items);
+            QuestLog.Load(data.quests);
             KillRegistry.Load(data.kills); // D-04: тихо удалить ранее убитых врагов (Agent B)
             Reputation.Load(data.reputation); // Agent B
             if (QuestSystem.Instance != null)

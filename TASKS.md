@@ -257,6 +257,8 @@ KillRegistry, чанкенный WorldGenerator, изменения Bandit/Wolf/
 
 - 2026-12-12 | Agent A | Ночь и города: лампы у ворот и на площади (emissive-меши, т.к. шейдер мира не поддерживает точечные источники) + точечные Light для совместимых шейдеров; ночь чуть светлее (sun 0.24, ambient выше); лог `[CityWatch]` при подъёме стражи. Проверено ночным прогоном: город тёмный, лампы видны, 0 исключений | `Cities.cs`, `CityWatch.cs`, `Systems/DayNightCycle.cs`, `README.md` | build OK, smoke без исключений, скриншот `city_night2.png`
 
+- 2026-12-12 | Agent A | Квесты и диалоги: `QuestDatabase` (JSON `quests.json` в persistentDataPath, 4 стартовых квеста), `QuestLog` (принятие/прогресс/сдача, сохранение в save.json), `DialogueSystem` (E у NPC: приветствие, «Взять», прогресс, «Сдать»; торговцы ищутся отдельно от Bandit), `QuestEditor` (F2: список, поля, тип задачи/даритель, награды, тексты, сохранить/перезагрузить). ЛКМ при открытых окнах не бьёт | `QuestData.cs`, `QuestLog.cs`, `DialogueSystem.cs`, `QuestEditor.cs`, `GameBootstrap.cs`, `SwordCombat.cs`, `SaveSystem.cs`, `ControlsHint.cs`, `README.md` | сборка OK, `quests.json` создан (2467 Б), скриншоты редактора и диалога, 0 исключений
+
 ## 10. Журнал
 
 Формат: `YYYY-MM-DD | агент | что сделано | файлы | проверка`.

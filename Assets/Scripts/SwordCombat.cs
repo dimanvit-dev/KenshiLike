@@ -72,7 +72,8 @@ public class SwordCombat : MonoBehaviour
 
         // Удар мечом (ЛКМ); автопилот вызывает TryAttack напрямую.
         // При открытом инвентаре ЛКМ работает как «взять предмет», а не удар.
-        if (Input.GetMouseButtonDown(0) && !InventoryUI.IsOpen) TryAttack();
+        if (Input.GetMouseButtonDown(0) && !InventoryUI.IsOpen && !DialogueSystem.IsOpen && !QuestEditor.IsOpen)
+            TryAttack();
 
         // Естественное заживление: медленно восстанавливается, если долго не били
         if (Health > 0f && Health < MaxHealth && Time.time - _lastDamageTime > regenDelay)
