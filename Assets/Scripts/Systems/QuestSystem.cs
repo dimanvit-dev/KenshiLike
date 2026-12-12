@@ -40,6 +40,8 @@ public class QuestSystem : MonoBehaviour
         public bool completed;
         public int rewardGold;
         public string rewardItem;
+        public Vector3 targetPos;          // N-3: точка доставки (письмо в лагерь)
+        public string targetFaction = ""; // N-3: фракция для зачистки
     }
 
     public enum QuestType { KillEnemies, CollectItems, Delivery }
@@ -77,13 +79,17 @@ public class QuestSystem : MonoBehaviour
         ControlsHint.Notice($"Новый квест: {title} (J — журнал)");
     }
 
-    /// <summary>Убит враг (тег "bandit"/"wolf"): продвигает подходящие квесты.</summary>
+    /// <summary>Убит враг: тег — id фракции бандита или "wolf". Продвигает зачистки/охоты.</summary>
     public void NotifyEnemyKilled(int lvl, string tag = "bandit")
     {
+        bool wolf = tag == "wolf";
         foreach (var quest in _activeQuests)
         {
             if (quest.completed || quest.type != QuestType.KillEnemies) continue;
-            if (!string.IsNullOrEmpty(quest.tag) && quest.tag != tag) continue;
+            // N-3: тег квеста "bandit" — любая зачистка бандитов; иначе точное совпадение (фракция)
+            if (quest.tag == "bandit" && wolf) continue;
+            if (quest.tag == "wolf" && !wolf) continue;
+            if (!string.IsNullOrEmpty(quest.tag) && quest.tag != "bandit" && quest.tag != "wolf" && quest.tag != tag) continue;
             quest.progress++;
             if (quest.progress >= quest.target) CompleteQuest(quest);
             else ControlsHint.Notice($"Квест: {quest.title} ({quest.progress}/{quest.target})");
@@ -188,6 +194,71 @@ public class QuestSystem : MonoBehaviour
             if (!string.IsNullOrEmpty(e.key)) _chainStage[e.key] = e.value;
     }
 
+    /// <summary>N-3: разовое поручение «отнеси письмо в лагерь X»: завершается по факту доставки.</summary>
+    public void OfferDeliveryQuest(Vector3 campPos, string campName, int gold, string rewardItem = "")
+    {
+        string id = "delivery:" + campName;
+        if (IsCompletedOnce(id)) return;
+        if (_activeQuests.Count >= 4) { ControlsHint.Notice("Слишком много незавершённых поручений"); return; }
+        var q = MakeQuest(id, $"Письмо в лагерь: {campName}", $"Отнести письмо в лагерь ({campName}) — подойти вплотную", QuestType.Delivery, 1, gold, rewardItem);
+        q.targetPos = campPos;
+        _activeQuests.Add(q);
+        ControlsHint.Notice($"Новый квест: Письмо в лагерь {campName} (J — журнал)");
+    }
+
+    /// <summary>N-3: разовая зачистка «убей N бандитов фракции Y».</summary>
+    public void OfferSweepQuest(string factionId, string factionName, int target, int gold)
+    {
+        string id = "sweep:" + factionId;
+        if (IsCompletedOnce(id)) return;
+        if (_activeQuests.Count >= 4) { ControlsHint.Notice("Слишком много незавершённых поручений"); return; }
+        var q = MakeQuest(id, $"Зачистка: {factionName}", $"Уничтожить {target} бандитов фракции {factionName}", QuestType.KillEnemies, target, gold, "");
+        q.tag = factionId;          // матчинг убийств по фракции
+        q.targetFaction = factionId;
+        _activeQuests.Add(q);
+        ControlsHint.Notice($"Новый квест: Зачистка {factionName} (J — журнал)");
+    }
+
+    private Quest MakeQuest(string id, string title, string desc, QuestType type, int target, int gold, string rewardItem)
+    {
+        return new Quest
+        {
+            id = id, title = title, description = desc, type = type, tag = "",
+            target = target, progress = 0, completed = false, rewardGold = gold, rewardItem = rewardItem
+        };
+    }
+
+    private bool IsCompletedOnce(string id)
+    {
+        foreach (var q in _completedQuests)
+            if (q.id == id) { ControlsHint.Notice("Это поручение уже выполнено"); return true; }
+        return false;
+    }
+
+    private Transform _playerQuest;
+
+    private void Update()
+    {
+        if (Input.GetKeyDown(KeyCode.J)) _showQuestLog = !_showQuestLog;
+
+        // N-3: доставка письма завершается по факту proximity к лагерю
+        if (_activeQuests.Count == 0) return;
+        if (_playerQuest == null)
+        {
+            var p = GameObject.Find("Player");
+            if (p != null) _playerQuest = p.transform;
+            if (_playerQuest == null) return;
+        }
+        for (int i = _activeQuests.Count - 1; i >= 0; i--)
+        {
+            var q = _activeQuests[i];
+            if (q.type != QuestType.Delivery) continue;
+            Vector3 d = q.targetPos - _playerQuest.position;
+            d.y = 0f;
+            if (d.magnitude < 14f) CompleteQuest(q);
+        }
+    }
+
     /// <summary>Торговец предлагает случайную работу (вызывается из меню торговца).</summary>
     public void OfferRandomQuest()
     {
@@ -266,11 +337,6 @@ public class QuestSystem : MonoBehaviour
     }
 
     // ---------------- UI ----------------
-
-    private void Update()
-    {
-        if (Input.GetKeyDown(KeyCode.J)) _showQuestLog = !_showQuestLog;
-    }
 
     private void OnGUI()
     {

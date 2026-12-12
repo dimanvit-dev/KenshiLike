@@ -237,7 +237,15 @@ public class Trader : MonoBehaviour
             OfferSpecificWork();
         GUI.enabled = true;
 
-        if (GUI.Button(new Rect(panel.xMax - 150f, panel.yMax - 88f, 134f, 32f), "Закрыть (F)", btnStyle))
+        // N-3: доставка письма в чужой лагерь / зачистка чужой фракции (разовые)
+        GUI.enabled = QuestSystem.Instance.ActiveCount < 4;
+        if (GUI.Button(new Rect(panel.x + 16f, panel.yMax - 88f, 210f, 32f), "Письмо в лагерь", btnStyle))
+            OfferDeliveryWork();
+        if (GUI.Button(new Rect(panel.x + 238f, panel.yMax - 88f, 210f, 32f), "Зачистка лагеря", btnStyle))
+            OfferSweepWork();
+        GUI.enabled = true;
+
+        if (GUI.Button(new Rect(panel.xMax - 150f, panel.yMax - 132f, 134f, 32f), "Закрыть (F)", btnStyle))
             _menuOpen = false;
     }
 
@@ -271,6 +279,32 @@ public class Trader : MonoBehaviour
                 QuestSystem.Instance.OfferCollectQuest("бинт", "бинт", 3, 100);
                 break;
         }
+    }
+
+    /// <summary>N-3: письмо в случайный лагерь другой фракции.</summary>
+    private void OfferDeliveryWork()
+    {
+        var camps = BanditCamp.Camps;
+        if (camps.Count == 0) { ControlsHint.Notice("Лагерей нет — пустошь пуста"); return; }
+        var options = new List<BanditCamp.CampInfo>();
+        foreach (var c in camps)
+            if (c.faction != TraderFaction) options.Add(c);
+        if (options.Count == 0) options.AddRange(camps);
+        var camp = options[Random.Range(0, options.Count)];
+        QuestSystem.Instance.OfferDeliveryQuest(camp.center, Factions.Russian(camp.faction), 90 + camp.tier * 20, "");
+    }
+
+    /// <summary>N-3: зачистка бандитов чужой фракции.</summary>
+    private void OfferSweepWork()
+    {
+        var camps = BanditCamp.Camps;
+        if (camps.Count == 0) { ControlsHint.Notice("Лагерей нет — пустошь пуста"); return; }
+        var options = new List<BanditCamp.CampInfo>();
+        foreach (var c in camps)
+            if (c.faction != TraderFaction) options.Add(c);
+        if (options.Count == 0) options.AddRange(camps);
+        var camp = options[Random.Range(0, options.Count)];
+        QuestSystem.Instance.OfferSweepQuest(Factions.Id(camp.faction), Factions.Russian(camp.faction), 4, 110 + camp.tier * 25);
     }
 
     private void Buy(TraderItem item, int price)
