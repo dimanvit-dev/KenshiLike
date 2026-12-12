@@ -37,6 +37,13 @@ public static class SaveSystem
 {
     public static string FilePath => Path.Combine(Application.persistentDataPath, "save.json");
 
+    /// <summary>Удалить сохранение — «Новая игра».</summary>
+    public static void Delete()
+    {
+        try { if (File.Exists(FilePath)) File.Delete(FilePath); }
+        catch (Exception e) { Debug.Log("Save delete failed: " + e.Message); }
+    }
+
     public static void Save()
     {
         var data = new SaveData

@@ -39,6 +39,8 @@ public class ControlsHint : MonoBehaviour
 
     private void Update()
     {
+        if (MainMenu.IsOpen) return;   // пока открыто стартовое меню, HUD не реагирует
+
         if (Input.GetKeyDown(KeyCode.F1))
             _helpOpen = !_helpOpen;
 
@@ -114,23 +116,7 @@ public class ControlsHint : MonoBehaviour
 
     private void Restart()
     {
-        try
-        {
-            // Application.dataPath = "<ИмяExe>_Data"; имя exe — то же, но без суффикса "_Data"
-            string dir = System.IO.Path.GetDirectoryName(Application.dataPath);
-            string baseName = System.IO.Path.GetFileName(Application.dataPath);
-            if (baseName.EndsWith("_Data"))
-                baseName = baseName.Substring(0, baseName.Length - "_Data".Length);
-            string exe = System.IO.Path.Combine(dir, baseName + ".exe");
-
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = true });
-            Debug.Log($"Restart: запускаю {exe}");
-        }
-        catch (System.Exception e)
-        {
-            Debug.Log("Restart failed: " + e.Message);
-        }
-        Application.Quit();
+        AppRestart.Restart();
     }
 
     private void SetPaused(bool paused)
@@ -141,6 +127,8 @@ public class ControlsHint : MonoBehaviour
 
     private void OnGUI()
     {
+        if (MainMenu.IsOpen) return;   // стартовое меню рисует только себя
+
         if (_labelStyle == null)
         {
             _labelStyle = new GUIStyle(GUI.skin.label)
@@ -323,14 +311,19 @@ public class ControlsHint : MonoBehaviour
             SetPaused(false);
         if (GUI.Button(new Rect(x, y + bh + 10f, bw, bh), "Сохранить (F5)", _buttonStyle))
             SaveSystem.Save();
-        if (GUI.Button(new Rect(x, y + 2f * (bh + 10f), bw, bh), "Выход в Windows", _buttonStyle))
+        if (GUI.Button(new Rect(x, y + 2f * (bh + 10f), bw, bh), "Новая игра", _buttonStyle))
+        {
+            SaveSystem.Delete();
+            AppRestart.Restart();
+        }
+        if (GUI.Button(new Rect(x, y + 3f * (bh + 10f), bw, bh), "Выход в Windows", _buttonStyle))
         {
             SaveSystem.Save();
             Application.Quit();
         }
 
-        GUI.Label(new Rect(0f, y + 3f * (bh + 10f) + 10f, Screen.width, 30f),
-            "F1 — полный список управления", _subStyle);
+        GUI.Label(new Rect(0f, y + 4f * (bh + 10f) + 10f, Screen.width, 30f),
+            "F1 — полный список управления   |   Новая игра стирает сохранение", _subStyle);
     }
 
     /// <summary>1..5 — оружие, 6..0 — броня, R/T — следующее снаряжение (панель Tab).</summary>

@@ -55,6 +55,12 @@ public class GameBootstrap : MonoBehaviour
         InvokeRepeating(nameof(Diagnose), 1.5f, 15f);
         InvokeRepeating(nameof(AutoSave), 120f, 120f);
         InvokeRepeating(nameof(CampRespawn), 90f, 90f); // B-4: лагерь не вымирает
+
+        // Стартовое меню (новая игра / продолжить / выход). Для тестов и автопилота — флаг -skipmenu
+        bool skipMenu = false;
+        foreach (var arg in System.Environment.GetCommandLineArgs())
+            if (arg == "-skipmenu" || arg == "-autopilot" || arg == "--autopilot") skipMenu = true;
+        if (!skipMenu) gameObject.AddComponent<MainMenu>();
     }
 
     /// <summary>B-4: у каждого лагеря держится минимум 3 живых бандита.</summary>

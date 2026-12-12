@@ -158,7 +158,12 @@ public class AutoPilot : MonoBehaviour
 
                 _move.FaceTowards(face.position);
                 _move.SetExternalInput(Vector3.zero, false);
-                if (_combat.TryAttack(true)) _backstepTimer = 0.26f;
+                if (_combat.TryAttack(true))
+                {
+                    // Отшаг только вплотную и не каждый удар: иначе автопилот
+                    // почти всё время пятится и выглядит как «ходит задом»
+                    _backstepTimer = dist < 1.7f && Random.value < 0.6f ? 0.15f : 0f;
+                }
             }
         }
         else

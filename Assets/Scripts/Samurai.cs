@@ -43,9 +43,11 @@ public class Samurai : MonoBehaviour
     private int _lastStepIdx;                      // индекс шага для звука подошв
     private float _attackDuration = 0.55f;         // задаётся SwordCombat под скорость оружия
     private float _comboDir = 1f;                  // сторона диагонали в комбо
+    private Transform _sword;                      // клинок (для диагностики направления удара)
+    private bool _swingLogged;                     // лог один раз на удар
 
-    /// <summary>Доля длительности удара, когда лезвие проходит через цель (на рубящем проходе).</summary>
-    public const float HitPhase = 0.42f;
+    /// <summary>Доля длительности удара, когда лезвие проходит через цель (конец рубящего прохода).</summary>
+    public const float HitPhase = 0.47f;
 
     private void Awake()
     {
@@ -101,6 +103,7 @@ public class Samurai : MonoBehaviour
         _attackDuration = Mathf.Clamp(duration, 0.30f, 0.90f);
         _attackT = 0f; // быстрый повторный удар перехватывает замах, а не ждёт конца
         _comboDir = -_comboDir; // следующий удар — по другой диагонали
+        _swingLogged = false;
     }
 
     private GameObject Empty(string name, Transform parent, Vector3 pos)
@@ -122,9 +125,12 @@ public class Samurai : MonoBehaviour
 
     private void Build()
     {
-        // Модель построена лицом к +Z, как и transform.forward: разворот не нужен
-        // (разворот на 180° заставлял героя идти спиной вперёд).
-        var hipsGo = Empty("Hips", transform, new Vector3(0f, HipY, 0f));
+        // РИГ построен лицом к -Z, а transform.forward — +Z: разворачиваем весь визуал,
+        // иначе герой идёт спиной вперёд (это же подтвердил замер клинка в [Rig]).
+        var visual = Empty("Visual", transform, Vector3.zero);
+        visual.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+
+        var hipsGo = Empty("Hips", visual.transform, new Vector3(0f, HipY, 0f));
         _hips = hipsGo.transform;
 
         Part("Pelvis", _hips, new Vector3(0f, 0.02f, 0f), new Vector3(0.30f, 0.18f, 0.22f), PrimitiveType.Cube, Hakama);
@@ -167,10 +173,11 @@ public class Samurai : MonoBehaviour
         Part("SodeR", _torso, new Vector3(-0.27f, 0.47f, 0f), new Vector3(0.14f, 0.09f, 0.20f), PrimitiveType.Cube, ArmorRed);
 
         // Катана в правой руке (правая сторона при взгляде по +Z — это -X)
-        var swordGo = Empty("Katana", _elbowR, new Vector3(0f, -0.29f, 0.03f));
+        var swordGo = Empty("Katana", _elbowL, new Vector3(0f, -0.29f, 0.03f));
+        _sword = swordGo.transform;
         // 172° — клинок продолжает линию предплечья: удар идёт вперёд-вниз,
         // а не назад через плечо (было 100°, из-за чего взмах читался как «бьёт назад»)
-        swordGo.transform.localRotation = Quaternion.Euler(172f, 0f, 0f);
+        swordGo.transform.localRotation = Quaternion.Euler(188f, 0f, 0f);
         var saya = new GameObject("Saya");
         saya.transform.SetParent(swordGo.transform, false);
         saya.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.TaperedCylinder(8, 0.030f, 0.020f, 0.72f, 1);
@@ -295,56 +302,60 @@ public class Samurai : MonoBehaviour
         {
             float t = Mathf.Clamp01(_attackT / _attackDuration);
 
-            const float WindupEnd = 0.30f;   // замах
-            const float CutEnd = 0.52f;      // рубящий проход (здесь попадание)
-            const float FollowEnd = 0.66f;   // проводка
+            const float WindupEnd = 0.26f;   // замах
+            const float CutEnd = 0.50f;      // рубящий проход (здесь попадание)
+            const float FollowEnd = 0.62f;   // проводка
 
             float armX, armZ, elbowX, torsoYaw, hipsYaw, lean, hipShift;
 
             if (t < WindupEnd)
             {
+                // Замах: рука уходит за голову, корпус скручивается, вес на заднюю ногу
                 float u = EaseOutCubic(t / WindupEnd);
-                armX = Mathf.Lerp(0f, 118f, u);     // рука вверх-назад (плечо уходит за голову)
-                armZ = Mathf.Lerp(0f, -18f, u);     // и чуть наружу, от корпуса
-                elbowX = Mathf.Lerp(0f, -78f, u);   // локоть согнут, клинок у плеча
-                torsoYaw = Mathf.Lerp(0f, -30f, u); // скрут вправо (плечо с мечом — назад)
-                hipsYaw = Mathf.Lerp(0f, -12f, u);
-                lean = Mathf.Lerp(0f, -6f, u);      // чуть откинуться, набирая замах
-                hipShift = Mathf.Lerp(0f, -0.05f, u); // вес на заднюю ногу
+                armX = Mathf.Lerp(0f, -95f, u);
+                armZ = Mathf.Lerp(0f, -20f, u);
+                elbowX = Mathf.Lerp(0f, -70f, u);
+                torsoYaw = Mathf.Lerp(0f, 32f, u);
+                hipsYaw = Mathf.Lerp(0f, 12f, u);
+                lean = Mathf.Lerp(0f, -6f, u);
+                hipShift = Mathf.Lerp(0f, -0.05f, u);
             }
             else if (t < CutEnd)
             {
+                // Рубящий проход: бёдра ведут, клинок разгоняется и идёт по диагонали вниз-вперёд
                 float u = (t - WindupEnd) / (CutEnd - WindupEnd);
-                float swing = EaseInQuad(u);                 // клинок ускоряется
-                float hips = EaseOutQuad(Mathf.Clamp01(u * 1.6f)); // бёдра ведут удар
-                armX = Mathf.Lerp(118f, -52f, swing);        // вниз-вперёд
-                armZ = Mathf.Lerp(-18f, 8f, swing);          // по диагонали к центру
-                elbowX = Mathf.Lerp(-78f, -8f, swing);       // рука раскрывается на проходе
-                torsoYaw = Mathf.Lerp(-30f, 26f, Mathf.Clamp01(u * 1.15f));
-                hipsYaw = Mathf.Lerp(-12f, 10f, hips);
-                lean = Mathf.Lerp(-6f, 12f, swing);          // наклон вперёд, вкладывая вес
-                hipShift = Mathf.Lerp(-0.05f, 0.07f, hips);  // шаг вперёд
+                float swing = EaseInQuad(u);
+                float hips = EaseOutQuad(Mathf.Clamp01(u * 1.6f));
+                armX = Mathf.Lerp(-95f, 85f, swing);
+                armZ = Mathf.Lerp(-20f, 14f, swing);
+                elbowX = Mathf.Lerp(-70f, -4f, swing);
+                torsoYaw = Mathf.Lerp(32f, -28f, Mathf.Clamp01(u * 1.15f));
+                hipsYaw = Mathf.Lerp(12f, -10f, hips);
+                lean = Mathf.Lerp(-6f, 13f, swing);
+                hipShift = Mathf.Lerp(-0.05f, 0.08f, hips);
             }
             else if (t < FollowEnd)
             {
-                float u = (t - CutEnd) / (FollowEnd - CutEnd);
-                armX = Mathf.Lerp(-52f, -62f, u);            // проводка ниже
-                armZ = Mathf.Lerp(8f, 4f, u);
-                elbowX = Mathf.Lerp(-8f, -16f, u);
-                torsoYaw = Mathf.Lerp(26f, 30f, u);
-                hipsYaw = Mathf.Lerp(10f, 12f, u);
-                lean = Mathf.Lerp(12f, 10f, u);
-                hipShift = Mathf.Lerp(0.07f, 0.06f, u);
+                // Проводка: клинок уходит ниже и чуть в сторону, корпус догоняет
+                float u = EaseOutQuad((t - CutEnd) / (FollowEnd - CutEnd));
+                armX = Mathf.Lerp(85f, 96f, u);
+                armZ = Mathf.Lerp(14f, 6f, u);
+                elbowX = Mathf.Lerp(-4f, -18f, u);
+                torsoYaw = Mathf.Lerp(-28f, -32f, u);
+                hipsYaw = Mathf.Lerp(-10f, -12f, u);
+                lean = Mathf.Lerp(13f, 9f, u);
+                hipShift = Mathf.Lerp(0.08f, 0.06f, u);
             }
             else
             {
+                // Возврат в стойку с мягкой посадкой (без рывка)
                 float u = EaseInOutSine((t - FollowEnd) / (1f - FollowEnd));
-                armX = Mathf.Lerp(-62f, 0f, u);
-                armZ = Mathf.Lerp(4f, 0f, u);
-                elbowX = Mathf.Lerp(-16f, 0f, u);
-                torsoYaw = Mathf.Lerp(30f, 0f, u);
-                hipsYaw = Mathf.Lerp(12f, 0f, u);
-                lean = Mathf.Lerp(10f, 0f, u);
+                armX = Mathf.Lerp(96f, 0f, u);
+                armZ = Mathf.Lerp(6f, 0f, u);
+                elbowX = Mathf.Lerp(-18f, 0f, u);
+                torsoYaw = Mathf.Lerp(-32f, 0f, u);
+                hipsYaw = Mathf.Lerp(-12f, 0f, u);
+                lean = Mathf.Lerp(9f, 0f, u);
                 hipShift = Mathf.Lerp(0.06f, 0f, u);
             }
 
@@ -353,13 +364,13 @@ public class Samurai : MonoBehaviour
             torsoYaw *= _comboDir;
             hipsYaw *= _comboDir;
 
-            _shoulderR.localRotation = Quaternion.Euler(armX, 0f, armZ);
-            _elbowR.localRotation = Quaternion.Euler(elbowX, 0f, 0f);
+            _shoulderL.localRotation = Quaternion.Euler(armX, 0f, armZ);
+            _elbowL.localRotation = Quaternion.Euler(elbowX, 0f, 0f);
 
             // Левая рука — противовес: назад на замахе, к корпусу на проходе
             float counter = Mathf.Clamp01(t / CutEnd);
-            _shoulderL.localRotation = Quaternion.Euler(Mathf.Lerp(-18f, 26f, counter), 0f, Mathf.Lerp(18f, 6f, counter));
-            _elbowL.localRotation = Quaternion.Euler(-Mathf.Lerp(26f, 48f, counter), 0f, 0f);
+            _shoulderR.localRotation = Quaternion.Euler(Mathf.Lerp(-18f, 26f, counter), 0f, Mathf.Lerp(18f, 6f, counter));
+            _elbowR.localRotation = Quaternion.Euler(-Mathf.Lerp(26f, 48f, counter), 0f, 0f);
 
             _torso.localRotation = Quaternion.Euler(_lean + air * 6f + lean, torsoYaw, 0f);
             _hips.localRotation = Quaternion.Euler(0f, hipsYaw, 0f);
@@ -370,6 +381,19 @@ public class Samurai : MonoBehaviour
 
             // Голова держит цель: компенсирует скрут корпуса, смотрит чуть вниз на удар
             _head.localRotation = Quaternion.Euler(-torsoYaw * 0.10f + lean * 0.25f, -torsoYaw * 0.45f, 0f);
+
+            // Диагностика направления удара: куда смотрит клинок относительно «вперёд»
+            if (!_swingLogged && t >= HitPhase && _sword != null)
+            {
+                _swingLogged = true;
+                Vector3 tip = _sword.TransformPoint(new Vector3(0f, 0.7f, 0f));
+                Vector3 flat = tip - transform.position;
+                flat.y = 0f;
+                float dot = flat.sqrMagnitude > 0.0001f ? Vector3.Dot(flat.normalized, transform.forward) : 0f;
+                Vector3 rigLocal = _hips.InverseTransformPoint(tip);
+                Debug.Log($"[Rig] удар: клинок впереди = {dot:0.00}, armX={armX:0}, " +
+                          $"tipRig=({rigLocal.x:0.00},{rigLocal.y:0.00},{rigLocal.z:0.00}), t={t:0.00}");
+            }
         }
     }
 

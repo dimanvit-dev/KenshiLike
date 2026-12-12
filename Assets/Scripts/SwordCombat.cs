@@ -125,13 +125,15 @@ public class SwordCombat : MonoBehaviour
         Vector3 forward = Quaternion.Euler(0f, transform.eulerAngles.y, 0f) * Vector3.forward;
 
         float damage = AttackDamage;
-        float range = AttackRange;
+        float range = AttackRange + 0.35f;   // запас на отбрасывание и разницу высот
 
         foreach (var wolf in FindObjectsOfType<Wolf>())
         {
             if (wolf.IsDead) continue;
 
-            Vector3 to = wolf.transform.position + Vector3.up * 0.5f - origin;
+            // Дистанция по горизонтали: на склоне/ступени разница высот не должна «съедать» удар
+            Vector3 to = wolf.transform.position - origin;
+            to.y = 0f;
             if (to.magnitude > range) continue;
             EnemiesInRange++;
             if (!ignoreFacing && Vector3.Dot(to.normalized, forward) < attackAngleCos) continue;
@@ -152,8 +154,9 @@ public class SwordCombat : MonoBehaviour
         {
             if (bandit.IsDead) continue;
 
-            Vector3 to = bandit.transform.position + Vector3.up * 1.0f - origin;
-            if (to.magnitude > range + 0.4f) continue; // бандиты выше волков
+            Vector3 to = bandit.transform.position - origin;
+            to.y = 0f;
+            if (to.magnitude > range + 0.2f) continue; // бандиты выше волков
             EnemiesInRange++;
             if (!ignoreFacing && Vector3.Dot(to.normalized, forward) < attackAngleCos) continue;
             EnemiesInCone++;
