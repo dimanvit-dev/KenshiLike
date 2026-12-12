@@ -32,6 +32,20 @@ public static class GrassScatter
         var cols = new List<Color32>(bladeCount * 4);
         var tris = new List<int>(bladeCount * 4);
 
+        // Цвет травы зависит от биома чанка: джунгли зелёные, скалы — серая сухая трава
+        Biome biome = BiomeMap.At(x0 + chunkSize * 0.5f, z0 + chunkSize * 0.5f);
+        Color baseTint = GrassBase, tipTint = GrassTip;
+        if (biome == Biome.Jungle)
+        {
+            baseTint = Color.Lerp(GrassBase, new Color(0.16f, 0.34f, 0.12f), 0.8f);
+            tipTint = Color.Lerp(GrassTip, new Color(0.30f, 0.48f, 0.16f), 0.75f);
+        }
+        else if (biome == Biome.Rocks)
+        {
+            baseTint = Color.Lerp(GrassBase, new Color(0.40f, 0.39f, 0.30f), 0.7f);
+            tipTint = Color.Lerp(GrassTip, new Color(0.48f, 0.46f, 0.34f), 0.7f);
+        }
+
         int attempts = 0;
         int placed = 0;
 
@@ -49,7 +63,7 @@ public static class GrassScatter
             float slope = world.GetSlope(x, z, 0.5f);
             if (slope > 0.75f) continue; // на крутых склонах не растёт
 
-            AddBlade(verts, cols, tris, x, ground, z, patch, rng);
+            AddBlade(verts, cols, tris, x, ground, z, patch, rng, baseTint, tipTint);
             placed++;
         }
 
@@ -67,12 +81,13 @@ public static class GrassScatter
 
     /// <summary>Одна травинка: двусторонний квад со случайным поворотом, высотой и наклоном.</summary>
     private static void AddBlade(List<Vector3> v, List<Color32> c, List<int> t,
-                                 float x, float groundY, float z, float patch, System.Random rng)
+                                 float x, float groundY, float z, float patch, System.Random rng,
+                                 Color baseTint, Color tipTint)
     {
         bool dry = patch > 0.62f;
         float tint = (float)RR(rng, 0.85, 1.15);
-        Color baseCol = (dry ? DryBase : GrassBase) * tint;
-        Color tipCol  = (dry ? DryTip  : GrassTip) * tint;
+        Color baseCol = (dry ? Color.Lerp(DryBase, baseTint, 0.5f) : baseTint) * tint;
+        Color tipCol  = (dry ? Color.Lerp(DryTip, tipTint, 0.5f) : tipTint) * tint;
 
         float h = (float)RR(rng, MinHeight, MaxHeight) * (dry ? 1.2f : 1f);
         float w = (float)RR(rng, 0.035, 0.065);

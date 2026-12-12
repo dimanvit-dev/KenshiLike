@@ -280,8 +280,23 @@ public class WorldGenerator : MonoBehaviour
         float z0 = cz * chunkSize;
         float pad = 2f;
 
+        Biome biome = BiomeMap.At(x0 + chunkSize * 0.5f, z0 + chunkSize * 0.5f);
+        int treeCount = Mathf.RoundToInt(treePerChunk * BiomeMap.Vegetation(biome));
+        int rockClusters = Mathf.RoundToInt(rockClustersPerChunk * BiomeMap.Stone(biome));
+        int bushCount = Mathf.RoundToInt(bushPerChunk * BiomeMap.Vegetation(biome));
+
+        // Окраска растительности биома: джунгли зелёные, скалы — сушняк
+        Color Tint(Color c)
+        {
+            if (biome == Biome.Jungle) return Color.Lerp(c, BiomeMap.Foliage(Biome.Jungle, 0.55f), 0.65f);
+            if (biome == Biome.Rocks) return Color.Lerp(c, BiomeMap.Foliage(Biome.Rocks, 0.5f), 0.45f);
+            return c;
+        }
+
+        Color RockTint(Color c) => biome == Biome.Desert ? c : Color.Lerp(c, BiomeMap.Rock(biome), 0.6f);
+
         // Деревья
-        for (int i = 0; i < treePerChunk; i++)
+        for (int i = 0; i < treeCount; i++)
         {
             float px = x0 + pad + (float)RR(rng, 0f, chunkSize - 2f * pad);
             float pz = z0 + pad + (float)RR(rng, 0f, chunkSize - 2f * pad);
@@ -297,12 +312,12 @@ public class WorldGenerator : MonoBehaviour
             if (species < 0.52) // широколистное
             {
                 batch.Add(_broadTrunk, m, TrunkColor(rng.NextDouble()));
-                batch.Add(rng.NextDouble() < 0.5 ? _crown1 : _crown2, m, CrownColor(rng));
+                batch.Add(rng.NextDouble() < 0.5 ? _crown1 : _crown2, m, Tint(CrownColor(rng)));
             }
             else if (species < 0.74) // хвойное
             {
                 batch.Add(_coniferTrunk, m, TrunkColor(0.9));
-                batch.Add(_coniferFoliage, m, ConiferColor(rng));
+                batch.Add(_coniferFoliage, m, Tint(ConiferColor(rng)));
             }
             else if (species < 0.88) // мёртвое дерево
             {
@@ -316,7 +331,7 @@ public class WorldGenerator : MonoBehaviour
         }
 
         // Камни кластерами
-        for (int c = 0; c < rockClustersPerChunk; c++)
+        for (int c = 0; c < rockClusters; c++)
         {
             float ccx = x0 + (float)RR(rng, 4f, chunkSize - 4f);
             float ccz = z0 + (float)RR(rng, 4f, chunkSize - 4f);
@@ -330,20 +345,20 @@ public class WorldGenerator : MonoBehaviour
                     new Vector3(px, ground - 0.15f, pz),
                     Quaternion.Euler((float)RR(rng, -8f, 8f), (float)RR(rng, 0f, 360f), (float)RR(rng, -8f, 8f)),
                     new Vector3((float)RR(rng, 0.4f, 1.5f), (float)RR(rng, 0.3f, 1.1f), (float)RR(rng, 0.4f, 1.5f)));
-                batch.Add(RockTpl[rng.Next(RockTpl.Length)], m, RockColor(rng));
+                batch.Add(RockTpl[rng.Next(RockTpl.Length)], m, RockTint(RockColor(rng)));
             }
         }
 
         // Кусты: кластеры сплюснутых сфер
         var bushBlob = _bushBlob;
-        for (int i = 0; i < bushPerChunk; i++)
+        for (int i = 0; i < bushCount; i++)
         {
             float px = x0 + (float)RR(rng, 1f, chunkSize - 1f);
             float pz = z0 + (float)RR(rng, 1f, chunkSize - 1f);
             float ground = GetHeight(px, pz);
             if (GetSlope(px, pz, 1f) > 0.9f) continue;
 
-            Color col = ConiferColor(rng);
+            Color col = Tint(ConiferColor(rng));
             int blobs = (int)RR(rng, 2, 4);
             for (int b = 0; b < blobs; b++)
             {
@@ -406,10 +421,12 @@ public class WorldGenerator : MonoBehaviour
         go.AddComponent<MeshRenderer>().sharedMaterial = WhiteMat();
     }
 
-    /// <summary>Трава чанка.</summary>
+    /// <summary>Трава чанка: в джунглях гуще, в скалах почти нет.</summary>
     private void BuildGrassChunk(Chunk chunk, int cx, int cz, System.Random rng)
     {
-        var mesh = GrassScatter.BuildChunkMesh(this, cx * chunkSize, cz * chunkSize, chunkSize, rng, grassPerChunk);
+        Biome biome = BiomeMap.At((cx + 0.5f) * chunkSize, (cz + 0.5f) * chunkSize);
+        int blades = Mathf.RoundToInt(grassPerChunk * Mathf.Clamp(BiomeMap.Vegetation(biome), 0.2f, 2f));
+        var mesh = GrassScatter.BuildChunkMesh(this, cx * chunkSize, cz * chunkSize, chunkSize, rng, blades);
         chunk.meshes.Add(mesh);
         var go = new GameObject("Grass");
         go.transform.SetParent(chunk.root.transform, false);
@@ -500,6 +517,14 @@ public class WorldGenerator : MonoBehaviour
         wadi = Mathf.SmoothStep(0.62f, 0.97f, wadi);
         h -= wadi * 2.4f;
 
+        // Биомы: джунгли — низины с водой, скалы — приподнятый рваный камень
+        Biome biome = BiomeMap.At(x, z);
+        h += BiomeMap.HeightBias(biome);
+
+        float rugged = (Mathf.PerlinNoise(x * 0.055f + 53f, z * 0.055f + 91f) - 0.5f)
+                     + 0.5f * (Mathf.PerlinNoise(x * 0.17f + 17f, z * 0.17f + 33f) - 0.5f);
+        h += rugged * BiomeMap.Ruggedness(biome) * 4f;
+
         return h;
     }
 
@@ -512,32 +537,55 @@ public class WorldGenerator : MonoBehaviour
     }
 
     /// <summary>
-    /// Цвет поверхности: пыльная охра, выжженная земля, ржавые пятна; камень на склонах.
-    /// Вариация оттенка — детерминированная (от координат), чтобы чанки не мерцали.
+    /// Цвет поверхности: у каждого биома своя палитра — выжженная охра пустоши,
+    /// серый гранит скал, тёмная мокрая земля и мох джунглей.
     /// </summary>
     private Color ColorFor(float height, float slope, float x, float z)
     {
+        Biome biome = BiomeMap.At(x, z);
         float macro = Mathf.PerlinNoise(x * 0.02f + 311f, z * 0.02f + 77f);
 
-        Color dustA = new Color(0.52f, 0.42f, 0.27f);
-        Color dustB = new Color(0.64f, 0.54f, 0.37f);
-        Color dust = Color.Lerp(dustA, dustB, macro);
+        Color c = BiomeMap.Ground(biome, macro);
 
-        if (macro > 0.58f)
-            dust = Color.Lerp(dust, new Color(0.54f, 0.30f, 0.17f), (macro - 0.58f) / 0.42f * 0.8f);
+        // Камень на склонах
+        c = Color.Lerp(c, BiomeMap.Rock(biome), Mathf.Clamp01((slope - 0.4f) / 0.8f));
 
-        Color rock = new Color(0.47f, 0.43f, 0.39f);
-        Color sand = new Color(0.72f, 0.62f, 0.44f);
+        // Скалы: крупные каменные пятна на плоских участках
+        if (biome == Biome.Rocks)
+        {
+            float patch = Mathf.PerlinNoise(x * 0.09f + 71f, z * 0.09f + 19f);
+            if (patch > 0.58f)
+                c = Color.Lerp(c, BiomeMap.Rock(biome) * 0.92f, (patch - 0.58f) / 0.42f * 0.75f);
+        }
 
-        Color c = Color.Lerp(sand, dust, Mathf.Clamp01((height + 2.4f) / 2.6f));
-        c = Color.Lerp(c, rock, Mathf.Clamp01((slope - 0.4f) / 0.8f));
+        // Джунгли: мокрая земля у воды
+        if (biome == Biome.Jungle && height < WaterLevel + 0.8f)
+            c = Color.Lerp(c, new Color(0.20f, 0.22f, 0.14f), 0.65f);
 
-        if (height > 7f)
-            c = Color.Lerp(c, new Color(0.80f, 0.73f, 0.58f), Mathf.Clamp01((height - 7f) / 4f) * 0.55f);
+        // Вершины светлее, низины темнее — одинаково для всех биомов
+        float shade = Mathf.Lerp(0.82f, 1.12f, Mathf.Clamp01((height + 4f) / 22f));
+        c *= shade;
 
         // Детерминированная вариация оттенка (без Random — иначе чанки бы "мерцали")
         float v = 0.94f + 0.12f * Mathf.PerlinNoise(x * 3.1f + 7.7f, z * 3.3f - 4.1f);
         return new Color(c.r * v, c.g * v, c.b * v);
+    }
+
+    /// <summary>Биом в точке (для спавна, миникарты и диагностики).</summary>
+    public Biome BiomeAt(float x, float z) => BiomeMap.At(x, z);
+
+    /// <summary>Цвет поверхности для миникарты: быстро, без расчёта склона.</summary>
+    public Color SurfaceColorAt(float x, float z)
+    {
+        float h = GetHeight(x, z);
+        Biome biome = BiomeMap.At(x, z);
+        float macro = Mathf.PerlinNoise(x * 0.02f + 311f, z * 0.02f + 77f);
+        Color c = BiomeMap.Ground(biome, macro);
+
+        if (h < WaterLevel) return new Color(0.24f, 0.30f, 0.30f); // вода
+
+        float shade = Mathf.Lerp(0.80f, 1.15f, Mathf.Clamp01((h + 4f) / 22f));
+        return c * shade;
     }
 
     /// <summary>5-й перцентиль высот стартовой зоны: уровень воды для прудов.</summary>

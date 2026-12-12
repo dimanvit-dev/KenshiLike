@@ -147,7 +147,7 @@ public class GameBootstrap : MonoBehaviour
                   $"шейдер={(GameShaders.Diffuse != null ? "OK" : "NULL")}, " +
                   $"player={(player != null ? player.transform.position.ToString() : "нет")}, " +
                   $"camera={(cam != null ? cam.transform.position.ToString() : "нет")}, " +
-                  $"groundAtSpawn={groundAtSpawn:F2}, nearestWolf={nearestWolf:F1}m, чанков={(_world != null ? _world.ChunkCount : -1)}, тайников-руин={RuinLoot.SpotCount}, лицо_к_камере={faceCam:0.00}, {loadout}");
+                  $"groundAtSpawn={groundAtSpawn:F2}, nearestWolf={nearestWolf:F1}m, биом={(player != null && _world != null ? BiomeMap.Russian(_world.BiomeAt(player.transform.position.x, player.transform.position.z)) : "?")}, чанков={(_world != null ? _world.ChunkCount : -1)}, тайников-руин={RuinLoot.SpotCount}, лицо_к_камере={faceCam:0.00}, {loadout}");
     }
 
     private void SetupLighting()
@@ -190,6 +190,7 @@ public class GameBootstrap : MonoBehaviour
         go.AddComponent<Ambience>();  // ветер, дрон и тревога рядом с врагом
         go.AddComponent<FootDust>();  // пыль из-под ног при беге
         go.AddComponent<InventoryUI>(); // Tab — RPG-инвентарь с иконками и drag & drop
+        go.AddComponent<Minimap>();     // карта справа сверху (M — скрыть)
 
         // Стартовый запас бинтов (сохранение ниже перезапишет инвентарь)
         Inventory.Add(Healing.BandageItem, 3, false);

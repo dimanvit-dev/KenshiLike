@@ -23,7 +23,7 @@ public class ControlsHint : MonoBehaviour
 
     /// <summary>Короткая строка внизу: полный список клавиш — по F1.</summary>
     private static string HintText() =>
-        $"F1 — всё управление   |   Tab — снаряжение   |   H — перевязка (бинтов: {Inventory.Get(Healing.BandageItem)})   |   Y — автопилот   |   ESC — пауза";
+        $"F1 — всё управление   |   Tab — снаряжение   |   H — перевязка (бинтов: {Inventory.Get(Healing.BandageItem)})   |   M — карта   |   Y — автопилот   |   ESC — пауза";
 
     // Всплывающее сообщение (например, «бандит слишком силён»)
     private static string _notice = "";
@@ -241,6 +241,7 @@ public class ControlsHint : MonoBehaviour
         { "F", "торговля рядом с торговцем" },
         { "J", "журнал квестов" },
         { "F5 / F9", "сохранить / загрузить" },
+        { "M", "миникарта: биомы, враги, лагеря" },
         { "F1", "это окно" },
         { "ESC", "пауза: продолжить / сохранить / выход" },
     };
