@@ -241,6 +241,45 @@ public static class Cities
                 new Vector3(1.1f, 0.7f, 0.05f), cloth);
         }
 
+        // Фонари: тёплый свет у ворот и на площади, чтобы город было видно ночью
+        for (int side = -1; side <= 1; side += 2)
+        {
+            var lantern = new GameObject("GateLantern");
+            lantern.transform.SetParent(root.transform, false);
+            lantern.transform.localPosition = new Vector3(side * 4.2f, 2.6f, -radius + 0.4f);
+            var lamp = lantern.AddComponent<Light>();
+            lamp.type = LightType.Point;
+            lamp.color = new Color(1f, 0.72f, 0.38f);
+            lamp.range = 13f;
+            lamp.intensity = 1.1f;
+            lamp.shadows = LightShadows.None;
+        }
+
+        var plazaLight = new GameObject("PlazaLantern");
+        plazaLight.transform.SetParent(root.transform, false);
+        plazaLight.transform.localPosition = new Vector3(0f, 3.2f, 0f);
+        var plazaLamp = plazaLight.AddComponent<Light>();
+        plazaLamp.type = LightType.Point;
+        plazaLamp.color = new Color(1f, 0.78f, 0.45f);
+        plazaLamp.range = 18f;
+        plazaLamp.intensity = 0.8f;
+        plazaLamp.shadows = LightShadows.None;
+
+        // Светящиеся лампы: шейдер мира не поддерживает точечные источники,
+        // поэтому ночью город видно по emissive-плашкам (unlit)
+        var lampBatch = new ProceduralMesh.Batch();
+        var lampSphere = ProceduralMesh.Prim(PrimitiveType.Sphere);
+        for (int side = -1; side <= 1; side += 2)
+            lampBatch.Add(lampSphere, ProceduralMesh.TRS(new Vector3(side * 4.2f, 3.6f, -radius + 0.4f),
+                Quaternion.identity, Vector3.one * 0.5f), new Color(1f, 0.86f, 0.52f));
+        lampBatch.Add(lampSphere, ProceduralMesh.TRS(new Vector3(0f, 3.5f, 0f),
+            Quaternion.identity, Vector3.one * 0.6f), new Color(1f, 0.86f, 0.52f));
+
+        var lampGo = new GameObject("CityLamps");
+        lampGo.transform.SetParent(root.transform, false);
+        lampGo.AddComponent<MeshFilter>().sharedMesh = lampBatch.Build("CityLamps");
+        lampGo.AddComponent<MeshRenderer>().sharedMaterial = GameShaders.CreateUnlitMaterial(Color.white);
+
         var mesh = batch.Build("CityMesh");
         root.AddComponent<MeshFilter>().sharedMesh = mesh;
         root.AddComponent<MeshRenderer>().sharedMaterial = Mat(Color.white);

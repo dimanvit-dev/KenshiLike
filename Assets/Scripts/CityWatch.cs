@@ -51,6 +51,9 @@ public class CityWatch : MonoBehaviour
         }
 
         if (awake > 0)
+        {
             ControlsHint.Notice($"{CityName}: стража взялась за оружие!");
+            Debug.Log($"[CityWatch] {CityName}: поднято стражников {awake}");
+        }
     }
 }

@@ -14,7 +14,7 @@ public class DayNightCycle : MonoBehaviour
 
     [Header("Солнце")]
     [SerializeField] private float sunIntensityDay = 1.15f;
-    [SerializeField] private float sunIntensityNight = 0.15f;
+    [SerializeField] private float sunIntensityNight = 0.24f;
     [SerializeField] private Color sunColorDay = new Color(1f, 0.93f, 0.80f);
     [SerializeField] private Color sunColorNight = new Color(0.4f, 0.45f, 0.6f);
     private Light _sun;
