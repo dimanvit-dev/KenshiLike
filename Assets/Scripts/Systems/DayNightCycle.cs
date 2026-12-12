@@ -168,6 +168,8 @@ public class DayNightCycle : MonoBehaviour
         go.transform.position = new Vector3(0f, 5f, 0f);
         _dustGo = go;
         _dustParticles = go.AddComponent<ParticleSystem>();
+        // Материал частиц из Resources: иначе в билде пыль рисуется розовыми квадратами
+        _dustParticles.GetComponent<ParticleSystemRenderer>().sharedMaterial = GameShaders.SoftParticleMaterial();
         var main = _dustParticles.main;
         main.startColor = new Color(0.7f, 0.6f, 0.4f, 0.3f);
         main.startSize = new ParticleSystem.MinMaxCurve(0.3f, 0.8f);

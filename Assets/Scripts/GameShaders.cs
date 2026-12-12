@@ -137,4 +137,63 @@ public static class GameShaders
         for (int i = 0; i < count; i++) white[i] = Color.white;
         mesh.colors = white;
     }
+    // ----- Частицы (пыль, кровь, буря) -----
+
+    private static Shader _particles;
+    private static Material _softParticleMat;
+
+    /// <summary>Шейдер частиц из Resources (в билде не вырезается).</summary>
+    public static Shader Particles
+    {
+        get
+        {
+            if (_particles == null)
+            {
+                _particles = Resources.Load<Shader>("Shaders/Particles");
+                if (_particles == null) _particles = Unlit; // запасной вариант
+            }
+            return _particles;
+        }
+    }
+
+    /// <summary>
+    /// Общий материал частиц с мягким круглым пятном: в билде стандартный
+    /// материал частиц может быть вырезан — тогда частицы рисуются розовыми квадратами.
+    /// </summary>
+    public static Material SoftParticleMaterial()
+    {
+        if (_softParticleMat == null)
+        {
+            _softParticleMat = new Material(Particles) { color = Color.white };
+            _softParticleMat.mainTexture = SoftCircle(64);
+        }
+        return _softParticleMat;
+    }
+
+    /// <summary>Радиальное мягкое пятно (альфа от центра к краю).</summary>
+    private static Texture2D SoftCircle(int size)
+    {
+        var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+        {
+            wrapMode = TextureWrapMode.Clamp,
+            filterMode = FilterMode.Bilinear
+        };
+
+        var px = new Color32[size * size];
+        float half = size * 0.5f;
+        for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float dx = (x + 0.5f - half) / half;
+                float dy = (y + 0.5f - half) / half;
+                float d = Mathf.Sqrt(dx * dx + dy * dy);
+                float a = Mathf.Clamp01(1f - d);
+                a = a * a; // мягкий край
+                px[y * size + x] = new Color32(255, 255, 255, (byte)(a * 255));
+            }
+
+        tex.SetPixels32(px);
+        tex.Apply();
+        return tex;
+    }
 }

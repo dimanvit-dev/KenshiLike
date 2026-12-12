@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 /// <summary>
 /// Движение игрока в духе Kenshi: WASD относительно камеры,
@@ -31,6 +31,7 @@ public class PlayerController : MonoBehaviour
     private bool _externalRun;
     private bool _externalJump;
     private int _externalFrame = -10;
+    private float _stuckTime;
     private int _faceLockFrame = -10;
 
     /// <summary>Автопилот задаёт движение напрямую, без привязки к камере.</summary>
@@ -177,6 +178,19 @@ public class PlayerController : MonoBehaviour
             Vector3 f = _camera.ForwardOnPlane;
             if (f.sqrMagnitude > 0.0001f)
                 transform.rotation = Quaternion.LookRotation(new Vector3(f.x, 0f, f.z));
+        }
+
+        // Страховка от застревания: идём, а фактическая скорость ~0 — подталкиваем вверх
+        if (moving && _controller.isGrounded && _controller.velocity.magnitude < 0.05f)
+            _stuckTime += Time.deltaTime;
+        else
+            _stuckTime = 0f;
+
+        if (_stuckTime > 1.2f)
+        {
+            _stuckTime = 0f;
+            _controller.Move(Vector3.up * 0.4f);
+            ControlsHint.Notice("Застрял — выбираюсь");
         }
 
         // Гравитация и прыжок

@@ -125,6 +125,7 @@ public static class Cities
         root.transform.position = center;
 
         var batch = new ProceduralMesh.Batch();
+        var solidBatch = new ProceduralMesh.Batch(); // только стены и дома — они с коллайдером
         var cube = ProceduralMesh.Prim(PrimitiveType.Cube);
 
         Color stone = new Color(0.52f, 0.50f, 0.46f);
@@ -133,9 +134,11 @@ public static class Cities
         Color plaster = new Color(0.68f, 0.62f, 0.50f);
         Color cloth = new Color(0.62f, 0.20f, 0.16f);
 
-        void Part(Mesh mesh, Vector3 pos, Quaternion rot, Vector3 scale, Color color)
+        void Part(Mesh mesh, Vector3 pos, Quaternion rot, Vector3 scale, Color color, bool solid = false)
         {
-            batch.Add(mesh, ProceduralMesh.TRS(pos, rot, scale), color);
+            var trs = ProceduralMesh.TRS(pos, rot, scale);
+            batch.Add(mesh, trs, color);
+            if (solid) solidBatch.Add(mesh, trs, color);
         }
 
         // --- площадь: каменный круг ---
@@ -172,7 +175,7 @@ public static class Cities
             float d = 3.2f + (float)rng.NextDouble() * 1.0f;
             Color wall = rng.NextDouble() < 0.5 ? plaster : plaster * 0.85f;
 
-            Part(cube, pos + new Vector3(0f, h * 0.5f, 0f), rot, new Vector3(w, h, d), wall);
+            Part(cube, pos + new Vector3(0f, h * 0.5f, 0f), rot, new Vector3(w, h, d), wall, true);
             // крыша-пирамида
             Part(ProceduralMesh.TaperedCylinder(4, Mathf.Max(w, d) * 0.78f, 0.05f, 1.1f, 1),
                 pos + new Vector3(0f, h, 0f), rot * Quaternion.Euler(0f, 45f, 0f), Vector3.one, wood);
@@ -198,19 +201,19 @@ public static class Cities
             float len = 2f * Mathf.PI * radius / segments + 0.2f;
 
             Part(cube, pos + new Vector3(0f, 1.1f, 0f),
-                Quaternion.Euler(0f, -a0 + 90f, 0f), new Vector3(len, 2.2f, 0.5f), stone * 0.9f);
+                Quaternion.Euler(0f, -a0 + 90f, 0f), new Vector3(len, 2.2f, 0.5f), stone * 0.9f, true);
             // зубцы
             Part(cube, pos + new Vector3(0f, 2.35f, 0f),
-                Quaternion.Euler(0f, -a0 + 90f, 0f), new Vector3(len * 0.45f, 0.5f, 0.5f), stoneDark);
+                Quaternion.Euler(0f, -a0 + 90f, 0f), new Vector3(len * 0.45f, 0.5f, 0.5f), stoneDark, true);
         }
 
         // ворота: две башни и перекладина
         for (int side = -1; side <= 1; side += 2)
         {
             Part(cube, new Vector3(side * 2.2f, 2.0f, -radius), Quaternion.identity,
-                new Vector3(1.6f, 4.0f, 1.6f), stoneDark);
+                new Vector3(1.6f, 4.0f, 1.6f), stoneDark, true);
         }
-        Part(cube, new Vector3(0f, 4.1f, -radius), Quaternion.identity, new Vector3(5.6f, 0.7f, 0.7f), wood);
+        Part(cube, new Vector3(0f, 4.1f, -radius), Quaternion.identity, new Vector3(5.6f, 0.7f, 0.7f), wood, true);
 
         // --- рынок: три навеса ---
         for (int i = 0; i < 3; i++)
@@ -242,8 +245,9 @@ public static class Cities
         root.AddComponent<MeshFilter>().sharedMesh = mesh;
         root.AddComponent<MeshRenderer>().sharedMaterial = Mat(Color.white);
 
-        // Коллизия на всю застройку: стены/дома не проходятся насквозь
-        root.AddComponent<MeshCollider>().sharedMesh = mesh;
+        // Коллизия только на стены и дома: площадь, колодец и рынок — проходимые,
+        // иначе игрок застревает между мелкими деталями.
+        root.AddComponent<MeshCollider>().sharedMesh = solidBatch.Build("CityCollider");
 
         var watch = root.AddComponent<CityWatch>();
         watch.CityName = name;

@@ -26,6 +26,8 @@ public class FootDust : MonoBehaviour
         go.transform.localPosition = new Vector3(0f, 0.1f, 0f);
 
         var ps = go.AddComponent<ParticleSystem>();
+        // Материал обязателен: без него в билде частицы рисуются розовыми квадратами
+        ps.GetComponent<ParticleSystemRenderer>().sharedMaterial = GameShaders.SoftParticleMaterial();
         var main = ps.main;
         main.startColor = new Color(0.72f, 0.63f, 0.45f, 0.35f);
         main.startSize = new ParticleSystem.MinMaxCurve(0.12f, 0.35f);
