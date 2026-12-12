@@ -97,21 +97,10 @@ public class PlayerController : MonoBehaviour
         if (_camera == null)
             _camera = Camera.main != null ? Camera.main.GetComponent<ThirdPersonCamera>() : null;
 
-        // Край мира: за ним пустота и падение — мягко возвращаем героя внутрь
-        if (_world == null) _world = FindObjectOfType<WorldGenerator>();
-        if (_world != null)
-        {
-            float edge = _world.WorldSize * 0.5f - 6f;
-            Vector3 p = transform.position;
-            float cx = Mathf.Clamp(p.x, -edge, edge);
-            float cz = Mathf.Clamp(p.z, -edge, edge);
-            if (cx != p.x || cz != p.z)
-            {
-                _controller.Move(new Vector3(cx - p.x, 0f, cz - p.z));
-                if (Time.frameCount % 240 == 0)
-                    ControlsHint.Notice("Край пустоши: дальше не пройти");
-            }
-        }
+        // Мир чанкенный и бесконечный: жёстких границ больше нет.
+        // (Старый клэмп по WorldSize оставлен только как страховка от NaN-координат.)
+        if (float.IsNaN(transform.position.x) || float.IsNaN(transform.position.z))
+            _controller.Move(new Vector3(-transform.position.x, 0f, -transform.position.z));
 
         // Защита от «протухшего» внешнего ввода: автопилот обновляет его каждый кадр,
         // а порядок Update у компонентов не гарантирован — даём запас в два кадра,

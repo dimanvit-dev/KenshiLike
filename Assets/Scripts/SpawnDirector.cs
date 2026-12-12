@@ -155,7 +155,6 @@ public class SpawnDirector : MonoBehaviour
         if (maxDist < 0f) maxDist = maxSpawnDistance;
         pos = Vector3.zero;
 
-        float half = _world.WorldSize * 0.5f - 8f;
         Vector2 playerFlat = new Vector2(_player.position.x, _player.position.z);
         float waterLevel = _world.WaterLevel;
 
@@ -163,8 +162,9 @@ public class SpawnDirector : MonoBehaviour
         {
             float ang = Random.Range(0f, 360f) * Mathf.Deg2Rad;
             float dist = Random.Range(minDist, maxDist);
-            float x = Mathf.Clamp(_player.position.x + Mathf.Cos(ang) * dist, -half, half);
-            float z = Mathf.Clamp(_player.position.z + Mathf.Sin(ang) * dist, -half, half);
+            // Мир чанкенный и бесконечный: спавним вокруг игрока без жёстких границ карты
+            float x = _player.position.x + Mathf.Cos(ang) * dist;
+            float z = _player.position.z + Mathf.Sin(ang) * dist;
 
             if (Vector2.Distance(new Vector2(x, z), playerFlat) < minDist * 0.8f) continue;
             if (_world.GetSlope(x, z, 1.5f) > 0.65f) continue;

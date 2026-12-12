@@ -67,17 +67,14 @@ public class AutoPilot : MonoBehaviour
 
         if (_world == null) _world = FindObjectOfType<WorldGenerator>();
 
-        // За краем мира — только к центру: иначе герой уходит в пустоту и падает
-        if (_world != null)
+        // Мир чанкенный и бесконечный — возврата «к центру» больше нет;
+        // страховка только от выхода за пределы генерации (дальше 4 км от старта)
+        if (Mathf.Abs(transform.position.x) > 4000f || Mathf.Abs(transform.position.z) > 4000f)
         {
-            float edge = _world.WorldSize * 0.5f - 15f;
-            if (Mathf.Abs(transform.position.x) > edge || Mathf.Abs(transform.position.z) > edge)
-            {
-                Vector3 back = new Vector3(-transform.position.x, 0f, -transform.position.z).normalized;
-                _move.SetExternalInput(back, true);
-                Goal = "возврат в мир";
-                return;
-            }
+            Vector3 back = new Vector3(-transform.position.x, 0f, -transform.position.z).normalized;
+            _move.SetExternalInput(back, true);
+            Goal = "возврат к обжитым землям";
+            return;
         }
 
         _scanTimer -= Time.deltaTime;
@@ -94,10 +91,14 @@ public class AutoPilot : MonoBehaviour
             OptimizeLoadout();
         }
 
-        // 1) Ранен — сначала разрываем дистанцию, лечимся только когда рядом никого
+        // 1) Ранен — перевязка на ходу: канал не требует стоять, иначе погоня его сбивает
         if (_healing != null && _healing.IsChanneling)
         {
-            _move.SetExternalInput(Vector3.zero, false);
+            if (_target != null && HostilesWithin(12f) > 0)
+                _move.SetExternalInput(ChooseRetreatDirection(_target.position), true);
+            else
+                _move.SetExternalInput(Vector3.zero, false);
+
             Goal = "перевязка";
             return;
         }
@@ -108,24 +109,21 @@ public class AutoPilot : MonoBehaviour
             bool canHeal = Inventory.Get(Healing.BandageItem) > 0;
             int enemiesNear = HostilesWithin(10f);
 
-            if (enemiesNear > 0)
-            {
-                // В ближнем бою перевязку сразу прерывают — сначала отход
-                Vector3 threat = _target != null ? _target.position : transform.position - transform.forward * 5f;
-                _move.SetExternalInput(ChooseRetreatDirection(threat), true);
-                Goal = canHeal ? "отход" : "отрыв";
-                return;
-            }
-
+            // Начинаем перевязку сразу и одновременно уходим — так её не сбивают
             if (canHeal && _healing != null && _healing.CanStart())
             {
                 if (_healing.TryStart(true)) Goal = "перевязка";
-                _move.SetExternalInput(Vector3.zero, false);
+            }
+
+            if (enemiesNear > 0 && _target != null)
+            {
+                _move.SetExternalInput(ChooseRetreatDirection(_target.position), true);
+                if (!canHeal) Goal = "отрыв";
                 return;
             }
 
             _move.SetExternalInput(Vector3.zero, false);
-            Goal = "заживление";
+            Goal = canHeal ? "перевязка" : "заживление";
             return;
         }
 
@@ -148,15 +146,6 @@ public class AutoPilot : MonoBehaviour
             }
 
             Goal = $"бой с {_target.name}{TargetInfo()} ({dist:0} м)";
-
-            // Стая: двое и больше рядом при неполном HP — сначала отойти
-            int near = HostilesWithin(7f);
-            if (near >= 2 && _combat.Health / _combat.MaxHealth < 0.7f && Inventory.Get(Healing.BandageItem) > 0)
-            {
-                _move.SetExternalInput(ChooseRetreatDirection(_target.position), true);
-                Goal = $"отход от стаи ({near})";
-                return;
-            }
 
             if (dist > stopDist)
             {
@@ -317,16 +306,15 @@ public class AutoPilot : MonoBehaviour
         return count;
     }
 
-    private void PickWaypoint()    {
+    /// <summary>Точка интереса в 40–80 м от героя: мир бесконечный, к центру не тянем.</summary>
+    private void PickWaypoint()
+    {
         _waypointTimer = Random.Range(8f, 14f);
         if (_world == null) { _waypoint = transform.position + Random.insideUnitSphere * 20f; return; }
 
-        float half = _world.WorldSize * 0.5f - 15f;
-        _waypoint = new Vector3(Random.Range(-half, half), 0f, Random.Range(-half, half));
-        // не уходим через полмира: точка интереса — в пределах 80 м
-        Vector3 dir = _waypoint - transform.position;
-        dir.y = 0f;
-        if (dir.magnitude > 80f) _waypoint = transform.position + dir.normalized * 80f;
+        float ang = Random.Range(0f, 360f) * Mathf.Deg2Rad;
+        float dist = Random.Range(40f, 80f);
+        _waypoint = transform.position + new Vector3(Mathf.Cos(ang) * dist, 0f, Mathf.Sin(ang) * dist);
         _waypoint.y = _world.GetHeight(_waypoint.x, _waypoint.z);
     }
 
