@@ -44,7 +44,9 @@ Get-Process -Name $baseName -ErrorAction SilentlyContinue | ForEach-Object {
 if (Test-Path $Log) { Remove-Item $Log -Force }
 
 Write-Host "[smoke] starting $Exe"
-$proc = Start-Process -FilePath $Exe -ArgumentList @('-logFile', "`"$Log`"", '-screen-width', '1600', '-screen-height', '900', '-screen-fullscreen', '0') -PassThru
+$argList = @('-logFile', "`"$Log`"", '-screen-width', '1600', '-screen-height', '900', '-screen-fullscreen', '0')
+if ($GameArgs) { $argList += $GameArgs.Split(' ') }
+$proc = Start-Process -FilePath $Exe -ArgumentList $argList -PassThru
 Start-Sleep -Seconds $Seconds
 
 if ($proc.HasExited) {
