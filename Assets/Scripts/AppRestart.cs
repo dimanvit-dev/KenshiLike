@@ -6,7 +6,9 @@ using UnityEngine;
 /// </summary>
 public static class AppRestart
 {
-    public static void Restart()
+    /// <summary>Перезапуск процесса. extraArgs добавляются к командной строке
+    /// (например, "-newgame", чтобы новая игра гарантированно не грузила сейв).</summary>
+    public static void Restart(string extraArgs = null)
     {
         try
         {
@@ -17,8 +19,11 @@ public static class AppRestart
                 baseName = baseName.Substring(0, baseName.Length - "_Data".Length);
             string exe = System.IO.Path.Combine(dir, baseName + ".exe");
 
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = true });
-            Debug.Log($"Restart: запускаю {exe}");
+            var psi = new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = true };
+            if (!string.IsNullOrEmpty(extraArgs)) psi.Arguments = extraArgs;
+
+            System.Diagnostics.Process.Start(psi);
+            Debug.Log($"Restart: запускаю {exe} {extraArgs}");
         }
         catch (System.Exception e)
         {

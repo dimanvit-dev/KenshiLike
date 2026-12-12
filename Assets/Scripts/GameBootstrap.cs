@@ -46,9 +46,17 @@ public class GameBootstrap : MonoBehaviour
         var director = new GameObject("SpawnDirector").AddComponent<SpawnDirector>();
         director.Init(_world);
 
-        // Загружаем сохранение, если оно есть (F5/F9 — вручную)
-        if (SaveSystem.Load())
+        // Загружаем сохранение, если оно есть (F5/F9 — вручную).
+        // С флагом -newgame (кнопка «Новая игра») прогресс гарантированно не грузится.
+        if (HasArg("-newgame"))
+        {
+            SaveSystem.Delete();
+            ControlsHint.Notice("Новая игра");
+        }
+        else if (SaveSystem.Load())
+        {
             ControlsHint.Notice("Сохранение загружено (F5 — сохранить)");
+        }
 
         gameObject.AddComponent<ControlsHint>();
 
@@ -57,10 +65,16 @@ public class GameBootstrap : MonoBehaviour
         InvokeRepeating(nameof(CampRespawn), 90f, 90f); // B-4: лагерь не вымирает
 
         // Стартовое меню (новая игра / продолжить / выход). Для тестов и автопилота — флаг -skipmenu
-        bool skipMenu = false;
-        foreach (var arg in System.Environment.GetCommandLineArgs())
-            if (arg == "-skipmenu" || arg == "-autopilot" || arg == "--autopilot") skipMenu = true;
+        bool skipMenu = HasArg("-skipmenu") || HasArg("-autopilot") || HasArg("--autopilot") || HasArg("-newgame");
         if (!skipMenu) gameObject.AddComponent<MainMenu>();
+    }
+
+    /// <summary>Есть ли такой флаг в командной строке процесса.</summary>
+    private static bool HasArg(string name)
+    {
+        foreach (var arg in System.Environment.GetCommandLineArgs())
+            if (arg == name) return true;
+        return false;
     }
 
     /// <summary>B-4: у каждого лагеря держится минимум 3 живых бандита.</summary>

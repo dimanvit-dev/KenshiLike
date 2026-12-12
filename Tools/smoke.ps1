@@ -1,4 +1,4 @@
-﻿# Runtime smoke test for KenshiLike: launch the built player, wait, optionally take a
+# Runtime smoke test for KenshiLike: launch the built player, wait, optionally take a
 # screenshot of the primary screen, then inspect the player log for exceptions and the
 # world diagnostics written by GameBootstrap.Diagnose.
 #
@@ -13,6 +13,7 @@ param(
     [int]$Seconds = 25,
     [string]$Log = '',
     [string]$Shot = '',
+    [string]$GameArgs = '-skipmenu',
     [switch]$NoShot,
     [switch]$KeepRunning
 )

@@ -314,7 +314,7 @@ public class ControlsHint : MonoBehaviour
         if (GUI.Button(new Rect(x, y + 2f * (bh + 10f), bw, bh), "Новая игра", _buttonStyle))
         {
             SaveSystem.Delete();
-            AppRestart.Restart();
+            AppRestart.Restart("-newgame");
         }
         if (GUI.Button(new Rect(x, y + 3f * (bh + 10f), bw, bh), "Выход в Windows", _buttonStyle))
         {

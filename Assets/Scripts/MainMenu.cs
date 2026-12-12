@@ -36,10 +36,10 @@ public class MainMenu : MonoBehaviour
 
         if (GUI.Button(new Rect(x, y, bw, bh), "Новая игра", _button))
         {
-            // Стираем сохранение и перезапускаем процесс: статические системы
-            // (инвентарь, статы, экипировка, реестр убитых) обнуляются гарантированно
+            // Стираем сохранение и перезапускаемся с флагом -newgame: свежий процесс
+            // гарантированно не загрузит старый прогресс, даже если файл не удалился
             SaveSystem.Delete();
-            AppRestart.Restart();
+            AppRestart.Restart("-newgame");
         }
 
         if (_hasSave && GUI.Button(new Rect(x, y + bh + 12f, bw, bh), "Продолжить", _button))
