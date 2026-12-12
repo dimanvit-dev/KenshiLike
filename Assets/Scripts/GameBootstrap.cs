@@ -40,6 +40,7 @@ public class GameBootstrap : MonoBehaviour
         SpawnBandits();
         SpawnCamps();
         Caravan.SpawnAll(3); // B-3: нейтральные караваны между лагерями
+        Cities.BuildAll(_world, _world.Seed); // города: стены, дома, рынок, стража и торговцы
         NightWatch.Ensure();  // B-5: ночные стаи волков
 
         // Директор населения: подсеивает новые группы и стычки фракций за пределами видимости
@@ -147,7 +148,7 @@ public class GameBootstrap : MonoBehaviour
                   $"шейдер={(GameShaders.Diffuse != null ? "OK" : "NULL")}, " +
                   $"player={(player != null ? player.transform.position.ToString() : "нет")}, " +
                   $"camera={(cam != null ? cam.transform.position.ToString() : "нет")}, " +
-                  $"groundAtSpawn={groundAtSpawn:F2}, nearestWolf={nearestWolf:F1}m, биом={(player != null && _world != null ? BiomeMap.Russian(_world.BiomeAt(player.transform.position.x, player.transform.position.z)) : "?")}, чанков={(_world != null ? _world.ChunkCount : -1)}, тайников-руин={RuinLoot.SpotCount}, лицо_к_камере={faceCam:0.00}, {loadout}");
+                  $"groundAtSpawn={groundAtSpawn:F2}, nearestWolf={nearestWolf:F1}m, биом={(player != null && _world != null ? BiomeMap.Russian(_world.BiomeAt(player.transform.position.x, player.transform.position.z)) : "?")}, чанков={(_world != null ? _world.ChunkCount : -1)}, городов={Cities.All.Count}, тайников-руин={RuinLoot.SpotCount}, лицо_к_камере={faceCam:0.00}, {loadout}");
     }
 
     private void SetupLighting()

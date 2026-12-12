@@ -1,0 +1,290 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// Города пустоши: процедурные поселения с площадью, колодцем, домами, стеной,
+/// воротами, рынком и населением (нейтральные стражники, торговцы, горожане).
+/// Позиции детерминированы сидом, строятся один раз при старте, попадают на миникарту.
+/// Хост-спавн (SpawnDirector) обходит города стороной — внутри безопасно.
+/// </summary>
+public static class Cities
+{
+    public struct CityInfo
+    {
+        public string Name;
+        public Vector3 Center;
+        public float Radius;
+    }
+
+    private static readonly List<CityInfo> _cities = new List<CityInfo>();
+    private static readonly Dictionary<Color, Material> _materials = new Dictionary<Color, Material>();
+
+    public static IReadOnlyList<CityInfo> All => _cities;
+
+    /// <summary>Точка внутри города (или в его буфере)?</summary>
+    public static bool InAny(float x, float z, float pad = 0f)
+    {
+        foreach (var c in _cities)
+        {
+            float dx = x - c.Center.x, dz = z - c.Center.z;
+            float r = c.Radius + pad;
+            if (dx * dx + dz * dz < r * r) return true;
+        }
+        return false;
+    }
+
+    private static Material Mat(Color c)
+    {
+        if (!_materials.TryGetValue(c, out var m))
+        {
+            m = GameShaders.CreateMaterial(c);
+            _materials[c] = m;
+        }
+        return m;
+    }
+
+    /// <summary>Строит 3 города вокруг точки появления (детерминированно от сида мира).</summary>
+    public static void BuildAll(WorldGenerator world, int worldSeed)
+    {
+        _cities.Clear();
+        var rng = new System.Random(worldSeed ^ 0x5EED5EED);
+
+        (string name, float angle, float dist)[] sites =
+        {
+            ("Каменный Брод", 18f, 170f),
+            ("Соляной Путь", 138f, 260f),
+            ("Красные Врата", 246f, 240f),
+        };
+
+        foreach (var site in sites)
+        {
+            if (!FindFlatSpot(world, site.angle, site.dist, rng, out Vector3 center)) continue;
+            BuildCity(world, center, site.name, rng);
+        }
+
+        Debug.Log($"[City] городов построено: {_cities.Count} ({string.Join("; ", _cities.ConvertAll(c => $"{c.Name} @ {c.Center.x:F0},{c.Center.z:F0}"))})");
+    }
+
+    /// <summary>Ищет ровную площадку рядом с заданным направлением и дистанцией.</summary>
+    private static bool FindFlatSpot(WorldGenerator world, float angleDeg, float distance, System.Random rng, out Vector3 center)
+    {
+        center = Vector3.zero;
+        float bestScore = float.MaxValue;
+        Vector3 bestCenter = Vector3.zero;
+        bool foundBest = false;
+
+        for (int attempt = 0; attempt < 150; attempt++)
+        {
+            // разброс шире: и по углу (±60°), и по дистанции (0.6..1.4)
+            float ang = (angleDeg + (float)rng.NextDouble() * 120f - 60f) * Mathf.Deg2Rad;
+            float dist = distance * (float)(0.6 + rng.NextDouble() * 0.8);
+            float x = Mathf.Cos(ang) * dist;
+            float z = Mathf.Sin(ang) * dist;
+
+            // суммарный уклон по кольцу города — чем меньше, тем лучше площадка
+            float slopeSum = 0f;
+            bool water = false;
+            for (int i = 0; i < 8; i++)
+            {
+                float a = i * Mathf.PI * 0.25f;
+                float px = x + Mathf.Cos(a) * 13f;
+                float pz = z + Mathf.Sin(a) * 13f;
+                slopeSum += world.GetSlope(px, pz, 2f);
+                if (world.GetHeight(px, pz) < world.WaterLevel + 0.9f) water = true;
+            }
+            if (water) continue;
+
+            bool busy = InAny(x, z, 40f);
+            if (!busy)
+                foreach (var camp in BanditCamp.Camps)
+                    if ((camp.center - new Vector3(x, 0f, z)).magnitude < 70f) { busy = true; break; }
+            if (busy) continue;
+
+            if (slopeSum < bestScore)
+            {
+                bestScore = slopeSum;
+                bestCenter = new Vector3(x, world.GetHeight(x, z), z);
+                foundBest = true;
+            }
+
+            // идеальная площадка — средний уклон по кольцу ниже 0.2
+            if (slopeSum / 8f < 0.2f) break;
+        }
+
+        if (!foundBest) return false;
+        center = bestCenter;
+        return true;
+    }
+
+    private static void BuildCity(WorldGenerator world, Vector3 center, string name, System.Random rng)
+    {
+        const float radius = 14f;
+        _cities.Add(new CityInfo { Name = name, Center = center, Radius = radius + 4f });
+
+        var root = new GameObject($"City_{name}");
+        root.transform.position = center;
+
+        var batch = new ProceduralMesh.Batch();
+        var cube = ProceduralMesh.Prim(PrimitiveType.Cube);
+
+        Color stone = new Color(0.52f, 0.50f, 0.46f);
+        Color stoneDark = new Color(0.40f, 0.38f, 0.35f);
+        Color wood = new Color(0.42f, 0.29f, 0.16f);
+        Color plaster = new Color(0.68f, 0.62f, 0.50f);
+        Color cloth = new Color(0.62f, 0.20f, 0.16f);
+
+        void Part(Mesh mesh, Vector3 pos, Quaternion rot, Vector3 scale, Color color)
+        {
+            batch.Add(mesh, ProceduralMesh.TRS(pos, rot, scale), color);
+        }
+
+        // --- площадь: каменный круг ---
+        var disk = ProceduralMesh.TaperedCylinder(28, radius * 0.72f, radius * 0.72f, 0.22f, 1);
+        Part(disk, new Vector3(0f, 0.02f, 0f), Quaternion.identity, Vector3.one, stone);
+
+        // --- колодец в центре ---
+        for (int i = 0; i < 8; i++)
+        {
+            float a = i * Mathf.PI / 4f;
+            Part(cube, new Vector3(Mathf.Cos(a) * 1.15f, 0.34f, Mathf.Sin(a) * 1.15f),
+                Quaternion.Euler(0f, -a * Mathf.Rad2Deg, 0f), new Vector3(0.55f, 0.5f, 0.3f), stoneDark);
+        }
+        for (int i = 0; i < 4; i++)
+        {
+            float a = (i * 90f + 45f) * Mathf.Deg2Rad;
+            Part(cube, new Vector3(Mathf.Cos(a) * 1.3f, 1.2f, Mathf.Sin(a) * 1.3f),
+                Quaternion.identity, new Vector3(0.14f, 2.4f, 0.14f), wood);
+        }
+        Part(ProceduralMesh.TaperedCylinder(4, 1.9f, 0.05f, 0.9f, 1),
+            new Vector3(0f, 2.5f, 0f), Quaternion.Euler(0f, 45f, 0f), Vector3.one, cloth * 0.8f);
+
+        // --- дома вокруг площади ---
+        int houses = 5;
+        for (int i = 0; i < houses; i++)
+        {
+            float a = (i * (360f / houses) + 20f + (float)rng.NextDouble() * 12f) * Mathf.Deg2Rad;
+            float r = 8.5f + (float)rng.NextDouble() * 1.5f;
+            Vector3 pos = new Vector3(Mathf.Cos(a) * r, 0.1f, Mathf.Sin(a) * r);
+            Quaternion rot = Quaternion.Euler(0f, -a * Mathf.Rad2Deg + 90f, 0f);
+
+            float w = 3.6f + (float)rng.NextDouble() * 1.2f;
+            float h = 2.6f + (float)rng.NextDouble() * 0.8f;
+            float d = 3.2f + (float)rng.NextDouble() * 1.0f;
+            Color wall = rng.NextDouble() < 0.5 ? plaster : plaster * 0.85f;
+
+            Part(cube, pos + new Vector3(0f, h * 0.5f, 0f), rot, new Vector3(w, h, d), wall);
+            // крыша-пирамида
+            Part(ProceduralMesh.TaperedCylinder(4, Mathf.Max(w, d) * 0.78f, 0.05f, 1.1f, 1),
+                pos + new Vector3(0f, h, 0f), rot * Quaternion.Euler(0f, 45f, 0f), Vector3.one, wood);
+            // дверь и окна смотрят к площади
+            Vector3 doorDir = (center - (center + pos)).normalized; // к центру
+            Part(cube, pos + doorDir * (d * 0.5f + 0.03f) + new Vector3(0f, 0.75f, 0f), rot,
+                new Vector3(0.9f, 1.5f, 0.08f), stoneDark);
+            Part(cube, pos + doorDir * (d * 0.5f + 0.03f) + new Vector3(1.1f, 1.6f, 0f), rot,
+                new Vector3(0.7f, 0.5f, 0.08f), stoneDark);
+        }
+
+        // --- стена с воротами ---
+        int segments = 20;
+        for (int i = 0; i < segments; i++)
+        {
+            float a0 = i * 360f / segments;
+            // проём под ворота с юга (угол 270°): два сегмента пропускаем
+            if (Mathf.Abs(Mathf.DeltaAngle(a0, 270f)) < 18f) continue;
+
+            float a = a0 * Mathf.Deg2Rad;
+            float r = radius;
+            Vector3 pos = new Vector3(Mathf.Cos(a) * r, 0.1f, Mathf.Sin(a) * r);
+            float len = 2f * Mathf.PI * radius / segments + 0.2f;
+
+            Part(cube, pos + new Vector3(0f, 1.1f, 0f),
+                Quaternion.Euler(0f, -a0 + 90f, 0f), new Vector3(len, 2.2f, 0.5f), stone * 0.9f);
+            // зубцы
+            Part(cube, pos + new Vector3(0f, 2.35f, 0f),
+                Quaternion.Euler(0f, -a0 + 90f, 0f), new Vector3(len * 0.45f, 0.5f, 0.5f), stoneDark);
+        }
+
+        // ворота: две башни и перекладина
+        for (int side = -1; side <= 1; side += 2)
+        {
+            Part(cube, new Vector3(side * 2.2f, 2.0f, -radius), Quaternion.identity,
+                new Vector3(1.6f, 4.0f, 1.6f), stoneDark);
+        }
+        Part(cube, new Vector3(0f, 4.1f, -radius), Quaternion.identity, new Vector3(5.6f, 0.7f, 0.7f), wood);
+
+        // --- рынок: три навеса ---
+        for (int i = 0; i < 3; i++)
+        {
+            float a = (200f + i * 45f) * Mathf.Deg2Rad;
+            Vector3 pos = new Vector3(Mathf.Cos(a) * 5.4f, 0.1f, Mathf.Sin(a) * 5.4f);
+            for (int p = 0; p < 4; p++)
+            {
+                float px = (p % 2 == 0 ? -0.9f : 0.9f);
+                float pz = (p < 2 ? -0.7f : 0.7f);
+                Part(cube, pos + new Vector3(px, 1.1f, pz), Quaternion.identity,
+                    new Vector3(0.1f, 2.2f, 0.1f), wood);
+            }
+            Part(cube, pos + new Vector3(0f, 2.25f, 0f), Quaternion.Euler(0f, -a * Mathf.Rad2Deg, 0f),
+                new Vector3(2.4f, 0.12f, 1.9f), i == 0 ? cloth : (i == 1 ? new Color(0.24f, 0.36f, 0.22f) : plaster * 0.9f));
+            Part(cube, pos + new Vector3(0f, 0.75f, 0f), Quaternion.identity, new Vector3(1.6f, 0.1f, 1.0f), wood);
+        }
+
+        // --- знамёна у ворот ---
+        for (int side = -1; side <= 1; side += 2)
+        {
+            Part(cube, new Vector3(side * 6.5f, 2.6f, -radius - 0.6f), Quaternion.identity,
+                new Vector3(0.12f, 5.2f, 0.12f), wood);
+            Part(cube, new Vector3(side * 6.5f + 0.55f, 4.6f, -radius - 0.6f), Quaternion.identity,
+                new Vector3(1.1f, 0.7f, 0.05f), cloth);
+        }
+
+        var mesh = batch.Build("CityMesh");
+        root.AddComponent<MeshFilter>().sharedMesh = mesh;
+        root.AddComponent<MeshRenderer>().sharedMaterial = Mat(Color.white);
+
+        // Коллизия на всю застройку: стены/дома не проходятся насквозь
+        root.AddComponent<MeshCollider>().sharedMesh = mesh;
+
+        SpawnPopulation(root.transform, center);
+    }
+
+    /// <summary>Население города: стража, торговцы, горожане — все нейтральные.</summary>
+    private static void SpawnPopulation(Transform root, Vector3 center)
+    {
+        // стража у ворот и на площади
+        for (int i = 0; i < 3; i++)
+        {
+            float a = (30f + i * 120f) * Mathf.Deg2Rad;
+            var go = new GameObject("CityGuard");
+            go.transform.position = center + new Vector3(Mathf.Cos(a) * 10f, 0.1f, Mathf.Sin(a) * 10f);
+            Bandit.ForceNextFaction(Faction.Neutral);
+            Bandit.ForceNextLevel(4 + i);
+            var bandit = go.AddComponent<Bandit>();
+            bandit.SetHostile(false);
+            bandit.SetHome(center, 18f);
+        }
+
+        // торговцы: общий, оружие, броня
+        Trader.TraderType[] types = { Trader.TraderType.General, Trader.TraderType.Weapon, Trader.TraderType.Armor };
+        for (int i = 0; i < types.Length; i++)
+        {
+            float a = (200f + i * 45f) * Mathf.Deg2Rad;
+            var go = new GameObject("CityTrader");
+            go.transform.position = center + new Vector3(Mathf.Cos(a) * 5.4f, 0.1f, Mathf.Sin(a) * 5.4f);
+            go.AddComponent<Trader>().Init(types[i], Faction.Neutral);
+        }
+
+        // горожане
+        for (int i = 0; i < 3; i++)
+        {
+            float a = (60f + i * 100f) * Mathf.Deg2Rad;
+            var go = new GameObject("Citizen");
+            go.transform.position = center + new Vector3(Mathf.Cos(a) * 7f, 0.1f, Mathf.Sin(a) * 7f);
+            Bandit.ForceNextFaction(Faction.Neutral);
+            Bandit.ForceNextLevel(1);
+            var bandit = go.AddComponent<Bandit>();
+            bandit.SetHostile(false);
+            bandit.SetHome(center, 12f);
+        }
+    }
+}

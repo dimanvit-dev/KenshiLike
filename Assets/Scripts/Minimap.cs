@@ -126,6 +126,9 @@ public class Minimap : MonoBehaviour
 
         foreach (var camp in BanditCamp.Camps)
             Add(camp.center, new Color(0.55f, 0.1f, 0.1f), 4f);
+
+        foreach (var city in Cities.All)
+            Add(city.Center, new Color(1f, 0.95f, 0.72f), 5f);
     }
 
     private void OnGUI()

@@ -34,6 +34,8 @@ public class WorldGenerator : MonoBehaviour
     /// <summary>Размер "родной" зоны 240 м — для спавна волков/бандитов/лагерей.</summary>
     public const float worldSize = 240f;
     public float WorldSize => worldSize;
+    /// <summary>Сид мира (для детерминированных городов и прочих систем).</summary>
+    public int Seed => seed;
 
     private float _waterLevel = -1.9f;
 
