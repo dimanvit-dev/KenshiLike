@@ -233,7 +233,12 @@ public class BanditCamp : MonoBehaviour
         _t += Time.deltaTime;
 
         if (_fireLight != null)
-            _fireLight.intensity = 1.4f + Mathf.Sin(_t * 11f) * 0.3f + Random.Range(-0.1f, 0.1f);
+        {
+            // N-5: ночью огонь лагерей ярче и дальше светит
+            float nightMul = DayNightCycle.IsNight ? 1.8f : 1f;
+            _fireLight.intensity = (1.4f + Mathf.Sin(_t * 11f) * 0.3f + Random.Range(-0.1f, 0.1f)) * nightMul;
+            _fireLight.range = DayNightCycle.IsNight ? 20f : 14f;
+        }
 
         foreach (var fl in _flames)
         {

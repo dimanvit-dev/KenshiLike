@@ -47,6 +47,7 @@ public class Trader : MonoBehaviour
     private Transform _player;
     private bool _menuOpen;
     private bool _guardsTurnedHostile;
+    private bool _guardsByFire; // N-5: охрана греется у костра ночью
 
     private void Awake()
     {
@@ -149,13 +150,28 @@ public class Trader : MonoBehaviour
             var p = GameObject.Find("Player");
             if (p != null) _player = p.transform;
         }
+        // (поле N-5) _guardsByFire объявлено рядом с прочими полями
         if (_player != null)
         {
             float dist = Vector3.Distance(transform.position, _player.position);
             if (dist < 4f && Input.GetKeyDown(KeyCode.F))
-                _menuOpen = !_menuOpen;
+            {
+                // N-5: ночью лавка закрыта
+                if (DayNightCycle.IsNight)
+                    ControlsHint.Notice("Ночью лавка закрыта — приходите днём");
+                else
+                    _menuOpen = !_menuOpen;
+            }
             if (dist > 8f) _menuOpen = false;
             if (_menuOpen && _guard == null && !Mobile) SpawnGuard();
+
+            // N-5: ночью охрана греется у костра торговца (мелкое кольцо вокруг лавки)
+            if (_guard != null && !_guard.IsDead && DayNightCycle.IsNight != _guardsByFire)
+            {
+                _guardsByFire = DayNightCycle.IsNight;
+                if (_guardsByFire) _guard.SetPatrol(transform.position, 1f, 5f);
+                else _guard.SetPatrol(Vector3.zero, 0f, 0f);
+            }
         }
 
         // Репутация Нейтралов запала — охрана становится враждебной (как в Kenshi)
