@@ -114,6 +114,12 @@ public class GameBootstrap : MonoBehaviour
               $"авто={(AutoPilot.Active ? "вкл: " + AutoPilot.Goal : "выкл")}"
             : "игрок без SwordCombat";
 
+        // Диагностика ориентации: 1 — спина к камере (норма для вида от третьего лица),
+        // -1 — лицо к камере (значит модель развёрнута относительно transform.forward)
+        float faceCam = 0f;
+        if (cam != null && player != null)
+            faceCam = Vector3.Dot(player.transform.forward, cam.transform.forward);
+
         Debug.Log($"[DIAG] MeshRenderer={renderers.Length}, валидных материалов={valid}, " +
                   $"бандитов={FindObjectsOfType<Bandit>().Length} (мертвых={deadBandits}, живых={SpawnDirector.AliveBandits()}), " +
                   $"волков={FindObjectsOfType<Wolf>().Length} (мертвых={deadWolves}, живых={SpawnDirector.AliveWolves()}), " +
@@ -121,7 +127,7 @@ public class GameBootstrap : MonoBehaviour
                   $"шейдер={(GameShaders.Diffuse != null ? "OK" : "NULL")}, " +
                   $"player={(player != null ? player.transform.position.ToString() : "нет")}, " +
                   $"camera={(cam != null ? cam.transform.position.ToString() : "нет")}, " +
-                  $"groundAtSpawn={groundAtSpawn:F2}, nearestWolf={nearestWolf:F1}m, чанков={(_world != null ? _world.ChunkCount : -1)}, тайников-руин={RuinLoot.SpotCount}, {loadout}");
+                  $"groundAtSpawn={groundAtSpawn:F2}, nearestWolf={nearestWolf:F1}m, чанков={(_world != null ? _world.ChunkCount : -1)}, тайников-руин={RuinLoot.SpotCount}, лицо_к_камере={faceCam:0.00}, {loadout}");
     }
 
     private void SetupLighting()

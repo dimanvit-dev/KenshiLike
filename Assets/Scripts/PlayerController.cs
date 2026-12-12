@@ -168,26 +168,19 @@ public class PlayerController : MonoBehaviour
         {
             LastMove = Vector3.zero;
             _controller.Move(Vector3.up * _verticalVelocity * Time.deltaTime);
+        }
 
-            // В покое персонаж стоит лицом туда, куда смотрит камера —
-            // иначе создаётся ощущение, что он «ходит спиной» (автопилот рулит сам)
-            if (!_external && Time.frameCount != _faceLockFrame && _camera != null)
-            {
-                if (AutoPilot.Active) CameraFacingOverrides++;
-
-                Vector3 f = _camera.ForwardOnPlane;
-                if (f.sqrMagnitude > 0.0001f)
-                {
-                    Quaternion target = Quaternion.LookRotation(new Vector3(f.x, 0f, f.z));
-                    float t = 1f - Mathf.Exp(-rotationSpeed * Time.deltaTime);
-                    transform.rotation = Quaternion.Slerp(transform.rotation, target, t);
-                }
-            }
+        // Стоя на месте герой всегда смотрит туда же, куда камера (вид от третьего лица).
+        // Вынесено из ветки движения, чтобы разворот нельзя было случайно пропустить.
+        if (!moving && !_external && _camera != null)
+        {
+            Vector3 f = _camera.ForwardOnPlane;
+            if (f.sqrMagnitude > 0.0001f)
+                transform.rotation = Quaternion.LookRotation(new Vector3(f.x, 0f, f.z));
         }
 
         // Гравитация и прыжок
-        if (_controller.isGrounded)
-        {
+        if (_controller.isGrounded)        {
             if (Input.GetButtonDown("Jump") || _externalJump)
                 _verticalVelocity = Mathf.Sqrt(2f * -gravity * jumpHeight);
             else
