@@ -172,13 +172,21 @@ public class InventoryUI : MonoBehaviour
         float cd = Mathf.Max(0.2f, weapon.Cooldown * Stats.CooldownMultiplier * armor.CooldownMul);
 
         GUI.Label(new Rect(eqX, eqY + 92f, 320f, 20f),
-            $"{weapon.Name}: урон {weapon.Damage * Stats.DamageMultiplier * (1f + 0.02f * (GameProgress.PlayerLevel - 1)):0}, " +
+            $"{weapon.Name}: урон {weapon.Damage * Stats.DamageMultiplier * (1f + 0.02f * (GameProgress.PlayerLevel - 1)) * Equipment.WeaponDamageMul:0}, " +
             $"задержка {cd:0.00} с", _stat);
         GUI.Label(new Rect(eqX, eqY + 114f, 320f, 20f),
-            $"{armor.Name}: гасит {armor.Reduction * 100f:0}% урона, ход ×{armor.MoveMul:0.00}", _stat);
+            $"{armor.Name}: гасит {armor.Reduction * Equipment.ArmorReductionMul * 100f:0}% урона, ход ×{armor.MoveMul:0.00}", _stat);
+
+        // Износ видно сразу: цифры процентов и цвет по состоянию
+        float wDur = Equipment.WeaponDurability, aDur = Equipment.ArmorDurability;
+        GUI.contentColor = wDur > 0.6f ? new Color(0.75f, 0.85f, 0.7f) : (wDur > 0.25f ? new Color(0.95f, 0.8f, 0.4f) : new Color(0.95f, 0.45f, 0.35f));
+        GUI.Label(new Rect(eqX, eqY + 136f, 320f, 20f), $"Износ оружия: {wDur * 100f:0}%", _stat);
+        GUI.contentColor = aDur > 0.6f ? new Color(0.75f, 0.85f, 0.7f) : (aDur > 0.25f ? new Color(0.95f, 0.8f, 0.4f) : new Color(0.95f, 0.45f, 0.35f));
+        GUI.Label(new Rect(eqX + 170f, eqY + 136f, 320f, 20f), $"брони: {aDur * 100f:0}%", _stat);
+        GUI.contentColor = Color.white;
 
         // --- статы ---
-        float sy = eqY + 154f;
+        float sy = eqY + 178f;
         GUI.Label(new Rect(eqX, sy, 320f, 20f), "СТАТЫ", _label);
         sy += 22f;
         foreach (Stats.Kind kind in System.Enum.GetValues(typeof(Stats.Kind)))

@@ -145,6 +145,7 @@ public class GameBootstrap : MonoBehaviour
               $"ударов={SwordCombat.Attacks} (в дистанции {SwordCombat.EnemiesInRange}, в конусе {SwordCombat.EnemiesInCone}), " +
               $"тревога={Ambience.ThreatLevel:0.00}, " +
               $"раны={Wounds.ArmSeverity}/{Wounds.LegSeverity}, сытость={Hunger.Value:0}, " +
+              $"износ={Equipment.WeaponDurability * 100f:0}/{Equipment.ArmorDurability * 100f:0}, " +
               $"отмены_поворота_камерой={PlayerController.CameraFacingOverrides}, " +
               $"авто={(AutoPilot.Active ? "вкл: " + AutoPilot.Goal : "выкл")}"
             : "игрок без SwordCombat";

@@ -60,9 +60,10 @@ public class SwordCombat : MonoBehaviour
         + healthPerToughness * (Stats.Level(Stats.Kind.Toughness) - 1)
         + healthPerPlayerLevel * (GameProgress.PlayerLevel - 1);
 
-    /// <summary>Урон удара: оружие × сила × бонус уровня игрока × поправка на рану руки.</summary>
+    /// <summary>Урон удара: оружие × сила × бонус уровня игрока × поправка на рану руки и износ.</summary>
     public float AttackDamage => Equipment.Weapon.Damage * Stats.DamageMultiplier *
-                                 (1f + 0.02f * (GameProgress.PlayerLevel - 1)) * Wounds.DamageMultiplier;
+                                 (1f + 0.02f * (GameProgress.PlayerLevel - 1)) * Wounds.DamageMultiplier *
+                                 Equipment.WeaponDamageMul;
 
     /// <summary>Задержка удара: оружие × ловкость × вес брони × поправка на рану руки.</summary>
     public float AttackCooldown =>
@@ -189,6 +190,7 @@ public class SwordCombat : MonoBehaviour
 
             wolf.TakeDamage(damage, transform.position);
             HitsLanded++;
+            Equipment.WearWeapon(0.0035f);
             GameAudio.PlayAt(wolf.transform.position + Vector3.up * 0.6f, GameAudio.Hit, 0.5f, Random.Range(0.9f, 1.1f));
             DamagePopup.Show(wolf.transform.position + Vector3.up * 0.8f, damage, false);
             ThirdPersonCamera.Shake(0.05f);
@@ -231,6 +233,7 @@ public class SwordCombat : MonoBehaviour
             bool wasAlive = !bandit.IsDead;
             bandit.TakeDamage(dealt, transform.position, true);
             HitsLanded++;
+            Equipment.WearWeapon(0.0035f);
             DamagePopup.Show(bandit.transform.position + Vector3.up * 1.4f, dealt, crit);
             ThirdPersonCamera.Shake(crit ? 0.12f : 0.06f);
             GameAudio.PlayAt(bandit.transform.position + Vector3.up * 1.0f, GameAudio.Hit, 0.5f, Random.Range(0.9f, 1.1f));
@@ -271,6 +274,7 @@ public class SwordCombat : MonoBehaviour
 
             robot.TakeDamage(dealt, transform.position, true);
             HitsLanded++;
+            Equipment.WearWeapon(0.0035f);
             DamagePopup.Show(robot.transform.position + Vector3.up * 1.5f, dealt, crit);
             ThirdPersonCamera.Shake(crit ? 0.12f : 0.06f);
             GameAudio.PlayAt(robot.transform.position + Vector3.up * 1.0f, GameAudio.Hit, 0.5f, 0.75f);
@@ -321,10 +325,13 @@ public class SwordCombat : MonoBehaviour
         bool perfect = IsBlocking && Time.time - _blockStart <= 0.28f;
 
         _lastDamageTime = Time.time;
-        float mitigation = (1f - Equipment.Armor.Reduction) * Stats.DamageTakenMultiplier;
+        float mitigation = (1f - Equipment.Armor.Reduction * Equipment.ArmorReductionMul) * Stats.DamageTakenMultiplier;
         if (IsBlocking) mitigation *= perfect ? 0f : 0.35f;
         float mitigated = amount * mitigation;
         Health = Mathf.Max(0f, Health - mitigated);
+
+        // Броня изнашивается от того, что приняла на себя
+        if (!perfect && mitigated > 0.5f) Equipment.WearArmor(mitigated * 0.0006f);
 
         int toughnessBefore = Stats.Level(Stats.Kind.Toughness);
         Stats.AddXp(Stats.Kind.Toughness, mitigated * xpToughnessPerDamage);

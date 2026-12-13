@@ -204,6 +204,22 @@ public class CraftingUI : MonoBehaviour
         GUI.enabled = true;
         GUI.contentColor = Color.white;
 
+        // Ремонт надетого снаряжения: 2 железа, любая станция
+        var repairRect = new Rect(dx + 254f, panel.yMax - 96f, 240f, 42f);
+        bool repairable = _station != null &&
+                          (Equipment.WeaponDurability < 0.999f || Equipment.ArmorDurability < 0.999f) &&
+                          Inventory.Get("железо") >= 2;
+        bool repairHover = repairRect.Contains(Event.current.mousePosition);
+        GUI.DrawTexture(repairRect, repairHover && repairable ? _buttonHoverTex : _buttonTex);
+        GUI.contentColor = repairable ? new Color(0.9f, 0.85f, 0.6f) : new Color(0.55f, 0.5f, 0.45f);
+        GUI.enabled = repairable;
+        if (GUI.Button(repairRect,
+                $"Ремонт: {Equipment.Weapon.Name} {Equipment.WeaponDurability * 100f:0}% / " +
+                $"{Equipment.Armor.Name} {Equipment.ArmorDurability * 100f:0}%", _button))
+            Equipment.RepairEquipped();
+        GUI.enabled = true;
+        GUI.contentColor = Color.white;
+
         GUI.Label(new Rect(panel.x + 16f, panel.yMax - 30f, pw - 32f, 20f),
             "K — закрыть   |   станции есть в городах и лагерях   |   материалы: роботы, волки, торговцы",
             _hint);

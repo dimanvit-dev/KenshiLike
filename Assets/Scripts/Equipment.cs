@@ -62,10 +62,109 @@ public static class Equipment
     private static string _armorId = ArmorCatalog[0].Id;
     private static bool _initialized;
 
+    // Износ 0..1: 1 — предмет целый, 0 — разваливается (урон и защита падают).
+    private static readonly Dictionary<string, float> _weaponWear = new Dictionary<string, float>();
+    private static readonly Dictionary<string, float> _armorWear = new Dictionary<string, float>();
+    private static float _lastWearNotice;   // чтобы не спамить предупреждениями об износе
+
     public static WeaponDef Weapon => FindWeapon(_weaponId) ?? WeaponCatalog[0];
     public static ArmorDef Armor => FindArmor(_armorId) ?? ArmorCatalog[0];
     public static string WeaponId => Weapon.Id;
     public static string ArmorId => Armor.Id;
+
+    /// <summary>Состояние оружия в руках: 1 — новое, 0 — убитое.</summary>
+    public static float WeaponDurability => WearOf(_weaponWear, WeaponId);
+
+    /// <summary>Состояние надетой брони: 1 — целая, 0 — держится на честном слове.</summary>
+    public static float ArmorDurability => WearOf(_armorWear, ArmorId);
+
+    /// <summary>Износ снижает урон: целое оружие ×1.0, убитое ×0.6.</summary>
+    public static float WeaponDamageMul => 0.6f + 0.4f * WeaponDurability;
+
+    /// <summary>Износ снижает защиту брони: целая ×1.0, разбитая ×0.5 от паспортной.</summary>
+    public static float ArmorReductionMul => 0.5f + 0.5f * ArmorDurability;
+
+    /// <summary>Износ оружия от удара (0.35% за попадание ≈ 285 ударов до нуля).</summary>
+    public static void WearWeapon(float amount)
+    {
+        float now = Mathf.Clamp01(WearOf(_weaponWear, WeaponId) - Mathf.Max(0f, amount));
+        _weaponWear[WeaponId] = now;
+        if (now < 0.15f && Time.time - _lastWearNotice > 30f)
+        {
+            _lastWearNotice = Time.time;
+            ControlsHint.Notice($"{Weapon.Name} затупилось — ремонт у наковальни (2 железа)");
+        }
+    }
+
+    /// <summary>Износ брони от пропущенного урона.</summary>
+    public static void WearArmor(float amount)
+    {
+        float now = Mathf.Clamp01(WearOf(_armorWear, ArmorId) - Mathf.Max(0f, amount));
+        _armorWear[ArmorId] = now;
+        if (now < 0.15f && Time.time - _lastWearNotice > 30f)
+        {
+            _lastWearNotice = Time.time;
+            ControlsHint.Notice($"{Armor.Name} разбита — ремонт у наковальни (2 железа)");
+        }
+    }
+
+    /// <summary>Ремонт надетого снаряжения за 2 железа (наковальня/верстак).</summary>
+    public static bool RepairEquipped(bool silent = false)
+    {
+        bool weaponBad = WeaponDurability < 0.999f;
+        bool armorBad = ArmorDurability < 0.999f;
+        if (!weaponBad && !armorBad)
+        {
+            if (!silent) ControlsHint.Notice("Снаряжение и так целое");
+            return false;
+        }
+        if (Inventory.Get("железо") < 2)
+        {
+            if (!silent) ControlsHint.Notice("Для ремонта нужно 2 железа");
+            return false;
+        }
+
+        Inventory.Remove("железо", 2);
+        _weaponWear[WeaponId] = 1f;
+        _armorWear[ArmorId] = 1f;
+        GameAudio.PlayAt(PlayerPos(), GameAudio.Hit, 0.5f, 1.25f);
+        if (!silent) ControlsHint.Notice("Снаряжение отремонтировано (2 железа)");
+        return true;
+    }
+
+    private static float WearOf(Dictionary<string, float> map, string id)
+    {
+        float v;
+        return map.TryGetValue(id, out v) ? Mathf.Clamp01(v) : 1f;
+    }
+
+    private static Vector3 PlayerPos()
+    {
+        var p = GameObject.Find("Player");
+        return p != null ? p.transform.position + Vector3.up : Vector3.zero;
+    }
+
+    /// <summary>Снимок износа для сохранения (проценты 0..100).</summary>
+    public static List<SaveEntry> WearSnapshot()
+    {
+        var list = new List<SaveEntry>();
+        foreach (var kv in _weaponWear) list.Add(new SaveEntry { key = "w:" + kv.Key, value = Mathf.RoundToInt(kv.Value * 100f) });
+        foreach (var kv in _armorWear) list.Add(new SaveEntry { key = "a:" + kv.Key, value = Mathf.RoundToInt(kv.Value * 100f) });
+        return list;
+    }
+
+    public static void RestoreWear(List<SaveEntry> saved)
+    {
+        if (saved == null) return;
+        foreach (var e in saved)
+        {
+            if (e == null || string.IsNullOrEmpty(e.key) || e.key.Length < 3) continue;
+            string id = e.key.Substring(2);
+            float v = Mathf.Clamp01(e.value / 100f);
+            if (e.key.StartsWith("w:")) _weaponWear[id] = v;
+            else _armorWear[id] = v;
+        }
+    }
 
     public static IReadOnlyList<string> OwnedWeapons => _ownedWeapons;
     public static IReadOnlyList<string> OwnedArmors => _ownedArmors;
