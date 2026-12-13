@@ -193,11 +193,22 @@ public class ControlsHint : MonoBehaviour
                 GUI.color = hpColor;
                 GUI.DrawTexture(new Rect(18f, 46f, 240f * ratio, 6f), Texture2D.whiteTexture);
                 GUI.color = Color.white;
+
+                // Раны: перебитая конечность висит строкой под полоской, пока не заживёт
+                string wounds = Wounds.StatusText;
+                if (wounds.Length > 0)
+                {
+                    var woundStyle = new GUIStyle(_labelStyle) { alignment = TextAnchor.UpperLeft, fontSize = 14 };
+                    woundStyle.normal.textColor = Wounds.LegSeverity == 2 || Wounds.ArmSeverity == 2
+                        ? new Color(0.95f, 0.45f, 0.35f)
+                        : new Color(0.95f, 0.78f, 0.35f);
+                    GUI.Label(new Rect(16f, 58f, 900f, 22f), wounds, woundStyle);
+                }
             }
 
             // Всплывающее сообщение (гейт уровня бандитов и т.п.)
             if (!string.IsNullOrEmpty(_notice) && Time.realtimeSinceStartup < _noticeUntil)
-                GUI.Label(new Rect(0f, 64f, Screen.width, 32f), _notice, _noticeStyle);
+                GUI.Label(new Rect(0f, 84f, Screen.width, 32f), _notice, _noticeStyle);
 
 
             // Кнопка выхода

@@ -144,6 +144,7 @@ public class GameBootstrap : MonoBehaviour
               $"волков убито={Wolf.KillCount}, попаданий={SwordCombat.HitsLanded}, парирований={playerCombat.Parries}, " +
               $"ударов={SwordCombat.Attacks} (в дистанции {SwordCombat.EnemiesInRange}, в конусе {SwordCombat.EnemiesInCone}), " +
               $"тревога={Ambience.ThreatLevel:0.00}, " +
+              $"раны={Wounds.ArmSeverity}/{Wounds.LegSeverity}, " +
               $"отмены_поворота_камерой={PlayerController.CameraFacingOverrides}, " +
               $"авто={(AutoPilot.Active ? "вкл: " + AutoPilot.Goal : "выкл")}"
             : "игрок без SwordCombat";
@@ -200,7 +201,9 @@ public class GameBootstrap : MonoBehaviour
         go.AddComponent<PlayerController>();
         go.AddComponent<Samurai>();
         var combat = go.AddComponent<SwordCombat>();
-        go.AddComponent<Healing>();   // H — перевязка бинтом
+        go.AddComponent<Healing>();   // H — перевязка бинтом (и обработка ран)
+        Wounds.Clear();               // новая игра: герой без ран
+        Wounds.EnsureTicker(gameObject);
         go.AddComponent<AutoPilot>(); // Y — автопилот-прокачка
         go.AddComponent<Ambience>();  // ветер, дрон и тревога рядом с врагом
         go.AddComponent<FootDust>();  // пыль из-под ног при беге

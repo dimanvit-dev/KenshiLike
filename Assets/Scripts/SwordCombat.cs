@@ -59,12 +59,14 @@ public class SwordCombat : MonoBehaviour
         + healthPerToughness * (Stats.Level(Stats.Kind.Toughness) - 1)
         + healthPerPlayerLevel * (GameProgress.PlayerLevel - 1);
 
-    /// <summary>Урон удара: оружие × сила × бонус уровня игрока.</summary>
-    public float AttackDamage => Equipment.Weapon.Damage * Stats.DamageMultiplier * (1f + 0.02f * (GameProgress.PlayerLevel - 1));
+    /// <summary>Урон удара: оружие × сила × бонус уровня игрока × поправка на рану руки.</summary>
+    public float AttackDamage => Equipment.Weapon.Damage * Stats.DamageMultiplier *
+                                 (1f + 0.02f * (GameProgress.PlayerLevel - 1)) * Wounds.DamageMultiplier;
 
-    /// <summary>Задержка удара: оружие × ловкость × вес брони.</summary>
+    /// <summary>Задержка удара: оружие × ловкость × вес брони × поправка на рану руки.</summary>
     public float AttackCooldown =>
-        Mathf.Max(0.20f, Equipment.Weapon.Cooldown * Stats.CooldownMultiplier * Equipment.Armor.CooldownMul);
+        Mathf.Max(0.20f, Equipment.Weapon.Cooldown * Stats.CooldownMultiplier *
+                         Equipment.Armor.CooldownMul * Wounds.CooldownMultiplier);
 
     public float AttackRange => Equipment.Weapon.Range;
 
@@ -345,6 +347,9 @@ public class SwordCombat : MonoBehaviour
         {
             GameAudio.PlayAt(transform.position + Vector3.up, GameAudio.Thud, 0.45f, 1.15f);
             ThirdPersonCamera.Shake(0.10f);
+
+            // Пропущенный тяжёлый удар может перебить руку или ногу (Kenshi)
+            Wounds.TryWound(mitigated);
         }
     }
 

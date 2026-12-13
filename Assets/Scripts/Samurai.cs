@@ -760,8 +760,31 @@ public class Samurai : MonoBehaviour
                     sway * 0.35f + i * 2f, 0f, Mathf.Sin(_time * 2.1f + i * 1.7f) * 2.5f);
         }
 
-        // ---- Уклонение: быстрое приседание-рывок ----
+        // ---- Рана ноги: хромота — левая нога волочится, корпус валится набок ----
         float dodge = PlayerController.DodgeVisual;
+        float limp = Wounds.LimpAmount;
+        if (limp > 0.01f && dodge <= 0.01f)
+        {
+            float s2 = Mathf.Sin(_phase);
+            float swing = Mathf.Abs(s2) * Mathf.Lerp(0.4f, 1f, gait);
+
+            // больная нога почти не выносится вперёд и подволакивается
+            _hipL.localRotation = Quaternion.Euler(Mathf.Min(0f, s2) * 16f * limp - 8f * limp, 0f, 0f);
+            _kneeL.localRotation = Quaternion.Euler(30f * limp + 22f * limp * Mathf.Max(0f, -s2), 0f, 0f);
+
+            // корпус компенсирует перекос: наклон и крен в сторону здоровой ноги
+            _torso.localRotation = Quaternion.Euler(_lean + 7f * limp + swing * 3f, 0f, 9f * limp);
+            _hips.localRotation = Quaternion.Euler(0f, 4f * limp, -5f * limp + s2 * 3f);
+
+            Vector3 lhp = _hips.localPosition;
+            lhp.y = HipY - 0.045f * limp + Mathf.Abs(s2) * Mathf.Lerp(0.006f, 0.018f, gait) - 0.02f * limp * swing;
+            _hips.localPosition = lhp;
+
+            // рука на стороне больной ноги придерживает бедро
+            _shoulderL.localRotation = Quaternion.Euler(-s2 * _armAmp * 0.3f, 0f, 16f * limp);
+        }
+
+        // ---- Уклонение: быстрое приседание-рывок ----
         if (dodge > 0.01f)
         {
             Vector3 dh = _hips.localPosition;
