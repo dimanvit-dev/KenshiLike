@@ -37,11 +37,13 @@ public static class ItemIcons
             case "spear": DrawSpear(px, false); break;
             case "staff": DrawStaff(px); break;
             case "naginata": DrawSpear(px, true); break;
+            case "hammer": DrawHammer(px); break;
             case "sickle": DrawSickle(px); break;
             case "guardian_blade": DrawSword(px, 22, true); break;
 
             case "rags": DrawArmor(px, new Color32(120, 96, 68, 255)); break;
             case "leather": DrawArmor(px, new Color32(150, 104, 58, 255)); break;
+            case "padded": DrawArmor(px, new Color32(122, 116, 92, 255)); break;
             case "chain": DrawArmor(px, new Color32(150, 156, 160, 255)); break;
             case "scale": DrawArmor(px, new Color32(120, 138, 128, 255)); break;
             case "lacquer": DrawArmor(px, new Color32(148, 52, 44, 255)); break;
@@ -121,6 +123,16 @@ public static class ItemIcons
         Line(px, 30, 36, 40, 26, 3, Steel);
         Line(px, 40, 26, 50, 24, 3, Steel);
         Line(px, 50, 24, 56, 30, 3, Steel);
+    }
+
+    /// <summary>Кувалда: рукоять и массивная стальная голова.</summary>
+    private static void DrawHammer(Color32[] px)
+    {
+        Line(px, 14, 52, 42, 28, 5, Wood);
+        Line(px, 14, 52, 42, 28, 2, WoodDark);
+        Rect(px, 30, 12, 54, 28, Steel);
+        Rect(px, 30, 12, 54, 16, SteelDark);
+        Rect(px, 34, 24, 50, 30, SteelDark);
     }
 
     /// <summary>Торс с наплечниками: цвет зависит от брони.</summary>

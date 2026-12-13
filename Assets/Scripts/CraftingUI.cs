@@ -204,8 +204,8 @@ public class CraftingUI : MonoBehaviour
         GUI.enabled = true;
         GUI.contentColor = Color.white;
 
-        GUI.Label(new Rect(panel.x + 16f, panel.yMax - 42f, pw - 32f, 20f),
-            "K — закрыть   |   верстаки и наковальни стоят в городах и лагерях   |   железо — с роботов, шкуры — с волков, ткань и верёвка — у торговцев",
+        GUI.Label(new Rect(panel.x + 16f, panel.yMax - 30f, pw - 32f, 20f),
+            "K — закрыть   |   станции есть в городах и лагерях   |   материалы: роботы, волки, торговцы",
             _hint);
     }
 
@@ -238,6 +238,8 @@ public class CraftingUI : MonoBehaviour
 
         _hint = new GUIStyle(GUI.skin.label) { fontSize = 12, alignment = TextAnchor.MiddleCenter };
         _hint.normal.textColor = new Color(0.7f, 0.68f, 0.6f);
+        _hint.wordWrap = false;
+        _hint.clipping = TextClipping.Overflow;
 
         _row = new GUIStyle(GUI.skin.button)
         {

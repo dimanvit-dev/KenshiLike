@@ -21,6 +21,7 @@ public class CraftingStation : MonoBehaviour
     public static IReadOnlyList<CraftingStation> All => _all;
 
     private static Mesh _anvilMesh, _workbenchMesh;
+    private static Material _stationMat, _hotMat;
 
     /// <summary>Ближайшая станция в радиусе (или null).</summary>
     public static CraftingStation Nearest(Vector3 pos, float radius = UseRadius)
@@ -51,7 +52,21 @@ public class CraftingStation : MonoBehaviour
         if (kind == CraftingStationKind.Workbench && _workbenchMesh == null) _workbenchMesh = BuildWorkbenchMesh();
 
         go.AddComponent<MeshFilter>().sharedMesh = kind == CraftingStationKind.Anvil ? _anvilMesh : _workbenchMesh;
-        go.AddComponent<MeshRenderer>().sharedMaterial = GameShaders.CreateMaterial(Color.white);
+        if (_stationMat == null) _stationMat = GameShaders.CreateMaterial(Color.white);
+        go.AddComponent<MeshRenderer>().sharedMaterial = _stationMat;
+
+        // Раскалённая заготовка на наковальне: видно издалека и ночью
+        if (kind == CraftingStationKind.Anvil)
+        {
+            var hot = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Object.Destroy(hot.GetComponent<Collider>());
+            GameShaders.EnsureWhiteVertexColors(hot.GetComponent<MeshFilter>().sharedMesh);
+            if (_hotMat == null) _hotMat = GameShaders.CreateUnlitMaterial(new Color(1f, 0.42f, 0.10f));
+            hot.GetComponent<MeshRenderer>().sharedMaterial = _hotMat;
+            hot.transform.SetParent(go.transform, false);
+            hot.transform.localPosition = new Vector3(0f, 0.90f, 0f);
+            hot.transform.localScale = new Vector3(0.20f, 0.03f, 0.12f);
+        }
 
         _all.Add(station);
         Debug.Log($"[Craft] станция: {station.Name} @ {pos.x:0},{pos.z:0}");

@@ -245,6 +245,11 @@ public class Samurai : MonoBehaviour
                 AddBlade(0.80f, 0.034f, 0.022f, GoldSteel);
                 AddHilt(0.22f);
                 break;
+            case "hammer":
+                Part("Handle", _sword, new Vector3(0f, 0.30f, 0f), new Vector3(0.05f, 0.72f, 0.05f), PrimitiveType.Cube, WoodShaft);
+                Part("Head", _sword, new Vector3(0f, 0.72f, 0f), new Vector3(0.26f, 0.16f, 0.18f), PrimitiveType.Cube, Steel);
+                Part("HeadBand", _sword, new Vector3(0f, 0.72f, 0f), new Vector3(0.28f, 0.05f, 0.20f), PrimitiveType.Cube, Gold);
+                break;
             case "katana":
                 AddBlade(0.72f, 0.030f, 0.020f, Steel);
                 AddHilt(0.20f);

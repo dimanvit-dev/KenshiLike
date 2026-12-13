@@ -39,6 +39,8 @@ public static class Equipment
         new WeaponDef { Id = "staff",        Name = "Посох странника", Damage = 36f, Cooldown = 0.45f, Range = 3.0f },
         new WeaponDef { Id = "naginata",     Name = "Нагината",        Damage = 54f, Cooldown = 0.95f, Range = 3.9f },
         new WeaponDef { Id = "sickle",       Name = "Серп",            Damage = 26f, Cooldown = 0.30f, Range = 2.0f },
+        // Кузнечный тяжёлый молот: медленный, но самый сильный удар в ближнем бою
+        new WeaponDef { Id = "hammer",       Name = "Кувалда",         Damage = 68f, Cooldown = 1.05f, Range = 2.5f },
         // Уникальная награда Стража руин: только с босса, у торговцев не продаётся
         new WeaponDef { Id = "guardian_blade", Name = "Клинок стража", Damage = 62f, Cooldown = 0.60f, Range = 3.0f },
     };
@@ -47,6 +49,7 @@ public static class Equipment
     {
         new ArmorDef { Id = "rags",    Name = "Лохмотья",           Reduction = 0.00f, CooldownMul = 1.00f, MoveMul = 1.00f },
         new ArmorDef { Id = "leather", Name = "Кожаная броня",      Reduction = 0.15f, CooldownMul = 1.04f, MoveMul = 0.99f },
+        new ArmorDef { Id = "padded",  Name = "Стёганка",           Reduction = 0.22f, CooldownMul = 1.07f, MoveMul = 0.98f },
         new ArmorDef { Id = "chain",   Name = "Кольчуга",           Reduction = 0.28f, CooldownMul = 1.10f, MoveMul = 0.96f },
         new ArmorDef { Id = "scale",   Name = "Чешуйчатая броня",   Reduction = 0.36f, CooldownMul = 1.14f, MoveMul = 0.94f },
         new ArmorDef { Id = "lacquer", Name = "Лакированная броня", Reduction = 0.42f, CooldownMul = 1.18f, MoveMul = 0.92f },

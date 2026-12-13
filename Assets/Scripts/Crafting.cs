@@ -68,6 +68,13 @@ public static class Crafting
         },
         new Recipe
         {
+            Id = "padded", Name = "Стёганка", Description = "Прошитая ткань с шерстью: лёгкая защита, почти не сковывает.",
+            MinLevel = 2, Station = CraftingStationKind.Workbench,
+            Ingredients = new[] { new Ingredient("ткань", 4), new Ingredient("шкура волка", 1), new Ingredient("верёвка", 1) },
+            Kind = ResultKind.Armor, ResultId = "padded"
+        },
+        new Recipe
+        {
             Id = "katana", Name = "Катана", Description = "Кованый клинок: надёжный баланс урона и скорости.",
             MinLevel = 2,
             Ingredients = new[] { new Ingredient("железо", 5), new Ingredient("ткань", 1), new Ingredient("верёвка", 1) },
@@ -107,6 +114,13 @@ public static class Crafting
             MinLevel = 8,
             Ingredients = new[] { new Ingredient("железо", 9), new Ingredient("ткань", 4), new Ingredient("шкура волка", 2) },
             Kind = ResultKind.Armor, ResultId = "lacquer"
+        },
+        new Recipe
+        {
+            Id = "hammer", Name = "Кувалда", Description = "Тяжёлый молот кузнеца: редкий, но сокрушительный удар.",
+            MinLevel = 9,
+            Ingredients = new[] { new Ingredient("железо", 10), new Ingredient("ткань", 1), new Ingredient("верёвка", 1) },
+            Kind = ResultKind.Weapon, ResultId = "hammer"
         },
         new Recipe
         {
