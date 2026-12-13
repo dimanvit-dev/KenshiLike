@@ -528,7 +528,7 @@ public class Robot : MonoBehaviour
         if (_playerCombat == null && _player != null)
             _playerCombat = _player.GetComponent<SwordCombat>();
         if (_playerCombat != null)
-            _playerCombat.TakeDamage(_damage);
+            _playerCombat.TakeDamage(_damage, gameObject);
         ThirdPersonCamera.Shake(0.07f);
         GameAudio.PlayAt(transform.position + Vector3.up, GameAudio.Hit, 0.5f, 0.7f);
     }
@@ -566,7 +566,7 @@ public class Robot : MonoBehaviour
             if (_playerCombat == null) _playerCombat = _player.GetComponent<SwordCombat>();
             if (_playerCombat != null && _playerCombat.Health > 0f)
             {
-                _playerCombat.TakeDamage(_damage * 1.6f);
+                _playerCombat.TakeDamage(_damage * 1.6f, gameObject);
                 Vector3 push = _player.position - transform.position;
                 push.y = 0f;
                 if (push.sqrMagnitude > 0.001f) _player.position += push.normalized * 1.6f;
@@ -610,6 +610,9 @@ public class Robot : MonoBehaviour
 
     public float Health => Mathf.Max(0f, _health);
     public float MaxHealth => _healthMax;
+
+    /// <summary>Оглушение от парирования: машина на миг теряет равновесие.</summary>
+    public void Stagger(float seconds) => _stagger = Mathf.Max(_stagger, seconds);
 
     /// <summary>
     /// Урон роботу: искры вместо крови, короткое оглушение, отброс.

@@ -29,6 +29,11 @@ public class SwordCombat : MonoBehaviour
 
     private float _lastDamageTime;
     private bool _ignoreFacing;
+    private float _blockStart = -10f;
+    private bool _wasBlocking;
+
+    /// <summary>Сколько ударов парировано (идеальный блок в первые 0.28 с).</summary>
+    public int Parries { get; private set; }
 
     private Samurai _samurai;
     private float _cooldown;
@@ -76,6 +81,11 @@ public class SwordCombat : MonoBehaviour
         // Блок: меч поднят, удар в это время не начинается
         IsBlocking = !InventoryUI.IsOpen && !CraftingUI.IsOpen && !DialogueSystem.IsOpen && !QuestEditor.IsOpen &&
                      Health > 0f && Input.GetKey(KeyCode.C);
+
+        // Окно идеального блока: 0.28 с с момента поднятия меча
+        if (IsBlocking && !_wasBlocking) _blockStart = Time.time;
+        _wasBlocking = IsBlocking;
+
 
         // Удар мечом (ЛКМ); автопилот вызывает TryAttack напрямую.
         // При открытом инвентаре ЛКМ работает как «взять предмет», а не удар.
@@ -267,13 +277,18 @@ public class SwordCombat : MonoBehaviour
             Inventory.Add(Healing.BandageItem, Random.Range(1, 3), false);
     }
 
-    /// <summary>Урон игроку (вызывается волками и бандитами): гасится бронёй и стойкостью.</summary>
-    public void TakeDamage(float amount)    {
+    /// <summary>Урон игроку (вызывается волками, бандитами и роботами): гасится бронёй и стойкостью.</summary>
+    public void TakeDamage(float amount, GameObject source = null)
+    {
         if (Health <= 0f) return;
+
+        // Идеальный блок: меч поднят в последние 0.28 с — урон полностью парирован,
+        // атакующий теряет равновесие.
+        bool perfect = IsBlocking && Time.time - _blockStart <= 0.28f;
 
         _lastDamageTime = Time.time;
         float mitigation = (1f - Equipment.Armor.Reduction) * Stats.DamageTakenMultiplier;
-        if (IsBlocking) mitigation *= 0.35f;   // блок держит 65% урона
+        if (IsBlocking) mitigation *= perfect ? 0f : 0.35f;
         float mitigated = amount * mitigation;
         Health = Mathf.Max(0f, Health - mitigated);
 
@@ -284,7 +299,24 @@ public class SwordCombat : MonoBehaviour
         if (Stats.Level(Stats.Kind.Toughness) > toughnessBefore)
             Health = Mathf.Min(MaxHealth, Health + healthPerToughness);
 
-        if (IsBlocking)
+        if (perfect)
+        {
+            Parries++;
+            _blockStart = -10f;   // окно парирования закрывается до следующего подъёма меча
+            if (source != null)
+            {
+                var bandit = source.GetComponent<Bandit>();
+                if (bandit != null) bandit.Stagger(0.9f);
+                var robot = source.GetComponent<Robot>();
+                if (robot != null) robot.Stagger(0.9f);
+            }
+            ControlsHint.Notice("Парирование!");
+            ThirdPersonCamera.Shake(0.20f);
+            GameAudio.PlayAt(transform.position + Vector3.up, GameAudio.Hit, 0.75f, 1.7f);
+            BloodFX.Burst(transform.position + transform.forward * 0.7f + Vector3.up * 1.1f,
+                          new Color(1f, 0.85f, 0.45f), 10, 2.2f);
+        }
+        else if (IsBlocking)
         {
             // Звон клинка: блок читается на слух
             GameAudio.PlayAt(transform.position + Vector3.up, GameAudio.Hit, 0.6f, 1.35f);

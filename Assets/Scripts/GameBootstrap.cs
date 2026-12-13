@@ -139,7 +139,7 @@ public class GameBootstrap : MonoBehaviour
               $"сила={Stats.Level(Stats.Kind.Strength)}, ловкость={Stats.Level(Stats.Kind.Dexterity)}, " +
               $"стойкость={Stats.Level(Stats.Kind.Toughness)}, меч={Stats.Level(Stats.Kind.SwordSkill)}, " +
               $"бинтов={Inventory.Get(Healing.BandageItem)}, уровень={GameProgress.PlayerLevel}, убито={GameProgress.BanditsKilled}, " +
-              $"волков убито={Wolf.KillCount}, попаданий={SwordCombat.HitsLanded}, " +
+              $"волков убито={Wolf.KillCount}, попаданий={SwordCombat.HitsLanded}, парирований={playerCombat.Parries}, " +
               $"ударов={SwordCombat.Attacks} (в дистанции {SwordCombat.EnemiesInRange}, в конусе {SwordCombat.EnemiesInCone}), " +
               $"тревога={Ambience.ThreatLevel:0.00}, " +
               $"отмены_поворота_камерой={PlayerController.CameraFacingOverrides}, " +

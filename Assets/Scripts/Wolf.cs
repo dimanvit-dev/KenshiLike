@@ -310,7 +310,7 @@ public class Wolf : MonoBehaviour
         if (_playerCombat == null && _player != null)
             _playerCombat = _player.GetComponent<SwordCombat>();
         if (_playerCombat != null)
-            _playerCombat.TakeDamage(12f);
+            _playerCombat.TakeDamage(12f, gameObject);
     }
 
     /// <summary>Урон: отбрасывание от атакующего, оглушение, брызги; смерть -> счётчик.</summary>

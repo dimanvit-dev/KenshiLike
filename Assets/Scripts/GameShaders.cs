@@ -68,6 +68,32 @@ public static class GameShaders
         return new Material(Diffuse) { color = color };
     }
 
+    // ----- персонаж: процедурная «текстура» ткани и металла -----
+
+    private static Shader _character;
+
+    /// <summary>Шейдер персонажа (одежда/броня/кожа) из Resources.</summary>
+    public static Shader Character
+    {
+        get
+        {
+            if (_character == null)
+            {
+                _character = Resources.Load<Shader>("Shaders/Character");
+                if (_character == null) _character = Diffuse;
+            }
+            return _character;
+        }
+    }
+
+    /// <summary>Материал персонажа: detail 0 — ткань, 0.5 — кожа, 1 — металл.</summary>
+    public static Material CreateCharacterMaterial(Color color, float detail)
+    {
+        var mat = new Material(Character) { color = color };
+        if (mat.HasProperty("_Detail")) mat.SetFloat("_Detail", Mathf.Clamp01(detail));
+        return mat;
+    }
+
     /// <summary>Материал без освещения (светящиеся цифры уровня).</summary>
     public static Material CreateUnlitMaterial(Color color)
     {

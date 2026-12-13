@@ -608,10 +608,13 @@ public class Bandit : MonoBehaviour
         if (_playerCombat == null && _player != null)
             _playerCombat = _player.GetComponent<SwordCombat>();
         if (_playerCombat != null)
-            _playerCombat.TakeDamage((6f + 2f * Level) * _weaponMul);
+            _playerCombat.TakeDamage((6f + 2f * Level) * _weaponMul, gameObject);
     }
 
     public float Health => Mathf.Max(0f, _health);
+
+    /// <summary>Оглушение от парирования: атакующий теряет равновесие.</summary>
+    public void Stagger(float seconds) => _stagger = Mathf.Max(_stagger, seconds);
 
     /// <summary>
     /// Урон бандиту: отбрасывание, оглушение, брызги. killedByPlayer отделяет честное

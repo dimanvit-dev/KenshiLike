@@ -23,6 +23,7 @@ public class Samurai : MonoBehaviour
     private static readonly Color GoldSteel = new Color(0.86f, 0.78f, 0.46f);
 
     private static readonly Dictionary<Color, Material> _materials = new Dictionary<Color, Material>();
+    private static readonly Dictionary<string, Material> _bodyMats = new Dictionary<string, Material>();
 
     // ---- Узлы rig-а ----
     private Transform _hips, _torso, _head;
@@ -52,6 +53,16 @@ public class Samurai : MonoBehaviour
     private bool _blocking;
     private bool _swingLogged;                     // лог один раз на удар
 
+    // Одежда и броня
+    private Transform _chestPlate1, _chestPlate2, _sodeL, _sodeR, _shikoro, _hakama;
+    private Transform _armorTrim, _armorSkirt, _armorShoulderL, _armorShoulderR, _armorKneeL, _armorKneeR;
+    private string _armorVisualId;
+    private readonly List<Transform> _capeStrips = new List<Transform>();
+    private Transform _capePivot;
+
+    // Движение: наклон в повороте и приседание после приземления
+    private float _turnLean, _lastYaw, _landDip, _airPrev;
+
     /// <summary>Доля длительности удара, когда лезвие проходит через цель (конец рубящего прохода).</summary>
     public const float HitPhase = 0.47f;
 
@@ -61,6 +72,7 @@ public class Samurai : MonoBehaviour
         Equipment.EnsureDefaults();
         Build();
         RefreshWeaponVisual();
+        RefreshArmorVisual();
 
         // Диагностика ориентации модели: гребень маедате стоит СПЕРЕДИ шлема.
         // Если он оказался за спиной (dot < 0), визуал развёрнут относительно логики.
@@ -85,6 +97,25 @@ public class Samurai : MonoBehaviour
         return m;
     }
 
+    /// <summary>
+    /// Материал тела с процедурной текстурой: 0 — ткань (плетение), 0.5 — кожа,
+    /// 1 — металл (шлифовка и блик). Кэшируется по цвету и типу.
+    /// </summary>
+    private static Material BodyMat(Color c, float detail)
+    {
+        string key = $"{c.r:F3}/{c.g:F3}/{c.b:F3}/{detail:F2}";
+        Material m;
+        if (!_bodyMats.TryGetValue(key, out m))
+        {
+            m = GameShaders.CreateCharacterMaterial(c, detail);
+            _bodyMats[key] = m;
+        }
+        return m;
+    }
+
+    private static Material ClothMat(Color c) => BodyMat(c, 0f);
+    private static Material MetalMat(Color c) => BodyMat(c, 1f);
+
     /// <summary>Часть тела: примитив без коллайдера, с общим материалом.</summary>
     private GameObject Part(string name, Transform parent, Vector3 pos, Vector3 scale, PrimitiveType type, Color color, Quaternion rot = default)
     {
@@ -93,7 +124,7 @@ public class Samurai : MonoBehaviour
         Destroy(go.GetComponent<Collider>());
         var mf = go.GetComponent<MeshFilter>();
         GameShaders.EnsureWhiteVertexColors(mf.sharedMesh);
-        go.GetComponent<MeshRenderer>().sharedMaterial = Mat(color);
+        go.GetComponent<MeshRenderer>().sharedMaterial = BodyMat(color, 0.5f);
         go.transform.SetParent(parent, false);
         go.transform.localPosition = pos;
         go.transform.localScale = scale;
@@ -147,15 +178,25 @@ public class Samurai : MonoBehaviour
         var hakama = new GameObject("Hakama");
         hakama.transform.SetParent(_hips, false);
         hakama.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.TaperedCylinder(10, 0.30f, 0.16f, 0.52f, 2);
-        hakama.AddComponent<MeshRenderer>().sharedMaterial = Mat(Hakama);
+        hakama.AddComponent<MeshRenderer>().sharedMaterial = ClothMat(Hakama);
+        _hakama = hakama.transform;
 
         var torsoGo = Empty("Torso", _hips, new Vector3(0f, 0.10f, 0f));
         _torso = torsoGo.transform;
 
         _chestMesh = Part("Chest", _torso, new Vector3(0f, 0.24f, 0f), new Vector3(0.38f, 0.42f, 0.24f), PrimitiveType.Cube, ArmorDark).transform;
-        Part("ChestPlate1", _torso, new Vector3(0f, 0.16f, 0f), new Vector3(0.40f, 0.05f, 0.26f), PrimitiveType.Cube, ArmorRed);
-        Part("ChestPlate2", _torso, new Vector3(0f, 0.30f, 0f), new Vector3(0.40f, 0.05f, 0.26f), PrimitiveType.Cube, ArmorDark);
+        _chestPlate1 = Part("ChestPlate1", _torso, new Vector3(0f, 0.16f, 0f), new Vector3(0.40f, 0.05f, 0.26f), PrimitiveType.Cube, ArmorRed).transform;
+        _chestPlate2 = Part("ChestPlate2", _torso, new Vector3(0f, 0.30f, 0f), new Vector3(0.40f, 0.05f, 0.26f), PrimitiveType.Cube, ArmorDark).transform;
         Part("Obi", _torso, new Vector3(0f, 0.02f, 0f), new Vector3(0.40f, 0.10f, 0.26f), PrimitiveType.Cube, ArmorRed);
+
+        // Поясные мелочи: сумка и моток верёвки — силуэт перестаёт быть «коробкой»
+        Part("BeltPouch", _torso, new Vector3(0.19f, -0.01f, 0.10f), new Vector3(0.11f, 0.12f, 0.06f), PrimitiveType.Cube, new Color(0.34f, 0.24f, 0.15f));
+        var ropeCoil = new GameObject("RopeCoil");
+        ropeCoil.transform.SetParent(_torso, false);
+        ropeCoil.transform.localPosition = new Vector3(-0.20f, 0.0f, 0.10f);
+        ropeCoil.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.TaperedCylinder(10, 0.055f, 0.055f, 0.10f, 1);
+        ropeCoil.AddComponent<MeshRenderer>().sharedMaterial = ClothMat(new Color(0.62f, 0.54f, 0.38f));
+        ropeCoil.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
 
         // Голова + шлем-кабуто: купол, поля-визир, золотой гребень маедате, нащётник-шикоро
         var headGo = Empty("HeadPivot", _torso, new Vector3(0f, 0.50f, 0f));
@@ -168,7 +209,8 @@ public class Samurai : MonoBehaviour
         shikoro.transform.SetParent(_head, false);
         shikoro.transform.localPosition = new Vector3(0f, -0.01f, -0.01f);
         shikoro.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.TaperedCylinder(10, 0.25f, 0.17f, 0.09f, 1);
-        shikoro.AddComponent<MeshRenderer>().sharedMaterial = Mat(IronDark);
+        shikoro.AddComponent<MeshRenderer>().sharedMaterial = MetalMat(IronDark);
+        _shikoro = shikoro.transform;
 
         // Руки: плечо → локоть → кисть
         _shoulderL = Empty("ShoulderL", _torso, new Vector3(0.26f, 0.42f, 0f)).transform;
@@ -177,8 +219,42 @@ public class Samurai : MonoBehaviour
         BuildArm(_shoulderR, "R");
 
         // Наплечники (содэ)
-        Part("SodeL", _torso, new Vector3(0.27f, 0.47f, 0f), new Vector3(0.14f, 0.09f, 0.20f), PrimitiveType.Cube, ArmorRed);
-        Part("SodeR", _torso, new Vector3(-0.27f, 0.47f, 0f), new Vector3(0.14f, 0.09f, 0.20f), PrimitiveType.Cube, ArmorRed);
+        _sodeL = Part("SodeL", _torso, new Vector3(0.27f, 0.47f, 0f), new Vector3(0.14f, 0.09f, 0.20f), PrimitiveType.Cube, ArmorRed).transform;
+        _sodeR = Part("SodeR", _torso, new Vector3(-0.27f, 0.47f, 0f), new Vector3(0.14f, 0.09f, 0.20f), PrimitiveType.Cube, ArmorRed).transform;
+
+        // Плащ-лохмотья: три полосы разной длины за спиной, колышутся на бегу
+        _capePivot = Empty("Cape", _torso, new Vector3(0f, 0.44f, -0.15f)).transform;
+        float[] capeLen = { 0.66f, 0.80f, 0.58f };
+        for (int i = 0; i < 3; i++)
+        {
+            var strip = Part("CapeStrip" + i, _capePivot,
+                new Vector3((i - 1) * 0.145f, -capeLen[i] * 0.5f, (i - 1) * 0.014f),
+                new Vector3(0.14f, capeLen[i], 0.022f), PrimitiveType.Cube, new Color(0.30f, 0.20f, 0.15f));
+            strip.transform.localRotation = Quaternion.Euler(0f, 0f, (i - 1) * 3.5f);
+            strip.GetComponent<MeshRenderer>().sharedMaterial = ClothMat(new Color(0.30f, 0.20f, 0.15f) * (0.88f + i * 0.08f));
+            _capeStrips.Add(strip.transform);
+        }
+
+        // --- броня: дополнительные слои, видимость включает RefreshArmorVisual ---
+        var trim = Empty("ArmorTrim", _torso, Vector3.zero);
+        _armorTrim = trim.transform;
+        Part("TrimBar1", trim.transform, new Vector3(0f, 0.20f, 0.125f), new Vector3(0.34f, 0.02f, 0.01f), PrimitiveType.Cube, Gold);
+        Part("TrimBar2", trim.transform, new Vector3(0f, 0.31f, 0.125f), new Vector3(0.34f, 0.02f, 0.01f), PrimitiveType.Cube, Gold);
+        Part("TrimBarV", trim.transform, new Vector3(0f, 0.255f, 0.125f), new Vector3(0.02f, 0.13f, 0.01f), PrimitiveType.Cube, Gold);
+        trim.SetActive(false);
+
+        var skirt = new GameObject("ArmorSkirt");
+        skirt.transform.SetParent(_hips, false);
+        skirt.transform.localPosition = new Vector3(0f, -0.10f, 0f);
+        skirt.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.TaperedCylinder(12, 0.35f, 0.30f, 0.32f, 1);
+        skirt.AddComponent<MeshRenderer>().sharedMaterial = MetalMat(new Color(0.38f, 0.40f, 0.43f));
+        _armorSkirt = skirt.transform;
+        skirt.SetActive(false);
+
+        _armorShoulderL = Part("ArmorShoulderL", _torso, new Vector3(0.29f, 0.535f, 0f), new Vector3(0.20f, 0.06f, 0.24f), PrimitiveType.Cube, new Color(0.38f, 0.40f, 0.43f)).transform;
+        _armorShoulderR = Part("ArmorShoulderR", _torso, new Vector3(-0.29f, 0.535f, 0f), new Vector3(0.20f, 0.06f, 0.24f), PrimitiveType.Cube, new Color(0.38f, 0.40f, 0.43f)).transform;
+        _armorShoulderL.gameObject.SetActive(false);
+        _armorShoulderR.gameObject.SetActive(false);
 
         // Оружие в правой руке (правая сторона при взгляде по +Z — это -X).
         // Модель строится в RefreshWeaponVisual по текущей экипировке (Tab/добыча).
@@ -190,6 +266,12 @@ public class Samurai : MonoBehaviour
         _hipR = Empty("HipR", _hips, new Vector3(-0.13f, 0f, 0f)).transform;
         BuildLeg(_hipL, "L");
         BuildLeg(_hipR, "R");
+
+        // Наколенники включаются на высокой броне
+        _armorKneeL = Part("KneePlateL", _kneeL, new Vector3(0f, -0.05f, 0.075f), new Vector3(0.14f, 0.14f, 0.05f), PrimitiveType.Cube, new Color(0.38f, 0.40f, 0.43f)).transform;
+        _armorKneeR = Part("KneePlateR", _kneeR, new Vector3(0f, -0.05f, 0.075f), new Vector3(0.14f, 0.14f, 0.05f), PrimitiveType.Cube, new Color(0.38f, 0.40f, 0.43f)).transform;
+        _armorKneeL.gameObject.SetActive(false);
+        _armorKneeR.gameObject.SetActive(false);
     }
 
     private void BuildArm(Transform shoulder, string side)
@@ -266,7 +348,7 @@ public class Samurai : MonoBehaviour
         var go = new GameObject("Blade");
         go.transform.SetParent(_sword, false);
         go.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.TaperedCylinder(8, r0, r1, length, 1);
-        go.AddComponent<MeshRenderer>().sharedMaterial = Mat(color);
+        go.AddComponent<MeshRenderer>().sharedMaterial = MetalMat(color);
     }
 
     private void AddHilt(float length)
@@ -284,7 +366,7 @@ public class Samurai : MonoBehaviour
         shaft.transform.SetParent(_sword, false);
         shaft.transform.localPosition = new Vector3(0f, -length * 0.35f, 0f);
         shaft.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.TaperedCylinder(8, radius, radius, length, 1);
-        shaft.AddComponent<MeshRenderer>().sharedMaterial = Mat(shaftColor);
+        shaft.AddComponent<MeshRenderer>().sharedMaterial = BodyMat(shaftColor, 0.35f);
 
         if (tipLength <= 0f) return;
 
@@ -292,7 +374,109 @@ public class Samurai : MonoBehaviour
         tip.transform.SetParent(_sword, false);
         tip.transform.localPosition = new Vector3(0f, length * 0.65f, 0f);
         tip.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.TaperedCylinder(8, radius * 2.4f, 0.006f, tipLength, 1);
-        tip.AddComponent<MeshRenderer>().sharedMaterial = Mat(tipColor);
+        tip.AddComponent<MeshRenderer>().sharedMaterial = MetalMat(tipColor);
+    }
+
+    /// <summary>
+    /// Переодеть героя под текущую броню: цвет и «металличность» нагрудника, наплечников,
+    /// шлема, плаща; включаются наколенники, юбка-подол и золотая отделка на высоких тирах.
+    /// Вызывается при смене брони (Tab / добыча / крафт).
+    /// </summary>
+    private void RefreshArmorVisual()
+    {
+        if (_chestMesh == null) return;
+        _armorVisualId = Equipment.ArmorId;
+
+        Color chest, plate, sode, cape;
+        bool heavy, trimOn, kneeOn;
+        switch (_armorVisualId)
+        {
+            case "leather":
+                chest = new Color(0.42f, 0.28f, 0.16f);
+                plate = new Color(0.30f, 0.20f, 0.12f);
+                sode = new Color(0.38f, 0.26f, 0.15f);
+                cape = new Color(0.36f, 0.26f, 0.16f);
+                heavy = false; trimOn = false; kneeOn = false;
+                break;
+            case "padded":
+                chest = new Color(0.34f, 0.33f, 0.27f);
+                plate = new Color(0.27f, 0.26f, 0.21f);
+                sode = new Color(0.33f, 0.32f, 0.26f);
+                cape = new Color(0.30f, 0.30f, 0.24f);
+                heavy = false; trimOn = false; kneeOn = false;
+                break;
+            case "chain":
+                chest = new Color(0.42f, 0.44f, 0.47f);
+                plate = new Color(0.30f, 0.32f, 0.35f);
+                sode = new Color(0.36f, 0.38f, 0.41f);
+                cape = new Color(0.22f, 0.23f, 0.26f);
+                heavy = true; trimOn = false; kneeOn = false;
+                break;
+            case "scale":
+                chest = new Color(0.34f, 0.38f, 0.34f);
+                plate = new Color(0.26f, 0.30f, 0.27f);
+                sode = new Color(0.31f, 0.35f, 0.31f);
+                cape = new Color(0.24f, 0.28f, 0.23f);
+                heavy = true; trimOn = false; kneeOn = false;
+                break;
+            case "lacquer":
+                chest = new Color(0.52f, 0.13f, 0.12f);
+                plate = new Color(0.30f, 0.08f, 0.08f);
+                sode = new Color(0.48f, 0.11f, 0.10f);
+                cape = new Color(0.40f, 0.12f, 0.10f);
+                heavy = true; trimOn = true; kneeOn = true;
+                break;
+            case "plate":
+                chest = new Color(0.22f, 0.23f, 0.29f);
+                plate = new Color(0.52f, 0.13f, 0.12f);
+                sode = new Color(0.45f, 0.11f, 0.10f);
+                cape = new Color(0.16f, 0.17f, 0.22f);
+                heavy = true; trimOn = true; kneeOn = true;
+                break;
+            default: // лохмотья
+                chest = ArmorDark;
+                plate = ArmorRed;
+                sode = ArmorRed;
+                cape = new Color(0.30f, 0.20f, 0.15f);
+                heavy = false; trimOn = false; kneeOn = false;
+                break;
+        }
+
+        float metal = heavy ? 1f : 0.5f;
+        _chestMesh.GetComponent<MeshRenderer>().sharedMaterial = BodyMat(chest, metal);
+        _chestPlate1.GetComponent<MeshRenderer>().sharedMaterial = BodyMat(plate, metal);
+        _chestPlate2.GetComponent<MeshRenderer>().sharedMaterial = BodyMat(chest * 0.9f, metal);
+        _sodeL.GetComponent<MeshRenderer>().sharedMaterial = BodyMat(sode, metal);
+        _sodeR.GetComponent<MeshRenderer>().sharedMaterial = BodyMat(sode, metal);
+        if (_shikoro != null)
+            _shikoro.GetComponent<MeshRenderer>().sharedMaterial = BodyMat(plate, metal);
+
+        if (_armorTrim != null) _armorTrim.gameObject.SetActive(trimOn);
+        if (_armorSkirt != null)
+        {
+            _armorSkirt.gameObject.SetActive(heavy);
+            _armorSkirt.GetComponent<MeshRenderer>().sharedMaterial = BodyMat(plate, 1f);
+        }
+        if (_armorShoulderL != null)
+        {
+            _armorShoulderL.gameObject.SetActive(heavy);
+            _armorShoulderR.gameObject.SetActive(heavy);
+            _armorShoulderL.GetComponent<MeshRenderer>().sharedMaterial = BodyMat(sode * 1.1f, heavy ? 1f : 0.5f);
+            _armorShoulderR.GetComponent<MeshRenderer>().sharedMaterial = BodyMat(sode * 1.1f, heavy ? 1f : 0.5f);
+        }
+        if (_armorKneeL != null)
+        {
+            _armorKneeL.gameObject.SetActive(kneeOn);
+            _armorKneeR.gameObject.SetActive(kneeOn);
+            _armorKneeL.GetComponent<MeshRenderer>().sharedMaterial = BodyMat(plate, 1f);
+            _armorKneeR.GetComponent<MeshRenderer>().sharedMaterial = BodyMat(plate, 1f);
+        }
+
+        for (int i = 0; i < _capeStrips.Count; i++)
+        {
+            var renderer = _capeStrips[i].GetComponent<MeshRenderer>();
+            if (renderer != null) renderer.sharedMaterial = ClothMat(cape * (0.92f + i * 0.05f));
+        }
     }
 
     private void BuildLeg(Transform hip, string side)
@@ -318,10 +502,22 @@ public class Samurai : MonoBehaviour
         bool grounded = cc == null || cc.isGrounded;
         _air = Mathf.Lerp(_air, grounded ? 0f : 1f, 1f - Mathf.Exp(-8f * dt));
 
+        // Приземление: короткое приседание, чтобы прыжок ощущался весомым
+        if (_airPrev > 0.35f && _air < 0.15f) _landDip = 1f;
+        _airPrev = _air;
+        _landDip = Mathf.MoveTowards(_landDip, 0f, dt * 3.5f);
+
+        // Наклон в повороте: корпус «закладывает» вираж
+        float yawNow = transform.eulerAngles.y;
+        float yawDelta = Mathf.DeltaAngle(_lastYaw, yawNow);
+        _lastYaw = yawNow;
+        _turnLean = Mathf.Lerp(_turnLean, Mathf.Clamp(-yawDelta * 0.8f, -12f, 12f), 1f - Mathf.Exp(-6f * dt));
+
         _time += dt;
 
-        // Смена оружия (Tab, добыча с врага) — модель в руке обновляется сразу
+        // Смена оружия/брони (Tab, добыча, крафт) — модель обновляется сразу
         if (_weaponVisualId != Equipment.WeaponId) RefreshWeaponVisual();
+        if (_armorVisualId != Equipment.ArmorId) RefreshArmorVisual();
 
         // Стойка блока зависит от ввода в SwordCombat
         if (_combat == null) _combat = GetComponent<SwordCombat>();
@@ -367,8 +563,8 @@ public class Samurai : MonoBehaviour
         float bendR = Mathf.Max(0f, Mathf.Cos(_phase)) * kneeAmp + 4f;
         _hipL.localRotation = Quaternion.Euler(s * _legAmp + air * 22f, 0f, 0f);
         _hipR.localRotation = Quaternion.Euler(-s * _legAmp + air * 22f, 0f, 0f);
-        _kneeL.localRotation = Quaternion.Euler(bendL + air * 34f, 0f, 0f);
-        _kneeR.localRotation = Quaternion.Euler(bendR + air * 34f, 0f, 0f);
+        _kneeL.localRotation = Quaternion.Euler(bendL + air * 34f + _landDip * 22f, 0f, 0f);
+        _kneeR.localRotation = Quaternion.Euler(bendR + air * 34f + _landDip * 22f, 0f, 0f);
 
         // ---- Руки: противофазно одноимённой ноге, локоть чуть подогнут ----
         float elbowBend = Mathf.Lerp(16f, 38f, gait);
@@ -377,12 +573,12 @@ public class Samurai : MonoBehaviour
         _elbowL.localRotation = Quaternion.Euler(-elbowBend - Mathf.Max(0f, s) * 10f - air * 18f, 0f, 0f);
         _elbowR.localRotation = Quaternion.Euler(-elbowBend - Mathf.Max(0f, -s) * 10f - air * 18f, 0f, 0f);
 
-        // ---- Корпус: наклон вперёд при беге, покачивание бёдер ----
-        _torso.localRotation = Quaternion.Euler(_lean + air * 6f, 0f, 0f);
-        _hips.localRotation = Quaternion.Euler(0f, 0f, s * 2.2f * gait);
+        // ---- Корпус: наклон вперёд при беге, покачивание бёдер, крен в повороте ----
+        _torso.localRotation = Quaternion.Euler(_lean + air * 6f + _landDip * 4f, 0f, 0f);
+        _hips.localRotation = Quaternion.Euler(0f, 0f, s * 2.2f * gait + _turnLean);
 
         Vector3 hp = _hips.localPosition;
-        hp.y = HipY + Mathf.Abs(s) * Mathf.Lerp(0.015f, 0.05f, gait);
+        hp.y = HipY + Mathf.Abs(s) * Mathf.Lerp(0.015f, 0.05f, gait) - _landDip * 0.10f;
         hp.z = 0f; // подшаг задаёт только удар
         _hips.localPosition = hp;
 
@@ -504,6 +700,17 @@ public class Samurai : MonoBehaviour
             _shoulderR.localRotation = Quaternion.Euler(-34f, 0f, -26f);
             _elbowR.localRotation = Quaternion.Euler(-64f, 0f, 0f);
             _torso.localRotation = Quaternion.Euler(_lean * 0.5f, 8f, 0f);
+        }
+
+        // ---- Плащ: колышется от скорости, полосы идут волной ----
+        if (_capePivot != null)
+        {
+            float wind = Mathf.Clamp01(_speed / 6.5f);
+            float sway = Mathf.Sin(_time * (3.5f + wind * 4.5f)) * (2f + 4f * wind);
+            _capePivot.localRotation = Quaternion.Euler(8f + 30f * wind + sway, 0f, 0f);
+            for (int i = 0; i < _capeStrips.Count; i++)
+                _capeStrips[i].localRotation = Quaternion.Euler(
+                    sway * 0.35f + i * 2f, 0f, Mathf.Sin(_time * 2.1f + i * 1.7f) * 2.5f);
         }
     }
 
