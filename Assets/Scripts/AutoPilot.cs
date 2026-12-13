@@ -239,6 +239,17 @@ public class AutoPilot : MonoBehaviour
             if (d < bestWolfScore) { bestWolfScore = d; bestWolf = wolf.transform; }
         }
 
+        // Роботы руин — тоже цель, если не слишком сильны (иначе мимо)
+        foreach (var robot in FindObjectsOfType<Robot>())
+        {
+            if (robot.IsDead) continue;
+            if (robot.Level > GameProgress.PlayerLevel + 1) continue;
+            float d = Flat(transform.position, robot.transform.position);
+            if (d > scanRadius) continue;
+            float score = d + robot.Level * 4f;
+            if (score < bestBanditScore) { bestBanditScore = score; bestBandit = robot.transform; }
+        }
+
         // Волк берётся, только если бандит совсем далеко
         _target = bestBandit != null && bestBanditScore <= bestWolfScore + 20f ? bestBandit : bestWolf;
     }
@@ -297,6 +308,13 @@ public class AutoPilot : MonoBehaviour
             float d = Flat(transform.position, wolf.transform.position);
             if (d < bestDist) { bestDist = d; best = wolf.transform; }
         }
+        foreach (var robot in FindObjectsOfType<Robot>())
+        {
+            if (robot.IsDead) continue;
+            if (robot.Level > GameProgress.PlayerLevel + 1) continue;
+            float d = Flat(transform.position, robot.transform.position);
+            if (d < bestDist) { bestDist = d; best = robot.transform; }
+        }
         return best;
     }
 
@@ -308,6 +326,8 @@ public class AutoPilot : MonoBehaviour
             if (!bandit.IsDead && bandit.Hostile && Flat(transform.position, bandit.transform.position) < radius) count++;
         foreach (var wolf in FindObjectsOfType<Wolf>())
             if (!wolf.IsDead && Flat(transform.position, wolf.transform.position) < radius) count++;
+        foreach (var robot in FindObjectsOfType<Robot>())
+            if (!robot.IsDead && Flat(transform.position, robot.transform.position) < radius) count++;
         return count;
     }
 
@@ -381,6 +401,8 @@ public class AutoPilot : MonoBehaviour
         if (_target == null) return "";
         var bandit = _target.GetComponent<Bandit>();
         if (bandit != null) return $" L{bandit.Level} hp{bandit.Health:0}";
+        var robot = _target.GetComponent<Robot>();
+        if (robot != null) return $" R{robot.Level} hp{robot.Health:0}";
         var wolf = _target.GetComponent<Wolf>();
         if (wolf != null) return $" hp{wolf.Health:0}";
         return "";
@@ -390,6 +412,8 @@ public class AutoPilot : MonoBehaviour
         if (target == null) return false;
         var bandit = target.GetComponent<Bandit>();
         if (bandit != null) return !bandit.IsDead;
+        var robot = target.GetComponent<Robot>();
+        if (robot != null) return !robot.IsDead;
         var wolf = target.GetComponent<Wolf>();
         if (wolf != null) return !wolf.IsDead;
         return false;

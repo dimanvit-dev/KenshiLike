@@ -51,6 +51,12 @@ public static class GrassScatter
             baseTint = Color.Lerp(GrassBase, new Color(0.18f, 0.26f, 0.12f), 0.85f);
             tipTint = Color.Lerp(GrassTip, new Color(0.30f, 0.34f, 0.16f), 0.8f);
         }
+        else if (biome == Biome.Ruins)
+        {
+            // руины: редкие сухие серые сорняки между плитами
+            baseTint = Color.Lerp(GrassBase, new Color(0.30f, 0.31f, 0.24f), 0.9f);
+            tipTint = Color.Lerp(GrassTip, new Color(0.42f, 0.42f, 0.32f), 0.85f);
+        }
 
         int attempts = 0;
         int placed = 0;

@@ -61,11 +61,12 @@ Shader "KenshiLike/SimpleDiffuse"
                 return v;
             }
 
-            // Рисунок поверхности по биому: 0 — пустошь, 1 — скалы, 2 — джунгли.
+            // Рисунок поверхности по биому: 0 — пустошь, 1 — скалы, 2 — джунгли,
+            // 3 — болото, 4 — заброшенные руины.
             // Альфа вершинного цвета хранит код биома; у пропсов альфа 1 => детали нет.
             float SurfaceDetail(float3 wp, float biome)
             {
-                if (biome > 3.5) return 1.0;
+                if (biome > 4.5) return 1.0;
 
                 float2 uv = wp.xz;
 
@@ -95,11 +96,24 @@ Shader "KenshiLike/SimpleDiffuse"
                     return 0.86 + 0.22 * moss + 0.06 * grain2;
                 }
 
-                // болото: мокрые пятна тины и лёгкая рябь
-                float wet = smoothstep(0.35, 0.75, fbm2(uv * 0.7));
-                float ripple = sin(length(uv * 1.3) * 6.0 - _Time.y * 1.2) * 0.5 + 0.5;
-                float grain3 = vnoise(uv * 3.0) - 0.5;
-                return lerp(0.80, 1.02, wet) + 0.05 * ripple * (1.0 - wet) + 0.06 * grain3;
+                if (biome < 3.5)
+                {
+                    // болото: мокрые пятна тины и лёгкая рябь
+                    float wet = smoothstep(0.35, 0.75, fbm2(uv * 0.7));
+                    float ripple = sin(length(uv * 1.3) * 6.0 - _Time.y * 1.2) * 0.5 + 0.5;
+                    float grain3 = vnoise(uv * 3.0) - 0.5;
+                    return lerp(0.80, 1.02, wet) + 0.05 * ripple * (1.0 - wet) + 0.06 * grain3;
+                }
+
+                // руины: пятна плит со швами, тонкие трещины и пепельная пыль
+                float2 g = abs(frac(uv * 0.34) - 0.5);
+                float seam = smoothstep(0.012, 0.10, min(g.x, g.y));          // 0 на шве плит
+                float slabMask = smoothstep(0.45, 0.68, fbm2(uv * 0.12 + float2(4.2, 8.8)));
+                float f2 = abs(fbm2(uv * 1.5 + float2(9.1, 4.4)) - 0.5);
+                float crack2 = smoothstep(0.0, 0.018, f2);                   // 0 на тонкой трещине
+                float ash = vnoise(uv * 2.8) - 0.5;
+                float surface = lerp(1.0, min(seam, crack2), slabMask);
+                return lerp(0.90, 1.03, min(surface, crack2)) + 0.05 * ash;
             }
 
             struct appdata
@@ -146,7 +160,7 @@ Shader "KenshiLike/SimpleDiffuse"
                 fixed3 lighting = _LightColor0.rgb * ndl + ambient;
 
                 fixed4 col;
-                float detail = SurfaceDetail(i.worldPos, i.vcolor.a * 4.0);
+                float detail = SurfaceDetail(i.worldPos, i.vcolor.a * 5.0);
                 col.rgb = _Color.rgb * i.vcolor.rgb * lighting * detail;
                 col.a = _Color.a;
 

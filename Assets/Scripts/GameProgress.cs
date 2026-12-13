@@ -19,6 +19,12 @@ public static class GameProgress
         BanditsKilled++;
     }
 
+    /// <summary>Вызывается при уничтожении робота: машина даёт целый уровень.</summary>
+    public static void OnRobotKilled()
+    {
+        PlayerLevel++;
+    }
+
     /// <summary>Вызывается при смерти волка: копим прогресс, при норме — уровень +1.</summary>
     public static void OnWolfKilled()
     {

@@ -196,6 +196,44 @@ public class SwordCombat : MonoBehaviour
 
             if (wasAlive && bandit.IsDead) OnBanditKilled(bandit);
         }
+
+        // Роботы заброшенных руин (уровень 1..20): правило шанса то же, что у бандитов
+        foreach (var robot in FindObjectsOfType<Robot>())
+        {
+            if (robot.IsDead) continue;
+
+            Vector3 to = robot.transform.position - origin;
+            to.y = 0f;
+            if (to.magnitude > range + 0.2f) continue;
+            EnemiesInRange++;
+            bool pointBlank = to.magnitude < 1.6f;
+            if (!ignoreFacing && !pointBlank && Vector3.Dot(to.normalized, forward) < attackAngleCos) continue;
+            EnemiesInCone++;
+
+            int diff = robot.Level - GameProgress.PlayerLevel;
+            if (diff > 0)
+            {
+                float chance = Mathf.Clamp01(0.50f + 0.06f * (Stats.Level(Stats.Kind.SwordSkill) - 1) + 0.12f / (diff + 1f));
+                if (Random.value > chance)
+                {
+                    ControlsHint.Notice(
+                        $"Робот ур. {robot.Level} крепче вас (шанс удара {Mathf.RoundToInt(chance * 100f)}%, навык меча ур. {Stats.Level(Stats.Kind.SwordSkill)})");
+                    continue;
+                }
+            }
+
+            bool crit = Random.value < Stats.CritChance;
+            float dealt = crit ? damage * 1.6f : damage;
+
+            robot.TakeDamage(dealt, transform.position, true);
+            HitsLanded++;
+            DamagePopup.Show(robot.transform.position + Vector3.up * 1.5f, dealt, crit);
+            ThirdPersonCamera.Shake(crit ? 0.12f : 0.06f);
+            GameAudio.PlayAt(robot.transform.position + Vector3.up * 1.0f, GameAudio.Hit, 0.5f, 0.75f);
+
+            Stats.AddXp(Stats.Kind.SwordSkill, xpSwordHit);
+            Stats.AddXp(Stats.Kind.Strength, xpStrengthHit);
+        }
     }
 
     /// <summary>Убийство бандита: опыт меча и добыча снаряжения по его уровню.</summary>

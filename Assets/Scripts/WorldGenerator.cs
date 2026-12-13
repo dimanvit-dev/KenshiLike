@@ -59,7 +59,7 @@ public class WorldGenerator : MonoBehaviour
     private static Material _whiteMat;
     private static Material _cloudShadowMat;
     private static bool _templatesBuilt;
-    private static Mesh _broadTrunk, _crown1, _crown2, _coniferTrunk, _coniferFoliage, _deadTrunk, _bushBlob, _petal, _stumpTpl, _reedTpl;
+    private static Mesh _broadTrunk, _crown1, _crown2, _coniferTrunk, _coniferFoliage, _deadTrunk, _bushBlob, _petal, _stumpTpl, _reedTpl, _beamTpl, _slabTpl;
     private static readonly Mesh[] RockTpl = new Mesh[4];
     private static readonly Mesh[] LogTpl = new Mesh[2];
 
@@ -452,9 +452,64 @@ public class WorldGenerator : MonoBehaviour
             batch.Add(_stumpTpl, m, TrunkColor(rng.NextDouble()) * 0.8f);
         }
 
-        // Руины/POI (Agent B): детерминированы сидом чанка; тайники лута — в RuinLoot
-        var ruinSpots = RuinsScatter.AppendTo(batch, this, cx, cz, rng, chunkSize);
-        RuinLoot.Instance.RegisterSpots(cx, cz, ruinSpots);
+        // Руины/POI (Agent B): детерминированы сидом чанка; тайники лута — в RuinLoot.
+        // В биоме руин построек больше: город-призрак должен выглядеть как город.
+        int ruinSites = biome == Biome.Ruins ? 5 : 1;
+        double ruinChance = biome == Biome.Ruins ? 1.0 : 0.35;
+        for (int r = 0; r < ruinSites; r++)
+        {
+            var ruinSpots = RuinsScatter.AppendTo(batch, this, cx, cz, rng, chunkSize, ruinChance);
+            RuinLoot.Instance.RegisterSpots(cx, cz, ruinSpots);
+        }
+
+        // Биом руин: металлолом — ржавые балки, битые плиты, кучи щебня
+        if (biome == Biome.Ruins)
+        {
+            Color rustA = new Color(0.44f, 0.25f, 0.15f);
+            Color rustB = new Color(0.30f, 0.19f, 0.13f);
+            Color slabC = new Color(0.44f, 0.43f, 0.40f);
+
+            for (int c = 0; c < 12; c++)
+            {
+                float px = x0 + (float)RR(rng, 2f, chunkSize - 2f);
+                float pz = z0 + (float)RR(rng, 2f, chunkSize - 2f);
+                if (GetSlope(px, pz, 1f) > 0.85f) continue;
+                float gy = GetHeight(px, pz);
+
+                if (rng.NextDouble() < 0.55)
+                {
+                    // балка/труба, торчащая из земли под случайным углом
+                    batch.Add(_beamTpl, ProceduralMesh.TRS(
+                        new Vector3(px, gy + (float)RR(rng, 0.1f, 0.5f), pz),
+                        Quaternion.Euler((float)RR(rng, -30f, 30f), (float)RR(rng, 0f, 360f), (float)RR(rng, -75f, 75f)),
+                        new Vector3((float)RR(rng, 0.8f, 1.4f), (float)RR(rng, 2.4f, 4.2f), (float)RR(rng, 0.8f, 1.4f))),
+                        Color.Lerp(rustA, rustB, (float)rng.NextDouble()));
+                }
+                else
+                {
+                    // вывороченная плита мостовой
+                    batch.Add(_slabTpl, ProceduralMesh.TRS(
+                        new Vector3(px, gy + 0.06f, pz),
+                        Quaternion.Euler((float)RR(rng, -6f, 6f), (float)RR(rng, 0f, 360f), (float)RR(rng, -6f, 6f)),
+                        new Vector3((float)RR(rng, 1.4f, 2.4f), 0.18f, (float)RR(rng, 1.4f, 2.4f))),
+                        slabC * (float)RR(rng, 0.85f, 1.1f));
+                }
+
+                // щебень вокруг
+                int rubble = (int)RR(rng, 2, 5);
+                for (int i = 0; i < rubble; i++)
+                {
+                    float rx2 = px + (float)RR(rng, -2f, 2f);
+                    float rz2 = pz + (float)RR(rng, -2f, 2f);
+                    float s = (float)RR(rng, 0.12f, 0.42f);
+                    batch.Add(_slabTpl, ProceduralMesh.TRS(
+                        new Vector3(rx2, GetHeight(rx2, rz2) + s * 0.35f, rz2),
+                        Quaternion.Euler((float)RR(rng, 0f, 45f), (float)RR(rng, 0f, 360f), (float)RR(rng, 0f, 45f)),
+                        Vector3.one * s),
+                        Color.Lerp(slabC, rustB, (float)rng.NextDouble() * 0.5f));
+                }
+            }
+        }
 
         var mesh = batch.Build("PropsChunk");
         chunk.meshes.Add(mesh);
@@ -506,6 +561,8 @@ public class WorldGenerator : MonoBehaviour
         _petal = ProceduralMesh.Prim(PrimitiveType.Cube);
         _stumpTpl = ProceduralMesh.TaperedCylinder(8, 0.30f, 0.22f, 0.6f, 1);
         _reedTpl = ProceduralMesh.TaperedCylinder(4, 0.025f, 0.006f, 1.25f, 1);
+        _beamTpl = ProceduralMesh.TaperedCylinder(4, 0.09f, 0.09f, 1f, 1);   // ржавая балка (масштаб по Y — длина)
+        _slabTpl = ProceduralMesh.Prim(PrimitiveType.Cube);                  // плита/щебень
         for (int i = 0; i < RockTpl.Length; i++) RockTpl[i] = MakeRockMesh();
         LogTpl[0] = ProceduralMesh.TaperedCylinder(7, 0.16f, 0.11f, 2.4f, 1);
         LogTpl[1] = ProceduralMesh.TaperedCylinder(7, 0.16f, 0.11f, 3.2f, 1);
@@ -613,10 +670,12 @@ public class WorldGenerator : MonoBehaviour
         // Детерминированная вариация оттенка (без Random — иначе чанки бы "мерцали")
         float v = 0.94f + 0.12f * Mathf.PerlinNoise(x * 3.1f + 7.7f, z * 3.3f - 4.1f);
 
-        // Альфа = код биома (0, 1/3, 2/3): шейдер по нему выбирает рисунок поверхности
-        // (дюны пустоши, трещины скал, мох джунглей). У пропсов альфа 1 — детализация выкл.
-        float biomeCode = biome == Biome.Rocks ? 1f : biome == Biome.Jungle ? 2f : biome == Biome.Swamp ? 3f : 0f;
-        return new Color(c.r * v, c.g * v, c.b * v, biomeCode / 4f);
+        // Альфа = код биома (0..4): шейдер по нему выбирает рисунок поверхности
+        // (дюны пустоши, трещины скал, мох джунглей, тина болота, плиты руин).
+        // У пропсов альфа 1 — детализация выключена.
+        float biomeCode = biome == Biome.Rocks ? 1f : biome == Biome.Jungle ? 2f
+                        : biome == Biome.Swamp ? 3f : biome == Biome.Ruins ? 4f : 0f;
+        return new Color(c.r * v, c.g * v, c.b * v, biomeCode / 5f);
     }
 
     /// <summary>Биом в точке (для спавна, миникарты и диагностики).</summary>

@@ -1,0 +1,474 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// Робот заброшенных руин: древняя машина-страж, уровень 1..20.
+/// Механический гуманоид из процедурных примитивов: серый металл, ржавые заплаты,
+/// светящийся визор и тяжёлый клинок вместо правой кисти.
+/// ИИ проще бандитского: патрулирует свои руины, при подходе игрока (20 м) идёт
+/// в атаку, бьёт с задержкой; дальше 55 м от дома не уходит и возвращается.
+/// Убийство даёт уровень игрока, металлолом и золото; на высоких уровнях — снаряжение.
+/// </summary>
+public class Robot : MonoBehaviour
+{
+    public int Level { get; private set; }
+    public bool IsDead { get; private set; }
+
+    /// <summary>Сколько роботов уничтожено игроком (HUD/диагностика).</summary>
+    public static int KillCount { get; private set; }
+
+    /// <summary>Число живых роботов (для [DIAG] и директора населения).</summary>
+    public static int AliveCount
+    {
+        get
+        {
+            int n = 0;
+            foreach (var r in FindObjectsOfType<Robot>()) if (!r.IsDead) n++;
+            return n;
+        }
+    }
+
+    // Для спавна: жёстко задать уровень следующему роботу (иначе случайный 1..20)
+    private static int _forcedLevel = -1;
+    public static void ForceNextLevel(int lvl) { _forcedLevel = lvl; }
+
+    private enum State { Wander, Chase, Dead }
+
+    private static readonly Dictionary<Color, Material> _materials = new Dictionary<Color, Material>();
+    private static Material _eyeMat;
+
+    private static readonly Color Hull = new Color(0.52f, 0.55f, 0.58f);
+    private static readonly Color HullDark = new Color(0.30f, 0.32f, 0.35f);
+    private static readonly Color Rust = new Color(0.42f, 0.24f, 0.14f);
+    private static readonly Color Steel = new Color(0.70f, 0.73f, 0.78f);
+    private static readonly Color Piston = new Color(0.24f, 0.25f, 0.27f);
+
+    private const float AggroRadius = 20f;
+    private const float AttackRange = 2.2f;
+    private const float AttackDelay = 1.5f;
+    private const float Leash = 55f;
+
+    private State _state = State.Wander;
+    private Vector3 _spawnPos;
+    private Vector3 _home = new Vector3(0f, 0f, 99999f);
+    private bool _hasHome;
+    private float _homeRadius = 16f;
+    private WorldGenerator _world;
+    private Transform _player;
+    private SwordCombat _playerCombat;
+
+    private float _health;
+    private float _healthMax;
+    private float _attackCooldown;
+    private float _pendingHit = -1f;
+    private float _wanderTimer;
+    private Vector3 _wanderTarget;
+    private float _legPhase;
+    private float _yaw;
+    private float _stagger;
+    private float _deathT = -1f;
+    private float _swingT = -1f;
+    private float _sparkTimer;
+
+    private readonly Transform[] _hipPivots = new Transform[2];
+    private readonly Transform[] _armPivots = new Transform[2];
+
+    private void Awake()
+    {
+        _spawnPos = transform.position;
+        Level = _forcedLevel > 0 ? Mathf.Clamp(_forcedLevel, 1, 20) : Random.Range(1, 21);
+        _forcedLevel = -1;
+        _healthMax = 60f + 30f * Level;
+        _health = _healthMax;
+        _yaw = Random.Range(0f, 360f);
+        Build();
+    }
+
+    /// <summary>Дом/руины, которые робот охраняет (бродячий режим не уходит дальше радиуса).</summary>
+    public void SetHome(Vector3 center, float radius)
+    {
+        _home = center;
+        _homeRadius = radius;
+        _hasHome = true;
+    }
+
+    private static Material Mat(Color c)
+    {
+        Material m;
+        if (!_materials.TryGetValue(c, out m))
+        {
+            m = GameShaders.CreateMaterial(c);
+            _materials[c] = m;
+        }
+        return m;
+    }
+
+    private static Material EyeMat()
+    {
+        if (_eyeMat == null)
+            _eyeMat = GameShaders.CreateUnlitMaterial(new Color(1f, 0.34f, 0.12f));
+        return _eyeMat;
+    }
+
+    private GameObject Part(string name, Transform parent, Vector3 pos, Vector3 scale,
+                            PrimitiveType type, Color color, Quaternion rot = default)
+    {
+        var go = GameObject.CreatePrimitive(type);
+        go.name = name;
+        Destroy(go.GetComponent<Collider>());
+        var mf = go.GetComponent<MeshFilter>();
+        GameShaders.EnsureWhiteVertexColors(mf.sharedMesh);
+        go.GetComponent<MeshRenderer>().sharedMaterial = Mat(color);
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = pos;
+        go.transform.localScale = scale;
+        go.transform.localRotation = rot;
+        return go;
+    }
+
+    /// <summary>Светящаяся деталь (unlit): визор, ядро, лампы.</summary>
+    private GameObject GlowPart(string name, Transform parent, Vector3 pos, Vector3 scale, Quaternion rot = default)
+    {
+        var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        go.name = name;
+        Destroy(go.GetComponent<Collider>());
+        GameShaders.EnsureWhiteVertexColors(go.GetComponent<MeshFilter>().sharedMesh);
+        go.GetComponent<MeshRenderer>().sharedMaterial = EyeMat();
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = pos;
+        go.transform.localScale = scale;
+        go.transform.localRotation = rot;
+        return go;
+    }
+
+    private GameObject Empty(string name, Transform parent, Vector3 pos)
+    {
+        var go = new GameObject(name);
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = pos;
+        return go;
+    }
+
+    /// <summary>Сегмент конечности (капсула), висящий от pivot-а вниз на length.</summary>
+    private GameObject Limb(string name, Transform parent, float length, float radius, Color color)
+    {
+        return Part(name, parent, new Vector3(0f, -length * 0.5f, 0f),
+                    new Vector3(radius * 2f, length * 0.5f, radius * 2f),
+                    PrimitiveType.Capsule, color);
+    }
+
+    private void Build()
+    {
+        // Корпус чуть крупнее человека: машина выше и массивнее
+        var bodyGo = new GameObject("Body");
+        bodyGo.transform.SetParent(transform, false);
+        bodyGo.transform.localScale = new Vector3(1.15f, 1.12f, 1.15f);
+        var root = bodyGo.transform;
+
+        Color hull = Random.value < 0.5f ? Hull : Color.Lerp(Hull, HullDark, 0.35f);
+
+        // Торс: бронеплита, ржавые заплаты, светящееся ядро
+        Part("Chest", root, new Vector3(0f, 1.16f, 0f), new Vector3(0.46f, 0.52f, 0.30f), PrimitiveType.Cube, hull);
+        Part("Backpack", root, new Vector3(0f, 1.20f, -0.20f), new Vector3(0.34f, 0.40f, 0.14f), PrimitiveType.Cube, HullDark);
+        Part("RustPatchL", root, new Vector3(0.17f, 1.03f, 0.16f), new Vector3(0.14f, 0.20f, 0.02f), PrimitiveType.Cube, Rust);
+        Part("RustPatchR", root, new Vector3(-0.14f, 1.28f, 0.16f), new Vector3(0.12f, 0.10f, 0.02f), PrimitiveType.Cube, Rust * 0.9f);
+        GlowPart("Core", root, new Vector3(0f, 1.14f, 0.16f), new Vector3(0.11f, 0.11f, 0.02f));
+        Part("Waist", root, new Vector3(0f, 0.88f, 0f), new Vector3(0.30f, 0.16f, 0.24f), PrimitiveType.Cube, Piston);
+
+        // Голова: шлем-коробка, визор, антенна с огоньком
+        Part("Head", root, new Vector3(0f, 1.64f, 0f), new Vector3(0.27f, 0.25f, 0.25f), PrimitiveType.Cube, HullDark);
+        Part("Jaw", root, new Vector3(0f, 1.52f, 0.02f), new Vector3(0.22f, 0.08f, 0.22f), PrimitiveType.Cube, Piston);
+        GlowPart("Visor", root, new Vector3(0f, 1.68f, 0.135f), new Vector3(0.19f, 0.055f, 0.02f));
+        Part("Antenna", root, new Vector3(0.09f, 1.86f, -0.04f), new Vector3(0.02f, 0.20f, 0.02f), PrimitiveType.Cylinder, Piston);
+        GlowPart("AntennaTip", root, new Vector3(0.09f, 1.97f, -0.04f), Vector3.one * 0.05f);
+
+        // Плечи-наплечники
+        Part("PauldronL", root, new Vector3(0.29f, 1.41f, 0f), new Vector3(0.18f, 0.12f, 0.24f), PrimitiveType.Cube, hull);
+        Part("PauldronR", root, new Vector3(-0.29f, 1.41f, 0f), new Vector3(0.18f, 0.12f, 0.24f), PrimitiveType.Cube, hull);
+
+        // Уровень и здоровье над головой (вне масштабированного тела)
+        float labelY = 2.18f * 1.12f;
+        var labelGo = new GameObject("LevelLabel");
+        labelGo.transform.SetParent(transform, false);
+        labelGo.transform.localPosition = new Vector3(0f, labelY, 0f);
+        labelGo.AddComponent<LevelLabel>().SetLevel(Level);
+
+        var hbGo = new GameObject("HealthBar");
+        hbGo.transform.SetParent(transform, false);
+        hbGo.transform.localPosition = new Vector3(0f, labelY + 0.35f, 0f);
+        hbGo.AddComponent<HealthBar>().Init(_healthMax, () => Health);
+
+        // Руки: плечо -> локоть -> кисть; в правой — клинок
+        for (int i = 0; i < 2; i++)
+        {
+            float x = i == 0 ? 0.26f : -0.26f;
+            var shoulder = Empty("Shoulder" + i, root, new Vector3(x, 1.40f, 0f)).transform;
+            _armPivots[i] = shoulder;
+
+            Limb("UpperArm" + i, shoulder, 0.30f, 0.055f, Piston);
+            var elbow = Empty("Elbow" + i, shoulder, new Vector3(0f, -0.30f, 0f)).transform;
+            Limb("Forearm" + i, elbow, 0.28f, 0.05f, hull);
+            Part("Hand" + i, elbow, new Vector3(0f, -0.29f, 0f), new Vector3(0.08f, 0.09f, 0.07f), PrimitiveType.Cube, Piston);
+
+            if (i == 0) // клинок в правой руке
+            {
+                var weapon = new GameObject("Blade");
+                weapon.transform.SetParent(elbow, false);
+                weapon.transform.localPosition = new Vector3(0f, -0.30f, 0.04f);
+                weapon.transform.localRotation = Quaternion.Euler(95f, 0f, 0f);
+
+                var blade = new GameObject("BladeSteel");
+                blade.transform.SetParent(weapon.transform, false);
+                blade.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.TaperedCylinder(4, 0.075f, 0.02f, 1.05f, 1);
+                blade.AddComponent<MeshRenderer>().sharedMaterial = Mat(Steel);
+                blade.transform.localPosition = new Vector3(0f, -0.55f, 0f);
+
+                var guard = new GameObject("BladeGuard");
+                guard.transform.SetParent(weapon.transform, false);
+                guard.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.Prim(PrimitiveType.Cube);
+                guard.AddComponent<MeshRenderer>().sharedMaterial = Mat(Rust);
+                guard.transform.localPosition = new Vector3(0f, -0.03f, 0f);
+                guard.transform.localScale = new Vector3(0.16f, 0.05f, 0.16f);
+            }
+        }
+
+        // Ноги: поршни и ступни
+        for (int i = 0; i < 2; i++)
+        {
+            float x = i == 0 ? 0.12f : -0.12f;
+            var hip = Empty("HipPivot" + i, root, new Vector3(x, 0.84f, 0f)).transform;
+            _hipPivots[i] = hip;
+
+            Limb("Thigh" + i, hip, 0.42f, 0.075f, Piston);
+            var knee = Empty("Knee" + i, hip, new Vector3(0f, -0.42f, 0f)).transform;
+            Limb("Shin" + i, knee, 0.42f, 0.065f, hull);
+            Part("Foot" + i, knee, new Vector3(0f, -0.46f, 0.06f), new Vector3(0.13f, 0.09f, 0.26f), PrimitiveType.Cube, HullDark);
+        }
+    }
+
+    private void Update()
+    {
+        if (_state == State.Dead)
+        {
+            AnimateDeath();
+            return;
+        }
+
+        if (_world == null)
+        {
+            var wg = FindObjectOfType<WorldGenerator>();
+            if (wg != null) _world = wg; else return;
+        }
+        if (_player == null)
+        {
+            var p = GameObject.Find("Player");
+            if (p != null) _player = p.transform;
+        }
+
+        float dt = Time.deltaTime;
+        _attackCooldown -= dt;
+        _stagger -= dt;
+
+        float dist = _player != null ? DistanceFlat(transform.position, _player.position) : 999f;
+        bool inLeash = !_hasHome || DistanceFlat(transform.position, _home) < Leash;
+
+        if (dist < AggroRadius && inLeash) _state = State.Chase;
+        else if (_state == State.Chase && (dist > AggroRadius * 1.8f || !inLeash)) _state = State.Wander;
+
+        Vector3 moveDir = Vector3.zero;
+        float speed = 0f;
+
+        if (_state == State.Wander)
+        {
+            _wanderTimer -= dt;
+            if (_wanderTimer <= 0f)
+            {
+                _wanderTimer = Random.Range(2.5f, 5f);
+                Vector3 center = _hasHome ? _home : _spawnPos;
+                float a = Random.Range(0f, 360f) * Mathf.Deg2Rad;
+                float r = Random.Range(2f, _homeRadius);
+                _wanderTarget = center + new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r);
+            }
+            Vector3 to = _wanderTarget - transform.position;
+            to.y = 0f;
+            if (to.magnitude > 0.9f)
+            {
+                moveDir = to.normalized;
+                speed = 1.2f;
+            }
+        }
+        else if (_player != null)
+        {
+            Vector3 to = _player.position - transform.position;
+            to.y = 0f;
+            if (to.magnitude > AttackRange * 0.85f)
+            {
+                moveDir = to.normalized;
+                speed = 3.1f;
+            }
+            if (to.magnitude <= AttackRange && _attackCooldown <= 0f)
+            {
+                _attackCooldown = AttackDelay;
+                _swingT = 0f;
+                _pendingHit = 0.3f;
+            }
+        }
+
+        // Попадание приходит в середине замаха клинка
+        if (_pendingHit > 0f)
+        {
+            _pendingHit -= dt;
+            if (_pendingHit <= 0f)
+            {
+                _pendingHit = -1f;
+                if (_player != null && DistanceFlat(transform.position, _player.position) <= AttackRange + 0.9f)
+                    HitPlayer();
+            }
+        }
+
+        if (moveDir.sqrMagnitude > 0.0001f && _stagger <= 0f)
+        {
+            Vector3 np = transform.position + moveDir * speed * dt;
+            transform.position = new Vector3(np.x, _world.GetHeight(np.x, np.z), np.z);
+            float targetYaw = Mathf.Atan2(moveDir.x, moveDir.z) * Mathf.Rad2Deg;
+            _yaw = Mathf.LerpAngle(_yaw, targetYaw, 1f - Mathf.Exp(-10f * dt));
+        }
+
+        transform.rotation = Quaternion.Euler(0f, _yaw, 0f);
+        Animate(speed, dt);
+    }
+
+    private void HitPlayer()
+    {
+        if (_playerCombat == null && _player != null)
+            _playerCombat = _player.GetComponent<SwordCombat>();
+        if (_playerCombat != null)
+            _playerCombat.TakeDamage(5f + 1.6f * Level);
+        ThirdPersonCamera.Shake(0.07f);
+        GameAudio.PlayAt(transform.position + Vector3.up, GameAudio.Hit, 0.5f, 0.7f);
+    }
+
+    private void Animate(float speed, float dt)
+    {
+        _legPhase += speed * dt * 2.6f;
+        float amp = speed > 0.05f ? Mathf.Clamp(speed * 6f, 8f, 30f) : 0f;
+        float s = Mathf.Sin(_legPhase);
+
+        if (_hipPivots[0] != null) _hipPivots[0].localRotation = Quaternion.Euler(s * amp, 0f, 0f);
+        if (_hipPivots[1] != null) _hipPivots[1].localRotation = Quaternion.Euler(-s * amp, 0f, 0f);
+
+        float armAmp = amp * 0.7f;
+        if (_armPivots[0] != null) _armPivots[0].localRotation = Quaternion.Euler(-s * armAmp, 0f, 0f);
+        if (_armPivots[1] != null) _armPivots[1].localRotation = Quaternion.Euler(s * armAmp, 0f, 0f);
+
+        if (_swingT >= 0f)
+        {
+            _swingT += dt;
+            float t = _swingT / 0.45f;
+            if (t >= 1f) _swingT = -1f;
+            else if (_armPivots[0] != null)
+                _armPivots[0].localRotation = Quaternion.Euler(-Mathf.Sin(t * Mathf.PI) * 120f, 0f, 0f);
+        }
+    }
+
+    public float Health => Mathf.Max(0f, _health);
+
+    /// <summary>
+    /// Урон роботу: искры вместо крови, короткое оглушение, отброс.
+    /// killedByPlayer отделяет убийство игроком (уровень, металлолом) от прочих причин.
+    /// </summary>
+    public void TakeDamage(float amount, Vector3 fromPos = default, bool killedByPlayer = false)
+    {
+        if (_state == State.Dead) return;
+        _health -= amount;
+
+        if (fromPos != Vector3.zero)
+        {
+            Vector3 kb = transform.position - fromPos;
+            kb.y = 0f;
+            if (kb.sqrMagnitude > 0.0001f)
+                transform.position += kb.normalized * 0.2f;
+        }
+        _stagger = 0.18f;
+        Sparks(7);
+
+        if (_health <= 0f)
+        {
+            _state = State.Dead;
+            IsDead = true;
+
+            if (killedByPlayer)
+            {
+                KillCount++;
+                GameProgress.OnRobotKilled();
+                Inventory.Add("железо", Random.Range(2, 5), false);
+                Inventory.Add("золото", Random.Range(2, 9), false);
+
+                if (Level >= 8)
+                {
+                    string weaponId, armorId;
+                    Equipment.RollLoot(Level, out weaponId, out armorId);
+                    if (weaponId != null && Equipment.UnlockWeapon(weaponId))
+                        ControlsHint.Notice($"Робот ур. {Level} уничтожен: {Equipment.WeaponName(weaponId)} в рюкзаке");
+                    else
+                        ControlsHint.Notice($"Робот ур. {Level} уничтожен: +1 уровень, металлолом");
+                }
+                else
+                {
+                    ControlsHint.Notice($"Робот ур. {Level} уничтожен: +1 уровень, металлолом");
+                }
+            }
+            else
+            {
+                Debug.Log($"[Robots] робот ур. {Level} уничтожен без участия игрока");
+            }
+
+            GameAudio.PlayAt(transform.position, GameAudio.Thud, 0.9f, 0.75f);
+            Sparks(24);
+            _deathT = 0f;
+            _sparkTimer = 0.35f;
+
+            // Метки над мёртвым роботом не нужны: тело уходит под землю, а полоска
+            // здоровья осталась бы висеть в воздухе
+            foreach (var hb in GetComponentsInChildren<HealthBar>()) hb.gameObject.SetActive(false);
+            foreach (var ll in GetComponentsInChildren<LevelLabel>()) ll.gameObject.SetActive(false);
+        }
+    }
+
+    private void Sparks(int count)
+    {
+        BloodFX.Burst(transform.position + Vector3.up * 1.2f, new Color(1f, 0.72f, 0.28f), count, 2.6f);
+    }
+
+    /// <summary>Смерть: падение на бок с искрами и погружение в землю.</summary>
+    private void AnimateDeath()
+    {
+        _deathT += Time.deltaTime;
+        float t = Mathf.Clamp01(_deathT / 0.55f);
+        transform.rotation = Quaternion.Euler(0f, _yaw, 90f * t);
+
+        if (_deathT > 0.6f) transform.position -= Vector3.up * 0.3f * Time.deltaTime;
+
+        // дуговые разряды в первые полторы секунды после падения
+        _sparkTimer -= Time.deltaTime;
+        if (_deathT < 1.8f && _sparkTimer <= 0f)
+        {
+            _sparkTimer = Random.Range(0.25f, 0.5f);
+            Sparks(Random.Range(5, 12));
+        }
+
+        if (_deathT > 4f) Destroy(gameObject);
+    }
+
+    /// <summary>Тихое удаление без лута и уровня (уборка дальних объектов).</summary>
+    public void SilentRemove()
+    {
+        if (_state == State.Dead) return;
+        _state = State.Dead;
+        IsDead = true;
+        Destroy(gameObject);
+    }
+
+    private static float DistanceFlat(Vector3 a, Vector3 b) =>
+        new Vector2(a.x - b.x, a.z - b.z).magnitude;
+}

@@ -13,6 +13,7 @@ public class SpawnDirector : MonoBehaviour
     [Header("Население")]
     [SerializeField] private int banditTarget = 34;
     [SerializeField] private int wolfTarget = 20;
+    [SerializeField] private int robotTarget = 8;      // стражи заброшенных руин
     [SerializeField] private int maxPerWave = 4;
 
     [Header("Дистанции")]
@@ -62,6 +63,11 @@ public class SpawnDirector : MonoBehaviour
         int wolves = AliveWolves();
         if (wolves < wolfTarget && TryPickSpot(out Vector3 wolfSpot))
             SpawnWolfPack(wolfSpot, Mathf.Clamp(wolfTarget - wolves, 1, maxPerWave));
+
+        // Роботы живут только в заброшенных руинах: их не бывает в пустоши или джунглях
+        int robots = AliveRobots();
+        if (robots < robotTarget && TryPickRuinsSpot(out Vector3 ruinsSpot))
+            SpawnRobotPack(ruinsSpot, Mathf.Clamp(robotTarget - robots, 1, 3));
     }
 
     // ----- Спавн -----
@@ -130,6 +136,42 @@ public class SpawnDirector : MonoBehaviour
         }
     }
 
+    /// <summary>Стая роботов в руинах: 1-3 машины вокруг точки, дом — сама точка.</summary>
+    private void SpawnRobotPack(Vector3 center, int count)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            Vector3 pos = Jitter(center, 5f);
+            var go = new GameObject("Robot");
+            go.transform.position = new Vector3(pos.x, _world.GetHeight(pos.x, pos.z), pos.z);
+            go.transform.localScale = Vector3.one * Random.Range(1f, 1.12f);
+            Robot.ForceNextLevel(RobotLevelAt(pos));
+            var robot = go.AddComponent<Robot>();
+            robot.SetHome(center, 16f);
+        }
+        Debug.Log($"[Spawn] роботы в руинах: {count} (уровни {RobotLevelAt(center)})");
+    }
+
+    /// <summary>
+    /// Уровень робота: у края города-призрака — 3-5, в сердце руин — до 20.
+    /// Далёкие острова руин (по шуму) дают 2-6, к ним добавляется удалённость от старта.
+    /// </summary>
+    public static int RobotLevelAt(Vector3 pos)
+    {
+        float dAnchor = Vector2.Distance(new Vector2(pos.x, pos.z), BiomeMap.RuinsAnchor);
+
+        int byDepth;
+        if (dAnchor <= BiomeMap.RuinsAnchorRadius)
+            byDepth = Mathf.RoundToInt(Mathf.Lerp(3f, 20f, 1f - dAnchor / BiomeMap.RuinsAnchorRadius));
+        else
+            byDepth = Mathf.RoundToInt(Mathf.Lerp(6f, 2f, Mathf.Clamp01((dAnchor - BiomeMap.RuinsAnchorRadius) / 40f)));
+
+        float fromStart = new Vector2(pos.x, pos.z).magnitude;
+        int byDistance = Mathf.RoundToInt(Mathf.Lerp(2f, 14f, Mathf.InverseLerp(120f, 700f, fromStart)));
+
+        return Mathf.Clamp(Mathf.Max(byDepth, byDistance) + Random.Range(-1, 2), 1, 20);
+    }
+
     // ----- Служебное -----
 
     /// <summary>Убрать врагов, оставшихся далеко за спиной: их место займут новые.</summary>
@@ -146,6 +188,12 @@ public class SpawnDirector : MonoBehaviour
             if (wolf.IsDead) continue;
             if (DistanceFlat(wolf.transform.position, _player.position) > cullDistance)
                 Destroy(wolf.gameObject);
+        }
+        foreach (var robot in FindObjectsOfType<Robot>())
+        {
+            if (robot.IsDead) continue;
+            if (DistanceFlat(robot.transform.position, _player.position) > cullDistance)
+                Destroy(robot.gameObject);
         }
     }
 
@@ -172,6 +220,32 @@ public class SpawnDirector : MonoBehaviour
             float y = _world.GetHeight(x, z);
             if (y < waterLevel + 0.9f) continue; // не спавним в прудах
             if (Cities.InAny(x, z, 12f)) continue; // города — безопасная зона
+
+            pos = new Vector3(x, y, z);
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Точка спавна роботов: только в биоме руин, не в воде, не в городе и не на крутом склоне.
+    /// </summary>
+    private bool TryPickRuinsSpot(out Vector3 pos)
+    {
+        pos = Vector3.zero;
+        for (int i = 0; i < 40; i++)
+        {
+            float ang = Random.Range(0f, 360f) * Mathf.Deg2Rad;
+            float dist = Random.Range(60f, 190f);
+            float x = _player.position.x + Mathf.Cos(ang) * dist;
+            float z = _player.position.z + Mathf.Sin(ang) * dist;
+
+            if (_world.BiomeAt(x, z) != Biome.Ruins) continue;
+            if (_world.GetSlope(x, z, 1.5f) > 0.6f) continue;
+
+            float y = _world.GetHeight(x, z);
+            if (y < _world.WaterLevel + 0.9f) continue;
+            if (Cities.InAny(x, z, 12f)) continue;
 
             pos = new Vector3(x, y, z);
             return true;
@@ -210,6 +284,8 @@ public class SpawnDirector : MonoBehaviour
         foreach (var w in FindObjectsOfType<Wolf>()) if (!w.IsDead) n++;
         return n;
     }
+
+    public static int AliveRobots() => Robot.AliveCount;
 
     /// <summary>Сколько пар враждующих бандитов уже сошлись в бою (ближе 20 м друг к другу).</summary>
     public static int ActiveSkirmishes()

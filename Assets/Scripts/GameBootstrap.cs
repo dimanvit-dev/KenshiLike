@@ -39,6 +39,7 @@ public class GameBootstrap : MonoBehaviour
         SpawnWolves();
         SpawnBandits();
         SpawnCamps();
+        SpawnRuinsRobots();
         Cities.BuildAll(_world, _world.Seed); // города: стены, дома, рынок, стража и торговцы
         Caravan.SpawnAll(3); // караваны между городами (или лагерями, если городов нет)
         NightWatch.Ensure();  // B-5: ночные стаи волков
@@ -144,6 +145,7 @@ public class GameBootstrap : MonoBehaviour
         Debug.Log($"[DIAG] MeshRenderer={renderers.Length}, валидных материалов={valid}, " +
                   $"бандитов={FindObjectsOfType<Bandit>().Length} (мертвых={deadBandits}, живых={SpawnDirector.AliveBandits()}), " +
                   $"волков={FindObjectsOfType<Wolf>().Length} (мертвых={deadWolves}, живых={SpawnDirector.AliveWolves()}), " +
+                  $"роботов={Robot.AliveCount}, " +
                   $"стычек={SpawnDirector.ActiveSkirmishes()}, " +
                   $"шейдер={(GameShaders.Diffuse != null ? "OK" : "NULL")}, " +
                   $"player={(player != null ? player.transform.position.ToString() : "нет")}, " +
@@ -336,6 +338,46 @@ public class GameBootstrap : MonoBehaviour
         }
 
         Debug.Log($"[World] лагерей заспавнено: {centers.Count}");
+    }
+
+    /// <summary>
+    /// Роботы в заброшенных руинах: город-призрак у старта заселён машинами.
+    /// Уровень растёт к центру руин (край — 3-5, сердце — до 20).
+    /// </summary>
+    private void SpawnRuinsRobots()
+    {
+        const int count = 10;
+        Vector3 home = new Vector3(BiomeMap.RuinsAnchor.x, _world.GetHeight(BiomeMap.RuinsAnchor.x, BiomeMap.RuinsAnchor.y),
+                                   BiomeMap.RuinsAnchor.y);
+
+        int spawned = 0;
+        for (int i = 0; i < count; i++)
+        {
+            Vector3 pos = Vector3.zero;
+            bool found = false;
+            for (int tries = 0; tries < 40 && !found; tries++)
+            {
+                float ang = Random.Range(0f, 360f) * Mathf.Deg2Rad;
+                float rad = Mathf.Sqrt(Random.value) * BiomeMap.RuinsAnchorRadius;
+                float x = BiomeMap.RuinsAnchor.x + Mathf.Cos(ang) * rad;
+                float z = BiomeMap.RuinsAnchor.y + Mathf.Sin(ang) * rad;
+                if (_world.BiomeAt(x, z) != Biome.Ruins) continue;
+                if (_world.GetSlope(x, z, 1.5f) > 0.6f) continue;
+                pos = new Vector3(x, _world.GetHeight(x, z), z);
+                found = true;
+            }
+            if (!found) continue;
+
+            var go = new GameObject("Robot");
+            go.transform.position = pos;
+            go.transform.localScale = Vector3.one * Random.Range(1f, 1.12f);
+            Robot.ForceNextLevel(SpawnDirector.RobotLevelAt(pos));
+            var robot = go.AddComponent<Robot>();
+            robot.SetHome(home, 20f);
+            spawned++;
+        }
+
+        Debug.Log($"[World] роботов в заброшенных руинах: {spawned} (город-призрак @ {BiomeMap.RuinsAnchor.x:0},{BiomeMap.RuinsAnchor.y:0})");
     }
 
     private GameObject SpawnCameraRig()

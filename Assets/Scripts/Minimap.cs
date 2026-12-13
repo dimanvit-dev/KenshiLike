@@ -124,6 +124,13 @@ public class Minimap : MonoBehaviour
             Add(wolf.transform.position, new Color(1f, 0.55f, 0.15f), 2.4f);
         }
 
+        // Роботы руин — пурпурные точки (стражи заброшенного города)
+        foreach (var robot in FindObjectsOfType<Robot>())
+        {
+            if (robot.IsDead) continue;
+            Add(robot.transform.position, new Color(0.95f, 0.35f, 0.85f), 3.0f);
+        }
+
         // Торговцы живут отдельными объектами (без Bandit) — отдельные жёлтые точки
         foreach (var trader in FindObjectsOfType<Trader>())
             Add(trader.transform.position, new Color(1f, 0.88f, 0.25f), 4.2f);

@@ -38,13 +38,13 @@ public static class RuinsScatter
     /// Все случайные значения — из переданного rng (сид чанка), поэтому детерминировано.
     /// </summary>
     public static List<Vector3> AppendTo(ProceduralMesh.Batch batch, WorldGenerator world,
-        int cx, int cz, System.Random rng, float chunkSize)
+        int cx, int cz, System.Random rng, float chunkSize, double chance = 0.35)
     {
         EnsureTemplates();
         var spots = new List<Vector3>();
 
-        // 35% чанков — руины; позиция внутри чанка с отступом 8 м от границ
-        if (rng.NextDouble() > 0.35) return spots;
+        // chance чанков — руины (в биоме руин вероятность 100%); позиция внутри чанка с отступом 8 м от границ
+        if (rng.NextDouble() > chance) return spots;
 
         float x0 = cx * chunkSize, z0 = cz * chunkSize;
         float rx = x0 + 8f + (float)RR(rng, 0f, chunkSize - 16f);

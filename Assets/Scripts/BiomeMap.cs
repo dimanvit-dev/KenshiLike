@@ -1,21 +1,37 @@
 using UnityEngine;
 
 /// <summary>
-/// Биомы пустоши: выжженная пустыня, скалы и джунгли.
-/// Зоны задаются двумя низкочастотными шумами Перлина — границы получаются
+/// Биомы пустоши: выжженная пустыня, скалы, джунгли, болото и заброшенные руины.
+/// Зоны задаются низкочастотными шумами Перлина — границы получаются
 /// извилистыми и не зависят от чанков, поэтому переходы не рвут мир.
+/// Руины — ещё и фиксированный «город-призрак» недалеко от старта: там гарантированно
+/// живут роботы, иначе новый биом можно было бы искать очень долго.
 /// Все параметры (высота, плотность растительности, палитра) — чистые функции координат.
 /// </summary>
-public enum Biome { Desert, Rocks, Jungle, Swamp }
+public enum Biome { Desert, Rocks, Jungle, Swamp, Ruins }
 
 public static class BiomeMap
 {
+    /// <summary>Центр гарантированного «города-призрака» (заброшенные руины у старта).</summary>
+    public static readonly Vector2 RuinsAnchor = new Vector2(-150f, 120f);
+
+    /// <summary>Радиус ядра руин: здесь всегда руины, дальше — рваная кайма по шуму.</summary>
+    public const float RuinsAnchorRadius = 62f;
+
     /// <summary>Биом в точке карты.</summary>
     public static Biome At(float x, float z)
     {
         float jungle = JungleNoise(x, z);
         float rocks = RocksNoise(x, z);
         float swamp = SwampNoise(x, z);
+        float ruins = RuinsNoise(x, z);
+
+        // Руины — искусственный биом, приоритет выше природных
+        if (Vector2.Distance(new Vector2(x, z), RuinsAnchor) < RuinsAnchorRadius) return Biome.Ruins;
+        // Кайма города-призрака: чем ближе к ядру, тем легче шуму «дотянуть» до руин —
+        // граница получается рваной, как у природных биомов
+        float fringe = 1f - Mathf.Clamp01((Vector2.Distance(new Vector2(x, z), RuinsAnchor) - RuinsAnchorRadius) / 40f);
+        if (ruins + fringe * 0.45f > 0.60f) return Biome.Ruins;
 
         // Болото — самый «мокрый» биом: приоритет выше джунглей и скал
         if (swamp > 0.545f && swamp >= jungle && swamp >= rocks) return Biome.Swamp;
@@ -23,6 +39,9 @@ public static class BiomeMap
         if (rocks > 0.60f) return Biome.Rocks;
         return Biome.Desert;
     }
+
+    private static float RuinsNoise(float x, float z) =>
+        Mathf.PerlinNoise(x * 0.0027f + 611f, z * 0.0027f + 47f);
 
     private static float SwampNoise(float x, float z) =>
         Mathf.PerlinNoise(x * 0.0031f + 451f, z * 0.0031f + 733f);
@@ -41,6 +60,7 @@ public static class BiomeMap
             case Biome.Jungle: return -2.6f;
             case Biome.Swamp: return -3.4f;
             case Biome.Rocks: return 1.4f;
+            case Biome.Ruins: return 0.35f;   // каменный фундамент города чуть приподнят
             default: return 0f;
         }
     }
@@ -53,6 +73,7 @@ public static class BiomeMap
             case Biome.Jungle: return 0.18f;
             case Biome.Swamp: return 0.10f;
             case Biome.Rocks: return 0.55f;
+            case Biome.Ruins: return 0.28f;   // развалины: бугры щебня, но проходимо
             default: return 0.22f;
         }
     }
@@ -64,6 +85,7 @@ public static class BiomeMap
             case Biome.Rocks: return "Скалы";
             case Biome.Jungle: return "Джунгли";
             case Biome.Swamp: return "Болото";
+            case Biome.Ruins: return "Заброшенные руины";
             default: return "Пустошь";
         }
     }
@@ -93,6 +115,13 @@ public static class BiomeMap
                     Color reed = new Color(0.27f, 0.31f, 0.17f);
                     return Color.Lerp(mud, reed, macro);
                 }
+            case Biome.Ruins:
+                {
+                    // выгоревшая земля и каменная пыль мёртвого города
+                    Color ash = new Color(0.28f, 0.27f, 0.26f);
+                    Color dust = new Color(0.42f, 0.40f, 0.36f);
+                    return Color.Lerp(ash, dust, macro);
+                }
             default:
                 {
                     Color dustA = new Color(0.52f, 0.42f, 0.27f);
@@ -110,6 +139,7 @@ public static class BiomeMap
             case Biome.Rocks: return new Color(0.46f, 0.44f, 0.42f);
             case Biome.Jungle: return new Color(0.34f, 0.36f, 0.28f);
             case Biome.Swamp: return new Color(0.26f, 0.28f, 0.22f);
+            case Biome.Ruins: return new Color(0.50f, 0.49f, 0.46f);   // бетон и плиты
             default: return new Color(0.47f, 0.43f, 0.39f);
         }
     }
@@ -137,6 +167,13 @@ public static class BiomeMap
                     Color grey = new Color(0.34f, 0.34f, 0.28f);
                     return Color.Lerp(dry, grey, t);
                 }
+            case Biome.Ruins:
+                {
+                    // сухие серо-зелёные сорняки, пробившиеся сквозь плиты
+                    Color dry = new Color(0.30f, 0.30f, 0.22f);
+                    Color grey = new Color(0.42f, 0.40f, 0.30f);
+                    return Color.Lerp(dry, grey, t);
+                }
             default:
                 {
                     Color straw = new Color(0.55f, 0.45f, 0.24f);
@@ -153,6 +190,7 @@ public static class BiomeMap
         {
             case Biome.Jungle: return 1.9f;
             case Biome.Swamp: return 1.5f;
+            case Biome.Ruins: return 0.3f;    // жизни почти нет: щебень и плиты
             case Biome.Rocks: return 0.35f;
             default: return 1f;
         }
@@ -165,6 +203,7 @@ public static class BiomeMap
         {
             case Biome.Jungle: return 0.35f;
             case Biome.Swamp: return 0.6f;
+            case Biome.Ruins: return 2.0f;    // обломки стен и плит
             case Biome.Rocks: return 2.4f;
             default: return 1f;
         }
