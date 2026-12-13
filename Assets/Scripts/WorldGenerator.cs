@@ -570,7 +570,11 @@ public class WorldGenerator : MonoBehaviour
 
         // Детерминированная вариация оттенка (без Random — иначе чанки бы "мерцали")
         float v = 0.94f + 0.12f * Mathf.PerlinNoise(x * 3.1f + 7.7f, z * 3.3f - 4.1f);
-        return new Color(c.r * v, c.g * v, c.b * v);
+
+        // Альфа = код биома (0, 1/3, 2/3): шейдер по нему выбирает рисунок поверхности
+        // (дюны пустоши, трещины скал, мох джунглей). У пропсов альфа 1 — детализация выкл.
+        float biomeCode = biome == Biome.Rocks ? 1f : biome == Biome.Jungle ? 2f : 0f;
+        return new Color(c.r * v, c.g * v, c.b * v, biomeCode / 3f);
     }
 
     /// <summary>Биом в точке (для спавна, миникарты и диагностики).</summary>

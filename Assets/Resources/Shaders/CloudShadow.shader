@@ -5,7 +5,7 @@ Shader "KenshiLike/CloudShadow"
 {
     Properties
     {
-        _Strength ("Strength", Range(0.0, 1.0)) = 0.32
+        _Strength ("Strength", Range(0.0, 1.0)) = 0.18
         _Scale ("Scale", Float) = 0.018
         _Speed ("Speed", Float) = 0.55
         _ShadowColor ("Shadow Color", Color) = (0.05, 0.08, 0.14, 1.0)
@@ -96,7 +96,7 @@ Shader "KenshiLike/CloudShadow"
                 float n = fbm(p);
 
                 // мягкие облачные пятна: плавные края, лёгкая прозрачность
-                float alpha = smoothstep(0.52, 0.74, n) * _Strength;
+                float alpha = smoothstep(0.62, 0.82, n) * _Strength; // реже и мягче: облачных пятен меньше
                 fixed4 col = fixed4(_ShadowColor.rgb, alpha);
 
                 UNITY_APPLY_FOG(i.fogCoord, col);

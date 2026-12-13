@@ -36,6 +36,63 @@ Shader "KenshiLike/SimpleDiffuse"
 
             fixed4 _Color;
 
+            // --- процедурная детализация поверхности ---
+            float hash21(float2 p) { return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453123); }
+
+            float vnoise(float2 p)
+            {
+                float2 i = floor(p);
+                float2 f = frac(p);
+                float2 u = f * f * (3.0 - 2.0 * f);
+                return lerp(lerp(hash21(i), hash21(i + float2(1.0, 0.0)), u.x),
+                            lerp(hash21(i + float2(0.0, 1.0)), hash21(i + float2(1.0, 1.0)), u.x), u.y);
+            }
+
+            float fbm2(float2 p)
+            {
+                float v = 0.0;
+                float a = 0.55;
+                for (int k = 0; k < 3; k++)
+                {
+                    v += a * vnoise(p);
+                    p = p * 2.07 + float2(13.7, 7.3);
+                    a *= 0.5;
+                }
+                return v;
+            }
+
+            // Рисунок поверхности по биому: 0 — пустошь, 1 — скалы, 2 — джунгли.
+            // Альфа вершинного цвета хранит код биома; у пропсов альфа 1 => детали нет.
+            float SurfaceDetail(float3 wp, float biome)
+            {
+                if (biome > 2.5) return 1.0;
+
+                float2 uv = wp.xz;
+
+                if (biome < 0.5)
+                {
+                    // пустошь: пологие дюны и мелкая зернистость песка
+                    float dunes = sin((uv.x * 0.55 + uv.y * 1.35) * 3.0 + fbm2(uv * 0.35) * 6.0) * 0.5 + 0.5;
+                    float grain = vnoise(uv * 2.6) - 0.5;
+                    return 0.90 + 0.11 * dunes + 0.09 * grain;
+                }
+
+                if (biome < 1.5)
+                {
+                    // скалы: трещины по fbm и горизонтальная слоистость
+                    float f = abs(fbm2(uv * 0.85 + float2(3.1, 7.7)) - 0.5);
+                    float crack = smoothstep(0.0, 0.04, f);       // 0 на трещине
+                    float strata = 0.96 + 0.07 * sin(uv.x * 2.6 + fbm2(uv * 0.22) * 5.0);
+                    float grain = vnoise(uv * 3.2) - 0.5;
+                    return lerp(0.78, 1.05, crack) * strata + 0.05 * grain;
+                }
+
+                // джунгли: пятна мха и более крупная зернистость
+                float moss = smoothstep(0.28, 0.72, fbm2(uv * 0.8));
+                float grain2 = vnoise(uv * 3.4) - 0.5;
+                return 0.86 + 0.22 * moss + 0.06 * grain2;
+            }
+
             struct appdata
             {
                 float4 vertex : POSITION;
@@ -80,7 +137,8 @@ Shader "KenshiLike/SimpleDiffuse"
                 fixed3 lighting = _LightColor0.rgb * ndl + ambient;
 
                 fixed4 col;
-                col.rgb = _Color.rgb * i.vcolor.rgb * lighting;
+                float detail = SurfaceDetail(i.worldPos, i.vcolor.a * 3.0);
+                col.rgb = _Color.rgb * i.vcolor.rgb * lighting * detail;
                 col.a = _Color.a;
 
                 UNITY_APPLY_FOG(i.fogCoord, col);

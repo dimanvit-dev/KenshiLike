@@ -259,6 +259,8 @@ KillRegistry, чанкенный WorldGenerator, изменения Bandit/Wolf/
 
 - 2026-12-12 | Agent A | Квесты и диалоги: `QuestDatabase` (JSON `quests.json` в persistentDataPath, 4 стартовых квеста), `QuestLog` (принятие/прогресс/сдача, сохранение в save.json), `DialogueSystem` (E у NPC: приветствие, «Взять», прогресс, «Сдать»; торговцы ищутся отдельно от Bandit), `QuestEditor` (F2: список, поля, тип задачи/даритель, награды, тексты, сохранить/перезагрузить). ЛКМ при открытых окнах не бьёт | `QuestData.cs`, `QuestLog.cs`, `DialogueSystem.cs`, `QuestEditor.cs`, `GameBootstrap.cs`, `SwordCombat.cs`, `SaveSystem.cs`, `ControlsHint.cs`, `README.md` | сборка OK, `quests.json` создан (2467 Б), скриншоты редактора и диалога, 0 исключений
 
+- 2026-12-13 | Agent A | Текстуры биомов: в `SimpleDiffuse` добавлена процедурная детализация поверхности по коду биома (альфа вершинного цвета): дюны и зерно песка в пустоши, трещины/слоистость камня в скалах, мох в джунглях; у пропсов и построек детализация выключена (альфа=1). Облачные тени ослаблены: сила 0.32→0.18, порог smoothstep 0.52–0.74 → 0.62–0.82 | `Resources/Shaders/SimpleDiffuse.shader`, `Resources/Shaders/CloudShadow.shader`, `WorldGenerator.cs`, `README.md` | build OK, скриншоты пустоши и скал с рисунком поверхности, 0 исключений
+
 ## 10. Журнал
 
 Формат: `YYYY-MM-DD | агент | что сделано | файлы | проверка`.
