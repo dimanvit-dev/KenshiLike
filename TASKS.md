@@ -299,6 +299,8 @@ KillRegistry, чанкенный WorldGenerator, изменения Bandit/Wolf/
 
 - 2026-12-13 | Agent A | Боевая глубина и квесты руин: **X** — сильный удар (урон ×1.8, шире зона, медленнее), **V** — уклонение-рывок 9 м/с с 0.32 с неуязвимости и КД 1.1 с (`PlayerController.Invulnerable/DodgeVisual`, анимация приседа, удары врагов проходят мимо), `SwordCombat.TryAttack(..., heavy)`. Квесты: `task=robot/boss` в `QuestLog` (счётчики `RobotsKilled`/`BossKilled`), новые поручения «Железные стражи» и «Страж мёртвого города», автоматическая миграция старых `quests.json`, задачи в редакторе F2, `QuestDatabase.EnsureLoaded` на старте | `SwordCombat.cs`, `PlayerController.cs`, `Samurai.cs`, `QuestLog.cs`, `QuestData.cs`, `QuestEditor.cs`, `GameBootstrap.cs`, `ControlsHint.cs`, `README.md`, `GAME_DESCRIPTION.md` | build OK, quests.json 4→6 (миграция), 0 исключений
 
+- 2026-12-13 | Agent A | Нормал-мапы построек: попытка добавить 4 карты (`wood/stone/roof/plaster`) и трипланарный нормал-маппинг уперлась в лимит 16 сэмплеров шейдера (5+5 земли + 4+4 пропов = 18) — albedo пропал, город стал плоским; откатил нормали пропов и их генерацию, текстуры построек вернулись. Нормали остались у брони и земли; в README добавлено ограничение | `Resources/Shaders/SimpleDiffuse.shader`, `GameShaders.cs`, `Tools/gen_prop_textures.ps1`, `README.md` | build OK, скриншот `propfix.png`, 0 исключений
+
 ## 10. Журнал
 
 Формат: `YYYY-MM-DD | агент | что сделано | файлы | проверка`.
