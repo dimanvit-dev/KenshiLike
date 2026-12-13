@@ -759,6 +759,20 @@ public class Samurai : MonoBehaviour
                 _capeStrips[i].localRotation = Quaternion.Euler(
                     sway * 0.35f + i * 2f, 0f, Mathf.Sin(_time * 2.1f + i * 1.7f) * 2.5f);
         }
+
+        // ---- Уклонение: быстрое приседание-рывок ----
+        float dodge = PlayerController.DodgeVisual;
+        if (dodge > 0.01f)
+        {
+            Vector3 dh = _hips.localPosition;
+            dh.y = HipY - 0.16f * dodge;
+            _hips.localPosition = dh;
+            _torso.localRotation = Quaternion.Euler(_lean + 26f * dodge, 0f, 0f);
+            _hipL.localRotation = Quaternion.Euler(-55f * dodge, 0f, 0f);
+            _hipR.localRotation = Quaternion.Euler(-55f * dodge, 0f, 0f);
+            _kneeL.localRotation = Quaternion.Euler(80f * dodge, 0f, 0f);
+            _kneeR.localRotation = Quaternion.Euler(80f * dodge, 0f, 0f);
+        }
     }
 
     // Сглаживание фаз удара: без него движение читается как рывок робота

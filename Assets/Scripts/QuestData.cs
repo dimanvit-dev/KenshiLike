@@ -62,6 +62,7 @@ public static class QuestDatabase
                 if (data != null && data.quests != null && data.quests.Count > 0)
                 {
                     _quests.AddRange(data.quests);
+                    EnsureRuinsQuests();
                     return;
                 }
             }
@@ -94,6 +95,24 @@ public static class QuestDatabase
         foreach (var q in _quests)
             if (q != null && q.id == id) return q;
         return null;
+    }
+
+    /// <summary>Добавляет новые квесты руин в уже существующий quests.json (по id).</summary>
+    private static void EnsureRuinsQuests()
+    {
+        bool changed = false;
+        foreach (var def in Defaults())
+        {
+            if (def.id != "ruins_robots" && def.id != "ruins_boss") continue;
+            if (Find(def.id) != null) continue;
+            _quests.Add(def);
+            changed = true;
+        }
+        if (changed)
+        {
+            Save();
+            Debug.Log("[QuestDB] добавлены новые поручения руин");
+        }
     }
 
     public static void Add(QuestDef quest)
@@ -144,6 +163,22 @@ public static class QuestDatabase
             offerText = "Дойди до города и передай — тебе заплатят.",
             doneText = "Письмо дошло? Вот твоя награда.",
             task = "deliver", cityName = "Каменный Брод", target = 1, rewardGold = 80
+        },
+        new QuestDef
+        {
+            id = "ruins_robots", giver = "trader", title = "Железные стражи",
+            greeting = "В заброшенных руинах ожили старые машины: караваны обходят город-призрак стороной.",
+            offerText = "Уничтожь трёх роботов — заплачу за железо и за спокойный путь.",
+            doneText = "Значит, машины снова спят. Держи плату.",
+            task = "robot", target = 3, rewardGold = 120
+        },
+        new QuestDef
+        {
+            id = "ruins_boss", giver = "citizen", title = "Страж мёртвого города",
+            greeting = "В сердце руин стоит башня, а под ней — золотой страж. Никто не вернулся.",
+            offerText = "Сокруши Стража руин — и пустошь запомнит твоё имя.",
+            doneText = "Страж пал? Вот это сила. Возьми всё, что собрали для тебя.",
+            task = "boss", target = 1, rewardGold = 250, rewardItem = "целебное зелье"
         },
     };
 }

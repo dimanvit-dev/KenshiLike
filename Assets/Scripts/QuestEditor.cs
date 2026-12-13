@@ -17,7 +17,7 @@ public class QuestEditor : MonoBehaviour
     private string _status = "";
 
     private static readonly string[] Givers = { "any", "trader", "citizen" };
-    private static readonly string[] Tasks = { "bandit", "wolf", "item", "deliver" };
+    private static readonly string[] Tasks = { "bandit", "wolf", "item", "deliver", "robot", "boss" };
 
     private void Update()
     {

@@ -230,13 +230,14 @@ public static class GameShaders
 
     private static readonly Dictionary<string, Texture2D> _charTextures = new Dictionary<string, Texture2D>();
 
-    /// <summary>Сколько текстур персонажа реально загружено (для [DIAG]).</summary>
+    /// <summary>Сколько альбедо-текстур персонажа загружено (для [DIAG]; карты нормалей не считаются).</summary>
     public static int CharacterTextureCount
     {
         get
         {
             int n = 0;
-            foreach (var kv in _charTextures) if (kv.Value != null) n++;
+            foreach (var kv in _charTextures)
+                if (kv.Value != null && !kv.Key.EndsWith("_n")) n++;
             return n;
         }
     }

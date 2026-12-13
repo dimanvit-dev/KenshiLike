@@ -297,6 +297,8 @@ KillRegistry, чанкенный WorldGenerator, изменения Bandit/Wolf/
 
 - 2026-12-13 | Agent A | Скриншоты сборки вынесены в отдельную папку: `smoke.ps1` по умолчанию пишет `Build\Screenshots\shot.png` (папка создаётся автоматически, `-Shot` по-прежнему переопределяет), `front_shot.ps1`/`front_shot_b.ps1` — туда же под своими именами; старые PNG из корня `Build` перемещены (136 файлов), корень оставлен под exe/данные/логи; README и AGENTS обновлены | `Tools/smoke.ps1`, `Tools/front_shot.ps1`, `Tools/front_shot_b.ps1`, `AGENTS.md`, `README.md` | smoke OK, скриншот `Build\Screenshots\shot.png`, 0 исключений
 
+- 2026-12-13 | Agent A | Боевая глубина и квесты руин: **X** — сильный удар (урон ×1.8, шире зона, медленнее), **V** — уклонение-рывок 9 м/с с 0.32 с неуязвимости и КД 1.1 с (`PlayerController.Invulnerable/DodgeVisual`, анимация приседа, удары врагов проходят мимо), `SwordCombat.TryAttack(..., heavy)`. Квесты: `task=robot/boss` в `QuestLog` (счётчики `RobotsKilled`/`BossKilled`), новые поручения «Железные стражи» и «Страж мёртвого города», автоматическая миграция старых `quests.json`, задачи в редакторе F2, `QuestDatabase.EnsureLoaded` на старте | `SwordCombat.cs`, `PlayerController.cs`, `Samurai.cs`, `QuestLog.cs`, `QuestData.cs`, `QuestEditor.cs`, `GameBootstrap.cs`, `ControlsHint.cs`, `README.md`, `GAME_DESCRIPTION.md` | build OK, quests.json 4→6 (миграция), 0 исключений
+
 ## 10. Журнал
 
 Формат: `YYYY-MM-DD | агент | что сделано | файлы | проверка`.

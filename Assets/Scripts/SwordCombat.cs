@@ -39,6 +39,7 @@ public class SwordCombat : MonoBehaviour
     private float _cooldown;
     private float _pendingHit = -1f;
     private bool _hitApplied;
+    private bool _heavy;
 
     public float Health { get; private set; }
 
@@ -95,6 +96,12 @@ public class SwordCombat : MonoBehaviour
             !DialogueSystem.IsOpen && !QuestEditor.IsOpen)
             TryAttack();
 
+        // X — сильный удар: медленнее, но в 1.8 раза больнее
+        if (Input.GetKeyDown(KeyCode.X) && !IsBlocking &&
+            !InventoryUI.IsOpen && !CraftingUI.IsOpen && !BigMapUI.IsOpen &&
+            !DialogueSystem.IsOpen && !QuestEditor.IsOpen)
+            TryAttack(false, true);
+
         // Естественное заживление: медленно восстанавливается, если долго не били
         if (Health > 0f && Health < MaxHealth && Time.time - _lastDamageTime > regenDelay)
             Health = Mathf.Min(MaxHealth, Health + regenPerSecond * Time.deltaTime);
@@ -116,18 +123,20 @@ public class SwordCombat : MonoBehaviour
     /// ignoreFacing — автопилот уже развернул корпус к цели, конус не нужен.
     /// Возвращает false, если удар ещё на перезарядке.
     /// </summary>
-    public bool TryAttack(bool ignoreFacing = false)
+    public bool TryAttack(bool ignoreFacing = false, bool heavy = false)
     {
         if (_cooldown > 0f) return false;
 
-        float duration = Mathf.Clamp(AttackCooldown, 0.32f, 0.85f);
-        _cooldown = duration;
-        _pendingHit = _samurai != null ? duration * Samurai.HitPhase : hitDelay;
+        _heavy = heavy;
+        float duration = Mathf.Clamp(AttackCooldown * (heavy ? 1.35f : 1f), 0.32f, 0.95f);
+        _cooldown = duration * (heavy ? 1.35f : 1f);
+        _pendingHit = _samurai != null ? duration * Samurai.HitPhase : hitDelay * (heavy ? 1.35f : 1f);
         _hitApplied = false;
         _ignoreFacing = ignoreFacing;
 
         if (_samurai != null) _samurai.TriggerAttack(duration);
-        GameAudio.PlayAt(transform.position + Vector3.up, GameAudio.Swing, 0.45f, Random.Range(0.92f, 1.08f));
+        GameAudio.PlayAt(transform.position + Vector3.up, GameAudio.Swing,
+                         heavy ? 0.70f : 0.45f, heavy ? 0.80f : Random.Range(0.92f, 1.08f));
         return true;
     }
 
@@ -146,8 +155,8 @@ public class SwordCombat : MonoBehaviour
         Vector3 origin = transform.position + Vector3.up * 0.9f;
         Vector3 forward = Quaternion.Euler(0f, transform.eulerAngles.y, 0f) * Vector3.forward;
 
-        float damage = AttackDamage;
-        float range = AttackRange + 0.65f;   // широкий замах: попасть проще
+        float damage = AttackDamage * (_heavy ? 1.8f : 1f);
+        float range = AttackRange + (_heavy ? 0.95f : 0.65f);   // сильный удар шире
 
         foreach (var wolf in FindObjectsOfType<Wolf>())
         {
@@ -283,6 +292,14 @@ public class SwordCombat : MonoBehaviour
     public void TakeDamage(float amount, GameObject source = null)
     {
         if (Health <= 0f) return;
+
+        // Уклонение (V): рывок с неуязвимостью — удар проходит мимо
+        if (PlayerController.Invulnerable)
+        {
+            GameAudio.PlayAt(transform.position + Vector3.up, GameAudio.Swing, 0.45f, 1.5f);
+            BloodFX.Burst(transform.position + Vector3.up * 0.8f, new Color(0.75f, 0.70f, 0.55f), 5, 1.2f);
+            return;
+        }
 
         // Идеальный блок: меч поднят в последние 0.28 с — урон полностью парирован,
         // атакующий теряет равновесие.

@@ -20,10 +20,33 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private float gravity = -25f;
     [SerializeField] private float jumpHeight = 1.6f;
 
+    [Header("Уклонение")]
+    [SerializeField] private float dodgeSpeed = 9f;
+    [SerializeField] private float dodgeDuration = 0.32f;
+    [SerializeField] private float dodgeCooldown = 1.1f;
+
     private CharacterController _controller;
     private ThirdPersonCamera _camera;
     private WorldGenerator _world;
     private float _verticalVelocity;
+    private float _dodgeTimer;
+    private float _dodgeCd;
+    private Vector3 _dodgeDir;
+    private static PlayerController _instance;
+
+    /// <summary>Неуязвимость на время уклонения (V).</summary>
+    public static bool Invulnerable => _instance != null && _instance._dodgeTimer > 0f;
+
+    /// <summary>0..1 для анимации: пик приседания в середине уклонения.</summary>
+    public static float DodgeVisual
+    {
+        get
+        {
+            if (_instance == null || _instance._dodgeTimer <= 0f) return 0f;
+            float k = 1f - Mathf.Clamp01(_instance._dodgeTimer / _instance.dodgeDuration);
+            return Mathf.Sin(k * Mathf.PI);
+        }
+    }
 
     // Внешнее управление (автопилот): направление в мировых координатах
     private bool _external;
@@ -90,6 +113,12 @@ public class PlayerController : MonoBehaviour
     private void Awake()
     {
         _controller = GetComponent<CharacterController>();
+        _instance = this;
+    }
+
+    private void OnDestroy()
+    {
+        if (_instance == this) _instance = null;
     }
 
     private void Update()
@@ -128,6 +157,41 @@ public class PlayerController : MonoBehaviour
             _externalDir = Vector3.zero;
             _externalRun = false;
             _externalJump = false;
+        }
+
+        // Уклонение (V): рывок в сторону ввода, 0.32 с неуязвимости
+        _dodgeCd -= Time.deltaTime;
+        if (!mapOpen && _dodgeCd <= 0f && _controller.isGrounded && Input.GetKeyDown(KeyCode.V) &&
+            !InventoryUI.IsOpen && !CraftingUI.IsOpen && !DialogueSystem.IsOpen && !QuestEditor.IsOpen)
+        {
+            Vector3 dir = _external ? _externalDir : Vector3.zero;
+            if (dir.sqrMagnitude < 0.01f && _camera != null)
+            {
+                Vector3 fwd = _camera.ForwardOnPlane;
+                Vector3 right = new Vector3(fwd.z, 0f, -fwd.x);
+                dir = fwd * v + right * h;
+            }
+            if (dir.sqrMagnitude < 0.01f) dir = -transform.forward;
+
+            _dodgeDir = dir.normalized;
+            _dodgeTimer = dodgeDuration;
+            _dodgeCd = dodgeCooldown;
+            GameAudio.PlayAt(transform.position, GameAudio.Swing, 0.35f, 1.35f);
+            ThirdPersonCamera.Shake(0.05f);
+        }
+
+        if (_dodgeTimer > 0f)
+        {
+            _dodgeTimer -= Time.deltaTime;
+            transform.rotation = Quaternion.LookRotation(_dodgeDir);
+
+            if (_controller.isGrounded) _verticalVelocity = -2f;
+            else _verticalVelocity += gravity * Time.deltaTime;
+
+            _controller.Move(_dodgeDir * dodgeSpeed * Time.deltaTime +
+                             Vector3.up * _verticalVelocity * Time.deltaTime);
+            LastMove = _dodgeDir * dodgeSpeed;
+            return;
         }
 
         if (_external && !mapOpen)

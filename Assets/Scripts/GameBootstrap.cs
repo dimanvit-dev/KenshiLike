@@ -28,7 +28,9 @@ public class GameBootstrap : MonoBehaviour
 
         // Цикл дня/ночи и пыльные бури; система квестов (нейтральные NPC дают поручения)
         worldGo.AddComponent<DayNightCycle>();
+        // Квесты и система диалогов загружаются сразу: quests.json создаётся при первом запуске
         _ = QuestSystem.Instance;
+        QuestDatabase.EnsureLoaded();
         _ = RuinLoot.Instance; // тайники лута в руинах (Agent B)
 
         var camGo = SpawnCameraRig();
@@ -157,7 +159,7 @@ public class GameBootstrap : MonoBehaviour
                   $"волков={FindObjectsOfType<Wolf>().Length} (мертвых={deadWolves}, живых={SpawnDirector.AliveWolves()}), " +
                   $"роботов={Robot.AliveCount}, зарядов={Robot.BoltsFired}, станций={CraftingStation.All.Count}, " +
                   $"стычек={SpawnDirector.ActiveSkirmishes()}, " +
-                  $"шейдер={(GameShaders.Diffuse != null ? "OK" : "NULL")}, персонаж_текстур={GameShaders.CharacterTextureCount}/5, земля_текстур={GameShaders.TerrainTextureCount}/5, земля_нормалей={GameShaders.TerrainNormalCount}/5, проп_текстур={GameShaders.PropTextureCount}/4, " +
+                  $"шейдер={(GameShaders.Diffuse != null ? "OK" : "NULL")}, персонаж_текстур={GameShaders.CharacterTextureCount}/6, земля_текстур={GameShaders.TerrainTextureCount}/5, земля_нормалей={GameShaders.TerrainNormalCount}/5, проп_текстур={GameShaders.PropTextureCount}/4, " +
                   $"player={(player != null ? player.transform.position.ToString() : "нет")}, " +
                   $"camera={(cam != null ? cam.transform.position.ToString() : "нет")}, " +
                   $"groundAtSpawn={groundAtSpawn:F2}, nearestWolf={nearestWolf:F1}m, биом={(player != null && _world != null ? BiomeMap.Russian(_world.BiomeAt(player.transform.position.x, player.transform.position.z)) : "?")}, чанков={(_world != null ? _world.ChunkCount : -1)}, городов={Cities.All.Count}, тайников-руин={RuinLoot.SpotCount}, лицо_к_камере={faceCam:0.00}, {loadout}");

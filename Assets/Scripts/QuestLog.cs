@@ -40,6 +40,7 @@ public static class QuestLog
         {
             case "bandit": return GameProgress.BanditsKilled;
             case "wolf": return Wolf.KillCount;
+            case "robot": return GameProgress.RobotsKilled;
             default: return 0;
         }
     }
@@ -55,6 +56,8 @@ public static class QuestLog
         {
             case "bandit": return Mathf.Max(0, GameProgress.BanditsKilled - baseLine);
             case "wolf": return Mathf.Max(0, Wolf.KillCount - baseLine);
+            case "robot": return Mathf.Max(0, GameProgress.RobotsKilled - baseLine);
+            case "boss": return GameProgress.BossKilled ? 1 : 0;
             case "item": return Inventory.Get(def.itemId);
             case "deliver":
                 {
