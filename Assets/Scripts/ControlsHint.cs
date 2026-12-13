@@ -23,7 +23,7 @@ public class ControlsHint : MonoBehaviour
 
     /// <summary>Короткая строка внизу: полный список клавиш — по F1.</summary>
     private static string HintText() =>
-        $"F1 — всё управление   |   Tab — снаряжение   |   K — крафт   |   H — перевязка (бинтов: {Inventory.Get(Healing.BandageItem)})   |   C — блок · X — сильный удар · V — уклонение   |   M — мини-карта   |   N — карта   |   Y — автопилот   |   ESC — пауза";
+        $"F1 — всё управление   |   Tab — снаряжение   |   K — крафт   |   H — перевязка (бинтов: {Inventory.Get(Healing.BandageItem)})   |   B — еда (сытость {Hunger.Value:0})   |   C — блок · X — сильный удар · V — уклонение   |   M — мини-карта   |   N — карта   |   Y — автопилот   |   ESC — пауза";
 
     // Всплывающее сообщение (например, «бандит слишком силён»)
     private static string _notice = "";
@@ -183,8 +183,8 @@ public class ControlsHint : MonoBehaviour
                 var hpStyle = new GUIStyle(_labelStyle) { alignment = TextAnchor.UpperLeft };
                 hpStyle.normal.textColor = hpColor;
                 string auto = AutoPilot.Active ? $"   |   АВТОПИЛОТ: {AutoPilot.Goal}" : "";
-                GUI.Label(new Rect(16f, 12f, 980f, 28f),
-                    $"Здоровье: {hp}   |   Волков убито: {Wolf.KillCount}   |   Уровень: {GameProgress.PlayerLevel} (до след.: {GameProgress.WolvesLeft} волк.)   |   Бандитов: {GameProgress.BanditsKilled}   |   Роботов: {Robot.KillCount}{auto}", hpStyle);
+                GUI.Label(new Rect(16f, 12f, 1080f, 28f),
+                    $"Здоровье: {hp}   |   Сытость: {Hunger.Value:0}   |   Волков убито: {Wolf.KillCount}   |   Уровень: {GameProgress.PlayerLevel} (до след.: {GameProgress.WolvesLeft} волк.)   |   Бандитов: {GameProgress.BanditsKilled}   |   Роботов: {Robot.KillCount}{auto}", hpStyle);
 
                 // Полоска здоровья под строкой: цифры хороши, но глазами быстрее по бару
                 float ratio = combat != null ? Mathf.Clamp01(combat.Health / Mathf.Max(1f, combat.MaxHealth)) : 0f;
@@ -192,9 +192,18 @@ public class ControlsHint : MonoBehaviour
                 GUI.DrawTexture(new Rect(16f, 44f, 244f, 10f), Texture2D.whiteTexture);
                 GUI.color = hpColor;
                 GUI.DrawTexture(new Rect(18f, 46f, 240f * ratio, 6f), Texture2D.whiteTexture);
+
+                // Сытость: тонкая полоска правее здоровья (жёлтая → оранжевая → красная)
+                float food = Mathf.Clamp01(Hunger.Value / Hunger.Max);
+                GUI.color = new Color(0.08f, 0.08f, 0.09f, 0.75f);
+                GUI.DrawTexture(new Rect(268f, 44f, 124f, 10f), Texture2D.whiteTexture);
+                GUI.color = food > 0.55f ? new Color(0.85f, 0.78f, 0.35f)
+                          : food > 0.25f ? new Color(0.92f, 0.6f, 0.25f)
+                          : new Color(0.9f, 0.25f, 0.2f);
+                GUI.DrawTexture(new Rect(270f, 46f, 120f * food, 6f), Texture2D.whiteTexture);
                 GUI.color = Color.white;
 
-                // Раны: перебитая конечность висит строкой под полоской, пока не заживёт
+                // Раны: перебитая конечность висит строкой под полосками, пока не заживёт
                 string wounds = Wounds.StatusText;
                 if (wounds.Length > 0)
                 {
@@ -248,6 +257,7 @@ public class ControlsHint : MonoBehaviour
         { "V", "уклонение-рывок с неуязвимостью (0.32 с), перезарядка 1.1 с" },
         { "C (удерживать)", "блок; первые 0.28 с — парирование (урон 0, враг оглушён)" },
         { "H", "перевязка бинтом (бинт тратится при завершении)" },
+        { "B", "съесть паёк (сушёное мясо / хлеб) — сытость в HUD" },
         { "Y", "автопилот-прокачка (герой играет сам)" },
         { "Tab", "инвентарь, снаряжение, статы" },
         { "K", "крафт: оружие, броня, бинты" },

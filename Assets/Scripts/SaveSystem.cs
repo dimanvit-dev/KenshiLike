@@ -33,6 +33,7 @@ public class SaveData
     public List<string> ownedArmors = new List<string>();
 
     public int[] wounds;   // раны: [рука, нога], 0 — цел, 1 — лёгкая, 2 — тяжёлая
+    public float hunger = 90f;
 }
 
 /// <summary>
@@ -65,7 +66,8 @@ public static class SaveSystem
             statXp = Stats.XpSnapshot(),
             weaponId = Equipment.WeaponId,
             armorId = Equipment.ArmorId,
-            wounds = Wounds.ToSave()
+            wounds = Wounds.ToSave(),
+            hunger = Hunger.Value
         };
         foreach (var kv in Inventory.Entries)
             data.items.Add(new SaveEntry { key = kv.Key, value = kv.Value });
@@ -111,6 +113,7 @@ public static class SaveSystem
             Stats.Restore(data.statLevels, data.statXp);
             Equipment.Restore(data.weaponId, data.armorId, data.ownedWeapons, data.ownedArmors);
             Wounds.Load(data.wounds);
+            Hunger.Restore(data.hunger);
 
             var p = GameObject.Find("Player");
             if (p != null && data.playerPos != null && data.playerPos.Length == 3)

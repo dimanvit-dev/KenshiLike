@@ -105,9 +105,10 @@ public class SwordCombat : MonoBehaviour
             !DialogueSystem.IsOpen && !QuestEditor.IsOpen)
             TryAttack(false, true);
 
-        // Естественное заживление: медленно восстанавливается, если долго не били
+        // Естественное заживление: медленно восстанавливается, если долго не били.
+        // На голодный желудок раны не затягиваются (Hunger).
         if (Health > 0f && Health < MaxHealth && Time.time - _lastDamageTime > regenDelay)
-            Health = Mathf.Min(MaxHealth, Health + regenPerSecond * Time.deltaTime);
+            Health = Mathf.Min(MaxHealth, Health + regenPerSecond * Hunger.RegenMultiplier * Time.deltaTime);
 
         // Проверка попадания, когда меч проходит сквозь цель
         if (_pendingHit >= 0f)
@@ -367,4 +368,11 @@ public class SwordCombat : MonoBehaviour
 
     /// <summary>Загруженное сохранение начинает бой с полным здоровьем нового максимума.</summary>
     public void RefillHealth() => Health = MaxHealth;
+
+    /// <summary>Истощение: здоровье уходит без ударов, брони и звуков (Hunger).</summary>
+    public void Starve(float amount)
+    {
+        if (Health <= 0f) return;
+        Health = Mathf.Max(0f, Health - Mathf.Max(0f, amount));
+    }
 }

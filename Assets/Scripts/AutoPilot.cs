@@ -28,6 +28,7 @@ public class AutoPilot : MonoBehaviour
     private float _waypointTimer;
     private float _lootTimer;
     private float _stuckTimer;
+    private float _hungerCd;
     private float _debugTimer = 3f;
     private float _backstepTimer;
     private Vector3 _lastPos;
@@ -139,6 +140,14 @@ public class AutoPilot : MonoBehaviour
         if (Wounds.AnyWound && !_healing.IsChanneling && HostilesWithin(12f) == 0 && _healing.CanStart())
         {
             if (_healing.TryStart(true)) { Goal = "перевязка ран"; return; }
+        }
+
+        // Голод: автопилот перекусывает на ходу, пока рядом нет врагов
+        _hungerCd -= Time.deltaTime;
+        if (_hungerCd <= 0f && Hunger.Hungry && HostilesWithin(20f) == 0)
+        {
+            _hungerCd = 4f;
+            if (Hunger.Instance != null && Hunger.Instance.TryEat(true)) Goal = "перекус";
         }
 
         // 2) Есть цель — сближаемся и бьём

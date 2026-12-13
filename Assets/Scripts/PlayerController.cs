@@ -121,11 +121,12 @@ public class PlayerController : MonoBehaviour
     public float LastSpeed => LastMove.magnitude;
 
     /// <summary>Тяжёлая броня замедляет: MoveMul из каталога экипировки; рана ноги — сильнее.</summary>
+    /// <summary>Множитель скорости от сытости.</summary>
     private static float SpeedMul()
     {
         var armor = Equipment.Armor;
         float armorMul = armor != null ? Mathf.Clamp(armor.MoveMul, 0.7f, 1.1f) : 1f;
-        return armorMul * Wounds.MoveMultiplier;
+        return armorMul * Wounds.MoveMultiplier * Hunger.MoveMultiplier;
     }
 
     /// <summary>Брод замедляет: по щиколотку почти нет, по пояс — вдвое (Kenshi без плавания).</summary>
