@@ -65,6 +65,14 @@ public class AutoPilot : MonoBehaviour
         if (!Active || _combat == null || _move == null) return;
         if (_combat.Health <= 0f) { Stop(); return; }
 
+        // Пока открыт крафт, герой стоит на месте
+        if (CraftingUI.IsOpen)
+        {
+            _move.SetExternalInput(Vector3.zero, false);
+            Goal = "крафт";
+            return;
+        }
+
         if (_world == null) _world = FindObjectOfType<WorldGenerator>();
 
         // Мир чанкенный и бесконечный — возврата «к центру» больше нет;

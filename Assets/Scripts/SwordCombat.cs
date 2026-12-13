@@ -74,13 +74,13 @@ public class SwordCombat : MonoBehaviour
         _cooldown -= Time.deltaTime;
 
         // Блок: меч поднят, удар в это время не начинается
-        IsBlocking = !InventoryUI.IsOpen && !DialogueSystem.IsOpen && !QuestEditor.IsOpen &&
+        IsBlocking = !InventoryUI.IsOpen && !CraftingUI.IsOpen && !DialogueSystem.IsOpen && !QuestEditor.IsOpen &&
                      Health > 0f && Input.GetKey(KeyCode.C);
 
         // Удар мечом (ЛКМ); автопилот вызывает TryAttack напрямую.
         // При открытом инвентаре ЛКМ работает как «взять предмет», а не удар.
         if (Input.GetMouseButtonDown(0) && !IsBlocking &&
-            !InventoryUI.IsOpen && !DialogueSystem.IsOpen && !QuestEditor.IsOpen)
+            !InventoryUI.IsOpen && !CraftingUI.IsOpen && !DialogueSystem.IsOpen && !QuestEditor.IsOpen)
             TryAttack();
 
         // Естественное заживление: медленно восстанавливается, если долго не били

@@ -1,0 +1,211 @@
+using UnityEngine;
+
+/// <summary>
+/// Крафтинг: рецепты оружия, брони и расходников из добычи пустоши.
+/// Материалы: железо (роботы руин), шкура волка (волки), ткань и верёвка (торговцы).
+/// Высшие рецепты требуют уровня игрока. Созданное оружие и броня попадают в рюкзак
+/// (Tab — экипировать), расходники — в инвентарь.
+/// </summary>
+public static class Crafting
+{
+    public enum ResultKind { Weapon, Armor, Item }
+
+    public class Ingredient
+    {
+        public readonly string Item;
+        public readonly int Count;
+
+        public Ingredient(string item, int count)
+        {
+            Item = item;
+            Count = count;
+        }
+    }
+
+    public class Recipe
+    {
+        public string Id;
+        public string Name;
+        public string Description;
+        public int MinLevel;
+        public Ingredient[] Ingredients;
+        public ResultKind Kind;
+        public string ResultId;
+        public int ResultCount = 1;
+    }
+
+    /// <summary>Все рецепты. Порядок — от простого к сложному (так удобнее листать).</summary>
+    public static readonly Recipe[] All =
+    {
+        new Recipe
+        {
+            Id = "bandage", Name = "Бинт ×2", Description = "Полосы чистой ткани для перевязки (H).",
+            MinLevel = 1,
+            Ingredients = new[] { new Ingredient("ткань", 1), new Ingredient("верёвка", 1) },
+            Kind = ResultKind.Item, ResultId = Healing.BandageItem, ResultCount = 2
+        },
+        new Recipe
+        {
+            Id = "staff", Name = "Посох странника", Description = "Длинное древко с обмоткой: дальний удар, скромный урон.",
+            MinLevel = 1,
+            Ingredients = new[] { new Ingredient("верёвка", 2), new Ingredient("ткань", 1) },
+            Kind = ResultKind.Weapon, ResultId = "staff"
+        },
+        new Recipe
+        {
+            Id = "sickle", Name = "Серп", Description = "Быстрое оружие для ближнего боя: малый урон, короткая задержка.",
+            MinLevel = 1,
+            Ingredients = new[] { new Ingredient("железо", 2), new Ingredient("ткань", 1) },
+            Kind = ResultKind.Weapon, ResultId = "sickle"
+        },
+        new Recipe
+        {
+            Id = "leather", Name = "Кожаная броня", Description = "Выделанные шкуры: лёгкая защита без потери скорости.",
+            MinLevel = 1,
+            Ingredients = new[] { new Ingredient("шкура волка", 3), new Ingredient("ткань", 2), new Ingredient("верёвка", 1) },
+            Kind = ResultKind.Armor, ResultId = "leather"
+        },
+        new Recipe
+        {
+            Id = "katana", Name = "Катана", Description = "Кованый клинок: надёжный баланс урона и скорости.",
+            MinLevel = 2,
+            Ingredients = new[] { new Ingredient("железо", 5), new Ingredient("ткань", 1), new Ingredient("верёвка", 1) },
+            Kind = ResultKind.Weapon, ResultId = "katana"
+        },
+        new Recipe
+        {
+            Id = "wakizashi", Name = "Вакидзаси", Description = "Короткий клинок: частые удары, малая дальность.",
+            MinLevel = 2,
+            Ingredients = new[] { new Ingredient("железо", 3), new Ingredient("ткань", 1) },
+            Kind = ResultKind.Weapon, ResultId = "wakizashi"
+        },
+        new Recipe
+        {
+            Id = "spear", Name = "Копьё", Description = "Древко с наконечником: достаёт дальше меча.",
+            MinLevel = 3,
+            Ingredients = new[] { new Ingredient("железо", 4), new Ingredient("верёвка", 2) },
+            Kind = ResultKind.Weapon, ResultId = "spear"
+        },
+        new Recipe
+        {
+            Id = "chain", Name = "Кольчуга", Description = "Плетёные кольца: заметно гасит урон.",
+            MinLevel = 4,
+            Ingredients = new[] { new Ingredient("железо", 5), new Ingredient("ткань", 2) },
+            Kind = ResultKind.Armor, ResultId = "chain"
+        },
+        new Recipe
+        {
+            Id = "scale", Name = "Чешуйчатая броня", Description = "Железные пластины поверх кожи: тяжелее, но крепче.",
+            MinLevel = 6,
+            Ingredients = new[] { new Ingredient("железо", 7), new Ingredient("ткань", 3), new Ingredient("верёвка", 2) },
+            Kind = ResultKind.Armor, ResultId = "scale"
+        },
+        new Recipe
+        {
+            Id = "lacquer", Name = "Лакированная броня", Description = "Проклёпанные пластины: хорошая защита для опытного бойца.",
+            MinLevel = 8,
+            Ingredients = new[] { new Ingredient("железо", 9), new Ingredient("ткань", 4), new Ingredient("шкура волка", 2) },
+            Kind = ResultKind.Armor, ResultId = "lacquer"
+        },
+        new Recipe
+        {
+            Id = "naginata", Name = "Нагината", Description = "Длинное древко с тяжёлым клинком: самый дальний и сильный удар.",
+            MinLevel = 10,
+            Ingredients = new[] { new Ingredient("железо", 8), new Ingredient("ткань", 2), new Ingredient("верёвка", 2) },
+            Kind = ResultKind.Weapon, ResultId = "naginata"
+        },
+        new Recipe
+        {
+            Id = "plate", Name = "Самурайские латы", Description = "Многослойная броня мастера: лучшая защита в пустоши.",
+            MinLevel = 12,
+            Ingredients = new[] { new Ingredient("железо", 12), new Ingredient("ткань", 5), new Ingredient("шкура волка", 3) },
+            Kind = ResultKind.Armor, ResultId = "plate"
+        },
+    };
+
+    /// <summary>Имя результата для интерфейса и уведомлений.</summary>
+    public static string ResultName(Recipe r)
+    {
+        switch (r.Kind)
+        {
+            case ResultKind.Weapon: return Equipment.WeaponName(r.ResultId);
+            case ResultKind.Armor: return Equipment.ArmorName(r.ResultId);
+            default: return r.ResultCount > 1 ? $"{r.ResultId} ×{r.ResultCount}" : r.ResultId;
+        }
+    }
+
+    /// <summary>Ключ иконки результата (id каталога или название предмета).</summary>
+    public static string ResultIconKey(Recipe r) => r.ResultId;
+
+    /// <summary>Уже есть в рюкзаке (для снаряжения; расходники можно крафтить сколько угодно).</summary>
+    public static bool IsOwned(Recipe r)
+    {
+        if (r.Kind == ResultKind.Weapon)
+            foreach (var id in Equipment.OwnedWeapons) if (id == r.ResultId) return true;
+        if (r.Kind == ResultKind.Armor)
+            foreach (var id in Equipment.OwnedArmors) if (id == r.ResultId) return true;
+        return false;
+    }
+
+    /// <summary>Можно ли создать рецепт; reason — что мешает (для подсказки).</summary>
+    public static bool CanCraft(Recipe r, out string reason)
+    {
+        if (GameProgress.PlayerLevel < r.MinLevel)
+        {
+            reason = $"нужен уровень {r.MinLevel}";
+            return false;
+        }
+        if (r.Kind != ResultKind.Item && IsOwned(r))
+        {
+            reason = "уже есть в рюкзаке";
+            return false;
+        }
+        foreach (var ing in r.Ingredients)
+        {
+            int have = Inventory.Get(ing.Item);
+            if (have < ing.Count)
+            {
+                reason = $"не хватает: {ing.Item} ×{ing.Count - have}";
+                return false;
+            }
+        }
+        reason = "";
+        return true;
+    }
+
+    /// <summary>Создать предмет: списать материалы, выдать результат. false — не хватило условий.</summary>
+    public static bool Craft(Recipe r)
+    {        if (!CanCraft(r, out string reason))
+        {
+            ControlsHint.Notice($"Нельзя создать «{r.Name}»: {reason}");
+            return false;
+        }
+
+        foreach (var ing in r.Ingredients)
+            Inventory.Remove(ing.Item, ing.Count);
+
+        switch (r.Kind)
+        {
+            case ResultKind.Weapon:
+                Equipment.UnlockWeapon(r.ResultId);
+                ControlsHint.Notice($"Создано: {ResultName(r)} (Tab — экипировать)");
+                break;
+            case ResultKind.Armor:
+                Equipment.UnlockArmor(r.ResultId);
+                ControlsHint.Notice($"Создано: {ResultName(r)} (Tab — надеть)");
+                break;
+            default:
+                Inventory.Add(r.ResultId, r.ResultCount, false);
+                ControlsHint.Notice($"Создано: {ResultName(r)}");
+                break;
+        }
+
+        // Звон молотка о наковальню
+        var player = GameObject.Find("Player");
+        if (player != null)
+            GameAudio.PlayAt(player.transform.position + Vector3.up, GameAudio.Hit, 0.35f, 1.55f);
+
+        Debug.Log($"[Craft] {r.Id}: создано «{ResultName(r)}»");
+        return true;
+    }
+}

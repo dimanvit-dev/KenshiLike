@@ -56,6 +56,8 @@ public static class ItemIcons
             case "аптечка": DrawMedkit(px); break;
             case "верёвка": DrawRope(px); break;
             case "факел": DrawTorch(px); break;
+            case "железо": DrawIron(px); break;
+            case "ткань": DrawCloth(px); break;
 
             default: // неизвестный предмет — вопросительный силуэт
                 Rect(px, 18, 14, 46, 22, SteelDark);
@@ -200,6 +202,30 @@ public static class ItemIcons
         Line(px, 26, 54, 34, 30, 5, Wood);
         Circle(px, 36, 22, 10, new Color32(230, 140, 40, 255));
         Circle(px, 36, 20, 6, new Color32(250, 210, 90, 255));
+    }
+
+    /// <summary>Слитки железа: два ряда металла со тёмными гранями.</summary>
+    private static void DrawIron(Color32[] px)
+    {
+        var metal = new Color32(122, 128, 136, 255);
+        var dark = new Color32(74, 80, 88, 255);
+        Rect(px, 14, 36, 50, 48, metal);
+        Rect(px, 14, 36, 50, 40, dark);
+        Rect(px, 20, 22, 56, 36, metal);
+        Rect(px, 20, 22, 56, 26, dark);
+        Line(px, 18, 44, 46, 44, 1, dark);
+    }
+
+    /// <summary>Сложенная ткань: два слоя с тёмными швами.</summary>
+    private static void DrawCloth(Color32[] px)
+    {
+        var cloth = new Color32(170, 150, 114, 255);
+        var shade = new Color32(126, 108, 78, 255);
+        Rect(px, 14, 20, 50, 31, cloth);
+        Rect(px, 18, 31, 54, 42, shade);
+        Rect(px, 14, 42, 50, 53, cloth);
+        Line(px, 20, 27, 44, 27, 1, shade);
+        Line(px, 20, 47, 44, 47, 1, shade);
     }
 
     // ---------- примитивы ----------

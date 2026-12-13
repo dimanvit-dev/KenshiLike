@@ -85,12 +85,18 @@ public class Trader : MonoBehaviour
                         _inventory.Add(new TraderItem(w.Id, w.Name, WeaponPrice(w), 2));
                 _inventory.Add(new TraderItem("", "бинт", 25, 10));
                 _inventory.Add(new TraderItem("", "сушёное мясо", 20, 12));
+                // Материалы для крафта: железо и верёвка
+                _inventory.Add(new TraderItem("", "железо", 14, 12));
+                _inventory.Add(new TraderItem("", "верёвка", 8, 8));
                 break;
             case TraderType.Armor:
                 foreach (var a in Equipment.ArmorCatalog)
                     if (a.Id != "rags")
                         _inventory.Add(new TraderItem(a.Id, a.Name, ArmorPrice(a), 2));
                 _inventory.Add(new TraderItem("", "бинт", 25, 10));
+                // Материалы для крафта брони
+                _inventory.Add(new TraderItem("", "ткань", 12, 10));
+                _inventory.Add(new TraderItem("", "верёвка", 8, 6));
                 break;
             case TraderType.Food:
                 _inventory.Add(new TraderItem("", "бинт", 25, 15));
@@ -105,6 +111,10 @@ public class Trader : MonoBehaviour
                     ArmorPrice(Equipment.FindArmor("leather")), 2));
                 _inventory.Add(new TraderItem("", "бинт", 25, 8));
                 _inventory.Add(new TraderItem("", "целебное зелье", 60, 5));
+                // Материалы для крафта
+                _inventory.Add(new TraderItem("", "железо", 14, 8));
+                _inventory.Add(new TraderItem("", "ткань", 12, 8));
+                _inventory.Add(new TraderItem("", "верёвка", 8, 8));
                 break;
         }
     }
