@@ -65,7 +65,7 @@ Shader "KenshiLike/SimpleDiffuse"
             // Альфа вершинного цвета хранит код биома; у пропсов альфа 1 => детали нет.
             float SurfaceDetail(float3 wp, float biome)
             {
-                if (biome > 2.5) return 1.0;
+                if (biome > 3.5) return 1.0;
 
                 float2 uv = wp.xz;
 
@@ -87,10 +87,19 @@ Shader "KenshiLike/SimpleDiffuse"
                     return lerp(0.78, 1.05, crack) * strata + 0.05 * grain;
                 }
 
-                // джунгли: пятна мха и более крупная зернистость
-                float moss = smoothstep(0.28, 0.72, fbm2(uv * 0.8));
-                float grain2 = vnoise(uv * 3.4) - 0.5;
-                return 0.86 + 0.22 * moss + 0.06 * grain2;
+                if (biome < 2.5)
+                {
+                    // джунгли: пятна мха и более крупная зернистость
+                    float moss = smoothstep(0.28, 0.72, fbm2(uv * 0.8));
+                    float grain2 = vnoise(uv * 3.4) - 0.5;
+                    return 0.86 + 0.22 * moss + 0.06 * grain2;
+                }
+
+                // болото: мокрые пятна тины и лёгкая рябь
+                float wet = smoothstep(0.35, 0.75, fbm2(uv * 0.7));
+                float ripple = sin(length(uv * 1.3) * 6.0 - _Time.y * 1.2) * 0.5 + 0.5;
+                float grain3 = vnoise(uv * 3.0) - 0.5;
+                return lerp(0.80, 1.02, wet) + 0.05 * ripple * (1.0 - wet) + 0.06 * grain3;
             }
 
             struct appdata
@@ -137,7 +146,7 @@ Shader "KenshiLike/SimpleDiffuse"
                 fixed3 lighting = _LightColor0.rgb * ndl + ambient;
 
                 fixed4 col;
-                float detail = SurfaceDetail(i.worldPos, i.vcolor.a * 3.0);
+                float detail = SurfaceDetail(i.worldPos, i.vcolor.a * 4.0);
                 col.rgb = _Color.rgb * i.vcolor.rgb * lighting * detail;
                 col.a = _Color.a;
 

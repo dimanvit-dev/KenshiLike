@@ -59,7 +59,7 @@ public class WorldGenerator : MonoBehaviour
     private static Material _whiteMat;
     private static Material _cloudShadowMat;
     private static bool _templatesBuilt;
-    private static Mesh _broadTrunk, _crown1, _crown2, _coniferTrunk, _coniferFoliage, _deadTrunk, _bushBlob, _petal, _stumpTpl;
+    private static Mesh _broadTrunk, _crown1, _crown2, _coniferTrunk, _coniferFoliage, _deadTrunk, _bushBlob, _petal, _stumpTpl, _reedTpl;
     private static readonly Mesh[] RockTpl = new Mesh[4];
     private static readonly Mesh[] LogTpl = new Mesh[2];
 
@@ -76,6 +76,24 @@ public class WorldGenerator : MonoBehaviour
                 BuildChunk(dx, dz);
 
         Debug.Log($"[World] чанкенный мир: стартовых чанков {_chunks.Count}, размер чанка {chunkSize} м");
+
+        // Для отладки: ближайшее болото кольцами от центра (координаты для скриншота)
+        for (float ring = 80f; ring <= 700f; ring += 40f)
+        {
+            bool found = false;
+            for (int i = 0; i < 24 && !found; i++)
+            {
+                float a = i * Mathf.PI * 2f / 24f;
+                float wx = Mathf.Cos(a) * ring;
+                float wz = Mathf.Sin(a) * ring;
+                if (BiomeMap.At(wx, wz) == Biome.Swamp)
+                {
+                    Debug.Log($"[Biome] ближайшее болото: {wx:0},{wz:0} ({ring:0} м от старта)");
+                    found = true;
+                }
+            }
+            if (found) break;
+        }
     }
 
     private void Update()
@@ -297,6 +315,29 @@ public class WorldGenerator : MonoBehaviour
 
         Color RockTint(Color c) => biome == Biome.Desert ? c : Color.Lerp(c, BiomeMap.Rock(biome), 0.6f);
 
+        // Болото: камыш густыми пятнами + редкие мёртвые деревья вместо леса
+        if (biome == Biome.Swamp)
+        {
+            for (int c = 0; c < 14; c++)
+            {
+                float rx = x0 + (float)RR(rng, 3f, chunkSize - 3f);
+                float rz = z0 + (float)RR(rng, 3f, chunkSize - 3f);
+                if (GetSlope(rx, rz, 1f) > 0.55f) continue;
+
+                int stems = (int)RR(rng, 4, 10);
+                for (int s = 0; s < stems; s++)
+                {
+                    float px = rx + (float)RR(rng, -1.4f, 1.4f);
+                    float pz = rz + (float)RR(rng, -1.4f, 1.4f);
+                    float gy = GetHeight(px, pz);
+                    var trs = ProceduralMesh.TRS(new Vector3(px, gy - 0.05f, pz),
+                        Quaternion.Euler((float)RR(rng, -6f, 6f), (float)RR(rng, 0f, 360f), (float)RR(rng, -6f, 6f)),
+                        new Vector3(1f, (float)RR(rng, 0.8f, 1.5f), 1f));
+                    batch.Add(_reedTpl, trs, BiomeMap.Foliage(Biome.Swamp, (float)rng.NextDouble()));
+                }
+            }
+        }
+
         // Деревья
         for (int i = 0; i < treeCount; i++)
         {
@@ -464,6 +505,7 @@ public class WorldGenerator : MonoBehaviour
         _bushBlob = MakeBushBlob();
         _petal = ProceduralMesh.Prim(PrimitiveType.Cube);
         _stumpTpl = ProceduralMesh.TaperedCylinder(8, 0.30f, 0.22f, 0.6f, 1);
+        _reedTpl = ProceduralMesh.TaperedCylinder(4, 0.025f, 0.006f, 1.25f, 1);
         for (int i = 0; i < RockTpl.Length; i++) RockTpl[i] = MakeRockMesh();
         LogTpl[0] = ProceduralMesh.TaperedCylinder(7, 0.16f, 0.11f, 2.4f, 1);
         LogTpl[1] = ProceduralMesh.TaperedCylinder(7, 0.16f, 0.11f, 3.2f, 1);
@@ -573,8 +615,8 @@ public class WorldGenerator : MonoBehaviour
 
         // Альфа = код биома (0, 1/3, 2/3): шейдер по нему выбирает рисунок поверхности
         // (дюны пустоши, трещины скал, мох джунглей). У пропсов альфа 1 — детализация выкл.
-        float biomeCode = biome == Biome.Rocks ? 1f : biome == Biome.Jungle ? 2f : 0f;
-        return new Color(c.r * v, c.g * v, c.b * v, biomeCode / 3f);
+        float biomeCode = biome == Biome.Rocks ? 1f : biome == Biome.Jungle ? 2f : biome == Biome.Swamp ? 3f : 0f;
+        return new Color(c.r * v, c.g * v, c.b * v, biomeCode / 4f);
     }
 
     /// <summary>Биом в точке (для спавна, миникарты и диагностики).</summary>

@@ -6,7 +6,7 @@ using UnityEngine;
 /// извилистыми и не зависят от чанков, поэтому переходы не рвут мир.
 /// Все параметры (высота, плотность растительности, палитра) — чистые функции координат.
 /// </summary>
-public enum Biome { Desert, Rocks, Jungle }
+public enum Biome { Desert, Rocks, Jungle, Swamp }
 
 public static class BiomeMap
 {
@@ -15,11 +15,17 @@ public static class BiomeMap
     {
         float jungle = JungleNoise(x, z);
         float rocks = RocksNoise(x, z);
+        float swamp = SwampNoise(x, z);
 
+        // Болото — самый «мокрый» биом: приоритет выше джунглей и скал
+        if (swamp > 0.545f && swamp >= jungle && swamp >= rocks) return Biome.Swamp;
         if (jungle > 0.58f && jungle >= rocks) return Biome.Jungle;
         if (rocks > 0.60f) return Biome.Rocks;
         return Biome.Desert;
     }
+
+    private static float SwampNoise(float x, float z) =>
+        Mathf.PerlinNoise(x * 0.0031f + 451f, z * 0.0031f + 733f);
 
     private static float JungleNoise(float x, float z) =>
         Mathf.PerlinNoise(x * 0.0032f + 812f, z * 0.0032f + 311f);
@@ -33,6 +39,7 @@ public static class BiomeMap
         switch (b)
         {
             case Biome.Jungle: return -2.6f;
+            case Biome.Swamp: return -3.4f;
             case Biome.Rocks: return 1.4f;
             default: return 0f;
         }
@@ -44,6 +51,7 @@ public static class BiomeMap
         switch (b)
         {
             case Biome.Jungle: return 0.18f;
+            case Biome.Swamp: return 0.10f;
             case Biome.Rocks: return 0.55f;
             default: return 0.22f;
         }
@@ -55,6 +63,7 @@ public static class BiomeMap
         {
             case Biome.Rocks: return "Скалы";
             case Biome.Jungle: return "Джунгли";
+            case Biome.Swamp: return "Болото";
             default: return "Пустошь";
         }
     }
@@ -78,6 +87,12 @@ public static class BiomeMap
                     Color moss = new Color(0.28f, 0.36f, 0.18f);
                     return Color.Lerp(soil, moss, macro);
                 }
+            case Biome.Swamp:
+                {
+                    Color mud = new Color(0.20f, 0.20f, 0.13f);
+                    Color reed = new Color(0.27f, 0.31f, 0.17f);
+                    return Color.Lerp(mud, reed, macro);
+                }
             default:
                 {
                     Color dustA = new Color(0.52f, 0.42f, 0.27f);
@@ -94,6 +109,7 @@ public static class BiomeMap
         {
             case Biome.Rocks: return new Color(0.46f, 0.44f, 0.42f);
             case Biome.Jungle: return new Color(0.34f, 0.36f, 0.28f);
+            case Biome.Swamp: return new Color(0.26f, 0.28f, 0.22f);
             default: return new Color(0.47f, 0.43f, 0.39f);
         }
     }
@@ -108,6 +124,12 @@ public static class BiomeMap
                     Color deep = new Color(0.13f, 0.30f, 0.12f);
                     Color bright = new Color(0.24f, 0.42f, 0.16f);
                     return Color.Lerp(deep, bright, t);
+                }
+            case Biome.Swamp:
+                {
+                    Color reed = new Color(0.22f, 0.30f, 0.14f);
+                    Color dry = new Color(0.34f, 0.34f, 0.18f);
+                    return Color.Lerp(reed, dry, t);
                 }
             case Biome.Rocks:
                 {
@@ -130,6 +152,7 @@ public static class BiomeMap
         switch (b)
         {
             case Biome.Jungle: return 1.9f;
+            case Biome.Swamp: return 1.5f;
             case Biome.Rocks: return 0.35f;
             default: return 1f;
         }
@@ -141,6 +164,7 @@ public static class BiomeMap
         switch (b)
         {
             case Biome.Jungle: return 0.35f;
+            case Biome.Swamp: return 0.6f;
             case Biome.Rocks: return 2.4f;
             default: return 1f;
         }
