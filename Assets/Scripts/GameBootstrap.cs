@@ -160,7 +160,7 @@ public class GameBootstrap : MonoBehaviour
                   $"бандитов={FindObjectsOfType<Bandit>().Length} (мертвых={deadBandits}, живых={SpawnDirector.AliveBandits()}), " +
                   $"волков={FindObjectsOfType<Wolf>().Length} (мертвых={deadWolves}, живых={SpawnDirector.AliveWolves()}), " +
                   $"роботов={Robot.AliveCount}, зарядов={Robot.BoltsFired}, станций={CraftingStation.All.Count}, " +
-                  $"стычек={SpawnDirector.ActiveSkirmishes()}, спутников={Companion.AliveCount}, пленных={Prisoners.AliveCount}, " +
+                  $"стычек={SpawnDirector.ActiveSkirmishes()}, спутников={Companion.AliveCount}, пленных={Prisoners.AliveCount}, нокаут={(Knockout.IsDowned ? "да" : "нет")}, " +
                   $"шейдер={(GameShaders.Diffuse != null ? "OK" : "NULL")}, персонаж_текстур={GameShaders.CharacterTextureCount}/6, земля_текстур={GameShaders.TerrainTextureCount}/5, земля_нормалей={GameShaders.TerrainNormalCount}/5, проп_текстур={GameShaders.PropTextureCount}/4, " +
                   $"player={(player != null ? player.transform.position.ToString() : "нет")}, " +
                   $"camera={(cam != null ? cam.transform.position.ToString() : "нет")}, " +
@@ -201,6 +201,7 @@ public class GameBootstrap : MonoBehaviour
         go.AddComponent<CharacterController>();
         go.AddComponent<PlayerController>();
         go.AddComponent<Samurai>();
+        go.AddComponent<Knockout>();  // должен быть до SwordCombat: тот кэширует ссылку
         var combat = go.AddComponent<SwordCombat>();
         go.AddComponent<Healing>();   // H — перевязка бинтом (и обработка ран)
         go.AddComponent<Hunger>();    // B — еда, сытость и истощение

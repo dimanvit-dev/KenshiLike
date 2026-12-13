@@ -1,0 +1,83 @@
+using UnityEngine;
+
+/// <summary>
+/// Нокаут в духе Kenshi (Agent A): смертельный удар в бою не убивает героя сразу,
+/// а отправляет его в беспамятство. Через 6 секунд он приходит в себя с четвертью
+/// здоровья: мародёры забирают четверть золота, голод усиливается.
+/// Настоящая смерть остаётся за падением в пропасть и истощением.
+/// </summary>
+public class Knockout : MonoBehaviour
+{
+    public const float Duration = 6f;
+
+    /// <summary>Герой без сознания: не двигается, не бьёт, урон не проходит.</summary>
+    public static bool IsDowned { get; private set; }
+
+    /// <summary>0..1 — прогресс беспамятства (для HUD).</summary>
+    public static float Progress { get; private set; }
+
+    /// <summary>0..1 — насколько сильно герой «лежит» (для анимации).</summary>
+    public static float Visual { get; private set; }
+
+    [SerializeField] private float reviveHealthPart = 0.25f;
+    [SerializeField] private int hungerLoss = 15;
+    [SerializeField] private float goldLossPart = 0.25f;
+
+    private SwordCombat _combat;
+    private float _timer;
+
+    private void Awake()
+    {
+        _combat = GetComponent<SwordCombat>();
+    }
+
+    /// <summary>Смертельный удар: герой падает без сознания вместо мгновенной смерти.</summary>
+    public bool Enter()
+    {
+        if (IsDowned) return false;
+        IsDowned = true;
+        _timer = Duration;
+        Progress = 0f;
+        Visual = 0f;
+        GameAudio.PlayAt(transform.position + Vector3.up, GameAudio.Thud, 0.9f, 0.75f);
+        ThirdPersonCamera.Shake(0.35f);
+        ControlsHint.Notice("Вы без сознания...");
+        Debug.Log("[Knockout] герой потерял сознание");
+        return true;
+    }
+
+    private void Update()
+    {
+        if (!IsDowned)
+        {
+            Visual = Mathf.MoveTowards(Visual, 0f, Time.deltaTime * 3f);
+            return;
+        }
+
+        _timer -= Time.deltaTime;
+        Progress = Mathf.Clamp01(1f - _timer / Duration);
+        Visual = Mathf.MoveTowards(Visual, 1f, Time.deltaTime * 4f);
+
+        if (_timer <= 0f) Wake();
+    }
+
+    private void Wake()
+    {
+        IsDowned = false;
+        Progress = 0f;
+
+        if (_combat != null) _combat.ReviveTo(reviveHealthPart);
+        Hunger.Restore(Hunger.Value - hungerLoss);
+
+        int gold = Inventory.Get("золото");
+        int stolen = Mathf.FloorToInt(gold * goldLossPart);
+        if (stolen > 0) Inventory.Remove("золото", stolen);
+
+        ThirdPersonCamera.Shake(0.12f);
+        ControlsHint.Notice(stolen > 0
+            ? $"Очнулся: мародёры забрали {stolen} золота"
+            : "Очнулся: жив, но голова гудит");
+        Debug.Log($"[Knockout] герой очнулся, hp={(_combat != null ? _combat.Health : 0f):0}/" +
+                  $"{(_combat != null ? _combat.MaxHealth : 0f):0}, украдено {stolen} золота, сытость={Hunger.Value:0}");
+    }
+}

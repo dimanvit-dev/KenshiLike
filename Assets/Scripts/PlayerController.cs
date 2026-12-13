@@ -151,6 +151,13 @@ public class PlayerController : MonoBehaviour
 
     private void Update()
     {
+        // Без сознания герой лежит: ни движения, ни камеры-разворота
+        if (Knockout.IsDowned)
+        {
+            LastMove = Vector3.zero;
+            return;
+        }
+
         // Камеру ищем лениво — на случай порядка инициализации
         if (_camera == null)
             _camera = Camera.main != null ? Camera.main.GetComponent<ThirdPersonCamera>() : null;

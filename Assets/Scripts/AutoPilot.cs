@@ -64,6 +64,7 @@ public class AutoPilot : MonoBehaviour
         }
 
         if (!Active || _combat == null || _move == null) return;
+        if (Knockout.IsDowned) { _move.ClearExternalInput(); Goal = "без сознания"; return; }
         if (_combat.Health <= 0f) { Stop(); return; }
 
         // Пока открыт крафт или большая карта, герой стоит на месте

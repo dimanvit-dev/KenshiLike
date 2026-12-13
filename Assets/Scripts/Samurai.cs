@@ -759,6 +759,32 @@ public class Samurai : MonoBehaviour
             _torso.localRotation = Quaternion.Euler(_lean * 0.5f, 8f, 0f);
         }
 
+        // ---- Нокаут: герой лежит на земле, пока не очнётся ----
+        float downed = Knockout.Visual;
+        if (downed > 0.01f)
+        {
+            _torso.localRotation = Quaternion.Euler(86f, 0f, 8f * downed);
+            _hips.localRotation = Quaternion.Euler(-6f, 0f, 14f * downed);
+
+            Vector3 dp = _hips.localPosition;
+            dp.y = HipY - 0.62f * downed;
+            dp.z = 0f;
+            _hips.localPosition = dp;
+
+            _hipL.localRotation = Quaternion.Euler(-18f, 0f, 0f);
+            _hipR.localRotation = Quaternion.Euler(-6f, 0f, 0f);
+            _kneeL.localRotation = Quaternion.Euler(38f, 0f, 0f);
+            _kneeR.localRotation = Quaternion.Euler(14f, 0f, 0f);
+
+            _shoulderL.localRotation = Quaternion.Euler(-118f, 0f, 34f);
+            _shoulderR.localRotation = Quaternion.Euler(-104f, 0f, -28f);
+            _elbowL.localRotation = Quaternion.Euler(-22f, 0f, 0f);
+            _elbowR.localRotation = Quaternion.Euler(-16f, 0f, 0f);
+
+            _head.localRotation = Quaternion.Euler(-30f, 28f * downed, 0f);
+            return;
+        }
+
         // ---- Плавание: корпус почти горизонтально, руки гребут, ноги бьют ----
         if (PlayerController.Swimming)
         {

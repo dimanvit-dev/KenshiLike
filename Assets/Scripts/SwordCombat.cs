@@ -41,6 +41,7 @@ public class SwordCombat : MonoBehaviour
     private bool _hitApplied;
     private bool _heavy;
     private float _swimNoticeAt = -10f;
+    private Knockout _knockout;
 
     public float Health { get; private set; }
 
@@ -77,11 +78,19 @@ public class SwordCombat : MonoBehaviour
         Equipment.EnsureDefaults();
         Health = MaxHealth;
         _samurai = GetComponent<Samurai>();
+        _knockout = GetComponent<Knockout>();
     }
 
     private void Update()
     {
         _cooldown -= Time.deltaTime;
+
+        // Без сознания герой не действует: ни блока, ни ударов, ни реген
+        if (Knockout.IsDowned)
+        {
+            IsBlocking = false;
+            return;
+        }
 
         // Блок: меч поднят, удар в это время не начинается
         IsBlocking = !InventoryUI.IsOpen && !CraftingUI.IsOpen && !BigMapUI.IsOpen &&
@@ -312,6 +321,9 @@ public class SwordCombat : MonoBehaviour
     {
         if (Health <= 0f) return;
 
+        // Без сознания героя уже не добивают: грабят и уходят
+        if (Knockout.IsDowned) return;
+
         // Уклонение (V): рывок с неуязвимостью — удар проходит мимо
         if (PlayerController.Invulnerable)
         {
@@ -330,8 +342,13 @@ public class SwordCombat : MonoBehaviour
         float mitigated = amount * mitigation;
         Health = Mathf.Max(0f, Health - mitigated);
 
-        // Броня изнашивается от того, что приняла на себя
-        if (!perfect && mitigated > 0.5f) Equipment.WearArmor(mitigated * 0.0006f);
+        // Смертельный удар в бою — нокаут (Kenshi), а не мгновенная смерть.
+        // Компонент берём лениво: порядок AddComponent в бутстрапе не гарантирован.
+        if (Health <= 0f && source != null)
+        {
+            if (_knockout == null) _knockout = GetComponent<Knockout>();
+            if (_knockout != null && _knockout.Enter()) return;
+        }
 
         int toughnessBefore = Stats.Level(Stats.Kind.Toughness);
         Stats.AddXp(Stats.Kind.Toughness, mitigated * xpToughnessPerDamage);
@@ -375,6 +392,13 @@ public class SwordCombat : MonoBehaviour
 
     /// <summary>Загруженное сохранение начинает бой с полным здоровьем нового максимума.</summary>
     public void RefillHealth() => Health = MaxHealth;
+
+    /// <summary>Подъём после нокаута: часть максимума, а не полное здоровье.</summary>
+    public void ReviveTo(float part)
+    {
+        Health = Mathf.Max(1f, MaxHealth * Mathf.Clamp01(part));
+        _lastDamageTime = Time.time;
+    }
 
     /// <summary>Истощение: здоровье уходит без ударов, брони и звуков (Hunger).</summary>
     public void Starve(float amount)

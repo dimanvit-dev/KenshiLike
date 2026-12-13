@@ -78,9 +78,9 @@ public class ControlsHint : MonoBehaviour
         }
         if (_player == null) return;
 
-        // Смерть от волков
+        // Смерть от волков и бандитов: сначала нокаут (Knockout), потом уже конец игры
         var combat = _player.GetComponent<SwordCombat>();
-        if (combat != null && combat.Health <= 0f)
+        if (combat != null && combat.Health <= 0f && !Knockout.IsDowned)
         {
             EndGame("Вы погибли в бою");
             return;
@@ -170,6 +170,28 @@ public class ControlsHint : MonoBehaviour
 
         if (!_gameOver)
         {
+            // Нокаут: затемнение и «вы без сознания», HUD прячем
+            if (Knockout.IsDowned)
+            {
+                GUI.color = new Color(0.22f, 0.01f, 0.01f, 0.62f);
+                GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
+                GUI.color = Color.white;
+
+                GUI.Label(new Rect(0f, Screen.height * 0.34f, Screen.width, 60f), "ВЫ БЕЗ СОЗНАНИЯ", _titleStyle);
+                GUI.Label(new Rect(0f, Screen.height * 0.34f + 56f, Screen.width, 28f),
+                    "мародёры уже рядом...", _subStyle);
+
+                float bw2 = 260f, bh2 = 10f;
+                float bx = Screen.width * 0.5f - bw2 * 0.5f;
+                float by = Screen.height * 0.34f + 96f;
+                GUI.color = new Color(0.08f, 0.08f, 0.09f, 0.8f);
+                GUI.DrawTexture(new Rect(bx, by, bw2, bh2), Texture2D.whiteTexture);
+                GUI.color = new Color(0.85f, 0.35f, 0.3f);
+                GUI.DrawTexture(new Rect(bx + 1f, by + 1f, (bw2 - 2f) * Knockout.Progress, bh2 - 2f), Texture2D.whiteTexture);
+                GUI.color = Color.white;
+                return;
+            }
+
             // Короткая строка-напоминание; полный список — по F1
             GUI.Label(new Rect(16f, Screen.height - 30f, Screen.width - 32f, 24f), HintText(), _labelStyle);
 
