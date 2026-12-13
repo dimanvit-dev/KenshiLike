@@ -39,8 +39,12 @@ $protected = @(
     'BossBar.cs', 'BiomeNotice.cs', 'TraderMarker.cs', 'QuestSystem.cs',
     'Skills.cs', 'HealthBar.cs', 'GrassScatter.cs', 'SkyAndClouds.cs',
     'DamagePopup.cs', 'FactionRelations.cs', 'CraftingUI.cs', 'CraftingStations.cs',
-    'GAME_DESCRIPTION.md', 'TASKS.md', 'AGENT_B_PROMPT.md'
+    'Wounds.cs', 'AGENT_B_PROMPT.md'
 )
+
+# Shared docs: Agent B updates them by the project rules, so they only get a
+# notice (a merge conflict there is resolved by hand, never silently).
+$sharedDocs = @('README.md', 'TASKS.md', 'GAME_DESCRIPTION.md')
 
 foreach ($p in @($Main, $AgentB)) {
     if (-not (Test-Path (Join-Path $p 'Assets'))) { Fail "FATAL: not a Unity project: $p" 2 }
@@ -78,9 +82,15 @@ $changedFiles | ForEach-Object { Write-Host "    $_" }
 
 # ---- 2. Ownership guard -----------------------------------------------------------
 $foreign = @()
+$docs = @()
 foreach ($f in $changedFiles) {
     $leaf = Split-Path $f -Leaf
     if ($protected -contains $leaf) { $foreign += $f }
+    elseif ($sharedDocs -contains $leaf) { $docs += $f }
+}
+if ($docs.Count -gt 0) {
+    Step "shared docs changed (resolve conflicts by hand if any):"
+    $docs | ForEach-Object { Write-Host "    $_" -ForegroundColor Cyan }
 }
 if ($foreign.Count -gt 0) {
     Step "files owned by Agent A were touched:"
