@@ -58,10 +58,12 @@ public class BanditCamp : MonoBehaviour
         go.transform.position = center;
         var camp = go.AddComponent<BanditCamp>();
         camp._faction = faction;
+        camp._campTier = tier; // B-9: тир лагеря для вышек/знамён/лута
         camp.BuildStructures();
         SpawnForge(center, world);                 // наковальня и верстак в лагере
         SpawnBoss(center, world, tier, faction); // N-1: главарь лагеря
         SpawnArchers(center, world, tier, faction); // B-8: 1-2 лучника на лагерь
+        SpawnLootChest(center, world, tier, faction); // B-9: сундук с лутом
         PatrolManager.AddCamp(center, faction);    // N-2: патруль фракции
         _camps.Add(new CampInfo { center = center, faction = faction, tier = tier }); // B-4
         return camp._firePos;
@@ -125,6 +127,31 @@ public class BanditCamp : MonoBehaviour
         }
     }
 
+    /// <summary>B-9: сундук с лутом у лагеря (30-80 золота + 1 железо/бинт; открывается один раз при подходе на 2 м).</summary>
+    private static void SpawnLootChest(Vector3 center, WorldGenerator world, int tier, Faction faction)
+    {
+        if (world == null) return;
+
+        // Позиция сундука: 4-8 м от центра лагеря, случайный угол (не у костра, чтобы не задеть наковальню)
+        float ang = Random.Range(0f, 360f) * Mathf.Deg2Rad;
+        float rad = 4f + tier * 0.5f;
+        Vector3 pos = new Vector3(center.x + Mathf.Cos(ang) * rad, world.GetHeight(center.x, center.z) + 0.3f,
+                                   center.z + Mathf.Sin(ang) * rad);
+
+        var go = new GameObject("LootChest");
+        go.transform.position = pos;
+        go.transform.localScale = Vector3.one * 0.6f;
+
+        // Процедурный сундук: куб (коробка) + тонкая полоска (крышка)
+        var mf = go.AddComponent<MeshFilter>();
+        mf.sharedMesh = ProceduralMesh.Prim(PrimitiveType.Cube);
+        var mr = go.AddComponent<MeshRenderer>();
+        mr.sharedMaterial = GameShaders.CreateMaterial(new Color(0.4f, 0.3f, 0.2f));
+
+        // Компонент для проверки proximity и выдачи лута
+        go.AddComponent<LootChest>();
+    }
+
     /// <summary>B-4: держать у лагеря минимум 3 живых бандита; вызывается раз в 90 с.</summary>
     public static void RespawnTick(WorldGenerator world)
     {
@@ -161,6 +188,7 @@ public class BanditCamp : MonoBehaviour
     }
 
     private Vector3 _firePos;
+    private int _campTier; // B-9: тир лагеря для разнообразия вышек/знамён/лута
 
     private void BuildStructures()
     {
@@ -183,8 +211,12 @@ public class BanditCamp : MonoBehaviour
                 Random.value < 0.5f ? tentA : tentB);
         }
 
-        // Знамёна фракции: два шеста с флагом у входа в лагерь
-        for (int i = 0; i < 2; i++)
+        // B-9: вышка-наблюдатель (4 столба, площадка, лестница; без коллайдера)
+        BuildWatchtower(batch);
+
+        // Знамёна фракции: 2-4 шеста с флагом у входа в лагерь (чем выше тир — тем больше)
+        int bannerCount = 2 + _campTier / 3; // 2..4
+        for (int i = 0; i < bannerCount; i++)
         {
             float ang = (150f + i * 60f) * Mathf.Deg2Rad;
             Vector3 pos = new Vector3(Mathf.Cos(ang) * 6.5f, 0f, Mathf.Sin(ang) * 6.5f);
@@ -194,6 +226,19 @@ public class BanditCamp : MonoBehaviour
                 ProceduralMesh.TRS(pos + Vector3.up * 3.1f + new Vector3(0.35f, 0f, 0f),
                     Quaternion.Euler(0f, 0f, 0f), new Vector3(0.7f, 0.45f, 0.04f)),
                 Factions.Accent(_faction));
+        }
+
+        // B-9: трофейные знамёна/черепа в цветах фракции (1-3 штуки, зависят от тира)
+        int trophies = 1 + _campTier / 4; // 1..3
+        for (int i = 0; i < trophies; i++)
+        {
+            float ang = Random.Range(0f, 360f) * Mathf.Deg2Rad;
+            float rad = Random.Range(3f, 6f);
+            Vector3 pos = new Vector3(Mathf.Cos(ang) * rad, 0.1f, Mathf.Sin(ang) * rad);
+            // Череп или знамёнышко: упрощённо — куб в цвете фракции
+            batch.Add(ProceduralMesh.Prim(PrimitiveType.Cube),
+                ProceduralMesh.TRS(pos, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), Vector3.one * 0.3f),
+                Factions.Accent(_faction) * 0.8f);
         }
 
         // Частокол: дуга кольев вокруг лагеря (с проходом)
@@ -274,6 +319,38 @@ public class BanditCamp : MonoBehaviour
         _fireLight.color = new Color(1f, 0.6f, 0.25f);
         _fireLight.range = 14f;
         _fireLight.shadows = LightShadows.None;
+    }
+
+    /// <summary>B-9: вышка-наблюдатель — 4 столба, площадка, лестница (без коллайдера, чтобы игрок не застревал).</summary>
+    private void BuildWatchtower(ProceduralMesh.Batch batch)
+    {
+        // Позиция вышки: 8-12 м от центра лагеря, случайный угол
+        float ang = Random.Range(0f, 360f) * Mathf.Deg2Rad;
+        float rad = 8f + _campTier * 0.5f; // чем выше тир — тем дальше
+        Vector3 basePos = new Vector3(Mathf.Cos(ang) * rad, 0f, Mathf.Sin(ang) * rad);
+
+        // 4 столба (уголки вышки)
+        float towerHeight = 3.5f + _campTier * 0.3f;
+        float pillarSpacing = 1.2f;
+        for (int i = 0; i < 4; i++)
+        {
+            float px = basePos.x + (i % 2 == 0 ? -pillarSpacing : pillarSpacing) * 0.5f;
+            float pz = basePos.z + (i < 2 ? -pillarSpacing : pillarSpacing) * 0.5f;
+            batch.Add(ProceduralMesh.TaperedCylinder(5, 0.12f, 0.08f, towerHeight, 1),
+                ProceduralMesh.TRS(new Vector3(px, towerHeight * 0.5f, pz), Quaternion.identity, Vector3.one),
+                WoodCol, SurfaceCodes.Wood);
+        }
+
+        // Площадка наверху
+        batch.Add(ProceduralMesh.Prim(PrimitiveType.Cube),
+            ProceduralMesh.TRS(basePos + Vector3.up * towerHeight, Quaternion.identity, new Vector3(2.5f, 0.15f, 2.5f)),
+            WoodCol, SurfaceCodes.Wood);
+
+        // Лестница (упрощённо — наклонная доска)
+        batch.Add(ProceduralMesh.Prim(PrimitiveType.Cube),
+            ProceduralMesh.TRS(basePos + new Vector3(1.5f, towerHeight * 0.5f, 0f),
+                Quaternion.Euler(0f, 0f, -30f), new Vector3(0.4f, towerHeight, 0.1f)),
+            WoodCol, SurfaceCodes.Wood);
     }
 
     private void Update()
