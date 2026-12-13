@@ -154,10 +154,72 @@ public class DialogueSystem : MonoBehaviour
         if (greeting != null)
             lines.Insert(0, new Line { Text = greeting, Dim = true });
 
+        // Слухи: за 10 золота NPC ставит метку на интересное место (Agent A)
+        if (_npc != null)
+            lines.Add(new Line
+            {
+                Text = "Слухи о пустоши — 10 золота (метка на карте)",
+                Button = "Спросить",
+                Action = AskRumor
+            });
+
         if (lines.Count == 0)
             lines.Add(new Line { Text = "Мне нечего тебе предложить, путник.", Dim = true });
 
         return lines;
+    }
+
+    /// <summary>
+    /// Слух за 10 золота: ближайший лагерь/руины/город/станция становятся меткой на карте.
+    /// Метка сразу видна в HUD, на мини-карте и на большой карте (N).
+    /// </summary>
+    public void AskRumor()
+    {
+        if (Inventory.Get("золото") < 10)
+        {
+            ControlsHint.Notice("Нет 10 золота — слухи не бесплатны");
+            return;
+        }
+
+        Vector3 from = transform.position;
+        var candidates = new List<(Vector3 pos, string name)>
+        {
+            (new Vector3(BiomeMap.RuinsAnchor.x, 0f, BiomeMap.RuinsAnchor.y), "город-призрак на северо-западе")
+        };
+
+        foreach (var city in Cities.All)
+            candidates.Add((city.Center, $"город {city.Name}"));
+        foreach (var camp in BanditCamp.Camps)
+            candidates.Add((camp.center, $"лагерь фракции (тир {camp.tier})"));
+        foreach (var st in CraftingStation.All)
+            if (st != null) candidates.Add((st.transform.position, $"станция «{st.Name}»"));
+
+        // Ищем ближайшее, но не «под носом»: интересно то, что в 40–300 м
+        Vector3 best = Vector3.zero;
+        string bestName = null;
+        float bestScore = float.MaxValue;
+        foreach (var c in candidates)
+        {
+            Vector3 d = c.pos - from;
+            d.y = 0f;
+            float dist = d.magnitude;
+            if (dist < 25f) continue;
+            float score = dist > 40f ? dist : dist + 200f;   // слишком близкое — в конец очереди
+            if (score < bestScore) { bestScore = score; best = c.pos; bestName = c.name; }
+        }
+
+        if (bestName == null)
+        {
+            // Совсем глушь: слух указывает направление в 120 м
+            float a = Random.Range(0f, 360f) * Mathf.Deg2Rad;
+            best = from + new Vector3(Mathf.Cos(a) * 120f, 0f, Mathf.Sin(a) * 120f);
+            bestName = "что-то в пустоши (никто не знает что)";
+        }
+
+        Inventory.Remove("золото", 10);
+        Waypoint.Set(best);
+        ControlsHint.Notice($"Слух: {bestName}");
+        Debug.Log($"[Rumor] {bestName} -> ({best.x:0},{best.z:0}), метка на карте");
     }
 
     private void EnsureStyles()
