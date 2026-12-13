@@ -191,7 +191,21 @@ public class AutoPilot : MonoBehaviour
         }
         else
         {
-            // 3) Цель не найдена — идём к точке интереса, чтобы найти новую
+            // 3) Цель не найдена — идём к метке с карты, иначе к точке интереса
+            if (Waypoint.Has)
+            {
+                Waypoint.ClearIfReached(3.5f);
+                if (Waypoint.Has)
+                {
+                    Vector3 toMarker = Waypoint.Position - transform.position;
+                    toMarker.y = 0f;
+                    _move.SetExternalInput(toMarker.normalized, toMarker.magnitude > 6f);
+                    Goal = $"идём к метке ({Waypoint.Distance:0} м, {Waypoint.Compass()})";
+                    DetectStuck();
+                    return;
+                }
+            }
+
             _waypointTimer -= Time.deltaTime;
             if (_waypointTimer <= 0f || Flat(transform.position, _waypoint) < 4f)
                 PickWaypoint();

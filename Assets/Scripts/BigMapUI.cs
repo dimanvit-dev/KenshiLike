@@ -214,6 +214,24 @@ public class BigMapUI : MonoBehaviour
         // Север
         GUI.Label(new Rect(cx - 10f, rect.y + 2f, 20f, 18f), "С", _small);
 
+        // Метка игрока на большой карте: клик ставит, ПКМ снимает
+        HandleWaypointClicks(rect, cx, cy, scale);
+
+        if (Waypoint.Has)
+        {
+            float wx = (Waypoint.Position.x - _player.position.x) * scale;
+            float wz = (Waypoint.Position.z - _player.position.z) * scale;
+            float mx = cx + wx, my = cy - wz;
+            if (Mathf.Abs(wx) <= size * 0.5f && Mathf.Abs(wz) <= size * 0.5f)
+            {
+                GUI.color = new Color(1f, 0.35f, 0.25f);
+                GUI.DrawTexture(new Rect(mx - 5f, my - 2f, 10f, 4f), _white);
+                GUI.DrawTexture(new Rect(mx - 2f, my - 5f, 4f, 10f), _white);
+                GUI.color = Color.white;
+                GUI.Label(new Rect(mx + 8f, my - 9f, 180f, 18f), $"метка · {Waypoint.Distance:0} м", _city);
+            }
+        }
+
         // Легенда
         float lx = rect.x;
         float ly = rect.yMax + 8f;
@@ -226,7 +244,28 @@ public class BigMapUI : MonoBehaviour
         Legend(ref lx, ly, new Color(0.55f, 0.1f, 0.1f), "лагеря");
 
         GUI.Label(new Rect(0f, rect.yMax + 30f, Screen.width, 20f),
-            "N — закрыть   |   M — мини-карта   |   карта обновляется по мере движения", _hint);    }
+            "N — закрыть   |   ЛКМ — метка   |   ПКМ — снять   |   M — мини-карта", _hint);
+    }
+
+    /// <summary>Клик по карте: ЛКМ ставит метку, ПКМ снимает.</summary>
+    private void HandleWaypointClicks(Rect rect, float cx, float cy, float scale)
+    {
+        var ev = Event.current;
+        if (ev == null || ev.type != EventType.MouseDown || !rect.Contains(ev.mousePosition)) return;
+
+        if (ev.button == 0)
+        {
+            float wx = _player.position.x + (ev.mousePosition.x - cx) / scale;
+            float wz = _player.position.z - (ev.mousePosition.y - cy) / scale;
+            Waypoint.Set(new Vector3(wx, 0f, wz));
+            ev.Use();
+        }
+        else if (ev.button == 1)
+        {
+            if (Waypoint.Has) Waypoint.Clear();
+            ev.Use();
+        }
+    }
 
     private void Legend(ref float x, float y, Color color, string text)
     {

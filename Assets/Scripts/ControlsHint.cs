@@ -213,11 +213,20 @@ public class ControlsHint : MonoBehaviour
                         : new Color(0.95f, 0.78f, 0.35f);
                     GUI.Label(new Rect(16f, 58f, 900f, 22f), wounds, woundStyle);
                 }
+
+                // Метка с большой карты: куда идти и сколько осталось
+                string waypoint = Waypoint.HudText;
+                if (waypoint.Length > 0)
+                {
+                    var wpStyle = new GUIStyle(_labelStyle) { alignment = TextAnchor.UpperLeft, fontSize = 14 };
+                    wpStyle.normal.textColor = new Color(0.95f, 0.55f, 0.4f);
+                    GUI.Label(new Rect(16f, 74f, 900f, 22f), waypoint, wpStyle);
+                }
             }
 
             // Всплывающее сообщение (гейт уровня бандитов и т.п.)
             if (!string.IsNullOrEmpty(_notice) && Time.realtimeSinceStartup < _noticeUntil)
-                GUI.Label(new Rect(0f, 84f, Screen.width, 32f), _notice, _noticeStyle);
+                GUI.Label(new Rect(0f, 100f, Screen.width, 32f), _notice, _noticeStyle);
 
 
             // Кнопка выхода
@@ -269,7 +278,7 @@ public class ControlsHint : MonoBehaviour
         { "F2", "редактор квестов и диалогов" },
         { "F5 / F9", "сохранить / загрузить" },
         { "M", "мини-карта: биомы, враги, лагеря" },
-        { "N", "большая карта мира (900 м) с метками и названиями" },
+        { "N", "большая карта мира (900 м): ЛКМ — метка, ПКМ — снять" },
         { "F1", "это окно" },
         { "ESC", "пауза: продолжить / сохранить / выход" },
     };

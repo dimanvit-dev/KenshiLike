@@ -184,6 +184,20 @@ public class Minimap : MonoBehaviour
                                      dot.Radius * 2f, dot.Radius * 2f), _white);
         }
 
+        // Метка с большой карты — маленький красный крестик
+        if (Waypoint.Has)
+        {
+            float mx = (Waypoint.Position.x - _player.position.x) * scale;
+            float mz = (Waypoint.Position.z - _player.position.z) * scale;
+            if (Mathf.Abs(mx) <= size * 0.5f && Mathf.Abs(mz) <= size * 0.5f)
+            {
+                GUI.color = new Color(1f, 0.35f, 0.25f);
+                GUI.DrawTexture(new Rect(center.x + mx - 4f, center.y - mz - 1f, 8f, 2f), _white);
+                GUI.DrawTexture(new Rect(center.x + mx - 1f, center.y - mz - 4f, 2f, 8f), _white);
+                GUI.color = Color.white;
+            }
+        }
+
         // игрок: стрелка по направлению взгляда
         float yaw = _player.eulerAngles.y;
         GUIUtility.RotateAroundPivot(yaw, center);
