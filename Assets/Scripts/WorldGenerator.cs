@@ -602,6 +602,14 @@ public class WorldGenerator : MonoBehaviour
                 Quaternion.Euler((float)RR(rng, 20f, 45f), a * Mathf.Rad2Deg, (float)RR(rng, -20f, 20f)),
                 new Vector3(0.8f, (float)RR(rng, 3.5f, 5.5f), 0.8f)), rust);
         }
+
+        // Трофейный сундук у подножия башни — видно, ради чего лезть к боссу
+        float chx = cx + 2.5f;
+        float chz = cz + 1.5f;
+        float cg = GetHeight(chx, chz);
+        Quaternion chestRot = Quaternion.Euler(0f, 25f, 0f);
+        batch.Add(_slabTpl, ProceduralMesh.TRS(new Vector3(chx, cg + 0.24f, chz), chestRot, new Vector3(0.85f, 0.48f, 0.6f)), new Color(0.40f, 0.26f, 0.15f));
+        batch.Add(_slabTpl, ProceduralMesh.TRS(new Vector3(chx, cg + 0.5f, chz), chestRot, new Vector3(0.9f, 0.06f, 0.65f)), new Color(0.78f, 0.62f, 0.2f));
     }
 
     /// <summary>Трава чанка: в джунглях гуще, в скалах почти нет.</summary>
