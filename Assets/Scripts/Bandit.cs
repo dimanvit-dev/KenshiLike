@@ -94,6 +94,10 @@ public class Bandit : MonoBehaviour
     private Bandit _targetBandit;   // чужак-фракционер, с которым идёт драка
     private float _retargetTimer;   // как часто пересматривается цель
 
+    // B-8: лучник — держит дистанцию 7-16 м, стреляет раз в 2.2-3 с
+    private bool _isArcher;
+    private float _shootCooldown;
+
     private readonly Transform[] _hipPivots = new Transform[2];
     private readonly Transform[] _armPivots = new Transform[2];
 
@@ -142,6 +146,13 @@ public class Bandit : MonoBehaviour
         _patrolMinR = minR;
         _patrolMaxR = maxR;
         _patrolAngle = Random.Range(0f, 360f) * Mathf.Deg2Rad;
+    }
+
+    /// <summary>B-8: сделать лучником (визуал: лук в руке, ИИ: держит дистанцию 7-16 м).</summary>
+    public void SetArcher(bool archer)
+    {
+        _isArcher = archer;
+        if (archer) BuildBow();
     }
 
     private static Material Mat(Color c)
@@ -516,25 +527,69 @@ public class Bandit : MonoBehaviour
             {
                 Vector3 toT = target.position - transform.position;
                 toT.y = 0f;
+                float dist = toT.magnitude;
                 float reach = _targetBandit != null ? 1.5f : 1.6f;
-                if (toT.magnitude > reach)
+
+                // B-8: лучник держит дистанцию 7-16 м, стреляет раз в 2.2-3 с
+                bool isArcherChasingPlayer = _isArcher && _targetBandit == null && _player != null;
+                if (isArcherChasingPlayer)
                 {
-                    moveDir = toT.normalized;
-                    speed = Mathf.Min(4.2f, 2.8f + 0.14f * Level);
-                }
-                else if (_attackCooldown <= 0f)
-                {
-                    _attackCooldown = 1.2f;
-                    _swingT = 0f;
-                    if (_targetBandit != null)
+                    // Лучник: если игрок ближе 6 м — ближний бой, иначе держим дистанцию
+                    if (dist < 6f)
                     {
-                        // междоусобица: урон фракционеру, прогресс игрока не растёт
-                        _targetBandit.TakeDamage((6f + 2f * Level) * _weaponMul, transform.position);
-                        if (_targetBandit.IsDead) _targetBandit = null;
+                        // В ближнем бою: как обычный бандит
+                        if (dist > reach && _attackCooldown <= 0f)
+                        {
+                            _attackCooldown = 1.2f;
+                            _swingT = 0f;
+                            HitPlayer();
+                        }
+                    }
+                    else if (dist > 16f)
+                    {
+                        // Слишком далеко — приближаемся
+                        moveDir = toT.normalized;
+                        speed = Mathf.Min(4.2f, 2.8f + 0.14f * Level);
+                    }
+                    else if (dist < 7f)
+                    {
+                        // Слишком близко — отступаем
+                        moveDir = -toT.normalized;
+                        speed = 2.0f;
                     }
                     else
                     {
-                        HitPlayer();
+                        // В рабочей дистанции (7-16 м): стоя, стреляем раз в 2.2-3 с
+                        _shootCooldown -= dt;
+                        if (_shootCooldown <= 0f)
+                        {
+                            _shootCooldown = Random.Range(2.2f, 3f);
+                            ShootArrow();
+                        }
+                    }
+                }
+                else
+                {
+                    // Обычная логика: чужак-фракционер или игрок в ближнем бою
+                    if (dist > reach)
+                    {
+                        moveDir = toT.normalized;
+                        speed = Mathf.Min(4.2f, 2.8f + 0.14f * Level);
+                    }
+                    else if (_attackCooldown <= 0f)
+                    {
+                        _attackCooldown = 1.2f;
+                        _swingT = 0f;
+                        if (_targetBandit != null)
+                        {
+                            // междоусобица: урон фракционеру, прогресс игрока не растёт
+                            _targetBandit.TakeDamage((6f + 2f * Level) * _weaponMul, transform.position);
+                            if (_targetBandit.IsDead) _targetBandit = null;
+                        }
+                        else
+                        {
+                            HitPlayer();
+                        }
                     }
                 }
             }
@@ -640,6 +695,35 @@ public class Bandit : MonoBehaviour
             _playerCombat = _player.GetComponent<SwordCombat>();
         if (_playerCombat != null)
             _playerCombat.TakeDamage((6f + 2f * Level) * _weaponMul, gameObject);
+    }
+
+    /// <summary>B-8: выстрел стрелой из лука (лучник держит дистанцию 7-16 м).</summary>
+    private void ShootArrow()
+    {
+        if (_player == null) return;
+
+        // Простая проверка видимости: стрела не летит сквозь рельеф
+        // (проверяем высоту земли вдоль траектории — если она выше, не стреляем)
+        var wg = FindObjectOfType<WorldGenerator>();
+        if (wg != null)
+        {
+            Vector3 toPlayer = _player.position - transform.position;
+            float dist = toPlayer.magnitude;
+            if (dist < 1f) return; // слишком близко
+
+            // Проверка: линия от лучника к игроку не пересекает холм
+            // (упрощённо: сравниваем высоту игрока и земли посередине)
+            Vector3 mid = (transform.position + _player.position) * 0.5f;
+            float groundMid = wg.GetHeight(mid.x, mid.z);
+            float archerY = transform.position.y;
+            float playerY = _player.position.y;
+            float lineY = Mathf.Lerp(archerY, playerY, 0.5f);
+            if (groundMid > lineY + 0.5f) return; // холм мешает — не стреляем
+        }
+
+        // Стрела летит в игрока
+        Vector3 dir = (_player.position - transform.position).normalized;
+        Arrow.Fire(transform.position + Vector3.up * 1.5f, dir, gameObject);
     }
 
     public float Health => Mathf.Max(0f, _health);
@@ -758,6 +842,35 @@ public class Bandit : MonoBehaviour
 
         if (_deathT > 3f)
             Destroy(gameObject);
+    }
+
+    /// <summary>B-8: простой лук в правой руке (2-3 сегмента + тетива).</summary>
+    private void BuildBow()
+    {
+        if (_armPivots[0] == null) return; // тело ещё не построено
+
+        // Найти elbow правой руки и добавить лук
+        var elbow = _armPivots[0].GetChild(1); // Shoulder -> UpperArm -> Elbow
+        if (elbow == null) return;
+
+        // Лук: изогнутый сегмент (TaperedCylinder с кривизной)
+        var bow = new GameObject("Bow");
+        bow.transform.SetParent(elbow, false);
+        bow.transform.localPosition = new Vector3(0f, -0.27f, 0.02f);
+        bow.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+
+        // Дуга лука: цилиндр, растянутый по дуге
+        var arc = ProceduralMesh.TaperedCylinder(8, 0.03f, 0.02f, 0.7f, 1);
+        bow.AddComponent<MeshFilter>().sharedMesh = arc;
+        bow.AddComponent<MeshRenderer>().sharedMaterial = Mat(new Color(0.35f, 0.25f, 0.15f));
+
+        // Тетива: тонкая линия (Quad)
+        var stringGo = new GameObject("String");
+        stringGo.transform.SetParent(bow.transform, false);
+        stringGo.transform.localPosition = new Vector3(0f, 0f, 0f);
+        stringGo.transform.localScale = new Vector3(0.02f, 0.5f, 0.02f);
+        stringGo.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.Prim(PrimitiveType.Cube);
+        stringGo.AddComponent<MeshRenderer>().sharedMaterial = Mat(new Color(0.9f, 0.9f, 0.85f));
     }
 
     private static float DistanceFlat(Vector3 a, Vector3 b)

@@ -61,6 +61,7 @@ public class BanditCamp : MonoBehaviour
         camp.BuildStructures();
         SpawnForge(center, world);                 // наковальня и верстак в лагере
         SpawnBoss(center, world, tier, faction); // N-1: главарь лагеря
+        SpawnArchers(center, world, tier, faction); // B-8: 1-2 лучника на лагерь
         PatrolManager.AddCamp(center, faction);    // N-2: патруль фракции
         _camps.Add(new CampInfo { center = center, faction = faction, tier = tier }); // B-4
         return camp._firePos;
@@ -99,6 +100,31 @@ public class BanditCamp : MonoBehaviour
         go.GetComponent<Bandit>().SetHome(center, 18f);
     }
 
+    /// <summary>B-8: 1-2 лучника на лагерь (уровень как у остальных в этом лагере).</summary>
+    private static void SpawnArchers(Vector3 center, WorldGenerator world, int tier, Faction faction)
+    {
+        if (world == null) return;
+
+        // 1-2 лучника на лагерь
+        int archerCount = Random.Range(1, 3); // 1..2
+        for (int i = 0; i < archerCount; i++)
+        {
+            float ang = Random.Range(0f, 360f) * Mathf.Deg2Rad;
+            float rad = Random.Range(5f, 12f);
+            float x = center.x + Mathf.Cos(ang) * rad;
+            float z = center.z + Mathf.Sin(ang) * rad;
+
+            var go = new GameObject("Archer");
+            go.transform.position = new Vector3(x, world.GetHeight(x, z), z);
+            go.transform.localScale = Vector3.one * Random.Range(0.95f, 1.1f);
+            Bandit.ForceNextLevel(Mathf.Clamp(tier + Random.Range(0, 3), 1, 10));
+            Bandit.ForceNextFaction(faction);
+            var bandit = go.AddComponent<Bandit>();
+            bandit.SetHome(center, 16f);
+            bandit.SetArcher(true);
+        }
+    }
+
     /// <summary>B-4: держать у лагеря минимум 3 живых бандита; вызывается раз в 90 с.</summary>
     public static void RespawnTick(WorldGenerator world)
     {
@@ -123,8 +149,13 @@ public class BanditCamp : MonoBehaviour
             go.transform.localScale = Vector3.one * Random.Range(0.95f, 1.1f);
             Bandit.ForceNextLevel(Mathf.Clamp(camp.tier + Random.Range(0, 3), 1, 10));
             Bandit.ForceNextFaction(camp.faction);
-            go.AddComponent<Bandit>();
-            go.GetComponent<Bandit>().SetHome(camp.center, 14f);
+            var bandit = go.AddComponent<Bandit>();
+            bandit.SetHome(camp.center, 14f);
+
+            // B-8: 20-30% респавнящихся бандитов — лучники
+            if (Random.value < 0.25f)
+                bandit.SetArcher(true);
+
             Debug.Log($"[Camp] лагерь {Factions.Russian(camp.faction)}: бандитов живо {alive + 1}");
         }
     }
