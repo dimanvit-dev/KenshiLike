@@ -6,6 +6,7 @@
 #   powershell -ExecutionPolicy Bypass -File Tools\smoke.ps1 -Seconds 40 -KeepRunning
 #   powershell -ExecutionPolicy Bypass -File Tools\smoke.ps1 -Exe E:\kenshi\unity-equip\Build\KenshiLike.exe
 #
+# Screenshot (unless -NoShot) goes to <exeDir>\Screenshots\shot.png; override with -Shot.
 # Exit code: 0 = clean run (no exceptions, [DIAG] seen), 1 = problems, 2 = infrastructure problem.
 
 param(
@@ -31,8 +32,9 @@ if (-not (Test-Path $Exe)) {
 $exeDir = Split-Path $Exe
 $baseName = [System.IO.Path]::GetFileNameWithoutExtension($Exe)
 if ([string]::IsNullOrEmpty($Log)) { $Log = Join-Path $exeDir 'Logs\player.log' }
-if ([string]::IsNullOrEmpty($Shot)) { $Shot = Join-Path $exeDir 'shot.png' }
+if ([string]::IsNullOrEmpty($Shot)) { $Shot = Join-Path $exeDir 'Screenshots\shot.png' }
 New-Item -ItemType Directory -Force -Path (Split-Path $Log) | Out-Null
+New-Item -ItemType Directory -Force -Path (Split-Path $Shot) | Out-Null
 
 # A stale instance would keep the log locked and steal the screenshot.
 Get-Process -Name $baseName -ErrorAction SilentlyContinue | ForEach-Object {

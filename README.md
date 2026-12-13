@@ -231,7 +231,8 @@ powershell -ExecutionPolicy Bypass -File Tools\smoke.ps1 -Exe E:\kenshi\unity\Bu
   `feature/equipment` (`E:\kenshi\unity-equip`) и `feature/npc` (`E:\kenshi\unity-npc`).
   Слияние в `master` делает интегратор после проверки сборки и критериев приёмки.
 - **Проверка:** `Tools\build.ps1` (зелёная сборка), `Tools\smoke.ps1` (запуск, скриншот,
-  поиск исключений и строки `[DIAG]`). Логи: `Build\Logs\build.log`, `Build\Logs\player.log`.
+  поиск исключений и строки `[DIAG]`). Логи: `Build\Logs\build.log`, `Build\Logs\player.log`;
+  скриншоты — в `Build\Screenshots\` (`shot.png` у smoke, остальные по именам скриптов).
 - **Диагностика в игре:** `[DIAG]` раз в 15 с печатает население, чанки, экипировку, статы,
   автопилот и `лицо_к_камере` (1 — герой смотрит от камеры, −1 — в камеру).
 - **Сохранение:** `%USERPROFILE%\AppData\LocalLow\KenshiLike\KenshiLike\save.json`

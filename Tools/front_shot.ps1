@@ -29,6 +29,8 @@ $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 $bmp = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
 $gfx = [System.Drawing.Graphics]::FromImage($bmp)
 $gfx.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
-$bmp.Save("E:\kenshi\unity\shot.png", [System.Drawing.Imaging.ImageFormat]::Png)
+$shotDir = Join-Path $PSScriptRoot '..\Build\Screenshots'
+New-Item -ItemType Directory -Force -Path $shotDir | Out-Null
+$bmp.Save((Join-Path $shotDir 'front_shot.png'), [System.Drawing.Imaging.ImageFormat]::Png)
 $gfx.Dispose(); $bmp.Dispose()
 Write-Output "OK"

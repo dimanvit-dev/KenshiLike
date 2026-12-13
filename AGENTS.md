@@ -47,6 +47,9 @@ powershell -ExecutionPolicy Bypass -File E:\kenshi\unity\Tools\build.ps1 -Projec
 powershell -ExecutionPolicy Bypass -File E:\kenshi\unity\Tools\smoke.ps1                    # запуск + скриншот + лог
 ```
 
+Скриншоты сборки и ручных прогонов складываются в `Build\Screenshots\` (smoke — `shot.png`,
+отладочные скрипты — свои имена); корень `Build` держим только под exe, данные и логи.
+
 `build.ps1` держит именованный мьютекс `Global\KenshiLikeUnityBuild`, поэтому две сборки от разных
 агентов **не сталкиваются**: вторая ждёт в очереди. Итог: код возврата 0 = зелёная сборка,
 1 = красная (в консоль печатаются строки `error CS`).
