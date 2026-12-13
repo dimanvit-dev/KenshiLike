@@ -72,8 +72,13 @@ public class PatrolManager : MonoBehaviour
         go.transform.position = new Vector3(x, wg.GetHeight(x, z), z);
         go.transform.localScale = Vector3.one * Random.Range(0.95f, 1.1f);
         Bandit.ForceNextFaction(p.faction);
-        var b = go.AddComponent<Bandit>();
-        b.SetPatrol(p.center, 20f, 60f);
-        return b;
+        var bandit = go.AddComponent<Bandit>();
+        bandit.SetPatrol(p.center, 20f, 60f);
+
+        // B-8: 25% патрульных — лучники
+        if (Random.value < 0.25f)
+            bandit.SetArcher(true);
+
+        return bandit;
     }
 }

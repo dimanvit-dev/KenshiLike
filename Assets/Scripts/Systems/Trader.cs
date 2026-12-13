@@ -172,6 +172,9 @@ public class Trader : MonoBehaviour
                 // N-5: ночью лавка закрыта
                 if (DayNightCycle.IsNight)
                     ControlsHint.Notice("Ночью лавка закрыта — приходите днём");
+                // B-11: торговец отказывает при репутации его фракции ≤ −25
+                else if (Reputation.IsHostile(TraderFaction))
+                    ControlsHint.Notice("Торговец отказывается иметь с тобой дело");
                 else
                     _menuOpen = !_menuOpen;
             }
@@ -187,12 +190,13 @@ public class Trader : MonoBehaviour
             }
         }
 
-        // Репутация Нейтралов запала — охрана становится враждебной (как в Kenshi)
-        if (!_guardsTurnedHostile && Reputation.GuardsHostile && _guard != null && !_guard.IsDead)
+        // B-11: охрана становится враждебной при репутации фракции торговца ≤ −25
+        bool hostileNow = Reputation.IsHostile(TraderFaction);
+        if (!_guardsTurnedHostile && hostileNow && _guard != null && !_guard.IsDead)
         {
             _guardsTurnedHostile = true;
             _guard.SetHostile(true);
-            ControlsHint.Notice("Ваша репутация запала — охрана торговцев враждебна!");
+            ControlsHint.Notice($"Ваша репутация у фракции {Factions.Russian(TraderFaction)} запала — охрана враждебна!");
         }
     }
 
@@ -247,12 +251,25 @@ public class Trader : MonoBehaviour
             GUI.Label(new Rect(panel.x + 16f, y + 4f, 260f, 26f),
                 $"{item.name} — {price} зол. (ост. {item.stock})", labelStyle);
 
-            bool canBuy = !owned && Inventory.Get("золото") >= price && item.stock > 0;
-            GUI.enabled = canBuy;
-            // Аудит B-2: stock снаряжения виден, кончился — «продано»
+            // B-10: кнопки ×5 и ×10 для расходников (не для снаряжения)
+            bool isConsumable = string.IsNullOrEmpty(item.id);
+            bool canBuy1 = !owned && Inventory.Get("золото") >= price && item.stock > 0;
+            bool canBuy5 = isConsumable && !owned && Inventory.Get("золото") >= price * 5 && item.stock >= 5;
+            bool canBuy10 = isConsumable && !owned && Inventory.Get("золото") >= price * 10 && item.stock >= 10;
+
+            GUI.enabled = canBuy1;
             string btnLabel = owned ? "в рюкзаке" : (item.stock <= 0 ? "продано" : "Купить");
-            if (GUI.Button(new Rect(panel.x + 300f, y, 140f, 30f), btnLabel, btnStyle) && canBuy)
-                Buy(item, price);
+            if (GUI.Button(new Rect(panel.x + 300f, y, 60f, 30f), btnLabel, btnStyle) && canBuy1)
+                Buy(item, price, 1);
+            
+            GUI.enabled = canBuy5;
+            if (GUI.Button(new Rect(panel.x + 365f, y, 35f, 30f), "×5", btnStyle) && canBuy5)
+                Buy(item, price, 5);
+            
+            GUI.enabled = canBuy10;
+            if (GUI.Button(new Rect(panel.x + 405f, y, 35f, 30f), "×10", btnStyle) && canBuy10)
+                Buy(item, price, 10);
+            
             GUI.enabled = true;
             y += 34f;
         }
@@ -262,15 +279,29 @@ public class Trader : MonoBehaviour
         GUI.Label(new Rect(panel.x + 16f, y, pw - 32f, 24f), "Продажа (½ цены):", labelStyle);
         y += 28f;
         int shown = 0;
+        int sellAllTotal = 0; // B-10: сумма за «продать всё»
         foreach (var kv in new List<KeyValuePair<string, int>>(Inventory.Entries))
         {
             if (kv.Key == "золото" || kv.Value <= 0) continue;
+            
+            // B-10: «продать всё» — хлам (не снаряжение, не бинты, не зелья, не крафт-материалы)
+            bool isJunk = IsJunkItem(kv.Key);
+            
             GUI.Label(new Rect(panel.x + 16f, y + 4f, 260f, 26f), $"{kv.Key}: {kv.Value}", labelStyle);
             int sellPrice = Mathf.Max(5, Mathf.RoundToInt(EstimatePrice(kv.Key) * 0.5f * repMul));
             if (GUI.Button(new Rect(panel.x + 300f, y, 140f, 30f), $"Продать +{sellPrice}", btnStyle))
+            {
                 Sell(kv.Key, sellPrice);
+                if (isJunk) sellAllTotal += sellPrice * kv.Value;
+            }
             y += 34f;
             if (++shown >= 5 || y > panel.yMax - 110f) break;
+        }
+
+        // B-10: кнопка «Продать всё» для хлама
+        if (sellAllTotal > 0 && GUI.Button(new Rect(panel.x + 16f, y, pw - 32f, 32f), $"Продать всё (+{sellAllTotal} зол.)", btnStyle))
+        {
+            SellAllJunk();
         }
 
         // Цепочное поручение (этапы нарастают, как работа за торговца в Kenshi)
@@ -385,13 +416,16 @@ public class Trader : MonoBehaviour
         QuestSystem.Instance.OfferSweepQuest(Factions.Id(camp.faction), Factions.Russian(camp.faction), 4, 110 + camp.tier * 25);
     }
 
-    private void Buy(TraderItem item, int price)
+    private void Buy(TraderItem item, int price, int count = 1)
     {
-        if (Inventory.Get("золото") < price || item.stock <= 0) return;
+        // B-10: поддержка покупки пачками (×5/×10)
+        int totalCost = price * count;
+        if (Inventory.Get("золото") < totalCost || item.stock < count) return;
 
         if (!string.IsNullOrEmpty(item.id))
         {
             // Снаряжение из каталога Equipment: кладём в рюкзак (видно в Tab)
+            // Для снаряжения count всегда 1 (унikalные предметы)
             bool isNew = Equipment.UnlockWeapon(item.id);
             if (!isNew) isNew = Equipment.UnlockArmor(item.id);
             if (!isNew)
@@ -402,14 +436,19 @@ public class Trader : MonoBehaviour
             Inventory.Remove("золото", price);
             QuestSystem.Instance.NotifyItemCollected(item.name); // квест «найди X» продвигается покупкой
             ControlsHint.Notice($"Куплено: {item.name} (рюкзак, Tab)");
+            item.stock--;
         }
         else
         {
-            Inventory.Remove("золото", price);
-            Inventory.Add(item.name);
+            // Расходники: можно покупать пачками
+            Inventory.Remove("золото", totalCost);
+            for (int i = 0; i < count; i++)
+                Inventory.Add(item.name);
+            item.stock -= count;
+            if (count > 1)
+                ControlsHint.Notice($"Куплено: {item.name} ×{count}");
         }
-        item.stock--;
-        _guardGoldPool += price / 2;
+        _guardGoldPool += totalCost / 2;
     }
 
     private void Sell(string item, int price)
@@ -448,5 +487,60 @@ public class Trader : MonoBehaviour
         tex.SetPixels(pixels);
         tex.Apply();
         return tex;
+    }
+
+    /// <summary>B-10: является ли предмет хламом (не снаряжение, не бинты, не зелья, не крафт-материалы).</summary>
+    private static bool IsJunkItem(string name)
+    {
+        // Не хлам: золото, бинты, зелья, крафт-материалы, снаряжение
+        if (name == "золото") return false;
+        if (name == "бинт") return false;
+        if (name == "целебное зелье") return false;
+        if (name == "железо") return false;
+        if (name == "ткань") return false;
+        if (name == "верёвка") return false;
+        if (name == "шкура волка") return false;
+        
+        // Снаряжение — не хлам
+        foreach (var w in Equipment.WeaponCatalog)
+            if (w.Name == name) return false;
+        foreach (var a in Equipment.ArmorCatalog)
+            if (a.Name == name) return false;
+        
+        // Всё остальное — хлам (сушёное мясо, хлеб и т.п.)
+        return true;
+    }
+
+    /// <summary>B-10: продать весь хлам из инвентаря.</summary>
+    private void SellAllJunk()
+    {
+        int totalGold = 0;
+        float repMul = Reputation.PriceMultiplier(TraderFaction);
+        
+        var junkKeys = new List<string>();
+        foreach (var kv in Inventory.Entries)
+        {
+            if (kv.Key == "золото" || kv.Value <= 0) continue;
+            if (IsJunkItem(kv.Key))
+            {
+                int sellPrice = Mathf.Max(3, Mathf.RoundToInt(EstimatePrice(kv.Key) * 0.5f * repMul));
+                totalGold += sellPrice * kv.Value;
+                junkKeys.Add(kv.Key);
+            }
+        }
+        
+        // Удаляем весь хлам и выдаём золото
+        foreach (var key in junkKeys)
+        {
+            int count = Inventory.Get(key);
+            Inventory.Remove(key, count);
+        }
+        
+        if (totalGold > 0)
+        {
+            Inventory.Add("золото", totalGold);
+            ControlsHint.Notice($"Продано всё: +{totalGold} золота");
+            GameAudio.PlayAt(transform.position, GameAudio.Hit, 0.5f, 1.0f);
+        }
     }
 }

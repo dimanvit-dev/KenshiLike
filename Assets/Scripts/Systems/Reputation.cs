@@ -62,6 +62,13 @@ public static class Reputation
     /// <summary>Охрана торговцев враждебна?</summary>
     public static bool GuardsHostile => Get(Faction.Neutral) <= NeutralHostileThreshold;
 
+    /// <summary>B-11: фракция враждебна игроку? (репутация ≤ −25 для этой фракции).</summary>
+    public static bool IsHostile(Faction f)
+    {
+        if (f == Faction.Neutral) return GuardsHostile;
+        return Get(f) <= NeutralHostileThreshold;
+    }
+
     /// <summary>Сохранение/загрузка: пары фракция-репутация.</summary>
     public static List<SaveEntry> ToSave()
     {
