@@ -159,7 +159,7 @@ public class GameBootstrap : MonoBehaviour
                   $"бандитов={FindObjectsOfType<Bandit>().Length} (мертвых={deadBandits}, живых={SpawnDirector.AliveBandits()}), " +
                   $"волков={FindObjectsOfType<Wolf>().Length} (мертвых={deadWolves}, живых={SpawnDirector.AliveWolves()}), " +
                   $"роботов={Robot.AliveCount}, зарядов={Robot.BoltsFired}, станций={CraftingStation.All.Count}, " +
-                  $"стычек={SpawnDirector.ActiveSkirmishes()}, " +
+                  $"стычек={SpawnDirector.ActiveSkirmishes()}, спутников={Companion.AliveCount}, " +
                   $"шейдер={(GameShaders.Diffuse != null ? "OK" : "NULL")}, персонаж_текстур={GameShaders.CharacterTextureCount}/6, земля_текстур={GameShaders.TerrainTextureCount}/5, земля_нормалей={GameShaders.TerrainNormalCount}/5, проп_текстур={GameShaders.PropTextureCount}/4, " +
                   $"player={(player != null ? player.transform.position.ToString() : "нет")}, " +
                   $"camera={(cam != null ? cam.transform.position.ToString() : "нет")}, " +

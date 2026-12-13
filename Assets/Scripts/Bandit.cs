@@ -98,6 +98,10 @@ public class Bandit : MonoBehaviour
     private bool _isArcher;
     private float _shootCooldown;
 
+    // B-12: спутник — следует за игроком, бьёт его врагов, не атакует игрока
+    private bool _isCompanion;
+    private Transform _playerTransform;
+
     private readonly Transform[] _hipPivots = new Transform[2];
     private readonly Transform[] _armPivots = new Transform[2];
 
@@ -153,6 +157,32 @@ public class Bandit : MonoBehaviour
     {
         _isArcher = archer;
         if (archer) BuildBow();
+    }
+
+    /// <summary>B-12: сделать спутником игрока (никогда не атакует игрока, следует за ним, бьёт его врагов).</summary>
+    public bool IsCompanion => _isCompanion;
+
+    /// <summary>B-12: сделать спутником (найм за золото; вызывается после AddComponent).</summary>
+    public void SetCompanion(bool on)
+    {
+        _isCompanion = on;
+        if (on)
+        {
+            // Найти игрока и привязаться к нему
+            var player = GameObject.Find("Player");
+            if (player != null) _playerTransform = player.transform;
+            
+            // Зарегистрировать в списке спутников
+            Companion.Add(this);
+            
+            // Спутник не враждебен игроку
+            SetHostile(false);
+        }
+        else
+        {
+            Companion.Remove(this);
+            _playerTransform = null;
+        }
     }
 
     private static Material Mat(Color c)
@@ -453,6 +483,13 @@ public class Bandit : MonoBehaviour
             return;
         }
 
+        // B-12: спутник — отдельная логика (следует за игроком, бьёт врагов)
+        if (_isCompanion)
+        {
+            UpdateCompanion();
+            return;
+        }
+
         if (_world == null)
         {
             var wg = FindObjectOfType<WorldGenerator>();
@@ -468,6 +505,22 @@ public class Bandit : MonoBehaviour
         float dt = Time.deltaTime;
 
         float distToPlayer = _player != null ? DistanceFlat(transform.position, _player.position) : 999f;
+
+        // B-12: найм спутника по клавише G (рядом с нейтральным NPC, есть золото, меньше 2 спутников)
+        if (!Hostile && distToPlayer < 3f && Input.GetKeyDown(KeyCode.G) && Companion.AliveCount < 2)
+        {
+            if (Inventory.Get("золото") >= 50)
+            {
+                Inventory.Remove("золото", 50);
+                SetCompanion(true);
+                ControlsHint.Notice("Наёмник нанят! (-50 золота)");
+                GameAudio.PlayAt(transform.position, GameAudio.Hit, 0.5f, 1.0f);
+            }
+            else
+            {
+                ControlsHint.Notice("Нужно 50 золота для найма");
+            }
+        }
 
         // Фракционная вражда: сначала ищем чужака-фракционера, потом игрока.
         // Цель пересматривается раз в 0.6 с — дешевле, чем перебор каждый кадр.
@@ -871,6 +924,152 @@ public class Bandit : MonoBehaviour
         stringGo.transform.localScale = new Vector3(0.02f, 0.5f, 0.02f);
         stringGo.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.Prim(PrimitiveType.Cube);
         stringGo.AddComponent<MeshRenderer>().sharedMaterial = Mat(new Color(0.9f, 0.9f, 0.85f));
+    }
+
+    /// <summary>B-12: логика спутника — следует за игроком на 2.2-3.5 м, бьёт враждебных Bandit/Wolf/Robot в 12 м от игрока.</summary>
+    private void UpdateCompanion()
+    {
+        if (_playerTransform == null)
+        {
+            var p = GameObject.Find("Player");
+            if (p != null) _playerTransform = p.transform;
+            else return;
+        }
+
+        _attackCooldown -= Time.deltaTime;
+        float dt = Time.deltaTime;
+
+        // Держаться на дистанции 2.2-3.5 м от игрока
+        Vector3 toPlayer = _playerTransform.position - transform.position;
+        toPlayer.y = 0f;
+        float dist = toPlayer.magnitude;
+
+        Vector3 moveDir = Vector3.zero;
+        float speed = 0f;
+
+        if (dist > 3.5f)
+        {
+            // Слишком далеко — приближаемся
+            moveDir = toPlayer.normalized;
+            speed = 3.5f;
+        }
+        else if (dist < 2.2f)
+        {
+            // Слишком близко — отступаем
+            moveDir = -toPlayer.normalized;
+            speed = 2.0f;
+        }
+
+        // Расталкивание с другими спутниками, чтобы не сваливаться в кучу
+        Vector3 sep = Vector3.zero;
+        foreach (var other in Companion.Companions)
+        {
+            if (other == this || other == null || other.IsDead) continue;
+            Vector3 d = transform.position - other.transform.position;
+            d.y = 0f;
+            float m = d.magnitude;
+            if (m < 1.2f && m > 0.001f) sep += d / m * (1.2f - m);
+        }
+
+        // Атака враждебных Bandit/Wolf/Robot в 12 м от игрока
+        if (_attackCooldown <= 0f)
+        {
+            _attackCooldown = 1.2f;
+            _swingT = 0f;
+
+            // Ищем цель: враждебный Bandit, Wolf или Robot ближе 12 м от игрока
+            GameObject companionTarget = FindCompanionTarget();
+            if (companionTarget != null)
+            {
+                // Атака: урон как у бандита его уровня
+                var targetBandit = companionTarget.GetComponent<Bandit>();
+                var targetWolf = companionTarget.GetComponent<Wolf>();
+                var targetRobot = companionTarget.GetComponent<Robot>();
+
+                if (targetBandit != null)
+                    targetBandit.TakeDamage((6f + 2f * Level) * _weaponMul, transform.position);
+                else if (targetWolf != null)
+                    targetWolf.TakeDamage((6f + 2f * Level) * _weaponMul, transform.position);
+                else if (targetRobot != null)
+                    targetRobot.TakeDamage((6f + 2f * Level) * _weaponMul, transform.position);
+            }
+        }
+
+        // Движение
+        Vector3 move = moveDir * speed + sep * 2.2f;
+        if (move.sqrMagnitude > 0.0001f)
+        {
+            move = Vector3.ClampMagnitude(move, 4.5f);
+            transform.position += move * dt;
+        }
+
+        // Поворот к игроку или цели
+        float targetYaw = _yaw;
+        GameObject companionTargetForRotation = FindCompanionTarget();
+        if (_attackCooldown > 0.8f && companionTargetForRotation != null)
+        {
+            // Атакуем — смотрим на цель
+            Vector3 toTarget = companionTargetForRotation.transform.position - transform.position;
+            targetYaw = Mathf.Atan2(toTarget.x, toTarget.z) * Mathf.Rad2Deg;
+        }
+        else if (moveDir.sqrMagnitude > 0.0001f)
+        {
+            // Движемся — смотрим в сторону движения
+            targetYaw = Mathf.Atan2(moveDir.x, moveDir.z) * Mathf.Rad2Deg;
+        }
+        _yaw = Mathf.LerpAngle(_yaw, targetYaw, 1f - Mathf.Exp(-8f * dt));
+
+        // Высота от земли
+        if (_world == null)
+        {
+            var wg = FindObjectOfType<WorldGenerator>();
+            if (wg != null) _world = wg;
+        }
+        if (_world != null)
+        {
+            float cx = transform.position.x;
+            float cz = transform.position.z;
+            transform.position = new Vector3(cx, _world.GetHeight(cx, cz), cz);
+        }
+        transform.rotation = Quaternion.Euler(0f, _yaw, 0f);
+
+        Animate(speed, dt);
+    }
+
+    /// <summary>B-12: найти цель для спутника — враждебный Bandit/Wolf/Robot в 12 м от игрока.</summary>
+    private GameObject FindCompanionTarget()
+    {
+        if (_playerTransform == null) return null;
+
+        // Ищем ближайшего врага в 12 м от игрока
+        GameObject best = null;
+        float bestDist = 12f;
+
+        // Bandit (враждебные, не спутники)
+        foreach (var b in FindObjectsOfType<Bandit>())
+        {
+            if (b == this || b.IsDead || b.IsCompanion || !b.Hostile) continue;
+            float d = DistanceFlat(b.transform.position, _playerTransform.position);
+            if (d < bestDist) { bestDist = d; best = b.gameObject; }
+        }
+
+        // Wolf
+        foreach (var w in FindObjectsOfType<Wolf>())
+        {
+            if (w.IsDead) continue;
+            float d = DistanceFlat(w.transform.position, _playerTransform.position);
+            if (d < bestDist) { bestDist = d; best = w.gameObject; }
+        }
+
+        // Robot
+        foreach (var r in FindObjectsOfType<Robot>())
+        {
+            if (r.IsDead) continue;
+            float d = DistanceFlat(r.transform.position, _playerTransform.position);
+            if (d < bestDist) { bestDist = d; best = r.gameObject; }
+        }
+
+        return best;
     }
 
     private static float DistanceFlat(Vector3 a, Vector3 b)
