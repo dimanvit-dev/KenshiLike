@@ -39,10 +39,20 @@ public class Wolf : MonoBehaviour
     private float _stagger;
     private float _howlTimer;
 
+    // B-13: стая — вожак воет и созывает стаю в 40 м, раненые отбегают
+    private Wolf _packLeader;
+    private readonly List<Wolf> _pack = new List<Wolf>();
+    private bool _isPackLeader;
+    private float _fleeTimer;
+    private Vector3 _fleeTarget;
+
     private readonly Transform[] _hipPivots = new Transform[4];   // FL, FR, RL, RR
 
     public bool IsDead => _state == State.Dead;
     public float Health => _health;
+
+    /// <summary>B-13: является ли волк вожаком стаи.</summary>
+    public bool IsPackLeader => _isPackLeader;
 
     /// <summary>Детерминированный индекс спавна (D-04: сохранение состояния мира).</summary>
     public int SpawnIndex { get; private set; }
@@ -58,6 +68,9 @@ public class Wolf : MonoBehaviour
         _yaw = Random.Range(0f, 360f);
         _howlTimer = Random.Range(3f, 20f);
         Build();
+
+        // B-13: стая — связать ближайших волков (2-4 особи, радиус 25 м)
+        JoinPack();
 
         // Полоска здоровья над головой
         var hbGo = new GameObject("HealthBar");
@@ -194,24 +207,44 @@ public class Wolf : MonoBehaviour
 
         float distToPlayer = _player != null ? DistanceFlat(transform.position, _player.position) : 999f;
 
-        if (_state == State.Wander && distToPlayer < 16f)
+        Vector3 moveDir = Vector3.zero;
+        float speed = 0f;
+
+        // B-13: ночь — агрессивнее (радиус обнаружения ×1.5)
+        float detectRadius = IsNightAggression() ? 24f : 16f;
+        if (_state == State.Wander && distToPlayer < detectRadius)
             _state = State.Chase;
-        else if (_state == State.Chase && distToPlayer > 24f)
+        else if (_state == State.Chase && distToPlayer > detectRadius + 8f)
             _state = State.Wander;
 
-        // случайный вой волков рядом с игроком
+        // B-13: вожак воет раз в 7-22 с, если рядом игрок (< 80 м)
         _howlTimer -= dt;
         if (_howlTimer <= 0f)
         {
             _howlTimer = Random.Range(7f, 22f);
             if (distToPlayer < 80f)
-                GameAudio.PlayAt(transform.position, GameAudio.Howl, 0.8f, Random.Range(0.85f, 1.2f));
+            {
+                if (_isPackLeader && _pack.Count >= 2)
+                    Howl(); // вожак созывает стаю
+                else
+                    GameAudio.PlayAt(transform.position, GameAudio.Howl, 0.8f, Random.Range(0.85f, 1.2f)); // одиночный вой
+            }
         }
 
-        Vector3 moveDir = Vector3.zero;
-        float speed = 0f;
+        // B-13: раненый волк отбегает
+        if (_fleeTimer > 0f)
+        {
+            _fleeTimer -= dt;
+            Vector3 toFlee = _fleeTarget - transform.position;
+            toFlee.y = 0f;
+            if (toFlee.magnitude > 1f)
+            {
+                moveDir = toFlee.normalized;
+                speed = 3.5f; // бегёт быстрее
+            }
+        }
 
-        if (_state == State.Wander)
+        if (_state == State.Wander && _fleeTimer <= 0f)
         {
             _wanderTimer -= dt;
             if (_wanderTimer <= 0f)
@@ -233,15 +266,45 @@ public class Wolf : MonoBehaviour
             {
                 Vector3 toP = _player.position - transform.position;
                 toP.y = 0f;
-                if (toP.magnitude > 1.45f)
+
+                // B-13: ночь — скорость +20%
+                float chaseSpeed = IsNightAggression() ? 4.7f : 3.9f;
+
+                // B-13: окружение с флангов — целевой угол вокруг игрока (180°)
+                Vector3 targetPos;
+                if (_pack.Count >= 2 && distToPlayer < 20f)
                 {
-                    moveDir = toP.normalized;
-                    speed = 3.9f;   // чуть быстрее ходьбы игрока — уйти беггом можно
+                    // Стая окружает: каждый волк занимает свой сектор
+                    int myIndex = _pack.IndexOf(this);
+                    if (myIndex < 0) myIndex = 0;
+                    float angleOffset = (myIndex - _pack.Count * 0.5f) * (180f / _pack.Count);
+                    float currentAngle = Mathf.Atan2(toP.z, toP.x) * Mathf.Rad2Deg;
+                    float targetAngle = currentAngle + angleOffset;
+                    
+                    // Целевая позиция — на окружности вокруг игрока на радиусе ~2 м
+                    targetPos = _player.position + new Vector3(
+                        Mathf.Cos(targetAngle * Mathf.Deg2Rad) * 2f, 0f,
+                        Mathf.Sin(targetAngle * Mathf.Deg2Rad) * 2f);
+                }
+                else
+                {
+                    targetPos = _player.position;
+                }
+
+                Vector3 toTarget = targetPos - transform.position;
+                toTarget.y = 0f;
+                if (toTarget.magnitude > 1.45f)
+                {
+                    moveDir = toTarget.normalized;
+                    speed = chaseSpeed;
                 }
                 else if (_biteCooldown <= 0f)
                 {
                     _biteCooldown = 1.1f;
                     Bite();
+                    
+                    // B-13: раненый волк отбегает после укуса
+                    FleeIfWounded();
                 }
             }
         }
@@ -310,7 +373,11 @@ public class Wolf : MonoBehaviour
         if (_playerCombat == null && _player != null)
             _playerCombat = _player.GetComponent<SwordCombat>();
         if (_playerCombat != null)
-            _playerCombat.TakeDamage(12f, gameObject);
+        {
+            // B-13: ночь — урон +15%
+            float damage = IsNightAggression() ? 13.8f : 12f;
+            _playerCombat.TakeDamage(damage, gameObject);
+        }
     }
 
     /// <summary>Урон: отбрасывание от атакующего, оглушение, брызги; смерть -> счётчик.</summary>
@@ -366,5 +433,97 @@ public class Wolf : MonoBehaviour
     private static float DistanceFlat(Vector3 a, Vector3 b)
     {
         return new Vector2(a.x - b.x, a.z - b.z).magnitude;
+    }
+
+    /// <summary>B-13: присоединиться к стае или создать новую (2-4 особи, радиус 25 м).</summary>
+    private void JoinPack()
+    {
+        // Ищем ближайшую стаю (лидера в 25 м)
+        Wolf nearestLeader = null;
+        float nearestDist = 25f;
+
+        foreach (var other in _all)
+        {
+            if (other == this || other.IsDead || !other._isPackLeader) continue;
+            float d = DistanceFlat(transform.position, other.transform.position);
+            if (d < nearestDist) { nearestDist = d; nearestLeader = other; }
+        }
+
+        if (nearestLeader != null && nearestLeader._pack.Count < 4)
+        {
+            // Присоединяемся к существующей стае
+            _packLeader = nearestLeader;
+            nearestLeader._pack.Add(this);
+            _pack.Add(this);
+        }
+        else
+        {
+            // Создаём свою стаю: ищем 1-3 ближайших волков в 25 м
+            _isPackLeader = true;
+            _pack.Add(this);
+
+            var nearbyWolves = new List<Wolf>();
+            foreach (var other in _all)
+            {
+                if (other == this || other.IsDead || other._isPackLeader) continue;
+                float d = DistanceFlat(transform.position, other.transform.position);
+                if (d < 25f) nearbyWolves.Add(other);
+            }
+
+            // Случайный размер стаи 2-4 (включая себя)
+            int packSize = Random.Range(1, 4); // 1..3 дополнительных волка
+            for (int i = 0; i < Mathf.Min(packSize, nearbyWolves.Count); i++)
+            {
+                var member = nearbyWolves[i];
+                member._packLeader = this;
+                member._pack.Add(this);
+                _pack.Add(member);
+            }
+
+            if (_pack.Count >= 2)
+                Debug.Log($"[Wolf] pack created: {_pack.Count} wolves");
+        }
+    }
+
+    /// <summary>B-13: вой вожака — созывает стаю в 40 м.</summary>
+    private void Howl()
+    {
+        if (!_isPackLeader || _pack.Count < 2) return;
+
+        GameAudio.PlayAt(transform.position, GameAudio.Howl, 1.0f, 0.8f);
+        Debug.Log($"[Wolf] howl assembled: {_pack.Count} wolves");
+
+        // Все члены стаи бегут к вожаку
+        Vector3 leaderPos = transform.position;
+        foreach (var member in _pack)
+        {
+            if (member == this || member.IsDead) continue;
+            member._wanderTarget = leaderPos;
+            member._state = State.Chase;
+        }
+    }
+
+    /// <summary>B-13: раненый волк (HP < 25%) отбегает на 12-15 м и возвращается со стаей.</summary>
+    private void FleeIfWounded()
+    {
+        if (_health >= _health * 0.25f) return; // не ранен
+
+        _fleeTimer = 3f;
+        // Отбегаем от игрока на 12-15 м
+        if (_player != null)
+        {
+            Vector3 away = transform.position - _player.position;
+            away.y = 0f;
+            if (away.sqrMagnitude > 0.001f)
+            {
+                _fleeTarget = transform.position + away.normalized * Random.Range(12f, 15f);
+            }
+        }
+    }
+
+    /// <summary>B-13: проверить, не ночь ли (агрессивнее ночью).</summary>
+    private bool IsNightAggression()
+    {
+        return DayNightCycle.IsNight;
     }
 }
