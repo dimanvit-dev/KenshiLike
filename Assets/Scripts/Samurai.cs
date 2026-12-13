@@ -636,8 +636,8 @@ public class Samurai : MonoBehaviour
             // Направления в системе корпуса: +X — вправо, +Y — вверх, -Z — вперёд
             Vector3 uIdle = new Vector3(0.22f, -1f, 0.05f);
             Vector3 fIdle = new Vector3(0.10f, -1f, -0.16f);
-            Vector3 uWind = new Vector3(0.62f, 0.58f, 0.34f);
-            Vector3 fWind = new Vector3(0.18f, 0.96f, 0.26f);
+            Vector3 uWind = new Vector3(0.55f, 0.60f, -0.36f);   // замах вперёд-вверх, справа
+            Vector3 fWind = new Vector3(0.28f, 0.86f, -0.42f);
             Vector3 uCut = new Vector3(0.30f, 0.05f, -0.70f);
             Vector3 fCut = new Vector3(-0.25f, -0.30f, -0.90f);
             Vector3 uFollow = new Vector3(-0.32f, -0.52f, -0.58f);
@@ -651,8 +651,8 @@ public class Samurai : MonoBehaviour
                 float u = EaseOutCubic(t / WindupEnd);
                 upper = Vector3.Slerp(uIdle, uWind, u);
                 fore = Vector3.Slerp(fIdle, fWind, u);
-                torsoYaw = Mathf.Lerp(0f, 30f, u);
-                hipsYaw = Mathf.Lerp(0f, 10f, u);
+                torsoYaw = Mathf.Lerp(0f, 18f, u);
+                hipsYaw = Mathf.Lerp(0f, 6f, u);
                 lean = Mathf.Lerp(0f, -5f, u);
                 hipShift = Mathf.Lerp(0f, -0.05f, u);
                 sideLean = Mathf.Lerp(0f, 4f, u);
@@ -664,8 +664,8 @@ public class Samurai : MonoBehaviour
                 float hips = EaseOutQuad(Mathf.Clamp01(u * 1.6f));
                 upper = Vector3.Slerp(uWind, uCut, swing);
                 fore = Vector3.Slerp(fWind, fCut, swing);
-                torsoYaw = Mathf.Lerp(30f, -30f, Mathf.Clamp01(u * 1.15f));
-                hipsYaw = Mathf.Lerp(10f, -12f, hips);
+                torsoYaw = Mathf.Lerp(18f, -30f, Mathf.Clamp01(u * 1.15f));
+                hipsYaw = Mathf.Lerp(6f, -12f, hips);
                 lean = Mathf.Lerp(-5f, 12f, swing);
                 hipShift = Mathf.Lerp(-0.05f, 0.08f, hips);
                 sideLean = Mathf.Lerp(4f, -6f, hips);

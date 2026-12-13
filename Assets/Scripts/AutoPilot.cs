@@ -65,11 +65,11 @@ public class AutoPilot : MonoBehaviour
         if (!Active || _combat == null || _move == null) return;
         if (_combat.Health <= 0f) { Stop(); return; }
 
-        // Пока открыт крафт, герой стоит на месте
-        if (CraftingUI.IsOpen)
+        // Пока открыт крафт или большая карта, герой стоит на месте
+        if (CraftingUI.IsOpen || BigMapUI.IsOpen)
         {
             _move.SetExternalInput(Vector3.zero, false);
-            Goal = "крафт";
+            Goal = CraftingUI.IsOpen ? "крафт" : "карта";
             return;
         }
 

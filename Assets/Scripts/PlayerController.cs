@@ -118,7 +118,19 @@ public class PlayerController : MonoBehaviour
         bool moving;
         Vector3 move = Vector3.zero;
 
-        if (_external)
+        // На большой карте герой стоит: ввод движения и прыжка игнорируется
+        bool mapOpen = BigMapUI.IsOpen;
+        if (mapOpen)
+        {
+            h = 0f;
+            v = 0f;
+            _external = false;
+            _externalDir = Vector3.zero;
+            _externalRun = false;
+            _externalJump = false;
+        }
+
+        if (_external && !mapOpen)
         {
             moving = _externalDir.sqrMagnitude > 0.0001f;
             if (moving)
@@ -195,7 +207,7 @@ public class PlayerController : MonoBehaviour
 
         // Гравитация и прыжок
         if (_controller.isGrounded)        {
-            if (Input.GetButtonDown("Jump") || _externalJump)
+            if (!mapOpen && (Input.GetButtonDown("Jump") || _externalJump))
                 _verticalVelocity = Mathf.Sqrt(2f * -gravity * jumpHeight);
             else
                 _verticalVelocity = -2f; // прижимаем к земле
