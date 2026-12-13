@@ -3,19 +3,28 @@ using UnityEngine;
 
 /// <summary>
 /// Робот заброшенных руин: древняя машина-страж, уровень 1..20.
+/// Три типа: скаут (лёгкий и быстрый), страж (базовый) и титан (тяжёлый, много HP).
 /// Механический гуманоид из процедурных примитивов: серый металл, ржавые заплаты,
 /// светящийся визор и тяжёлый клинок вместо правой кисти.
-/// ИИ проще бандитского: патрулирует свои руины, при подходе игрока (20 м) идёт
+/// ИИ проще бандитского: патрулирует свои руины, при подходе игрока (18-24 м) идёт
 /// в атаку, бьёт с задержкой; дальше 55 м от дома не уходит и возвращается.
 /// Убийство даёт уровень игрока, металлолом и золото; на высоких уровнях — снаряжение.
 /// </summary>
 public class Robot : MonoBehaviour
 {
+    /// <summary>Тип машины: от него зависят HP, урон, скорость и силуэт.</summary>
+    public enum RobotKind { Scout, Soldier, Titan }
+
     public int Level { get; private set; }
+    public RobotKind Kind { get; private set; } = RobotKind.Soldier;
     public bool IsDead { get; private set; }
+    public bool IsBoss => _isBoss;
 
     /// <summary>Сколько роботов уничтожено игроком (HUD/диагностика).</summary>
     public static int KillCount { get; private set; }
+
+    /// <summary>Сколько энергозарядов выпущено (диагностика).</summary>
+    public static int BoltsFired { get; private set; }
 
     /// <summary>Число живых роботов (для [DIAG] и директора населения).</summary>
     public static int AliveCount
@@ -28,25 +37,36 @@ public class Robot : MonoBehaviour
         }
     }
 
-    // Для спавна: жёстко задать уровень следующему роботу (иначе случайный 1..20)
+    // Для спавна: жёстко задать уровень и тип следующему роботу
     private static int _forcedLevel = -1;
+    private static RobotKind? _forcedKind;
+    private static bool _forcedBoss;
     public static void ForceNextLevel(int lvl) { _forcedLevel = lvl; }
+    public static void ForceNextKind(RobotKind kind) { _forcedKind = kind; }
+    public static void ForceNextBoss() { _forcedBoss = true; }
 
     private enum State { Wander, Chase, Dead }
 
     private static readonly Dictionary<Color, Material> _materials = new Dictionary<Color, Material>();
-    private static Material _eyeMat;
+    private static readonly Dictionary<Color, Material> _glowMaterials = new Dictionary<Color, Material>();
+    private Material _eyeMat;
 
     private static readonly Color Hull = new Color(0.52f, 0.55f, 0.58f);
     private static readonly Color HullDark = new Color(0.30f, 0.32f, 0.35f);
     private static readonly Color Rust = new Color(0.42f, 0.24f, 0.14f);
     private static readonly Color Steel = new Color(0.70f, 0.73f, 0.78f);
     private static readonly Color Piston = new Color(0.24f, 0.25f, 0.27f);
+    private static readonly Color Gold = new Color(0.85f, 0.68f, 0.22f);
 
-    private const float AggroRadius = 20f;
-    private const float AttackRange = 2.2f;
-    private const float AttackDelay = 1.5f;
     private const float Leash = 55f;
+
+    private float _aggroRadius = 20f;
+    private float _attackRange = 2.2f;
+    private float _attackDelay = 1.5f;
+    private float _moveSpeed = 3.1f;
+    private float _damage = 10f;
+    private float _bodyScale = 1.12f;
+    private bool _isBoss;
 
     private State _state = State.Wander;
     private Vector3 _spawnPos;
@@ -69,6 +89,9 @@ public class Robot : MonoBehaviour
     private float _deathT = -1f;
     private float _swingT = -1f;
     private float _sparkTimer;
+    private GameObject _telegraph;
+    private float _telegraphOff;
+    private float _rangedCooldown = 1.5f;
 
     private readonly Transform[] _hipPivots = new Transform[2];
     private readonly Transform[] _armPivots = new Transform[2];
@@ -78,10 +101,92 @@ public class Robot : MonoBehaviour
         _spawnPos = transform.position;
         Level = _forcedLevel > 0 ? Mathf.Clamp(_forcedLevel, 1, 20) : Random.Range(1, 21);
         _forcedLevel = -1;
-        _healthMax = 60f + 30f * Level;
+
+        Kind = _forcedKind ?? RollKind(Level);
+        _forcedKind = null;
+
+        _isBoss = _forcedBoss;
+        _forcedBoss = false;
+        if (_isBoss)
+        {
+            Kind = RobotKind.Titan;   // страж руин — усиленный титан 20-го уровня
+            Level = 20;
+        }
+
+        ConfigureStats();
         _health = _healthMax;
         _yaw = Random.Range(0f, 360f);
         Build();
+    }
+
+    /// <summary>Тип по уровню: у края руин — скауты, в глубине — титаны.</summary>
+    private static RobotKind RollKind(int level)
+    {
+        float t = Mathf.InverseLerp(1f, 20f, level);
+        float titan = Mathf.Lerp(0.05f, 0.5f, t);
+        float scout = Mathf.Lerp(0.5f, 0.08f, t);
+        float r = Random.value;
+        if (r < scout) return RobotKind.Scout;
+        if (r < scout + titan) return RobotKind.Titan;
+        return RobotKind.Soldier;
+    }
+
+    /// <summary>Боевые характеристики по типу и уровню (босс — усиленный титан).</summary>
+    private void ConfigureStats()
+    {
+        switch (Kind)
+        {
+            case RobotKind.Scout:
+                _healthMax = 40f + 18f * Level;
+                _damage = 4f + 1.1f * Level;
+                _moveSpeed = 3.8f;
+                _aggroRadius = 24f;
+                _attackRange = 2.0f;
+                _attackDelay = 1.2f;
+                _bodyScale = 0.92f;
+                break;
+            case RobotKind.Titan:
+                _healthMax = 110f + 44f * Level;
+                _damage = 8f + 2.1f * Level;
+                _moveSpeed = 2.4f;
+                _aggroRadius = 18f;
+                _attackRange = 2.7f;
+                _attackDelay = 2.0f;
+                _bodyScale = 1.4f;
+                break;
+            default: // страж
+                _healthMax = 60f + 30f * Level;
+                _damage = 5f + 1.6f * Level;
+                _moveSpeed = 3.1f;
+                _aggroRadius = 20f;
+                _attackRange = 2.2f;
+                _attackDelay = 1.5f;
+                _bodyScale = 1.12f;
+                break;
+        }
+
+        if (_isBoss)
+        {
+            _healthMax *= 1.6f;
+            _damage *= 1.3f;
+            _bodyScale *= 1.18f;
+            _aggroRadius += 4f;
+        }
+    }
+
+    /// <summary>Русское имя типа — для уведомлений и логов.</summary>
+    public string KindName
+    {
+        get
+        {
+            if (_isBoss) return "Страж руин";
+            switch (Kind)
+            {
+                case RobotKind.Scout: return "Робот-скаут";
+                case RobotKind.Titan: return "Робот-титан";
+                default: return "Робот-страж";
+            }
+        }
     }
 
     /// <summary>Дом/руины, которые робот охраняет (бродячий режим не уходит дальше радиуса).</summary>
@@ -103,11 +208,15 @@ public class Robot : MonoBehaviour
         return m;
     }
 
-    private static Material EyeMat()
+    private static Material GlowMaterial(Color c)
     {
-        if (_eyeMat == null)
-            _eyeMat = GameShaders.CreateUnlitMaterial(new Color(1f, 0.34f, 0.12f));
-        return _eyeMat;
+        Material m;
+        if (!_glowMaterials.TryGetValue(c, out m))
+        {
+            m = GameShaders.CreateUnlitMaterial(c);
+            _glowMaterials[c] = m;
+        }
+        return m;
     }
 
     private GameObject Part(string name, Transform parent, Vector3 pos, Vector3 scale,
@@ -133,7 +242,7 @@ public class Robot : MonoBehaviour
         go.name = name;
         Destroy(go.GetComponent<Collider>());
         GameShaders.EnsureWhiteVertexColors(go.GetComponent<MeshFilter>().sharedMesh);
-        go.GetComponent<MeshRenderer>().sharedMaterial = EyeMat();
+        go.GetComponent<MeshRenderer>().sharedMaterial = _eyeMat;
         go.transform.SetParent(parent, false);
         go.transform.localPosition = pos;
         go.transform.localScale = scale;
@@ -159,13 +268,23 @@ public class Robot : MonoBehaviour
 
     private void Build()
     {
-        // Корпус чуть крупнее человека: машина выше и массивнее
+        // Корпус масштабируется по типу: скаут ниже человека, титан — заметно крупнее
         var bodyGo = new GameObject("Body");
         bodyGo.transform.SetParent(transform, false);
-        bodyGo.transform.localScale = new Vector3(1.15f, 1.12f, 1.15f);
+        bodyGo.transform.localScale = new Vector3(_bodyScale * 1.03f, _bodyScale, _bodyScale * 1.03f);
         var root = bodyGo.transform;
 
-        Color hull = Random.value < 0.5f ? Hull : Color.Lerp(Hull, HullDark, 0.35f);
+        // Силуэт и цвет по типу: скаут светлый, титан тёмный и ржавый
+        Color hull;
+        switch (Kind)
+        {
+            case RobotKind.Scout: hull = Color.Lerp(Hull, Steel, 0.35f); break;
+            case RobotKind.Titan: hull = Color.Lerp(Hull, Rust, 0.28f) * 0.9f; break;
+            default: hull = Random.value < 0.5f ? Hull : Color.Lerp(Hull, HullDark, 0.35f); break;
+        }
+        _eyeMat = GlowMaterial(Kind == RobotKind.Scout ? new Color(1f, 0.82f, 0.25f)
+                              : Kind == RobotKind.Titan ? new Color(1f, 0.18f, 0.10f)
+                              : new Color(1f, 0.34f, 0.12f));
 
         // Торс: бронеплита, ржавые заплаты, светящееся ядро
         Part("Chest", root, new Vector3(0f, 1.16f, 0f), new Vector3(0.46f, 0.52f, 0.30f), PrimitiveType.Cube, hull);
@@ -179,6 +298,8 @@ public class Robot : MonoBehaviour
         Part("Head", root, new Vector3(0f, 1.64f, 0f), new Vector3(0.27f, 0.25f, 0.25f), PrimitiveType.Cube, HullDark);
         Part("Jaw", root, new Vector3(0f, 1.52f, 0.02f), new Vector3(0.22f, 0.08f, 0.22f), PrimitiveType.Cube, Piston);
         GlowPart("Visor", root, new Vector3(0f, 1.68f, 0.135f), new Vector3(0.19f, 0.055f, 0.02f));
+        _telegraph = GlowPart("VisorFlash", root, new Vector3(0f, 1.68f, 0.155f), new Vector3(0.30f, 0.12f, 0.02f));
+        _telegraph.SetActive(false);   // вспыхивает перед ударом — видно замах
         Part("Antenna", root, new Vector3(0.09f, 1.86f, -0.04f), new Vector3(0.02f, 0.20f, 0.02f), PrimitiveType.Cylinder, Piston);
         GlowPart("AntennaTip", root, new Vector3(0.09f, 1.97f, -0.04f), Vector3.one * 0.05f);
 
@@ -186,8 +307,30 @@ public class Robot : MonoBehaviour
         Part("PauldronL", root, new Vector3(0.29f, 1.41f, 0f), new Vector3(0.18f, 0.12f, 0.24f), PrimitiveType.Cube, hull);
         Part("PauldronR", root, new Vector3(-0.29f, 1.41f, 0f), new Vector3(0.18f, 0.12f, 0.24f), PrimitiveType.Cube, hull);
 
+        // Особые детали типа: у титана — вторая плита и шипы, у скаута — гребень-плавник
+        if (Kind == RobotKind.Titan)
+        {
+            Part("TitanPlate", root, new Vector3(0f, 1.16f, 0.165f), new Vector3(0.36f, 0.40f, 0.03f), PrimitiveType.Cube, HullDark);
+            Part("TitanSpikeL", root, new Vector3(0.32f, 1.52f, 0f), new Vector3(0.08f, 0.24f, 0.08f), PrimitiveType.Cylinder, Rust, Quaternion.Euler(0f, 0f, -16f));
+            Part("TitanSpikeR", root, new Vector3(-0.32f, 1.52f, 0f), new Vector3(0.08f, 0.24f, 0.08f), PrimitiveType.Cylinder, Rust, Quaternion.Euler(0f, 0f, 16f));
+        }
+        else if (Kind == RobotKind.Scout)
+        {
+            Part("ScoutFin", root, new Vector3(0f, 1.82f, -0.09f), new Vector3(0.03f, 0.16f, 0.12f), PrimitiveType.Cube, Steel);
+        }
+
+        // Страж руин: золотая корона из шипов и кольца на плечах — видно издалека
+        if (_isBoss)
+        {
+            Part("BossCrownMid", root, new Vector3(0f, 1.99f, 0f), new Vector3(0.05f, 0.26f, 0.05f), PrimitiveType.Cylinder, Gold);
+            Part("BossCrownL", root, new Vector3(0.12f, 1.94f, 0f), new Vector3(0.04f, 0.18f, 0.04f), PrimitiveType.Cylinder, Gold, Quaternion.Euler(0f, 0f, -20f));
+            Part("BossCrownR", root, new Vector3(-0.12f, 1.94f, 0f), new Vector3(0.04f, 0.18f, 0.04f), PrimitiveType.Cylinder, Gold, Quaternion.Euler(0f, 0f, 20f));
+            Part("BossRingL", root, new Vector3(0.30f, 1.41f, 0f), new Vector3(0.22f, 0.16f, 0.28f), PrimitiveType.Cube, Gold * 0.85f);
+            Part("BossRingR", root, new Vector3(-0.30f, 1.41f, 0f), new Vector3(0.22f, 0.16f, 0.28f), PrimitiveType.Cube, Gold * 0.85f);
+        }
+
         // Уровень и здоровье над головой (вне масштабированного тела)
-        float labelY = 2.18f * 1.12f;
+        float labelY = 2.18f * _bodyScale;
         var labelGo = new GameObject("LevelLabel");
         labelGo.transform.SetParent(transform, false);
         labelGo.transform.localPosition = new Vector3(0f, labelY, 0f);
@@ -267,13 +410,21 @@ public class Robot : MonoBehaviour
 
         float dt = Time.deltaTime;
         _attackCooldown -= dt;
+        _rangedCooldown -= dt;
         _stagger -= dt;
+
+        // Вспышка визора после выстрела гаснет сама
+        if (_telegraphOff > 0f)
+        {
+            _telegraphOff -= dt;
+            if (_telegraphOff <= 0f && _telegraph != null) _telegraph.SetActive(false);
+        }
 
         float dist = _player != null ? DistanceFlat(transform.position, _player.position) : 999f;
         bool inLeash = !_hasHome || DistanceFlat(transform.position, _home) < Leash;
 
-        if (dist < AggroRadius && inLeash) _state = State.Chase;
-        else if (_state == State.Chase && (dist > AggroRadius * 1.8f || !inLeash)) _state = State.Wander;
+        if (dist < _aggroRadius && inLeash) _state = State.Chase;
+        else if (_state == State.Chase && (dist > _aggroRadius * 1.8f || !inLeash)) _state = State.Wander;
 
         Vector3 moveDir = Vector3.zero;
         float speed = 0f;
@@ -294,23 +445,32 @@ public class Robot : MonoBehaviour
             if (to.magnitude > 0.9f)
             {
                 moveDir = to.normalized;
-                speed = 1.2f;
+                speed = _moveSpeed * 0.4f;
             }
         }
         else if (_player != null)
         {
             Vector3 to = _player.position - transform.position;
             to.y = 0f;
-            if (to.magnitude > AttackRange * 0.85f)
+            if (to.magnitude > _attackRange * 0.85f)
             {
                 moveDir = to.normalized;
-                speed = 3.1f;
+                speed = _moveSpeed;
             }
-            if (to.magnitude <= AttackRange && _attackCooldown <= 0f)
+            if (to.magnitude <= _attackRange && _attackCooldown <= 0f)
             {
-                _attackCooldown = AttackDelay;
+                _attackCooldown = _attackDelay;
                 _swingT = 0f;
                 _pendingHit = 0.3f;
+                if (_telegraph != null) _telegraph.SetActive(true);
+            }
+
+            // Скауты стреляют энергозарядом с дистанции — ближний бой им не обязателен
+            if (Kind == RobotKind.Scout && _rangedCooldown <= 0f &&
+                to.magnitude > 4.5f && to.magnitude < 19f)
+            {
+                _rangedCooldown = Random.Range(2.4f, 3.6f);
+                FireBolt();
             }
         }
 
@@ -321,7 +481,8 @@ public class Robot : MonoBehaviour
             if (_pendingHit <= 0f)
             {
                 _pendingHit = -1f;
-                if (_player != null && DistanceFlat(transform.position, _player.position) <= AttackRange + 0.9f)
+                if (_telegraph != null) _telegraph.SetActive(false);
+                if (_player != null && DistanceFlat(transform.position, _player.position) <= _attackRange + 0.9f)
                     HitPlayer();
             }
         }
@@ -343,9 +504,30 @@ public class Robot : MonoBehaviour
         if (_playerCombat == null && _player != null)
             _playerCombat = _player.GetComponent<SwordCombat>();
         if (_playerCombat != null)
-            _playerCombat.TakeDamage(5f + 1.6f * Level);
+            _playerCombat.TakeDamage(_damage);
         ThirdPersonCamera.Shake(0.07f);
         GameAudio.PlayAt(transform.position + Vector3.up, GameAudio.Hit, 0.5f, 0.7f);
+    }
+
+    /// <summary>Выстрел энергозарядом из визора: чуть слабее удара клинком.</summary>
+    private void FireBolt()
+    {
+        if (_player == null || _world == null) return;
+
+        Vector3 origin = transform.position + Vector3.up * (1.68f * _bodyScale) + transform.forward * 0.45f;
+        Vector3 target = _player.position + Vector3.up * 1.0f;
+        Vector3 dir = target - origin;
+        if (dir.sqrMagnitude < 0.0001f) return;
+
+        RobotBolt.Spawn(origin, dir, _damage * 0.8f, _world);
+        BoltsFired++;
+        GameAudio.PlayAt(origin, GameAudio.Hit, 0.35f, 1.8f);
+
+        if (_telegraph != null)
+        {
+            _telegraph.SetActive(true);
+            _telegraphOff = 0.18f;
+        }
     }
 
     private void Animate(float speed, float dt)
@@ -404,24 +586,35 @@ public class Robot : MonoBehaviour
                 Inventory.Add("железо", Random.Range(2, 5), false);
                 Inventory.Add("золото", Random.Range(2, 9), false);
 
-                if (Level >= 8)
+                if (_isBoss)
+                {
+                    int gold = 220 + Level * 15;
+                    Inventory.Add("золото", gold, false);
+                    if (Equipment.UnlockWeapon("naginata"))
+                        ControlsHint.Notice($"Страж руин повержен: нагината и {gold} золота в рюкзаке");
+                    else
+                        ControlsHint.Notice($"Страж руин повержен: {gold} золота в рюкзаке");
+                }
+                else if (Level >= 8)
                 {
                     string weaponId, armorId;
                     Equipment.RollLoot(Level, out weaponId, out armorId);
                     if (weaponId != null && Equipment.UnlockWeapon(weaponId))
-                        ControlsHint.Notice($"Робот ур. {Level} уничтожен: {Equipment.WeaponName(weaponId)} в рюкзаке");
+                        ControlsHint.Notice($"{KindName} ур. {Level} уничтожен: {Equipment.WeaponName(weaponId)} в рюкзаке");
                     else
-                        ControlsHint.Notice($"Робот ур. {Level} уничтожен: +1 уровень, металлолом");
+                        ControlsHint.Notice($"{KindName} ур. {Level} уничтожен: +1 уровень, металлолом");
                 }
                 else
                 {
-                    ControlsHint.Notice($"Робот ур. {Level} уничтожен: +1 уровень, металлолом");
+                    ControlsHint.Notice($"{KindName} ур. {Level} уничтожен: +1 уровень, металлолом");
                 }
             }
             else
             {
-                Debug.Log($"[Robots] робот ур. {Level} уничтожен без участия игрока");
+                Debug.Log($"[Robots] {KindName} ур. {Level} уничтожен без участия игрока");
             }
+
+            if (_telegraph != null) _telegraph.SetActive(false);
 
             GameAudio.PlayAt(transform.position, GameAudio.Thud, 0.9f, 0.75f);
             Sparks(24);

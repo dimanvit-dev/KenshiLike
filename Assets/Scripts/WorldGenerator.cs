@@ -464,8 +464,7 @@ public class WorldGenerator : MonoBehaviour
 
         // Биом руин: металлолом — ржавые балки, битые плиты, кучи щебня
         if (biome == Biome.Ruins)
-        {
-            Color rustA = new Color(0.44f, 0.25f, 0.15f);
+        {            Color rustA = new Color(0.44f, 0.25f, 0.15f);
             Color rustB = new Color(0.30f, 0.19f, 0.13f);
             Color slabC = new Color(0.44f, 0.43f, 0.40f);
 
@@ -511,12 +510,98 @@ public class WorldGenerator : MonoBehaviour
             }
         }
 
+        // Сердце города-призрака: обрушенная башня-храм и тайник в центре якоря руин
+        if (BiomeMap.RuinsAnchor.x >= x0 && BiomeMap.RuinsAnchor.x < x0 + chunkSize &&
+            BiomeMap.RuinsAnchor.y >= z0 && BiomeMap.RuinsAnchor.y < z0 + chunkSize)
+        {
+            BuildRuinsCore(batch, rng);
+            var coreSpots = new List<Vector3>
+            {
+                new Vector3(BiomeMap.RuinsAnchor.x + 2.5f, GetHeight(BiomeMap.RuinsAnchor.x + 2.5f, BiomeMap.RuinsAnchor.y + 1.5f),
+                            BiomeMap.RuinsAnchor.y + 1.5f)
+            };
+            RuinLoot.Instance.RegisterSpots(cx, cz, coreSpots);
+        }
+
         var mesh = batch.Build("PropsChunk");
         chunk.meshes.Add(mesh);
         var go = new GameObject("Props");
         go.transform.SetParent(chunk.root.transform, false);
         go.AddComponent<MeshFilter>().sharedMesh = mesh;
         go.AddComponent<MeshRenderer>().sharedMaterial = WhiteMat();
+    }
+
+    /// <summary>
+    /// Центральный монумент города-призрака: кольцо битых плит, четыре обломанные
+    /// колонны, трёхъярусная рухнувшая башня и ржавые балки. Арена стража руин.
+    /// </summary>
+    private void BuildRuinsCore(ProceduralMesh.Batch batch, System.Random rng)
+    {
+        float cx = BiomeMap.RuinsAnchor.x;
+        float cz = BiomeMap.RuinsAnchor.y;
+        float ground = GetHeight(cx, cz);
+
+        Color stone = new Color(0.46f, 0.44f, 0.41f);
+        Color stoneDark = new Color(0.31f, 0.30f, 0.28f);
+        Color rust = new Color(0.42f, 0.24f, 0.14f);
+
+        // Кольцо битых плит — основание площади
+        const int ring = 16;
+        for (int i = 0; i < ring; i++)
+        {
+            float a = i / (float)ring * Mathf.PI * 2f;
+            float r = 12f + (float)RR(rng, -0.5f, 0.5f);
+            float px = cx + Mathf.Cos(a) * r;
+            float pz = cz + Mathf.Sin(a) * r;
+            float g = GetHeight(px, pz);
+            float h = (float)RR(rng, 0.5f, 1.4f);
+            batch.Add(_slabTpl, ProceduralMesh.TRS(
+                new Vector3(px, g + h * 0.4f, pz),
+                Quaternion.Euler((float)RR(rng, -6f, 6f), a * Mathf.Rad2Deg + 90f, (float)RR(rng, -6f, 6f)),
+                new Vector3(2.4f, h, 0.55f)), stone * (float)RR(rng, 0.85f, 1.05f));
+        }
+
+        // Четыре обломанные колонны по углам площади
+        for (int i = 0; i < 4; i++)
+        {
+            float a = i * Mathf.PI * 0.5f + Mathf.PI * 0.25f;
+            float px = cx + Mathf.Cos(a) * 7.5f;
+            float pz = cz + Mathf.Sin(a) * 7.5f;
+            float g = GetHeight(px, pz);
+            float h = (float)RR(rng, 2.6f, 4.6f);
+            Quaternion rot = Quaternion.Euler((float)RR(rng, -4f, 4f), (float)RR(rng, 0f, 360f), (float)RR(rng, -4f, 4f));
+            batch.Add(_beamTpl, ProceduralMesh.TRS(new Vector3(px, g - 0.1f, pz), rot, new Vector3(4f, h, 4f)), stone);
+            batch.Add(_slabTpl, ProceduralMesh.TRS(new Vector3(px, g + h - 0.1f, pz), rot, new Vector3(1.2f, 0.2f, 1.2f)), stoneDark);
+        }
+
+        // Центральная башня: три яруса, каждый со своим смещением — «рухнула»
+        float y = ground;
+        float w = 4.6f;
+        for (int tier = 0; tier < 3; tier++)
+        {
+            float h = tier == 0 ? 3.6f : tier == 1 ? 2.4f : 1.6f;
+            float px = cx + (float)RR(rng, -0.7f, 0.7f);
+            float pz = cz + (float)RR(rng, -0.7f, 0.7f);
+            batch.Add(_slabTpl, ProceduralMesh.TRS(
+                new Vector3(px, y + h * 0.5f, pz),
+                Quaternion.Euler(0f, (float)RR(rng, 0f, 40f), (float)RR(rng, -2f, 2f)),
+                new Vector3(w, h, w * 0.8f)), tier == 0 ? stone : stoneDark);
+            y += h;
+            w *= 0.7f;
+        }
+
+        // Ржавые балки, прислонённые к башне
+        for (int i = 0; i < 6; i++)
+        {
+            float a = (float)RR(rng, 0f, Mathf.PI * 2f);
+            float r = (float)RR(rng, 3.5f, 6.5f);
+            float px = cx + Mathf.Cos(a) * r;
+            float pz = cz + Mathf.Sin(a) * r;
+            batch.Add(_beamTpl, ProceduralMesh.TRS(
+                new Vector3(px, GetHeight(px, pz) + 0.2f, pz),
+                Quaternion.Euler((float)RR(rng, 20f, 45f), a * Mathf.Rad2Deg, (float)RR(rng, -20f, 20f)),
+                new Vector3(0.8f, (float)RR(rng, 3.5f, 5.5f), 0.8f)), rust);
+        }
     }
 
     /// <summary>Трава чанка: в джунглях гуще, в скалах почти нет.</summary>

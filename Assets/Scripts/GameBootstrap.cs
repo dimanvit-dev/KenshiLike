@@ -145,7 +145,7 @@ public class GameBootstrap : MonoBehaviour
         Debug.Log($"[DIAG] MeshRenderer={renderers.Length}, валидных материалов={valid}, " +
                   $"бандитов={FindObjectsOfType<Bandit>().Length} (мертвых={deadBandits}, живых={SpawnDirector.AliveBandits()}), " +
                   $"волков={FindObjectsOfType<Wolf>().Length} (мертвых={deadWolves}, живых={SpawnDirector.AliveWolves()}), " +
-                  $"роботов={Robot.AliveCount}, " +
+                  $"роботов={Robot.AliveCount}, зарядов={Robot.BoltsFired}, " +
                   $"стычек={SpawnDirector.ActiveSkirmishes()}, " +
                   $"шейдер={(GameShaders.Diffuse != null ? "OK" : "NULL")}, " +
                   $"player={(player != null ? player.transform.position.ToString() : "нет")}, " +
@@ -378,6 +378,25 @@ public class GameBootstrap : MonoBehaviour
         }
 
         Debug.Log($"[World] роботов в заброшенных руинах: {spawned} (город-призрак @ {BiomeMap.RuinsAnchor.x:0},{BiomeMap.RuinsAnchor.y:0})");
+
+        // Страж руин: босс-титан 20-го уровня на площади у башни
+        float bx = BiomeMap.RuinsAnchor.x + 5.5f;
+        float bz = BiomeMap.RuinsAnchor.y + 2.5f;
+        var bossGo = new GameObject("RobotBoss");
+        bossGo.transform.position = new Vector3(bx, _world.GetHeight(bx, bz), bz);
+        Robot.ForceNextLevel(20);
+        Robot.ForceNextBoss();
+        var boss = bossGo.AddComponent<Robot>();
+        boss.SetHome(home, 26f);
+
+        int scouts = 0, soldiers = 0, titans = 0;
+        foreach (var r in FindObjectsOfType<Robot>())
+        {
+            if (r.Kind == Robot.RobotKind.Scout) scouts++;
+            else if (r.Kind == Robot.RobotKind.Titan) titans++;
+            else soldiers++;
+        }
+        Debug.Log($"[World] стражи руин: скаутов {scouts}, стражей {soldiers}, титанов {titans}, босс 20 ур. HP {boss.Health:0}");
     }
 
     private GameObject SpawnCameraRig()
