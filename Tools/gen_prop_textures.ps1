@@ -1,0 +1,133 @@
+# Генератор растровых текстур построек и пропов (256x256, тайлящиеся).
+# Запуск: powershell -ExecutionPolicy Bypass -File Tools\gen_prop_textures.ps1
+# Результат: Assets\Resources\Textures\Props\*.png (wood, stone, roof, plaster).
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Drawing
+
+$code = @'
+using System;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.IO;
+
+public static class PropTexGen
+{
+    const int S = 256;
+
+    static float Hash(int x, int y)
+    {
+        unchecked
+        {
+            uint h = (uint)x * 374761393u + (uint)y * 668265263u;
+            h = (h ^ (h >> 13)) * 1274126177u;
+            h ^= h >> 16;
+            return (h & 0xFFFFFF) / 16777215f;
+        }
+    }
+
+    static int Wrap(int v, int p) { int r = v % p; return r < 0 ? r + p : r; }
+    static float Smooth(float t) { return t * t * (3f - 2f * t); }
+    static float Clamp01(float v) { return v < 0f ? 0f : (v > 1f ? 1f : v); }
+
+    static float Noise(float x, float y, int period)
+    {
+        int ix = (int)Math.Floor(x), iy = (int)Math.Floor(y);
+        float fx = x - ix, fy = y - iy;
+        int x0 = Wrap(ix, period), x1 = Wrap(ix + 1, period);
+        int y0 = Wrap(iy, period), y1 = Wrap(iy + 1, period);
+        float a = Hash(x0, y0), b = Hash(x1, y0), c = Hash(x0, y1), d = Hash(x1, y1);
+        float sx = Smooth(fx), sy = Smooth(fy);
+        float top = a + (b - a) * sx;
+        float bottom = c + (d - c) * sx;
+        return top + (bottom - top) * sy;
+    }
+
+    static float Fbm(float x, float y, int period)
+    {
+        float v = 0f, amp = 0.6f;
+        for (int i = 0; i < 3; i++)
+        {
+            v += amp * Noise(x, y, period);
+            x *= 2f; y *= 2f; period *= 2; amp *= 0.5f;
+        }
+        return v;
+    }
+
+    static float SmoothStep(float a, float b, float v)
+    {
+        float t = Clamp01((v - a) / (b - a));
+        return t * t * (3f - 2f * t);
+    }
+
+    static void Save(float[,] g, string path)
+    {
+        var bmp = new Bitmap(S, S, PixelFormat.Format32bppArgb);
+        for (int y = 0; y < S; y++)
+            for (int x = 0; x < S; x++)
+            {
+                int c = (int)Math.Round(Clamp01(g[x, y]) * 255.0);
+                bmp.SetPixel(x, y, Color.FromArgb(255, c, c, c));
+            }
+        bmp.Save(path, ImageFormat.Png);
+        bmp.Dispose();
+    }
+
+    public static void Generate(string dir)
+    {
+        Directory.CreateDirectory(dir);
+
+        var wood = new float[S, S];
+        var stone = new float[S, S];
+        var roof = new float[S, S];
+        var plaster = new float[S, S];
+
+        for (int y = 0; y < S; y++)
+        {
+            for (int x = 0; x < S; x++)
+            {
+                // Дерево: вертикальные доски, волокна и сучки
+                float plank = (x % 42) / 42f;
+                float seam = SmoothStep(0.0f, 0.06f, Math.Min(plank, 1f - plank));
+                float grainNoise = Fbm(x / 40f, y / 12f, 8);
+                float grain = (float)Math.Sin(x * 1.15 + grainNoise * 7.0);
+                float knot = Hash(x / 4, y / 4) > 0.988f ? -0.10f : 0f;
+                wood[x, y] = (0.82f + 0.10f * grain + 0.05f * (grainNoise - 0.5f)) * (0.72f + 0.28f * seam) + knot;
+
+                // Камень: кладка со смещёнными рядами и швами
+                float row = y % 40;
+                float rowMortar = SmoothStep(0.0f, 0.10f, Math.Min(row, 40 - row) / 6f);
+                int shift = ((y / 40) % 2 == 0) ? 0 : 32;
+                float bx = (x + shift) % 64;
+                float blockMortar = SmoothStep(0.0f, 0.10f, Math.Min(bx, 64 - bx) / 6f);
+                float stoneNoise = Fbm(x / 22f, y / 22f, 8);
+                float crack = Math.Abs(Fbm(x / 34f, y / 34f, 8) - 0.5f);
+                float crackLine = SmoothStep(0.0f, 0.04f, crack);
+                stone[x, y] = (0.80f + 0.12f * stoneNoise) * (0.62f + 0.38f * Math.Min(rowMortar, blockMortar)) * (0.82f + 0.18f * crackLine);
+
+                // Крыша: солома/камыш — диагональные пряди
+                float strandNoise = Fbm(x / 18f, y / 40f, 8);
+                float strand = (float)Math.Sin((x * 0.55 + y * 1.4) + strandNoise * 9.0);
+                float bundle = SmoothStep(0.0f, 0.45f, Fbm(x / 7f, y / 26f, 8));
+                roof[x, y] = 0.74f + 0.13f * strand + 0.10f * bundle + 0.05f * (Hash(x, y) - 0.5f);
+
+                // Штукатурка: светлая, с трещинами и пятнами
+                float plasterNoise = Fbm(x / 26f, y / 26f, 8);
+                float crack2 = Math.Abs(Fbm(x / 40f, y / 40f, 8) - 0.5f);
+                float crackLine2 = SmoothStep(0.0f, 0.028f, crack2);
+                float stain = SmoothStep(0.35f, 0.75f, Fbm(x / 12f, y / 12f, 8));
+                plaster[x, y] = (0.86f + 0.08f * plasterNoise) * (0.80f + 0.20f * crackLine2) - 0.06f * stain;
+            }
+        }
+
+        Save(wood, Path.Combine(dir, "wood.png"));
+        Save(stone, Path.Combine(dir, "stone.png"));
+        Save(roof, Path.Combine(dir, "roof.png"));
+        Save(plaster, Path.Combine(dir, "plaster.png"));
+    }
+}
+'@
+
+Add-Type -TypeDefinition $code -ReferencedAssemblies System.Drawing
+$target = Join-Path $PSScriptRoot '..\Assets\Resources\Textures\Props'
+[PropTexGen]::Generate((Resolve-Path (New-Item -ItemType Directory -Force -Path $target)).Path)
+Get-ChildItem $target -Filter *.png | ForEach-Object { "$($_.Name) $([math]::Round($_.Length/1kb,1))kb" }

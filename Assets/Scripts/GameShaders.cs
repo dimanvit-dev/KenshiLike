@@ -74,7 +74,23 @@ public static class GameShaders
     // ----- растровые текстуры земли -----
 
     private static Texture2D[] _terrainTex;
+    private static Texture2D[] _terrainNormals;
     private static readonly string[] TerrainNames = { "sand", "rock", "grass", "mud", "ruins" };
+
+    private static Texture2D[] _propTex;
+    private static readonly string[] PropNames = { "wood", "stone", "roof", "plaster" };
+
+    /// <summary>Сколько карт нормалей земли загружено (для [DIAG]).</summary>
+    public static int TerrainNormalCount
+    {
+        get
+        {
+            if (_terrainNormals == null) return 0;
+            int n = 0;
+            foreach (var t in _terrainNormals) if (t != null) n++;
+            return n;
+        }
+    }
 
     /// <summary>Сколько текстур земли загружено (для [DIAG]).</summary>
     public static int TerrainTextureCount
@@ -84,6 +100,18 @@ public static class GameShaders
             if (_terrainTex == null) return 0;
             int n = 0;
             foreach (var t in _terrainTex) if (t != null) n++;
+            return n;
+        }
+    }
+
+    /// <summary>Сколько текстур построек загружено (для [DIAG]).</summary>
+    public static int PropTextureCount
+    {
+        get
+        {
+            if (_propTex == null) return 0;
+            int n = 0;
+            foreach (var t in _propTex) if (t != null) n++;
             return n;
         }
     }
@@ -102,12 +130,43 @@ public static class GameShaders
             }
         }
 
+        if (_propTex == null)
+        {
+            _propTex = new Texture2D[PropNames.Length];
+            for (int i = 0; i < PropNames.Length; i++)
+            {
+                _propTex[i] = Resources.Load<Texture2D>("Textures/Props/" + PropNames[i]);
+                if (_propTex[i] == null)
+                    Debug.LogWarning($"[GameShaders] нет текстуры постройки: {PropNames[i]} (ожидалась Assets/Resources/Textures/Props/{PropNames[i]}.png)");
+            }
+        }
+
+        if (_terrainNormals == null)
+        {
+            _terrainNormals = new Texture2D[TerrainNames.Length];
+            for (int i = 0; i < TerrainNames.Length; i++)
+                _terrainNormals[i] = Resources.Load<Texture2D>("Textures/Terrain/" + TerrainNames[i] + "_n");
+        }
+
         if (m.HasProperty("_SandTex")) m.SetTexture("_SandTex", _terrainTex[0]);
         if (m.HasProperty("_RockTex")) m.SetTexture("_RockTex", _terrainTex[1]);
         if (m.HasProperty("_GrassTex")) m.SetTexture("_GrassTex", _terrainTex[2]);
         if (m.HasProperty("_MudTex")) m.SetTexture("_MudTex", _terrainTex[3]);
         if (m.HasProperty("_RuinsTex")) m.SetTexture("_RuinsTex", _terrainTex[4]);
         if (m.HasProperty("_TexScale")) m.SetFloat("_TexScale", 0.08f);
+
+        if (m.HasProperty("_WoodTex")) m.SetTexture("_WoodTex", _propTex[0]);
+        if (m.HasProperty("_StoneTex")) m.SetTexture("_StoneTex", _propTex[1]);
+        if (m.HasProperty("_RoofTex")) m.SetTexture("_RoofTex", _propTex[2]);
+        if (m.HasProperty("_PlasterTex")) m.SetTexture("_PlasterTex", _propTex[3]);
+        if (m.HasProperty("_PropScale")) m.SetFloat("_PropScale", 0.45f);
+
+        if (m.HasProperty("_SandN")) m.SetTexture("_SandN", _terrainNormals[0]);
+        if (m.HasProperty("_RockN")) m.SetTexture("_RockN", _terrainNormals[1]);
+        if (m.HasProperty("_GrassN")) m.SetTexture("_GrassN", _terrainNormals[2]);
+        if (m.HasProperty("_MudN")) m.SetTexture("_MudN", _terrainNormals[3]);
+        if (m.HasProperty("_RuinsN")) m.SetTexture("_RuinsN", _terrainNormals[4]);
+        if (m.HasProperty("_TerrainBump")) m.SetFloat("_TerrainBump", 1.1f);
     }
 
     // ----- персонаж: процедурная «текстура» ткани и металла -----
@@ -140,17 +199,31 @@ public static class GameShaders
                        : "cloth";
         var tex = CharacterTexture(texName);
         if (tex != null) mat.mainTexture = tex;
+
+        // Карта нормалей той же поверхности (cloth_n, metal_n, ...)
+        var ntex = CharacterTexture(texName + "_n");
+        if (ntex != null && mat.HasProperty("_BumpMap")) mat.SetTexture("_BumpMap", ntex);
+        if (mat.HasProperty("_BumpScale"))
+            mat.SetFloat("_BumpScale", detail >= 0.9f ? 0.90f
+                                      : detail >= 0.65f ? 0.90f
+                                      : detail >= 0.4f ? 0.60f
+                                      : detail >= 0.15f ? 1.20f
+                                      : 1.40f);
+
         if (mat.HasProperty("_Spec"))
             mat.SetFloat("_Spec", detail >= 0.9f ? 0.65f : detail >= 0.65f ? 0.08f : 0.03f);
         return mat;
     }
 
-    /// <summary>Материал меха (волки): растровая текстура fur, тонируется цветом.</summary>
+    /// <summary>Материал меха (волки): растровая текстура fur и её карта нормалей.</summary>
     public static Material CreateFurMaterial(Color color)
     {
         var mat = new Material(Character) { color = color };
         var tex = CharacterTexture("fur");
         if (tex != null) mat.mainTexture = tex;
+        var ntex = CharacterTexture("fur_n");
+        if (ntex != null && mat.HasProperty("_BumpMap")) mat.SetTexture("_BumpMap", ntex);
+        if (mat.HasProperty("_BumpScale")) mat.SetFloat("_BumpScale", 1.0f);
         if (mat.HasProperty("_Spec")) mat.SetFloat("_Spec", 0.02f);
         return mat;
     }

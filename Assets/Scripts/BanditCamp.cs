@@ -176,7 +176,7 @@ public class BanditCamp : MonoBehaviour
             float h = Random.Range(1.8f, 2.5f);
             batch.Add(ProceduralMesh.TaperedCylinder(5, 0.10f, 0.06f, h, 1),
                 ProceduralMesh.TRS(pos, Quaternion.Euler(Random.Range(-4f, 4f), 0f, Random.Range(-4f, 4f)), Vector3.one),
-                WoodCol);
+                WoodCol, SurfaceCodes.Wood);
         }
 
         // Костёр: камни в круг + брёвна
@@ -187,14 +187,14 @@ public class BanditCamp : MonoBehaviour
             Vector3 pos = new Vector3(Mathf.Cos(ang) * 0.8f, 0f, Mathf.Sin(ang) * 0.8f);
             batch.Add(ProceduralMesh.Prim(PrimitiveType.Sphere),
                 ProceduralMesh.TRS(pos, Quaternion.identity, Vector3.one * Random.Range(0.18f, 0.3f)),
-                StoneCol);
+                StoneCol, SurfaceCodes.Stone);
         }
         for (int i = 0; i < 3; i++)
         {
             float ang = Random.Range(0f, 360f);
             batch.Add(ProceduralMesh.TaperedCylinder(6, 0.09f, 0.07f, 1.1f, 1),
                 ProceduralMesh.TRS(Vector3.zero, Quaternion.Euler(90f, ang, 0f), Vector3.one),
-                WoodCol);
+                WoodCol, SurfaceCodes.Wood);
         }
 
         // Ящики и бочки
@@ -205,7 +205,7 @@ public class BanditCamp : MonoBehaviour
             Vector3 pos = new Vector3(Mathf.Cos(ang) * rad, 0.2f, Mathf.Sin(ang) * rad);
             batch.Add(ProceduralMesh.Prim(PrimitiveType.Cube),
                 ProceduralMesh.TRS(pos, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), Vector3.one * Random.Range(0.35f, 0.6f)),
-                WoodCol);
+                WoodCol, SurfaceCodes.Wood);
         }
         for (int i = 0; i < 2; i++)
         {
@@ -214,7 +214,7 @@ public class BanditCamp : MonoBehaviour
             Vector3 pos = new Vector3(Mathf.Cos(ang) * rad, 0.35f, Mathf.Sin(ang) * rad);
             batch.Add(ProceduralMesh.TaperedCylinder(8, 0.28f, 0.24f, 0.7f, 1),
                 ProceduralMesh.TRS(pos, Quaternion.identity, Vector3.one),
-                WoodCol * 0.8f);
+                WoodCol * 0.8f, SurfaceCodes.Wood);
         }
 
         var mesh = batch.Build("CampMesh");

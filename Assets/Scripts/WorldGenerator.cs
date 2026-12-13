@@ -354,22 +354,22 @@ public class WorldGenerator : MonoBehaviour
             double species = rng.NextDouble();
             if (species < 0.52) // широколистное
             {
-                batch.Add(_broadTrunk, m, TrunkColor(rng.NextDouble()));
+                batch.Add(_broadTrunk, m, TrunkColor(rng.NextDouble()), SurfaceCodes.Wood);
                 batch.Add(rng.NextDouble() < 0.5 ? _crown1 : _crown2, m, Tint(CrownColor(rng)));
             }
             else if (species < 0.74) // хвойное
             {
-                batch.Add(_coniferTrunk, m, TrunkColor(0.9));
+                batch.Add(_coniferTrunk, m, TrunkColor(0.9), SurfaceCodes.Wood);
                 batch.Add(_coniferFoliage, m, Tint(ConiferColor(rng)));
             }
             else if (species < 0.88) // мёртвое дерево
             {
-                batch.Add(_broadTrunk, m, new Color(0.72f, 0.68f, 0.60f) * (float)RR(rng, 0.9f, 1.05f));
+                batch.Add(_broadTrunk, m, new Color(0.72f, 0.68f, 0.60f) * (float)RR(rng, 0.9f, 1.05f), SurfaceCodes.Wood);
                 batch.Add(rng.NextDouble() < 0.5 ? _crown1 : _crown2, m, new Color(0.52f, 0.44f, 0.24f) * (float)RR(rng, 0.9f, 1.1f));
             }
             else // сухое дерево
             {
-                batch.Add(_deadTrunk, m, new Color(0.44f, 0.38f, 0.32f) * (float)RR(rng, 0.85f, 1.1f));
+                batch.Add(_deadTrunk, m, new Color(0.44f, 0.38f, 0.32f) * (float)RR(rng, 0.85f, 1.1f), SurfaceCodes.Wood);
             }
         }
 
@@ -388,7 +388,7 @@ public class WorldGenerator : MonoBehaviour
                     new Vector3(px, ground - 0.15f, pz),
                     Quaternion.Euler((float)RR(rng, -8f, 8f), (float)RR(rng, 0f, 360f), (float)RR(rng, -8f, 8f)),
                     new Vector3((float)RR(rng, 0.4f, 1.5f), (float)RR(rng, 0.3f, 1.1f), (float)RR(rng, 0.4f, 1.5f)));
-                batch.Add(RockTpl[rng.Next(RockTpl.Length)], m, RockTint(RockColor(rng)));
+                batch.Add(RockTpl[rng.Next(RockTpl.Length)], m, RockTint(RockColor(rng)), SurfaceCodes.Stone);
             }
         }
 
@@ -438,7 +438,7 @@ public class WorldGenerator : MonoBehaviour
             Matrix4x4 m = ProceduralMesh.TRS(
                 new Vector3(px, ground + 0.14f, pz),
                 Quaternion.Euler(0f, (float)RR(rng, 0f, 360f), 90f), Vector3.one);
-            batch.Add(LogTpl[rng.Next(LogTpl.Length)], m, TrunkColor(rng.NextDouble()));
+            batch.Add(LogTpl[rng.Next(LogTpl.Length)], m, TrunkColor(rng.NextDouble()), SurfaceCodes.Wood);
         }
         for (int i = 0; i < stumpPerChunk; i++)
         {
@@ -449,7 +449,7 @@ public class WorldGenerator : MonoBehaviour
                 new Vector3(px, ground - 0.05f, pz),
                 Quaternion.Euler(0f, (float)RR(rng, 0f, 360f), 0f),
                 Vector3.one * (float)RR(rng, 0.7f, 1.2f));
-            batch.Add(_stumpTpl, m, TrunkColor(rng.NextDouble()) * 0.8f);
+            batch.Add(_stumpTpl, m, TrunkColor(rng.NextDouble()) * 0.8f, SurfaceCodes.Wood);
         }
 
         // Руины/POI (Agent B): детерминированы сидом чанка; тайники лута — в RuinLoot.
@@ -558,7 +558,7 @@ public class WorldGenerator : MonoBehaviour
             batch.Add(_slabTpl, ProceduralMesh.TRS(
                 new Vector3(px, g + h * 0.4f, pz),
                 Quaternion.Euler((float)RR(rng, -6f, 6f), a * Mathf.Rad2Deg + 90f, (float)RR(rng, -6f, 6f)),
-                new Vector3(2.4f, h, 0.55f)), stone * (float)RR(rng, 0.85f, 1.05f));
+                new Vector3(2.4f, h, 0.55f)), stone * (float)RR(rng, 0.85f, 1.05f), SurfaceCodes.Stone);
         }
 
         // Четыре обломанные колонны по углам площади
@@ -570,8 +570,8 @@ public class WorldGenerator : MonoBehaviour
             float g = GetHeight(px, pz);
             float h = (float)RR(rng, 2.6f, 4.6f);
             Quaternion rot = Quaternion.Euler((float)RR(rng, -4f, 4f), (float)RR(rng, 0f, 360f), (float)RR(rng, -4f, 4f));
-            batch.Add(_beamTpl, ProceduralMesh.TRS(new Vector3(px, g - 0.1f, pz), rot, new Vector3(4f, h, 4f)), stone);
-            batch.Add(_slabTpl, ProceduralMesh.TRS(new Vector3(px, g + h - 0.1f, pz), rot, new Vector3(1.2f, 0.2f, 1.2f)), stoneDark);
+            batch.Add(_beamTpl, ProceduralMesh.TRS(new Vector3(px, g - 0.1f, pz), rot, new Vector3(4f, h, 4f)), stone, SurfaceCodes.Stone);
+            batch.Add(_slabTpl, ProceduralMesh.TRS(new Vector3(px, g + h - 0.1f, pz), rot, new Vector3(1.2f, 0.2f, 1.2f)), stoneDark, SurfaceCodes.Stone);
         }
 
         // Центральная башня: три яруса, каждый со своим смещением — «рухнула»
@@ -585,7 +585,7 @@ public class WorldGenerator : MonoBehaviour
             batch.Add(_slabTpl, ProceduralMesh.TRS(
                 new Vector3(px, y + h * 0.5f, pz),
                 Quaternion.Euler(0f, (float)RR(rng, 0f, 40f), (float)RR(rng, -2f, 2f)),
-                new Vector3(w, h, w * 0.8f)), tier == 0 ? stone : stoneDark);
+                new Vector3(w, h, w * 0.8f)), tier == 0 ? stone : stoneDark, SurfaceCodes.Stone);
             y += h;
             w *= 0.7f;
         }
@@ -600,7 +600,7 @@ public class WorldGenerator : MonoBehaviour
             batch.Add(_beamTpl, ProceduralMesh.TRS(
                 new Vector3(px, GetHeight(px, pz) + 0.2f, pz),
                 Quaternion.Euler((float)RR(rng, 20f, 45f), a * Mathf.Rad2Deg, (float)RR(rng, -20f, 20f)),
-                new Vector3(0.8f, (float)RR(rng, 3.5f, 5.5f), 0.8f)), rust);
+                new Vector3(0.8f, (float)RR(rng, 3.5f, 5.5f), 0.8f)), rust, SurfaceCodes.Wood);
         }
 
         // Трофейный сундук у подножия башни — видно, ради чего лезть к боссу
@@ -608,7 +608,7 @@ public class WorldGenerator : MonoBehaviour
         float chz = cz + 1.5f;
         float cg = GetHeight(chx, chz);
         Quaternion chestRot = Quaternion.Euler(0f, 25f, 0f);
-        batch.Add(_slabTpl, ProceduralMesh.TRS(new Vector3(chx, cg + 0.24f, chz), chestRot, new Vector3(0.85f, 0.48f, 0.6f)), new Color(0.40f, 0.26f, 0.15f));
+        batch.Add(_slabTpl, ProceduralMesh.TRS(new Vector3(chx, cg + 0.24f, chz), chestRot, new Vector3(0.85f, 0.48f, 0.6f)), new Color(0.40f, 0.26f, 0.15f), SurfaceCodes.Wood);
         batch.Add(_slabTpl, ProceduralMesh.TRS(new Vector3(chx, cg + 0.5f, chz), chestRot, new Vector3(0.9f, 0.06f, 0.65f)), new Color(0.78f, 0.62f, 0.2f));
     }
 

@@ -94,7 +94,7 @@ public static class RuinsScatter
                 new Vector3(px, ground + h * 0.5f - 0.15f, pz),
                 baseRot * Quaternion.Euler(tilt, 0f, 0f),
                 new Vector3(w, h, 0.45f));
-            batch.Add(_cube, m, StoneTint(rng));
+            batch.Add(_cube, m, StoneTint(rng), SurfaceCodes.Stone);
 
             // Завал у основания
             if (rng.NextDouble() < 0.7)
@@ -128,7 +128,7 @@ public static class RuinsScatter
                     pos + Vector3.up * 0.18f,
                     Quaternion.Euler(90f, angle + (float)RR(rng, -20f, 20f), 0f),
                     new Vector3(1f, (float)RR(rng, 1.6f, 2.6f), 1f));
-                batch.Add(_columnTpl, m, StoneTint(rng));
+                batch.Add(_columnTpl, m, StoneTint(rng), SurfaceCodes.Stone);
             }
             else
             {
@@ -137,11 +137,11 @@ public static class RuinsScatter
                     pos + Vector3.up * (h * 0.5f - 0.1f),
                     Quaternion.Euler((float)RR(rng, -4f, 4f), angle, (float)RR(rng, -4f, 4f)),
                     new Vector3(1f, h, 1f));
-                batch.Add(_columnTpl, m, StoneTint(rng));
+                batch.Add(_columnTpl, m, StoneTint(rng), SurfaceCodes.Stone);
 
                 // Капитель иногда на месте
                 if (rng.NextDouble() < 0.4)
-                    batch.Add(_cube, ProceduralMesh.TRS(pos + Vector3.up * (h + 0.1f), Quaternion.Euler(0f, angle, 0f), new Vector3(0.7f, 0.22f, 0.7f)), StoneTint(rng));
+                    batch.Add(_cube, ProceduralMesh.TRS(pos + Vector3.up * (h + 0.1f), Quaternion.Euler(0f, angle, 0f), new Vector3(0.7f, 0.22f, 0.7f)), StoneTint(rng), SurfaceCodes.Stone);
             }
             if (rng.NextDouble() < 0.5) AddRubble(batch, world, pos.x, pos.z, rng, 2);
         }
@@ -167,7 +167,7 @@ public static class RuinsScatter
                 batch.Add(_cube, ProceduralMesh.TRS(
                     new Vector3(sx + (float)RR(rng, -1f, 1f), g + 0.15f, sz + (float)RR(rng, -1f, 1f)),
                     Quaternion.Euler(90f, a * Mathf.Rad2Deg + (float)RR(rng, 0f, 60f), 0f),
-                    new Vector3(0.5f, (float)RR(rng, 0.8f, 1.4f), 0.35f)), StoneTint(rng));
+                    new Vector3(0.5f, (float)RR(rng, 0.8f, 1.4f), 0.35f)), StoneTint(rng), SurfaceCodes.Stone);
                 continue;
             }
 
@@ -175,12 +175,12 @@ public static class RuinsScatter
             batch.Add(_cube, ProceduralMesh.TRS(
                 new Vector3(sx, g + h * 0.5f - 0.12f, sz),
                 Quaternion.Euler((float)RR(rng, -6f, 6f), a * Mathf.Rad2Deg, (float)RR(rng, -6f, 6f)),
-                new Vector3(0.55f, h, 0.3f)), StoneTint(rng));
+                new Vector3(0.55f, h, 0.3f)), StoneTint(rng), SurfaceCodes.Stone);
         }
 
         // Жертвенный камень в центре
         float cg = world.GetHeight(x, z);
-        batch.Add(_cube, ProceduralMesh.TRS(new Vector3(x, cg + 0.45f, z), Quaternion.Euler(0f, (float)RR(rng, 0f, 90f), 0f), new Vector3(0.9f, 0.9f, 0.9f)), StoneTint(rng));
+        batch.Add(_cube, ProceduralMesh.TRS(new Vector3(x, cg + 0.45f, z), Quaternion.Euler(0f, (float)RR(rng, 0f, 90f), 0f), new Vector3(0.9f, 0.9f, 0.9f)), StoneTint(rng), SurfaceCodes.Stone);
         AddRubble(batch, world, x, z, rng, 4);
     }
 
@@ -211,7 +211,7 @@ public static class RuinsScatter
                 float h = (float)RR(rng, 0.5f, 2.0f);
                 float segW = w / segs * 0.85f;
                 Vector3 scale = (side < 2) ? new Vector3(segW, h, 0.4f) : new Vector3(0.4f, h, segW);
-                batch.Add(_cube, ProceduralMesh.TRS(wp + Vector3.up * (h * 0.5f - 0.12f), rot * Quaternion.Euler(0f, 0f, (float)RR(rng, -5f, 5f)), scale), StoneTint(rng));
+                batch.Add(_cube, ProceduralMesh.TRS(wp + Vector3.up * (h * 0.5f - 0.12f), rot * Quaternion.Euler(0f, 0f, (float)RR(rng, -5f, 5f)), scale), StoneTint(rng), SurfaceCodes.Stone);
             }
         }
 
@@ -222,7 +222,7 @@ public static class RuinsScatter
             Vector3 wp = new Vector3(x, 0f, z) + rot * corner;
             wp.y = world.GetHeight(wp.x, wp.z);
             float h = (float)RR(rng, 1.8f, 3.4f);
-            batch.Add(_columnTpl, ProceduralMesh.TRS(wp + Vector3.up * (h * 0.5f - 0.1f), rot, new Vector3(1.1f, h, 1.1f)), StoneTint(rng));
+            batch.Add(_columnTpl, ProceduralMesh.TRS(wp + Vector3.up * (h * 0.5f - 0.1f), rot, new Vector3(1.1f, h, 1.1f)), StoneTint(rng), SurfaceCodes.Stone);
         }
 
         AddRubble(batch, world, x, z, rng, 6);
@@ -240,7 +240,7 @@ public static class RuinsScatter
             batch.Add(_cube, ProceduralMesh.TRS(
                 new Vector3(rx, g + s * 0.3f, rz),
                 Quaternion.Euler((float)RR(rng, 0f, 40f), (float)RR(rng, 0f, 360f), (float)RR(rng, 0f, 40f)),
-                Vector3.one * s), StoneTint(rng));
+                Vector3.one * s), StoneTint(rng), SurfaceCodes.Stone);
         }
     }
 }

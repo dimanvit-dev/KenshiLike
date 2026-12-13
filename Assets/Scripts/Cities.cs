@@ -132,31 +132,32 @@ public static class Cities
         Color stoneDark = new Color(0.40f, 0.38f, 0.35f);
         Color wood = new Color(0.42f, 0.29f, 0.16f);
         Color plaster = new Color(0.68f, 0.62f, 0.50f);
+        Color roofCol = new Color(0.62f, 0.52f, 0.30f);
         Color cloth = new Color(0.62f, 0.20f, 0.16f);
 
-        void Part(Mesh mesh, Vector3 pos, Quaternion rot, Vector3 scale, Color color, bool solid = false)
+        void Part(Mesh mesh, Vector3 pos, Quaternion rot, Vector3 scale, Color color, bool solid = false, float surface = SurfaceCodes.Flat)
         {
             var trs = ProceduralMesh.TRS(pos, rot, scale);
-            batch.Add(mesh, trs, color);
-            if (solid) solidBatch.Add(mesh, trs, color);
+            batch.Add(mesh, trs, color, surface);
+            if (solid) solidBatch.Add(mesh, trs, color, surface);
         }
 
         // --- площадь: каменный круг ---
         var disk = ProceduralMesh.TaperedCylinder(28, radius * 0.72f, radius * 0.72f, 0.22f, 1);
-        Part(disk, new Vector3(0f, 0.02f, 0f), Quaternion.identity, Vector3.one, stone);
+        Part(disk, new Vector3(0f, 0.02f, 0f), Quaternion.identity, Vector3.one, stone, surface: SurfaceCodes.Stone);
 
         // --- колодец в центре ---
         for (int i = 0; i < 8; i++)
         {
             float a = i * Mathf.PI / 4f;
             Part(cube, new Vector3(Mathf.Cos(a) * 1.15f, 0.34f, Mathf.Sin(a) * 1.15f),
-                Quaternion.Euler(0f, -a * Mathf.Rad2Deg, 0f), new Vector3(0.55f, 0.5f, 0.3f), stoneDark);
+                Quaternion.Euler(0f, -a * Mathf.Rad2Deg, 0f), new Vector3(0.55f, 0.5f, 0.3f), stoneDark, surface: SurfaceCodes.Stone);
         }
         for (int i = 0; i < 4; i++)
         {
             float a = (i * 90f + 45f) * Mathf.Deg2Rad;
             Part(cube, new Vector3(Mathf.Cos(a) * 1.3f, 1.2f, Mathf.Sin(a) * 1.3f),
-                Quaternion.identity, new Vector3(0.14f, 2.4f, 0.14f), wood);
+                Quaternion.identity, new Vector3(0.14f, 2.4f, 0.14f), wood, surface: SurfaceCodes.Wood);
         }
         Part(ProceduralMesh.TaperedCylinder(4, 1.9f, 0.05f, 0.9f, 1),
             new Vector3(0f, 2.5f, 0f), Quaternion.Euler(0f, 45f, 0f), Vector3.one, cloth * 0.8f);
@@ -175,16 +176,16 @@ public static class Cities
             float d = 3.2f + (float)rng.NextDouble() * 1.0f;
             Color wall = rng.NextDouble() < 0.5 ? plaster : plaster * 0.85f;
 
-            Part(cube, pos + new Vector3(0f, h * 0.5f, 0f), rot, new Vector3(w, h, d), wall, true);
+            Part(cube, pos + new Vector3(0f, h * 0.5f, 0f), rot, new Vector3(w, h, d), wall, true, SurfaceCodes.Plaster);
             // крыша-пирамида
             Part(ProceduralMesh.TaperedCylinder(4, Mathf.Max(w, d) * 0.78f, 0.05f, 1.1f, 1),
-                pos + new Vector3(0f, h, 0f), rot * Quaternion.Euler(0f, 45f, 0f), Vector3.one, wood);
+                pos + new Vector3(0f, h, 0f), rot * Quaternion.Euler(0f, 45f, 0f), Vector3.one, roofCol, surface: SurfaceCodes.Roof);
             // дверь и окна смотрят к площади
             Vector3 doorDir = (center - (center + pos)).normalized; // к центру
             Part(cube, pos + doorDir * (d * 0.5f + 0.03f) + new Vector3(0f, 0.75f, 0f), rot,
-                new Vector3(0.9f, 1.5f, 0.08f), stoneDark);
+                new Vector3(0.9f, 1.5f, 0.08f), stoneDark, surface: SurfaceCodes.Wood);
             Part(cube, pos + doorDir * (d * 0.5f + 0.03f) + new Vector3(1.1f, 1.6f, 0f), rot,
-                new Vector3(0.7f, 0.5f, 0.08f), stoneDark);
+                new Vector3(0.7f, 0.5f, 0.08f), stoneDark, surface: SurfaceCodes.Wood);
         }
 
         // --- стена с воротами ---
@@ -201,19 +202,19 @@ public static class Cities
             float len = 2f * Mathf.PI * radius / segments + 0.2f;
 
             Part(cube, pos + new Vector3(0f, 1.1f, 0f),
-                Quaternion.Euler(0f, -a0 + 90f, 0f), new Vector3(len, 2.2f, 0.5f), stone * 0.9f, true);
+                Quaternion.Euler(0f, -a0 + 90f, 0f), new Vector3(len, 2.2f, 0.5f), stone * 0.9f, true, SurfaceCodes.Stone);
             // зубцы
             Part(cube, pos + new Vector3(0f, 2.35f, 0f),
-                Quaternion.Euler(0f, -a0 + 90f, 0f), new Vector3(len * 0.45f, 0.5f, 0.5f), stoneDark, true);
+                Quaternion.Euler(0f, -a0 + 90f, 0f), new Vector3(len * 0.45f, 0.5f, 0.5f), stoneDark, true, SurfaceCodes.Stone);
         }
 
         // ворота: две башни и перекладина
         for (int side = -1; side <= 1; side += 2)
         {
             Part(cube, new Vector3(side * 2.2f, 2.0f, -radius), Quaternion.identity,
-                new Vector3(1.6f, 4.0f, 1.6f), stoneDark, true);
+                new Vector3(1.6f, 4.0f, 1.6f), stoneDark, true, SurfaceCodes.Stone);
         }
-        Part(cube, new Vector3(0f, 4.1f, -radius), Quaternion.identity, new Vector3(5.6f, 0.7f, 0.7f), wood, true);
+        Part(cube, new Vector3(0f, 4.1f, -radius), Quaternion.identity, new Vector3(5.6f, 0.7f, 0.7f), wood, true, SurfaceCodes.Wood);
 
         // --- рынок: три навеса ---
         for (int i = 0; i < 3; i++)
@@ -225,11 +226,11 @@ public static class Cities
                 float px = (p % 2 == 0 ? -0.9f : 0.9f);
                 float pz = (p < 2 ? -0.7f : 0.7f);
                 Part(cube, pos + new Vector3(px, 1.1f, pz), Quaternion.identity,
-                    new Vector3(0.1f, 2.2f, 0.1f), wood);
+                    new Vector3(0.1f, 2.2f, 0.1f), wood, surface: SurfaceCodes.Wood);
             }
             Part(cube, pos + new Vector3(0f, 2.25f, 0f), Quaternion.Euler(0f, -a * Mathf.Rad2Deg, 0f),
                 new Vector3(2.4f, 0.12f, 1.9f), i == 0 ? cloth : (i == 1 ? new Color(0.24f, 0.36f, 0.22f) : plaster * 0.9f));
-            Part(cube, pos + new Vector3(0f, 0.75f, 0f), Quaternion.identity, new Vector3(1.6f, 0.1f, 1.0f), wood);
+            Part(cube, pos + new Vector3(0f, 0.75f, 0f), Quaternion.identity, new Vector3(1.6f, 0.1f, 1.0f), wood, surface: SurfaceCodes.Wood);
         }
 
         // --- кузнечная зона: наковальня у оружейника, верстак у бронника ---

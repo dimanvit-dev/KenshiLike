@@ -87,7 +87,7 @@ public class CraftingStation : MonoBehaviour
         var ironLight = new Color(0.38f, 0.40f, 0.43f);
 
         // пень
-        b.Add(ProceduralMesh.TaperedCylinder(8, 0.34f, 0.30f, 0.45f, 1), ProceduralMesh.TRS(Vector3.zero, Quaternion.identity, Vector3.one), wood);
+        b.Add(ProceduralMesh.TaperedCylinder(8, 0.34f, 0.30f, 0.45f, 1), ProceduralMesh.TRS(Vector3.zero, Quaternion.identity, Vector3.one), wood, SurfaceCodes.Wood);
         b.Add(ProceduralMesh.TaperedCylinder(8, 0.30f, 0.30f, 0.03f, 1), ProceduralMesh.TRS(new Vector3(0f, 0.45f, 0f), Quaternion.identity, Vector3.one), woodDark);
 
         // основание, «талия» и рабочая площадка
@@ -118,17 +118,17 @@ public class CraftingStation : MonoBehaviour
         var cloth = new Color(0.70f, 0.64f, 0.48f);
 
         // столешница и ножки
-        b.Add(ProceduralMesh.Prim(PrimitiveType.Cube), ProceduralMesh.TRS(new Vector3(0f, 0.92f, 0f), Quaternion.identity, new Vector3(1.55f, 0.10f, 0.85f)), wood);
+        b.Add(ProceduralMesh.Prim(PrimitiveType.Cube), ProceduralMesh.TRS(new Vector3(0f, 0.92f, 0f), Quaternion.identity, new Vector3(1.55f, 0.10f, 0.85f)), wood, SurfaceCodes.Wood);
         for (int i = 0; i < 4; i++)
         {
             float x = i % 2 == 0 ? -0.68f : 0.68f;
             float z = i < 2 ? -0.33f : 0.33f;
-            b.Add(ProceduralMesh.Prim(PrimitiveType.Cube), ProceduralMesh.TRS(new Vector3(x, 0.44f, z), Quaternion.identity, new Vector3(0.10f, 0.88f, 0.10f)), woodDark);
+            b.Add(ProceduralMesh.Prim(PrimitiveType.Cube), ProceduralMesh.TRS(new Vector3(x, 0.44f, z), Quaternion.identity, new Vector3(0.10f, 0.88f, 0.10f)), woodDark, SurfaceCodes.Wood);
         }
 
         // задний щит с полкой
-        b.Add(ProceduralMesh.Prim(PrimitiveType.Cube), ProceduralMesh.TRS(new Vector3(0f, 1.22f, -0.40f), Quaternion.identity, new Vector3(1.55f, 0.52f, 0.07f)), woodDark);
-        b.Add(ProceduralMesh.Prim(PrimitiveType.Cube), ProceduralMesh.TRS(new Vector3(0f, 1.46f, -0.34f), Quaternion.identity, new Vector3(1.45f, 0.05f, 0.18f)), wood);
+        b.Add(ProceduralMesh.Prim(PrimitiveType.Cube), ProceduralMesh.TRS(new Vector3(0f, 1.22f, -0.40f), Quaternion.identity, new Vector3(1.55f, 0.52f, 0.07f)), woodDark, SurfaceCodes.Wood);
+        b.Add(ProceduralMesh.Prim(PrimitiveType.Cube), ProceduralMesh.TRS(new Vector3(0f, 1.46f, -0.34f), Quaternion.identity, new Vector3(1.45f, 0.05f, 0.18f)), wood, SurfaceCodes.Wood);
 
         // тиски у края
         b.Add(ProceduralMesh.Prim(PrimitiveType.Cube), ProceduralMesh.TRS(new Vector3(0.52f, 1.02f, 0.18f), Quaternion.identity, new Vector3(0.22f, 0.16f, 0.22f)), iron);
@@ -141,12 +141,12 @@ public class CraftingStation : MonoBehaviour
         b.Add(ProceduralMesh.Prim(PrimitiveType.Cube), ProceduralMesh.TRS(new Vector3(-0.30f, 1.02f, -0.18f), Quaternion.identity, new Vector3(0.34f, 0.12f, 0.24f)), iron);
 
         // табурет рядом
-        b.Add(ProceduralMesh.Prim(PrimitiveType.Cube), ProceduralMesh.TRS(new Vector3(0.55f, 0.44f, 0.75f), Quaternion.identity, new Vector3(0.34f, 0.07f, 0.34f)), wood);
+        b.Add(ProceduralMesh.Prim(PrimitiveType.Cube), ProceduralMesh.TRS(new Vector3(0.55f, 0.44f, 0.75f), Quaternion.identity, new Vector3(0.34f, 0.07f, 0.34f)), wood, SurfaceCodes.Wood);
         for (int i = 0; i < 4; i++)
         {
             float x = 0.55f + (i % 2 == 0 ? -0.12f : 0.12f);
             float z = 0.75f + (i < 2 ? -0.12f : 0.12f);
-            b.Add(ProceduralMesh.Prim(PrimitiveType.Cube), ProceduralMesh.TRS(new Vector3(x, 0.21f, z), Quaternion.identity, new Vector3(0.06f, 0.42f, 0.06f)), woodDark);
+            b.Add(ProceduralMesh.Prim(PrimitiveType.Cube), ProceduralMesh.TRS(new Vector3(x, 0.21f, z), Quaternion.identity, new Vector3(0.06f, 0.42f, 0.06f)), woodDark, SurfaceCodes.Wood);
         }
 
         return b.Build("WorkbenchMesh");

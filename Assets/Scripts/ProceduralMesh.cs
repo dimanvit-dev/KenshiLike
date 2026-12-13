@@ -82,6 +82,7 @@ public static class ProceduralMesh
         mesh.SetUVs(0, uvs);
         mesh.SetTriangles(tris, 0);
         mesh.RecalculateNormals();
+        mesh.RecalculateTangents();
         mesh.RecalculateBounds();
         return mesh;
     }
@@ -109,6 +110,13 @@ public static class ProceduralMesh
             var t = src.triangles;
             for (int i = 0; i < t.Length; i++)
                 _tris.Add(t[i] + offset);
+        }
+
+        /// <summary>Вариант с кодом поверхности в альфе (дерево/камень/крыша/штукатурка).</summary>
+        public void Add(Mesh src, Matrix4x4 transform, Color color, float surfaceAlpha)
+        {
+            if (surfaceAlpha < 0.999f) color.a = surfaceAlpha;
+            Add(src, transform, color);
         }
 
         /// <summary>Добавляет произвольные вершины/цвета/треугольники (для травы).</summary>

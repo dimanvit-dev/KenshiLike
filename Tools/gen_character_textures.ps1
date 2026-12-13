@@ -66,6 +66,29 @@ public static class CharacterTexGen
         bmp.Dispose();
     }
 
+    // Карта нормалей из высоты: центральные разности с заворотом (тайлится).
+    static void SaveNormal(float[,] g, string path, float strength)
+    {
+        var bmp = new Bitmap(S, S, PixelFormat.Format32bppArgb);
+        for (int y = 0; y < S; y++)
+            for (int x = 0; x < S; x++)
+            {
+                float dx = (g[(x + 1) % S, y] - g[(x - 1 + S) % S, y]) * 0.5f;
+                float dy = (g[x, (y + 1) % S] - g[x, (y - 1 + S) % S]) * 0.5f;
+                float nx = -dx * strength;
+                float ny = -dy * strength;
+                float nz = 1f;
+                float len = (float)Math.Sqrt(nx * nx + ny * ny + nz * nz);
+                nx /= len; ny /= len; nz /= len;
+                byte r = (byte)Math.Round((nx * 0.5f + 0.5f) * 255f);
+                byte gg = (byte)Math.Round((ny * 0.5f + 0.5f) * 255f);
+                byte b = (byte)Math.Round((nz * 0.5f + 0.5f) * 255f);
+                bmp.SetPixel(x, y, Color.FromArgb(255, r, gg, b));
+            }
+        bmp.Save(path, ImageFormat.Png);
+        bmp.Dispose();
+    }
+
     public static void Generate(string dir)
     {
         Directory.CreateDirectory(dir);
@@ -120,6 +143,13 @@ public static class CharacterTexGen
         Save(metal, Path.Combine(dir, "metal.png"));
         Save(wood, Path.Combine(dir, "wood.png"));
         Save(fur, Path.Combine(dir, "fur.png"));
+
+        SaveNormal(cloth, Path.Combine(dir, "cloth_n.png"), 1.6f);
+        SaveNormal(leather, Path.Combine(dir, "leather_n.png"), 1.4f);
+        SaveNormal(skin, Path.Combine(dir, "skin_n.png"), 0.8f);
+        SaveNormal(metal, Path.Combine(dir, "metal_n.png"), 0.7f);
+        SaveNormal(wood, Path.Combine(dir, "wood_n.png"), 1.2f);
+        SaveNormal(fur, Path.Combine(dir, "fur_n.png"), 1.8f);
     }
 }
 '@
