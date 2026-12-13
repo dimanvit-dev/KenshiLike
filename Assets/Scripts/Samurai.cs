@@ -48,6 +48,8 @@ public class Samurai : MonoBehaviour
     private float _comboDir = 1f;                  // сторона диагонали в комбо
     private Transform _sword;                      // клинок (для диагностики направления удара)
     private string _weaponVisualId;                // модель какого оружия сейчас в руке
+    private SwordCombat _combat;                   // для стойки блока
+    private bool _blocking;
     private bool _swingLogged;                     // лог один раз на удар
 
     /// <summary>Доля длительности удара, когда лезвие проходит через цель (конец рубящего прохода).</summary>
@@ -316,6 +318,10 @@ public class Samurai : MonoBehaviour
         // Смена оружия (Tab, добыча с врага) — модель в руке обновляется сразу
         if (_weaponVisualId != Equipment.WeaponId) RefreshWeaponVisual();
 
+        // Стойка блока зависит от ввода в SwordCombat
+        if (_combat == null) _combat = GetComponent<SwordCombat>();
+        _blocking = _combat != null && _combat.IsBlocking;
+
         // Тикер удара
         if (_attackT >= 0f)
         {
@@ -483,6 +489,16 @@ public class Samurai : MonoBehaviour
                 Debug.Log($"[Rig] удар: клинок впереди = {dot:0.00}, armX={armX:0}, " +
                           $"tipRig=({rigLocal.x:0.00},{rigLocal.y:0.00},{rigLocal.z:0.00}), t={t:0.00}");
             }
+        }
+
+        // ---- Стойка блока: клинок поперёк корпуса, вторая рука поддерживает ----
+        if (_blocking && _attackT < 0f)
+        {
+            _shoulderL.localRotation = Quaternion.Euler(-100f, 0f, 22f);
+            _elbowL.localRotation = Quaternion.Euler(-42f, 0f, 0f);
+            _shoulderR.localRotation = Quaternion.Euler(-34f, 0f, -26f);
+            _elbowR.localRotation = Quaternion.Euler(-64f, 0f, 0f);
+            _torso.localRotation = Quaternion.Euler(_lean * 0.5f, 8f, 0f);
         }
     }
 

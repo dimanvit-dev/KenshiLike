@@ -37,6 +37,9 @@ public class SwordCombat : MonoBehaviour
 
     public float Health { get; private set; }
 
+    /// <summary>Блок (удержание C): меч поднят, входящий урон режется на 65%.</summary>
+    public bool IsBlocking { get; private set; }
+
     /// <summary>Счётчик успешных попаданий (диагностика автопилота и баланса).</summary>
     public static int HitsLanded { get; private set; }
 
@@ -70,9 +73,14 @@ public class SwordCombat : MonoBehaviour
     {
         _cooldown -= Time.deltaTime;
 
+        // Блок: меч поднят, удар в это время не начинается
+        IsBlocking = !InventoryUI.IsOpen && !DialogueSystem.IsOpen && !QuestEditor.IsOpen &&
+                     Health > 0f && Input.GetKey(KeyCode.C);
+
         // Удар мечом (ЛКМ); автопилот вызывает TryAttack напрямую.
         // При открытом инвентаре ЛКМ работает как «взять предмет», а не удар.
-        if (Input.GetMouseButtonDown(0) && !InventoryUI.IsOpen && !DialogueSystem.IsOpen && !QuestEditor.IsOpen)
+        if (Input.GetMouseButtonDown(0) && !IsBlocking &&
+            !InventoryUI.IsOpen && !DialogueSystem.IsOpen && !QuestEditor.IsOpen)
             TryAttack();
 
         // Естественное заживление: медленно восстанавливается, если долго не били
@@ -264,7 +272,9 @@ public class SwordCombat : MonoBehaviour
         if (Health <= 0f) return;
 
         _lastDamageTime = Time.time;
-        float mitigated = amount * (1f - Equipment.Armor.Reduction) * Stats.DamageTakenMultiplier;
+        float mitigation = (1f - Equipment.Armor.Reduction) * Stats.DamageTakenMultiplier;
+        if (IsBlocking) mitigation *= 0.35f;   // блок держит 65% урона
+        float mitigated = amount * mitigation;
         Health = Mathf.Max(0f, Health - mitigated);
 
         int toughnessBefore = Stats.Level(Stats.Kind.Toughness);
@@ -274,8 +284,17 @@ public class SwordCombat : MonoBehaviour
         if (Stats.Level(Stats.Kind.Toughness) > toughnessBefore)
             Health = Mathf.Min(MaxHealth, Health + healthPerToughness);
 
-        GameAudio.PlayAt(transform.position + Vector3.up, GameAudio.Thud, 0.45f, 1.15f);
-        ThirdPersonCamera.Shake(0.10f);
+        if (IsBlocking)
+        {
+            // Звон клинка: блок читается на слух
+            GameAudio.PlayAt(transform.position + Vector3.up, GameAudio.Hit, 0.6f, 1.35f);
+            ThirdPersonCamera.Shake(0.04f);
+        }
+        else
+        {
+            GameAudio.PlayAt(transform.position + Vector3.up, GameAudio.Thud, 0.45f, 1.15f);
+            ThirdPersonCamera.Shake(0.10f);
+        }
     }
 
     /// <summary>Загруженное сохранение начинает бой с полным здоровьем нового максимума.</summary>

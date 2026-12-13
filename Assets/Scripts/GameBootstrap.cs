@@ -60,6 +60,16 @@ public class GameBootstrap : MonoBehaviour
             ControlsHint.Notice("Сохранение загружено (F5 — сохранить)");
         }
 
+        // Побеждённый Страж руин не возвращается после загрузки сохранения
+        if (GameProgress.BossKilled)
+        {
+            int removedBosses = 0;
+            foreach (var robot in FindObjectsOfType<Robot>())
+                if (robot.IsBoss && !robot.IsDead) { robot.SilentRemove(); removedBosses++; }
+            if (removedBosses > 0)
+                Debug.Log("[Ruins] Страж руин уже побеждён — убран после загрузки сохранения");
+        }
+
         gameObject.AddComponent<ControlsHint>();
 
         InvokeRepeating(nameof(Diagnose), 1.5f, 15f);

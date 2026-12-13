@@ -14,6 +14,8 @@ public class SaveData
     public int banditsKilled;
     public int wolfKills;
     public int wolfProgress;
+    public int robotsKilled;      // всего уничтожено роботов руин
+    public bool bossKilled;       // Страж руин уже побеждён
     public List<SaveEntry> items = new List<SaveEntry>();
     public List<SaveEntry> quests = new List<SaveEntry>();   // активные и сданные поручения
     public float[] playerPos = new float[3];
@@ -54,6 +56,8 @@ public static class SaveSystem
             banditsKilled = GameProgress.BanditsKilled,
             wolfKills = Wolf.KillCount,
             wolfProgress = GameProgress.WolfProgress,
+            robotsKilled = GameProgress.RobotsKilled,
+            bossKilled = GameProgress.BossKilled,
             items = new List<SaveEntry>(),
             statLevels = Stats.LevelSnapshot(),
             statXp = Stats.XpSnapshot(),
@@ -91,6 +95,8 @@ public static class SaveSystem
             GameProgress.BanditsKilled = data.banditsKilled;
             Wolf.KillCount = data.wolfKills;
             GameProgress.WolfProgress = data.wolfProgress;
+            GameProgress.RobotsKilled = data.robotsKilled;
+            GameProgress.BossKilled = data.bossKilled;
             Inventory.Load(data.items);
             QuestLog.Load(data.quests);
             KillRegistry.Load(data.kills); // D-04: тихо удалить ранее убитых врагов (Agent B)

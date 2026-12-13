@@ -9,6 +9,12 @@ public static class GameProgress
     public static int PlayerLevel = 1;
     public static int BanditsKilled;
 
+    /// <summary>Сколько роботов уничтожено всего (переживает сохранение).</summary>
+    public static int RobotsKilled;
+
+    /// <summary>Страж руин уже побеждён — босс не возвращается после загрузки.</summary>
+    public static bool BossKilled;
+
     /// <summary>Сколько волков уже убито в счёт следующего уровня.</summary>
     public static int WolfProgress;
 

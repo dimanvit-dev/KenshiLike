@@ -271,6 +271,8 @@ KillRegistry, чанкенный WorldGenerator, изменения Bandit/Wolf/
 
 - 2026-12-13 | Agent A | Руины, этап 3: полоса здоровья босса (`BossBar`: имя, уровень, HP, плавная полоса сверху), предупреждение при входе в руины/болото (`BiomeNotice`); уникальное оружие «Клинок стража» (62 урона, 3.0 м, только с босса) + иконка; визуал оружия в руке меняется под экипировку (`Samurai.RefreshWeaponVisual`: катана/ржавая/вакидзаси/серп/копьё/посох/нагината, древковое держится горизонтально) | `BossBar.cs`, `BiomeNotice.cs`, `Robot.cs`, `Equipment.cs`, `ItemIcons.cs`, `Samurai.cs`, `GameBootstrap.cs`, `README.md`, `GAME_DESCRIPTION.md` | build OK, скриншоты `bossbar.png`, `weapon_spear.png`, `weapon_guardian.png`, 0 исключений
 
+- 2026-12-13 | Agent A | Блок и сохранение прогресса руин: удержание **C** — меч поперёк корпуса, входящий урон −65%, удар в блоке не начинается, звон клинка (`SwordCombat.IsBlocking`, стойка в `Samurai.Animate`); в `save.json` добавлены `robotsKilled` и `bossKilled` — счётчик роботов в HUD переживает загрузку, побеждённый Страж руин не возвращается (убирается после `SaveSystem.Load`), статы `GameProgress.RobotsKilled/BossKilled` | `SwordCombat.cs`, `Samurai.cs`, `ControlsHint.cs`, `GameProgress.cs`, `Robot.cs`, `SaveSystem.cs`, `GameBootstrap.cs`, `README.md`, `GAME_DESCRIPTION.md` | build OK, `[Ruins] Страж руин уже побеждён — убран после загрузки`, `robotsKilled=14` в сейве, 0 исключений; блок проверен по коду (синтетический ввод не доходит до окна в тестах)
+
 ## 10. Журнал
 
 Формат: `YYYY-MM-DD | агент | что сделано | файлы | проверка`.

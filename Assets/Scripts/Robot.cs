@@ -21,7 +21,7 @@ public class Robot : MonoBehaviour
     public bool IsBoss => _isBoss;
 
     /// <summary>Сколько роботов уничтожено игроком (HUD/диагностика).</summary>
-    public static int KillCount { get; private set; }
+    public static int KillCount => GameProgress.RobotsKilled;
 
     /// <summary>Сколько энергозарядов выпущено (диагностика).</summary>
     public static int BoltsFired { get; private set; }
@@ -582,13 +582,14 @@ public class Robot : MonoBehaviour
 
             if (killedByPlayer)
             {
-                KillCount++;
+                GameProgress.RobotsKilled++;
                 GameProgress.OnRobotKilled();
                 Inventory.Add("железо", Random.Range(2, 5), false);
                 Inventory.Add("золото", Random.Range(2, 9), false);
 
                 if (_isBoss)
                 {
+                    GameProgress.BossKilled = true;
                     int gold = 220 + Level * 15;
                     Inventory.Add("золото", gold, false);
                     if (Equipment.UnlockWeapon("guardian_blade"))
