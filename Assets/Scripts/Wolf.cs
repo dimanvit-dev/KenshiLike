@@ -84,7 +84,7 @@ public class Wolf : MonoBehaviour
         Material m;
         if (!_materials.TryGetValue(c, out m))
         {
-            m = GameShaders.CreateMaterial(c);
+            m = GameShaders.CreateFurMaterial(c);
             _materials[c] = m;
         }
         return m;

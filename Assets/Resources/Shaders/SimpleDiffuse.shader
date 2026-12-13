@@ -12,6 +12,12 @@ Shader "KenshiLike/SimpleDiffuse"
     Properties
     {
         _Color ("Color", Color) = (1, 1, 1, 1)
+        _SandTex ("Sand", 2D) = "white" {}
+        _RockTex ("Rock", 2D) = "white" {}
+        _GrassTex ("Grass", 2D) = "white" {}
+        _MudTex ("Mud", 2D) = "white" {}
+        _RuinsTex ("Ruins stone", 2D) = "white" {}
+        _TexScale ("Terrain texture scale", Float) = 0.08
     }
 
     SubShader
@@ -35,85 +41,31 @@ Shader "KenshiLike/SimpleDiffuse"
             #include "Lighting.cginc"
 
             fixed4 _Color;
+            sampler2D _SandTex, _RockTex, _GrassTex, _MudTex, _RuinsTex;
+            float _TexScale;
 
-            // --- процедурная детализация поверхности ---
-            float hash21(float2 p) { return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453123); }
-
-            float vnoise(float2 p)
+            // Растровые текстуры биомов: 0 — пустошь, 1 — скалы, 2 — джунгли,
+            // 3 — болото, 4 — руины. У пропсов и построек альфа 1 => код 5, текстура не берётся.
+            fixed3 SampleBiome(int idx, float2 uv)
             {
-                float2 i = floor(p);
-                float2 f = frac(p);
-                float2 u = f * f * (3.0 - 2.0 * f);
-                return lerp(lerp(hash21(i), hash21(i + float2(1.0, 0.0)), u.x),
-                            lerp(hash21(i + float2(0.0, 1.0)), hash21(i + float2(1.0, 1.0)), u.x), u.y);
+                if (idx <= 0) return tex2D(_SandTex, uv).rgb;
+                if (idx == 1) return tex2D(_RockTex, uv).rgb;
+                if (idx == 2) return tex2D(_GrassTex, uv).rgb;
+                if (idx == 3) return tex2D(_MudTex, uv).rgb;
+                return tex2D(_RuinsTex, uv).rgb;
             }
 
-            float fbm2(float2 p)
+            fixed3 TerrainAlbedo(float code, float2 wp)
             {
-                float v = 0.0;
-                float a = 0.55;
-                for (int k = 0; k < 3; k++)
-                {
-                    v += a * vnoise(p);
-                    p = p * 2.07 + float2(13.7, 7.3);
-                    a *= 0.5;
-                }
-                return v;
-            }
-
-            // Рисунок поверхности по биому: 0 — пустошь, 1 — скалы, 2 — джунгли,
-            // 3 — болото, 4 — заброшенные руины.
-            // Альфа вершинного цвета хранит код биома; у пропсов альфа 1 => детали нет.
-            float SurfaceDetail(float3 wp, float biome)
-            {
-                if (biome > 4.5) return 1.0;
-
-                float2 uv = wp.xz;
-
-                if (biome < 0.5)
-                {
-                    // пустошь: пологие дюны и мелкая зернистость песка
-                    float dunes = sin((uv.x * 0.55 + uv.y * 1.35) * 3.0 + fbm2(uv * 0.35) * 6.0) * 0.5 + 0.5;
-                    float grain = vnoise(uv * 2.6) - 0.5;
-                    return 0.90 + 0.11 * dunes + 0.09 * grain;
-                }
-
-                if (biome < 1.5)
-                {
-                    // скалы: трещины по fbm и горизонтальная слоистость
-                    float f = abs(fbm2(uv * 0.85 + float2(3.1, 7.7)) - 0.5);
-                    float crack = smoothstep(0.0, 0.04, f);       // 0 на трещине
-                    float strata = 0.96 + 0.07 * sin(uv.x * 2.6 + fbm2(uv * 0.22) * 5.0);
-                    float grain = vnoise(uv * 3.2) - 0.5;
-                    return lerp(0.78, 1.05, crack) * strata + 0.05 * grain;
-                }
-
-                if (biome < 2.5)
-                {
-                    // джунгли: пятна мха и более крупная зернистость
-                    float moss = smoothstep(0.28, 0.72, fbm2(uv * 0.8));
-                    float grain2 = vnoise(uv * 3.4) - 0.5;
-                    return 0.86 + 0.22 * moss + 0.06 * grain2;
-                }
-
-                if (biome < 3.5)
-                {
-                    // болото: мокрые пятна тины и лёгкая рябь
-                    float wet = smoothstep(0.35, 0.75, fbm2(uv * 0.7));
-                    float ripple = sin(length(uv * 1.3) * 6.0 - _Time.y * 1.2) * 0.5 + 0.5;
-                    float grain3 = vnoise(uv * 3.0) - 0.5;
-                    return lerp(0.80, 1.02, wet) + 0.05 * ripple * (1.0 - wet) + 0.06 * grain3;
-                }
-
-                // руины: пятна плит со швами, тонкие трещины и пепельная пыль
-                float2 g = abs(frac(uv * 0.34) - 0.5);
-                float seam = smoothstep(0.012, 0.10, min(g.x, g.y));          // 0 на шве плит
-                float slabMask = smoothstep(0.45, 0.68, fbm2(uv * 0.12 + float2(4.2, 8.8)));
-                float f2 = abs(fbm2(uv * 1.5 + float2(9.1, 4.4)) - 0.5);
-                float crack2 = smoothstep(0.0, 0.018, f2);                   // 0 на тонкой трещине
-                float ash = vnoise(uv * 2.8) - 0.5;
-                float surface = lerp(1.0, min(seam, crack2), slabMask);
-                return lerp(0.90, 1.03, min(surface, crack2)) + 0.05 * ash;
+                // Два масштаба, чтобы рисунок не «строчил» одинаковыми плитками
+                float2 uv1 = wp * _TexScale;
+                float2 uv2 = wp * (_TexScale * 0.37) + 0.37;
+                int base = (int)floor(code);
+                float f = code - floor(code);
+                fixed3 a = SampleBiome(base, uv1) * 0.65 + SampleBiome(base, uv2) * 0.35;
+                if (f < 0.01) return a;
+                fixed3 b = SampleBiome(base + 1, uv1) * 0.65 + SampleBiome(base + 1, uv2) * 0.35;
+                return lerp(a, b, f);
             }
 
             struct appdata
@@ -160,8 +112,11 @@ Shader "KenshiLike/SimpleDiffuse"
                 fixed3 lighting = _LightColor0.rgb * ndl + ambient;
 
                 fixed4 col;
-                float detail = SurfaceDetail(i.worldPos, i.vcolor.a * 5.0);
-                col.rgb = _Color.rgb * i.vcolor.rgb * lighting * detail;
+                // Растровая текстура биома; у пропсов/построек (альфа 1 => код 5) — плоский цвет
+                float code = i.vcolor.a * 5.0;
+                fixed3 albedo = 1.0;
+                if (code < 4.5) albedo = TerrainAlbedo(code, i.worldPos.xz);
+                col.rgb = _Color.rgb * i.vcolor.rgb * lighting * albedo;
                 col.a = _Color.a;
 
                 UNITY_APPLY_FOG(i.fogCoord, col);

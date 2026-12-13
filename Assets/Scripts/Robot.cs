@@ -204,7 +204,7 @@ public class Robot : MonoBehaviour
         Material m;
         if (!_materials.TryGetValue(c, out m))
         {
-            m = GameShaders.CreateMaterial(c);
+            m = GameShaders.CreateCharacterMaterial(c, 1f);
             _materials[c] = m;
         }
         return m;

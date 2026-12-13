@@ -291,6 +291,8 @@ KillRegistry, чанкенный WorldGenerator, изменения Bandit/Wolf/
 
 - 2026-12-13 | Agent A | Замах вперёд и большая карта: замах теперь поднимает клинок **вперёд-вверх справа** (uWind/fWind с отрицательным Z), корпус меньше скручивается назад; новый `BigMapUI` на **N** — полноэкранная карта 900 м: рельеф и биомы, города с названиями, лагеря, станции, торговцы, враги и руины, легенда, север; пока карта открыта, герой стоит, атака/блок/прыжок отключены, автопилот ждёт; билд-флаг `-bigmap` для скриншотов | `Samurai.cs`, `BigMapUI.cs`, `GameBootstrap.cs`, `SwordCombat.cs`, `AutoPilot.cs`, `PlayerController.cs`, `ControlsHint.cs`, `README.md`, `GAME_DESCRIPTION.md` | build OK, скриншоты `bigmap2.png`, `windup2_zoom.png`, 0 исключений
 
+- 2026-12-13 | Agent A | Текстуры NPC и земли: бандиты и горожане переведены на Character-материалы (лохмотья — ткань/кожа, броня и клинки — металл, лицо/руки — кожа), роботы — металл, волки — новая текстура `fur.png`; генератор `Tools\gen_character_textures.ps1` расширен. Земля: 5 растровых PNG (`sand`, `rock`, `grass`, `mud`, `ruins`) из `Tools\gen_terrain_textures.ps1`; `SimpleDiffuse` сэмплирует их по коду биома (два масштаба, смешение на границах), пропы и постройки остались на плоском цвете; в DIAG добавлено `земля_текстур=N/5` | `Bandit.cs`, `Robot.cs`, `Wolf.cs`, `GameShaders.cs`, `Tools/gen_character_textures.ps1`, `Tools/gen_terrain_textures.ps1`, `Resources/Shaders/SimpleDiffuse.shader`, `README.md`, `GAME_DESCRIPTION.md` | build OK, DIAG `персонаж_текстур=5/5`, `земля_текстур=5/5, скриншоты `npcshow_zoom.png`, `terrain_tex.png`, `ruins_tex.png`, 0 исключений
+
 ## 10. Журнал
 
 Формат: `YYYY-MM-DD | агент | что сделано | файлы | проверка`.

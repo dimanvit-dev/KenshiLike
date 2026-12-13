@@ -75,6 +75,7 @@ public static class CharacterTexGen
         var skin = new float[S, S];
         var metal = new float[S, S];
         var wood = new float[S, S];
+        var fur = new float[S, S];
 
         for (int y = 0; y < S; y++)
         {
@@ -105,6 +106,11 @@ public static class CharacterTexGen
                 float grain = (float)Math.Sin(x * 0.30 + woodNoise * 7.0);
                 float knot = Hash(x / 5, y / 5) > 0.995f ? -0.05f : 0f;
                 wood[x, y] = 0.90f + 0.055f * grain + 0.03f * (woodNoise - 0.5f) + knot;
+
+                // Мех: вертикальные пряди, подшёрсток и редкие тёмные волоски
+                float furNoise = Fbm(x / 26f, y / 64f, 8);
+                float strand = (float)Math.Sin(x * 1.25 + furNoise * 9.0 + Hash(0, y) * 2.0);
+                fur[x, y] = 0.88f + 0.075f * strand + 0.06f * (furNoise - 0.5f) + (Hash(x, y) > 0.97f ? -0.04f : 0f);
             }
         }
 
@@ -113,6 +119,7 @@ public static class CharacterTexGen
         Save(skin, Path.Combine(dir, "skin.png"));
         Save(metal, Path.Combine(dir, "metal.png"));
         Save(wood, Path.Combine(dir, "wood.png"));
+        Save(fur, Path.Combine(dir, "fur.png"));
     }
 }
 '@

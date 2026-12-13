@@ -149,8 +149,34 @@ public class Bandit : MonoBehaviour
         Material m;
         if (!_materials.TryGetValue(c, out m))
         {
-            m = GameShaders.CreateMaterial(c);
+            // Одежда/кожа бандита: растровая текстура, тонируется цветом
+            m = GameShaders.CreateCharacterMaterial(c, 0.25f);
             _materials[c] = m;
+        }
+        return m;
+    }
+
+    private static readonly Dictionary<Color, Material> _metalMats = new Dictionary<Color, Material>();
+    private static readonly Dictionary<Color, Material> _skinMats = new Dictionary<Color, Material>();
+
+    private static Material MetalMat(Color c)
+    {
+        Material m;
+        if (!_metalMats.TryGetValue(c, out m))
+        {
+            m = GameShaders.CreateCharacterMaterial(c, 1f);
+            _metalMats[c] = m;
+        }
+        return m;
+    }
+
+    private static Material SkinMat(Color c)
+    {
+        Material m;
+        if (!_skinMats.TryGetValue(c, out m))
+        {
+            m = GameShaders.CreateCharacterMaterial(c, 0.5f);
+            _skinMats[c] = m;
         }
         return m;
     }
@@ -219,7 +245,8 @@ public class Bandit : MonoBehaviour
         Part("Scarf", root, new Vector3(0f, 1.44f, 0f), new Vector3(0.26f, 0.09f, 0.26f), PrimitiveType.Cube, new Color(rag.r * 0.7f, rag.g * 0.7f, rag.b * 0.7f));
 
         // Голова + волосы; головной убор разнообразен: каса-шляпа / капюшон / лысый
-        Part("Head", root, new Vector3(0f, 1.62f, 0f), new Vector3(0.20f, 0.22f, 0.20f), PrimitiveType.Sphere, skin);
+        Part("Head", root, new Vector3(0f, 1.62f, 0f), new Vector3(0.20f, 0.22f, 0.20f), PrimitiveType.Sphere, skin)
+            .GetComponent<MeshRenderer>().sharedMaterial = SkinMat(skin);
         if (Random.value < 0.4f)
             Part("Mask", root, new Vector3(0f, 1.62f, 0f), new Vector3(0.22f, 0.08f, 0.22f), PrimitiveType.Cube, Hair);
         Part("Hair", root, new Vector3(0f, 1.70f, 0f), new Vector3(0.21f, 0.10f, 0.21f), PrimitiveType.Sphere, Hair);
@@ -272,9 +299,12 @@ public class Bandit : MonoBehaviour
         if (Level >= 5)
         {
             Color armor = Factions.Accent(fac) * 0.8f;
-            Part("ChestArmor", root, new Vector3(0f, 1.16f, 0f), new Vector3(0.42f, 0.34f, 0.27f), PrimitiveType.Cube, armor);
-            Part("PauldronL", root, new Vector3(0.27f, 1.44f, 0f), new Vector3(0.15f, 0.09f, 0.21f), PrimitiveType.Cube, armor);
-            Part("PauldronR", root, new Vector3(-0.27f, 1.44f, 0f), new Vector3(0.15f, 0.09f, 0.21f), PrimitiveType.Cube, armor);
+            Part("ChestArmor", root, new Vector3(0f, 1.16f, 0f), new Vector3(0.42f, 0.34f, 0.27f), PrimitiveType.Cube, armor)
+                .GetComponent<MeshRenderer>().sharedMaterial = MetalMat(armor);
+            Part("PauldronL", root, new Vector3(0.27f, 1.44f, 0f), new Vector3(0.15f, 0.09f, 0.21f), PrimitiveType.Cube, armor)
+                .GetComponent<MeshRenderer>().sharedMaterial = MetalMat(armor);
+            Part("PauldronR", root, new Vector3(-0.27f, 1.44f, 0f), new Vector3(0.15f, 0.09f, 0.21f), PrimitiveType.Cube, armor)
+                .GetComponent<MeshRenderer>().sharedMaterial = MetalMat(armor);
         }
 
         // Светящийся уровень + полоска здоровья над головой (вне масштабированного тела)
@@ -299,7 +329,8 @@ public class Bandit : MonoBehaviour
             Limb("UpperArm" + i, shoulder, 0.28f, 0.05f, rag);
             var elbow = Empty("Elbow" + i, shoulder, new Vector3(0f, -0.28f, 0f)).transform;
             Limb("Forearm" + i, elbow, 0.26f, 0.045f, rag);
-            Part("Hand" + i, elbow, new Vector3(0f, -0.27f, 0f), new Vector3(0.07f, 0.08f, 0.06f), PrimitiveType.Cube, skin);
+            Part("Hand" + i, elbow, new Vector3(0f, -0.27f, 0f), new Vector3(0.07f, 0.08f, 0.06f), PrimitiveType.Cube, skin)
+                .GetComponent<MeshRenderer>().sharedMaterial = SkinMat(skin);
 
             if (i == 0) // оружие в правой руке (правая = +X): дубина / посох / катана
             {
@@ -324,12 +355,12 @@ public class Bandit : MonoBehaviour
                     bb.transform.SetParent(weapon.transform, false);
                     bb.transform.localPosition = new Vector3(0f, -1.1f, 0f);
                     bb.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.TaperedCylinder(8, 0.03f, 0.012f, 0.8f, 1);
-                    bb.AddComponent<MeshRenderer>().sharedMaterial = Mat(new Color(0.66f, 0.68f, 0.72f));
+                    bb.AddComponent<MeshRenderer>().sharedMaterial = MetalMat(new Color(0.66f, 0.68f, 0.72f));
                     var bh = new GameObject("BossHilt");
                     bh.transform.SetParent(weapon.transform, false);
                     bh.transform.localPosition = new Vector3(0f, -0.3f, 0f);
                     bh.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.TaperedCylinder(6, 0.045f, 0.04f, 0.3f, 1);
-                    bh.AddComponent<MeshRenderer>().sharedMaterial = Mat(new Color(0.85f, 0.68f, 0.22f));
+                    bh.AddComponent<MeshRenderer>().sharedMaterial = MetalMat(new Color(0.85f, 0.68f, 0.22f));
                 }
                 else if (pick < 0.30f) // дубина
                 {
@@ -357,7 +388,7 @@ public class Bandit : MonoBehaviour
                     head.transform.localPosition = new Vector3(0f, -0.34f, 0.06f);
                     head.transform.localRotation = Quaternion.Euler(20f, 0f, 0f);
                     head.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.Prim(PrimitiveType.Cube);
-                    head.AddComponent<MeshRenderer>().sharedMaterial = Mat(new Color(0.55f, 0.56f, 0.58f));
+                    head.AddComponent<MeshRenderer>().sharedMaterial = MetalMat(new Color(0.55f, 0.56f, 0.58f));
                     head.transform.localScale = new Vector3(0.16f, 0.20f, 0.05f);
                 }
                 else if (pick < 0.88f) // копьё
@@ -370,7 +401,7 @@ public class Bandit : MonoBehaviour
                     tip.transform.SetParent(weapon.transform, false);
                     tip.transform.localPosition = new Vector3(0f, -0.85f, 0f);
                     tip.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.TaperedCylinder(6, 0.045f, 0.005f, 0.18f, 1);
-                    tip.AddComponent<MeshRenderer>().sharedMaterial = Mat(new Color(0.62f, 0.64f, 0.68f));
+                    tip.AddComponent<MeshRenderer>().sharedMaterial = MetalMat(new Color(0.62f, 0.64f, 0.68f));
                 }
                 else // катана
                 {
@@ -379,7 +410,7 @@ public class Bandit : MonoBehaviour
                     var blade = new GameObject("Blade");
                     blade.transform.SetParent(weapon.transform, false);
                     blade.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.TaperedCylinder(8, 0.028f, 0.018f, 0.85f, 1);
-                    blade.AddComponent<MeshRenderer>().sharedMaterial = Mat(new Color(0.62f, 0.64f, 0.68f));
+                    blade.AddComponent<MeshRenderer>().sharedMaterial = MetalMat(new Color(0.62f, 0.64f, 0.68f));
                     var hilt = new GameObject("Hilt");
                     hilt.transform.SetParent(weapon.transform, false);
                     hilt.transform.localPosition = new Vector3(0f, -0.26f, 0f);
