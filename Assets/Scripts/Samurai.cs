@@ -18,6 +18,9 @@ public class Samurai : MonoBehaviour
     private static readonly Color Gold      = new Color(0.85f, 0.68f, 0.22f);
     private static readonly Color SayaBlack = new Color(0.07f, 0.07f, 0.08f);
     private static readonly Color Steel     = new Color(0.62f, 0.64f, 0.68f);
+    private static readonly Color WoodShaft = new Color(0.46f, 0.32f, 0.18f);
+    private static readonly Color RustBlade = new Color(0.58f, 0.38f, 0.24f);
+    private static readonly Color GoldSteel = new Color(0.86f, 0.78f, 0.46f);
 
     private static readonly Dictionary<Color, Material> _materials = new Dictionary<Color, Material>();
 
@@ -44,6 +47,7 @@ public class Samurai : MonoBehaviour
     private float _attackDuration = 0.55f;         // задаётся SwordCombat под скорость оружия
     private float _comboDir = 1f;                  // сторона диагонали в комбо
     private Transform _sword;                      // клинок (для диагностики направления удара)
+    private string _weaponVisualId;                // модель какого оружия сейчас в руке
     private bool _swingLogged;                     // лог один раз на удар
 
     /// <summary>Доля длительности удара, когда лезвие проходит через цель (конец рубящего прохода).</summary>
@@ -52,7 +56,9 @@ public class Samurai : MonoBehaviour
     private void Awake()
     {
         _lastPos = transform.position;
+        Equipment.EnsureDefaults();
         Build();
+        RefreshWeaponVisual();
 
         // Диагностика ориентации модели: гребень маедате стоит СПЕРЕДИ шлема.
         // Если он оказался за спиной (dot < 0), визуал развёрнут относительно логики.
@@ -172,19 +178,10 @@ public class Samurai : MonoBehaviour
         Part("SodeL", _torso, new Vector3(0.27f, 0.47f, 0f), new Vector3(0.14f, 0.09f, 0.20f), PrimitiveType.Cube, ArmorRed);
         Part("SodeR", _torso, new Vector3(-0.27f, 0.47f, 0f), new Vector3(0.14f, 0.09f, 0.20f), PrimitiveType.Cube, ArmorRed);
 
-        // Катана в правой руке (правая сторона при взгляде по +Z — это -X)
-        var swordGo = Empty("Katana", _elbowL, new Vector3(0f, -0.29f, 0.03f));
+        // Оружие в правой руке (правая сторона при взгляде по +Z — это -X).
+        // Модель строится в RefreshWeaponVisual по текущей экипировке (Tab/добыча).
+        var swordGo = Empty("Weapon", _elbowL, new Vector3(0f, -0.29f, 0.03f));
         _sword = swordGo.transform;
-        // 172° — клинок продолжает линию предплечья: удар идёт вперёд-вниз,
-        // а не назад через плечо (было 100°, из-за чего взмах читался как «бьёт назад»)
-        swordGo.transform.localRotation = Quaternion.Euler(188f, 0f, 0f);
-        var saya = new GameObject("Saya");
-        saya.transform.SetParent(swordGo.transform, false);
-        saya.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.TaperedCylinder(8, 0.030f, 0.020f, 0.72f, 1);
-        // Лезвие стальное, иначе чёрные ножны сливаются с доспехом и меч не виден
-        saya.AddComponent<MeshRenderer>().sharedMaterial = Mat(Steel);
-        Part("Tsuka", swordGo.transform, new Vector3(0f, -0.10f, 0f), new Vector3(0.035f, 0.20f, 0.035f), PrimitiveType.Cube, ArmorRed);
-        Part("Tsuba", swordGo.transform, new Vector3(0f, -0.01f, 0f), new Vector3(0.09f, 0.02f, 0.09f), PrimitiveType.Cylinder, Steel);
 
         // Ноги: бедро → колено → голень → ступня
         _hipL = Empty("HipL", _hips, new Vector3(0.13f, 0f, 0f)).transform;
@@ -200,6 +197,95 @@ public class Samurai : MonoBehaviour
         Limb("Forearm" + side, elbow, 0.26f, 0.048f, ArmorDark);
         Part("Hand" + side, elbow, new Vector3(0f, -0.29f, 0f), new Vector3(0.07f, 0.09f, 0.06f), PrimitiveType.Cube, Skin);
         if (side == "L") _elbowL = elbow; else _elbowR = elbow;
+    }
+
+    /// <summary>
+    /// Перестроить модель оружия под текущую экипировку: клинки смотрят вперёд-вниз,
+    /// древковое оружие держится горизонтально. Вызывается при смене оружия.
+    /// </summary>
+    private void RefreshWeaponVisual()
+    {
+        if (_sword == null) return;
+        _weaponVisualId = Equipment.WeaponId;
+
+        // Сносим прежние детали (Destroy отложен, поэтому сразу отвязываем)
+        for (int i = _sword.childCount - 1; i >= 0; i--)
+        {
+            var child = _sword.GetChild(i).gameObject;
+            child.transform.SetParent(null, false);
+            Destroy(child);
+        }
+
+        bool polearm = _weaponVisualId == "spear" || _weaponVisualId == "staff" || _weaponVisualId == "naginata";
+        _sword.localRotation = Quaternion.Euler(polearm ? -84f : 188f, 0f, 0f);
+
+        switch (_weaponVisualId)
+        {
+            case "wakizashi":
+                AddBlade(0.50f, 0.026f, 0.018f, Steel);
+                AddHilt(0.15f);
+                break;
+            case "sickle":
+                Part("Tsuka", _sword, new Vector3(0f, -0.12f, 0f), new Vector3(0.03f, 0.24f, 0.03f), PrimitiveType.Cube, WoodShaft);
+                Part("SickleBlade", _sword, new Vector3(0.10f, 0.02f, 0f), new Vector3(0.52f, 0.035f, 0.10f), PrimitiveType.Cube, Steel, Quaternion.Euler(0f, 0f, 32f));
+                break;
+            case "spear":
+                AddPolearm(1.55f, 0.022f, WoodShaft, 0.30f, Steel);
+                break;
+            case "staff":
+                AddPolearm(1.90f, 0.026f, WoodShaft, 0f, Steel);
+                Part("StaffCap", _sword, new Vector3(0f, 1.23f, 0f), new Vector3(0.06f, 0.05f, 0.06f), PrimitiveType.Cube, Gold);
+                break;
+            case "naginata":
+                AddPolearm(1.45f, 0.026f, WoodShaft, 0.55f, Steel);
+                break;
+            case "guardian_blade":
+                AddBlade(0.80f, 0.034f, 0.022f, GoldSteel);
+                AddHilt(0.22f);
+                break;
+            case "katana":
+                AddBlade(0.72f, 0.030f, 0.020f, Steel);
+                AddHilt(0.20f);
+                break;
+            default: // katana_rusty и неизвестные
+                AddBlade(0.72f, 0.030f, 0.020f, RustBlade);
+                AddHilt(0.20f);
+                break;
+        }
+    }
+
+    private void AddBlade(float length, float r0, float r1, Color color)
+    {
+        var go = new GameObject("Blade");
+        go.transform.SetParent(_sword, false);
+        go.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.TaperedCylinder(8, r0, r1, length, 1);
+        go.AddComponent<MeshRenderer>().sharedMaterial = Mat(color);
+    }
+
+    private void AddHilt(float length)
+    {
+        Part("Tsuka", _sword, new Vector3(0f, -length * 0.5f + 0.01f, 0f),
+             new Vector3(0.035f, length, 0.035f), PrimitiveType.Cube, ArmorRed);
+        Part("Tsuba", _sword, new Vector3(0f, -0.005f, 0f),
+             new Vector3(0.09f, 0.02f, 0.09f), PrimitiveType.Cylinder, Steel);
+    }
+
+    /// <summary>Древко: хват ближе к комлю, наконечник — впереди.</summary>
+    private void AddPolearm(float length, float radius, Color shaftColor, float tipLength, Color tipColor)
+    {
+        var shaft = new GameObject("Shaft");
+        shaft.transform.SetParent(_sword, false);
+        shaft.transform.localPosition = new Vector3(0f, -length * 0.35f, 0f);
+        shaft.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.TaperedCylinder(8, radius, radius, length, 1);
+        shaft.AddComponent<MeshRenderer>().sharedMaterial = Mat(shaftColor);
+
+        if (tipLength <= 0f) return;
+
+        var tip = new GameObject("Tip");
+        tip.transform.SetParent(_sword, false);
+        tip.transform.localPosition = new Vector3(0f, length * 0.65f, 0f);
+        tip.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.TaperedCylinder(8, radius * 2.4f, 0.006f, tipLength, 1);
+        tip.AddComponent<MeshRenderer>().sharedMaterial = Mat(tipColor);
     }
 
     private void BuildLeg(Transform hip, string side)
@@ -226,6 +312,9 @@ public class Samurai : MonoBehaviour
         _air = Mathf.Lerp(_air, grounded ? 0f : 1f, 1f - Mathf.Exp(-8f * dt));
 
         _time += dt;
+
+        // Смена оружия (Tab, добыча с врага) — модель в руке обновляется сразу
+        if (_weaponVisualId != Equipment.WeaponId) RefreshWeaponVisual();
 
         // Тикер удара
         if (_attackT >= 0f)

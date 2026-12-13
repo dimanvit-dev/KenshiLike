@@ -194,6 +194,8 @@ public class GameBootstrap : MonoBehaviour
         go.AddComponent<FootDust>();  // пыль из-под ног при беге
         go.AddComponent<InventoryUI>(); // Tab — RPG-инвентарь с иконками и drag & drop
         go.AddComponent<Minimap>();     // карта справа сверху (M — скрыть)
+        go.AddComponent<BossBar>();      // полоса здоровья Стража руин
+        go.AddComponent<BiomeNotice>();  // предупреждения при входе в опасный биом
         go.AddComponent<DialogueSystem>(); // E — разговор с NPC и поручения
         go.AddComponent<QuestEditor>();    // F2 — редактор квестов и диалогов
 

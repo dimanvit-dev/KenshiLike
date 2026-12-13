@@ -39,6 +39,8 @@ public static class Equipment
         new WeaponDef { Id = "staff",        Name = "Посох странника", Damage = 36f, Cooldown = 0.45f, Range = 3.0f },
         new WeaponDef { Id = "naginata",     Name = "Нагината",        Damage = 54f, Cooldown = 0.95f, Range = 3.9f },
         new WeaponDef { Id = "sickle",       Name = "Серп",            Damage = 26f, Cooldown = 0.30f, Range = 2.0f },
+        // Уникальная награда Стража руин: только с босса, у торговцев не продаётся
+        new WeaponDef { Id = "guardian_blade", Name = "Клинок стража", Damage = 62f, Cooldown = 0.60f, Range = 3.0f },
     };
 
     public static readonly ArmorDef[] ArmorCatalog =

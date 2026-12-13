@@ -554,6 +554,7 @@ public class Robot : MonoBehaviour
     }
 
     public float Health => Mathf.Max(0f, _health);
+    public float MaxHealth => _healthMax;
 
     /// <summary>
     /// Урон роботу: искры вместо крови, короткое оглушение, отброс.
@@ -590,8 +591,8 @@ public class Robot : MonoBehaviour
                 {
                     int gold = 220 + Level * 15;
                     Inventory.Add("золото", gold, false);
-                    if (Equipment.UnlockWeapon("naginata"))
-                        ControlsHint.Notice($"Страж руин повержен: нагината и {gold} золота в рюкзаке");
+                    if (Equipment.UnlockWeapon("guardian_blade"))
+                        ControlsHint.Notice($"Страж руин повержен: клинок стража и {gold} золота в рюкзаке");
                     else
                         ControlsHint.Notice($"Страж руин повержен: {gold} золота в рюкзаке");
                 }

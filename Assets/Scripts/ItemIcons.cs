@@ -38,6 +38,7 @@ public static class ItemIcons
             case "staff": DrawStaff(px); break;
             case "naginata": DrawSpear(px, true); break;
             case "sickle": DrawSickle(px); break;
+            case "guardian_blade": DrawSword(px, 22, true); break;
 
             case "rags": DrawArmor(px, new Color32(120, 96, 68, 255)); break;
             case "leather": DrawArmor(px, new Color32(150, 104, 58, 255)); break;
