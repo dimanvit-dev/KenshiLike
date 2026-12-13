@@ -135,6 +135,12 @@ public class AutoPilot : MonoBehaviour
             return;
         }
 
+        // Раны: вне боя автопилот обрабатывает перебитые конечности, даже при полном HP
+        if (Wounds.AnyWound && !_healing.IsChanneling && HostilesWithin(12f) == 0 && _healing.CanStart())
+        {
+            if (_healing.TryStart(true)) { Goal = "перевязка ран"; return; }
+        }
+
         // 2) Есть цель — сближаемся и бьём
         if (_target != null)
         {

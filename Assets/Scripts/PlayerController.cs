@@ -103,11 +103,12 @@ public class PlayerController : MonoBehaviour
     public Vector3 LastMove { get; private set; }
     public float LastSpeed => LastMove.magnitude;
 
-    /// <summary>Тяжёлая броня замедляет: MoveMul из каталога экипировки.</summary>
+    /// <summary>Тяжёлая броня замедляет: MoveMul из каталога экипировки; рана ноги — сильнее.</summary>
     private static float SpeedMul()
     {
         var armor = Equipment.Armor;
-        return armor != null ? Mathf.Clamp(armor.MoveMul, 0.7f, 1.1f) : 1f;
+        float armorMul = armor != null ? Mathf.Clamp(armor.MoveMul, 0.7f, 1.1f) : 1f;
+        return armorMul * Wounds.MoveMultiplier;
     }
 
     private void Awake()
@@ -159,10 +160,17 @@ public class PlayerController : MonoBehaviour
             _externalJump = false;
         }
 
-        // Уклонение (V): рывок в сторону ввода, 0.32 с неуязвимости
+        // Уклонение (V): рывок в сторону ввода, 0.32 с неуязвимости.
+        // С перебитой ногой кувырок невозможен — клавиша отвечает отказом.
         _dodgeCd -= Time.deltaTime;
-        if (!mapOpen && _dodgeCd <= 0f && _controller.isGrounded && Input.GetKeyDown(KeyCode.V) &&
-            !InventoryUI.IsOpen && !CraftingUI.IsOpen && !DialogueSystem.IsOpen && !QuestEditor.IsOpen)
+        bool dodgePressed = !mapOpen && Input.GetKeyDown(KeyCode.V) &&
+                            !InventoryUI.IsOpen && !CraftingUI.IsOpen && !DialogueSystem.IsOpen && !QuestEditor.IsOpen;
+        if (dodgePressed && !Wounds.CanDodge)
+        {
+            ControlsHint.Notice("Нога перебита — уклоняться нечем");
+            dodgePressed = false;
+        }
+        if (dodgePressed && _dodgeCd <= 0f && _controller.isGrounded)
         {
             Vector3 dir = _external ? _externalDir : Vector3.zero;
             if (dir.sqrMagnitude < 0.01f && _camera != null)

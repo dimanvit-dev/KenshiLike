@@ -56,7 +56,7 @@ public class Healing : MonoBehaviour
         _combat != null &&
         !IsChanneling &&
         _cooldown <= 0f &&
-        _combat.Health < _combat.MaxHealth - 0.5f &&
+        (_combat.Health < _combat.MaxHealth - 0.5f || Wounds.AnyWound) &&
         Inventory.Get(BandageItem) > 0;
 
     /// <summary>Начать перевязку. silent — не писать причину отказа (автопилот опрашивает сам).</summary>
@@ -64,7 +64,7 @@ public class Healing : MonoBehaviour
     {
         if (_combat == null || IsChanneling || _cooldown > 0f) return false;
 
-        if (_combat.Health >= _combat.MaxHealth - 0.5f)
+        if (_combat.Health >= _combat.MaxHealth - 0.5f && !Wounds.AnyWound)
         {
             if (!silent) ControlsHint.Notice("Вы не ранены");
             return false;
@@ -87,7 +87,16 @@ public class Healing : MonoBehaviour
         _combat.Heal(healAmount);
         Inventory.Remove(BandageItem, 1);
         GameAudio.PlayAt(transform.position, GameAudio.Step, 0.55f, 0.55f); // шорох ткани
-        ControlsHint.Notice($"Раны перевязаны (+{healAmount:0} HP)");
+
+        // Повязка заодно фиксирует перебитые конечности — иначе рана ноги
+        // навсегда оставила бы героя хромающим без способа это исправить
+        if (Wounds.AnyWound)
+        {
+            Wounds.CureAll();
+            ControlsHint.Notice($"Раны перевязаны (+{healAmount:0} HP, конечности восстановлены)");
+        }
+        else
+            ControlsHint.Notice($"Раны перевязаны (+{healAmount:0} HP)");
     }
 
     /// <summary>Полоска перевязки внизу экрана: видно, что герой занят лечением.</summary>
