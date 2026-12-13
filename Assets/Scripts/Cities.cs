@@ -232,6 +232,18 @@ public static class Cities
             Part(cube, pos + new Vector3(0f, 0.75f, 0f), Quaternion.identity, new Vector3(1.6f, 0.1f, 1.0f), wood);
         }
 
+        // --- кузнечная зона: наковальня у оружейника, верстак у бронника ---
+        for (int i = 0; i < 2; i++)
+        {
+            float angDeg = i == 0 ? 245f : 290f;
+            var kind = i == 0 ? CraftingStationKind.Anvil : CraftingStationKind.Workbench;
+            float a = angDeg * Mathf.Deg2Rad;
+            float sx = center.x + Mathf.Cos(a) * 3.6f;
+            float sz = center.z + Mathf.Sin(a) * 3.6f;
+            CraftingStation.Build(new Vector3(sx, world.GetHeight(sx, sz), sz),
+                Quaternion.Euler(0f, -angDeg + 90f, 0f), kind);
+        }
+
         // --- знамёна у ворот ---
         for (int side = -1; side <= 1; side += 2)
         {

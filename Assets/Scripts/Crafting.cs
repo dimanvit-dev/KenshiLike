@@ -32,6 +32,7 @@ public static class Crafting
         public ResultKind Kind;
         public string ResultId;
         public int ResultCount = 1;
+        public CraftingStationKind Station = CraftingStationKind.Anvil;   // где крафтится
     }
 
     /// <summary>Все рецепты. Порядок — от простого к сложному (так удобнее листать).</summary>
@@ -40,14 +41,14 @@ public static class Crafting
         new Recipe
         {
             Id = "bandage", Name = "Бинт ×2", Description = "Полосы чистой ткани для перевязки (H).",
-            MinLevel = 1,
+            MinLevel = 1, Station = CraftingStationKind.Workbench,
             Ingredients = new[] { new Ingredient("ткань", 1), new Ingredient("верёвка", 1) },
             Kind = ResultKind.Item, ResultId = Healing.BandageItem, ResultCount = 2
         },
         new Recipe
         {
             Id = "staff", Name = "Посох странника", Description = "Длинное древко с обмоткой: дальний удар, скромный урон.",
-            MinLevel = 1,
+            MinLevel = 1, Station = CraftingStationKind.Workbench,
             Ingredients = new[] { new Ingredient("верёвка", 2), new Ingredient("ткань", 1) },
             Kind = ResultKind.Weapon, ResultId = "staff"
         },
@@ -61,7 +62,7 @@ public static class Crafting
         new Recipe
         {
             Id = "leather", Name = "Кожаная броня", Description = "Выделанные шкуры: лёгкая защита без потери скорости.",
-            MinLevel = 1,
+            MinLevel = 1, Station = CraftingStationKind.Workbench,
             Ingredients = new[] { new Ingredient("шкура волка", 3), new Ingredient("ткань", 2), new Ingredient("верёвка", 1) },
             Kind = ResultKind.Armor, ResultId = "leather"
         },
@@ -147,9 +148,19 @@ public static class Crafting
         return false;
     }
 
-    /// <summary>Можно ли создать рецепт; reason — что мешает (для подсказки).</summary>
-    public static bool CanCraft(Recipe r, out string reason)
+    /// <summary>Можно ли создать рецепт рядом со станцией; reason — что мешает (для подсказки).</summary>
+    public static bool CanCraft(Recipe r, CraftingStation station, out string reason)
     {
+        if (station == null)
+        {
+            reason = "нужен верстак или наковальня рядом";
+            return false;
+        }
+        if (station.Kind != r.Station)
+        {
+            reason = r.Station == CraftingStationKind.Anvil ? "нужна наковальня" : "нужен верстак";
+            return false;
+        }
         if (GameProgress.PlayerLevel < r.MinLevel)
         {
             reason = $"нужен уровень {r.MinLevel}";
@@ -174,8 +185,9 @@ public static class Crafting
     }
 
     /// <summary>Создать предмет: списать материалы, выдать результат. false — не хватило условий.</summary>
-    public static bool Craft(Recipe r)
-    {        if (!CanCraft(r, out string reason))
+    public static bool Craft(Recipe r, CraftingStation station)
+    {
+        if (!CanCraft(r, station, out string reason))
         {
             ControlsHint.Notice($"Нельзя создать «{r.Name}»: {reason}");
             return false;

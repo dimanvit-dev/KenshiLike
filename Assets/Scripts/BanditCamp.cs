@@ -59,10 +59,27 @@ public class BanditCamp : MonoBehaviour
         var camp = go.AddComponent<BanditCamp>();
         camp._faction = faction;
         camp.BuildStructures();
+        SpawnForge(center, world);                 // наковальня и верстак в лагере
         SpawnBoss(center, world, tier, faction); // N-1: главарь лагеря
         PatrolManager.AddCamp(center, faction);    // N-2: патруль фракции
         _camps.Add(new CampInfo { center = center, faction = faction, tier = tier }); // B-4
         return camp._firePos;
+    }
+
+    /// <summary>Кузнечный уголок лагеря: наковальня и верстак у частокола.</summary>
+    private static void SpawnForge(Vector3 center, WorldGenerator world)
+    {
+        if (world == null) return;
+        for (int i = 0; i < 2; i++)
+        {
+            float angDeg = i == 0 ? 30f : 330f;
+            float a = angDeg * Mathf.Deg2Rad;
+            float x = center.x + Mathf.Cos(a) * 2.4f;
+            float z = center.z + Mathf.Sin(a) * 2.4f;
+            CraftingStation.Build(new Vector3(x, world.GetHeight(x, z), z),
+                Quaternion.Euler(0f, -angDeg + 90f, 0f),
+                i == 0 ? CraftingStationKind.Anvil : CraftingStationKind.Workbench);
+        }
     }
 
     /// <summary>N-1: главарь лагеря — крупнее (x1.3), уровень tier+3, HP x1.5, редкий дроп.</summary>

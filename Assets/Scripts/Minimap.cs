@@ -141,6 +141,10 @@ public class Minimap : MonoBehaviour
         foreach (var city in Cities.All)
             Add(city.Center, new Color(1f, 0.95f, 0.72f), 5f);
 
+        // Кузнечные станции: наковальни и верстаки в городах и лагерях
+        foreach (var station in CraftingStation.All)
+            if (station != null) Add(station.transform.position, new Color(0.55f, 0.9f, 1f), 2.8f);
+
         // Ориентир города-призрака: обрушенная башня в центре руин
         Add(new Vector3(BiomeMap.RuinsAnchor.x, 0f, BiomeMap.RuinsAnchor.y), new Color(0.86f, 0.76f, 0.58f), 5.5f);
     }

@@ -155,7 +155,7 @@ public class GameBootstrap : MonoBehaviour
         Debug.Log($"[DIAG] MeshRenderer={renderers.Length}, валидных материалов={valid}, " +
                   $"бандитов={FindObjectsOfType<Bandit>().Length} (мертвых={deadBandits}, живых={SpawnDirector.AliveBandits()}), " +
                   $"волков={FindObjectsOfType<Wolf>().Length} (мертвых={deadWolves}, живых={SpawnDirector.AliveWolves()}), " +
-                  $"роботов={Robot.AliveCount}, зарядов={Robot.BoltsFired}, " +
+                  $"роботов={Robot.AliveCount}, зарядов={Robot.BoltsFired}, станций={CraftingStation.All.Count}, " +
                   $"стычек={SpawnDirector.ActiveSkirmishes()}, " +
                   $"шейдер={(GameShaders.Diffuse != null ? "OK" : "NULL")}, " +
                   $"player={(player != null ? player.transform.position.ToString() : "нет")}, " +

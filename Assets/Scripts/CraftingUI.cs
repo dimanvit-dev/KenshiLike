@@ -11,6 +11,9 @@ public class CraftingUI : MonoBehaviour
 
     private int _selected;
     private Vector2 _listScroll;
+    private CraftingStation _station;
+    private Transform _player;
+    private float _stationNoticeCooldown;
 
     private GUIStyle _title, _label, _small, _row, _desc, _button, _hint;
     private GUIStyle _panelStyle;
@@ -27,14 +30,49 @@ public class CraftingUI : MonoBehaviour
             if (arg == "-craft") IsOpen = true;
     }
 
+    private bool _wasOpen;
+
     private void Update()
     {
         if (MainMenu.IsOpen || ControlsHint.IsGameOver) { IsOpen = false; return; }
 
+        // Ближайшая станция: от неё зависит, какие рецепты доступны
+        if (_player == null)
+        {
+            var p = GameObject.Find("Player");
+            if (p != null) _player = p.transform;
+        }
+        if (_player != null)
+        {
+            var near = CraftingStation.Nearest(_player.position);
+            if (near != _station)
+            {
+                _station = near;
+                if (_station != null && _stationNoticeCooldown <= 0f)
+                {
+                    ControlsHint.Notice($"{_station.Name}: K — крафт");
+                    _stationNoticeCooldown = 20f;
+                }
+            }
+        }
+        _stationNoticeCooldown -= Time.deltaTime;
+
         if (Input.GetKeyDown(KeyCode.K)) IsOpen = !IsOpen;
+
+        // При открытии выбираем первый доступный рядом рецепт — меньше кликов
+        if (IsOpen && !_wasOpen) SelectFirstAvailable();
+        _wasOpen = IsOpen;
 
         // Один экран за раз: Tab открывает инвентарь и закрывает крафт
         if (IsOpen && InventoryUI.IsOpen) IsOpen = false;
+    }
+
+    /// <summary>Первый рецепт, который можно создать у текущей станции; иначе первый в списке.</summary>
+    private void SelectFirstAvailable()
+    {
+        for (int i = 0; i < Crafting.All.Length; i++)
+            if (Crafting.CanCraft(Crafting.All[i], _station, out _)) { _selected = i; return; }
+        _selected = 0;
     }
 
     private void OnGUI()
@@ -55,6 +93,15 @@ public class CraftingUI : MonoBehaviour
             $"Золото: {Inventory.Get("золото")}",
             _small);
 
+        // Станция: где стоим и что здесь можно делать
+        GUI.contentColor = _station != null ? new Color(0.72f, 0.9f, 0.65f) : new Color(0.95f, 0.72f, 0.42f);
+        GUI.Label(new Rect(panel.x + 16f, panel.y + 64f, pw - 32f, 20f),
+            _station != null
+                ? $"{_station.Name} рядом: доступны рецепты для {(_station.Kind == CraftingStationKind.Anvil ? "наковальни" : "верстака")}"
+                : "Нужен верстак или наковальня — они стоят в городах и лагерях",
+            _small);
+        GUI.contentColor = Color.white;
+
         // ----- список рецептов -----
         float listX = panel.x + 16f;
         float listY = panel.y + 96f;
@@ -71,7 +118,7 @@ public class CraftingUI : MonoBehaviour
             var r = Crafting.All[i];
             var rect = new Rect(0f, i * (rowH + 4f), listW - 20f, rowH);
 
-            bool can = Crafting.CanCraft(r, out _);
+            bool can = Crafting.CanCraft(r, _station, out _);
             bool owned = r.Kind != Crafting.ResultKind.Item && Crafting.IsOwned(r);
             bool selected = i == _selected;
 
@@ -82,7 +129,11 @@ public class CraftingUI : MonoBehaviour
                              : can ? new Color(0.96f, 0.94f, 0.86f)
                              : new Color(0.68f, 0.58f, 0.48f);
             bool levelBlocked = !can && !owned && GameProgress.PlayerLevel < r.MinLevel;
-            string suffix = owned ? "  · есть" : (levelBlocked ? $"  · ур. {r.MinLevel}" : "");
+            bool stationBlocked = !can && !owned && !levelBlocked && _station != null && _station.Kind != r.Station;
+            string suffix = owned ? "  · есть"
+                          : levelBlocked ? $"  · ур. {r.MinLevel}"
+                          : stationBlocked ? (r.Station == CraftingStationKind.Anvil ? "  · наковальня" : "  · верстак")
+                          : "";
             if (GUI.Button(rect, r.Name + suffix, _row))
                 _selected = i;
             GUI.contentColor = Color.white;
@@ -129,9 +180,16 @@ public class CraftingUI : MonoBehaviour
         GUI.Label(new Rect(dx, y, dw, 22f), $"Уровень героя: {GameProgress.PlayerLevel} / {recipe.MinLevel}", _desc);
         GUI.contentColor = Color.white;
 
+        y += 24f;
+        bool stationOk = _station != null && _station.Kind == recipe.Station;
+        GUI.contentColor = stationOk ? new Color(0.75f, 0.85f, 0.7f) : new Color(0.95f, 0.5f, 0.4f);
+        GUI.Label(new Rect(dx, y, dw, 22f),
+            $"Станок: {RecipeStationName(recipe)} — {(stationOk ? "рядом" : "подойдите")}", _desc);
+        GUI.contentColor = Color.white;
+
         y += 30f;
         string reason;
-        bool canCraft = Crafting.CanCraft(recipe, out reason);
+        bool canCraft = Crafting.CanCraft(recipe, _station, out reason);
         GUI.Label(new Rect(dx, y, dw, 22f),
             canCraft ? $"Результат: {Crafting.ResultName(recipe)}" : reason, _small);
 
@@ -142,14 +200,17 @@ public class CraftingUI : MonoBehaviour
         GUI.contentColor = canCraft ? new Color(1f, 0.9f, 0.6f) : new Color(0.55f, 0.5f, 0.45f);
         GUI.enabled = canCraft;
         if (GUI.Button(craftRect, "СОЗДАТЬ", _button))
-            Crafting.Craft(recipe);
+            Crafting.Craft(recipe, _station);
         GUI.enabled = true;
         GUI.contentColor = Color.white;
 
-        GUI.Label(new Rect(panel.x + 16f, panel.yMax - 30f, pw - 32f, 20f),
-            "K — закрыть   |   железо падает с роботов, шкуры — с волков, ткань и верёвка продаются у торговцев",
+        GUI.Label(new Rect(panel.x + 16f, panel.yMax - 42f, pw - 32f, 20f),
+            "K — закрыть   |   верстаки и наковальни стоят в городах и лагерях   |   железо — с роботов, шкуры — с волков, ткань и верёвка — у торговцев",
             _hint);
     }
+
+    private static string RecipeStationName(Crafting.Recipe r) =>
+        r.Station == CraftingStationKind.Anvil ? "наковальня" : "верстак";
 
     private void EnsureStyles()
     {
