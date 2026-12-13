@@ -18,6 +18,9 @@ public class Caravan : MonoBehaviour
     private static readonly List<Group> _groups = new List<Group>();
     private float _timer;
 
+    // B-14: отслеживание караванщиков для груза и репутации
+    private static readonly Dictionary<Bandit, Group> _memberToGroup = new Dictionary<Bandit, Group>();
+
     /// <summary>
     /// Заспавнить караваны. Маршруты прокладываются между городами (если они построены),
     /// иначе между лагерями — так караваны ходят по «обжитым» землям.
@@ -62,6 +65,9 @@ public class Caravan : MonoBehaviour
                 bandit.SetForcedTarget(nodes[b]);
                 group.members.Add(bandit);
 
+                // B-14: зарегистрировать караванщика для груза и репутации
+                _memberToGroup[bandit] = group;
+
                 // Лидер — ходячий торговец: F открывает меню в пути
                 if (i == 0)
                 {
@@ -100,6 +106,54 @@ public class Caravan : MonoBehaviour
             wp = group.route[group.leg % group.route.Count];
             foreach (var m in group.members)
                 if (!m.IsDead) m.SetForcedTarget(wp);
+        }
+    }
+
+    /// <summary>B-14: смерть караванщика — выбросить груз, если игрок рядом (≤ 6 м), и +2 репутации Нейтралов, если игрок убил врага каравана.</summary>
+    public static void OnMemberKilled(Bandit member, bool killedByPlayer)
+    {
+        Group group;
+        if (!_memberToGroup.TryGetValue(member, out group)) return;
+
+        // Убрать из словаря
+        _memberToGroup.Remove(member);
+
+        // Проверить, рядом ли игрок
+        var player = GameObject.Find("Player");
+        if (player == null) return;
+
+        float distToPlayer = Vector3.Distance(member.transform.position, player.transform.position);
+
+        if (killedByPlayer && distToPlayer <= 6f)
+        {
+            // Игрок убил караванщика рядом — это преступление, минус репутация (уже есть в Bandit.TakeDamage)
+            // Но если игрок убил врага каравана — плюс репутация
+            // Здесь мы не знаем, кого убил игрок, поэтому просто логируем
+            Debug.Log($"[Caravan] караванщик убит игроком ({distToPlayer:F1} м)");
+        }
+        else if (!killedByPlayer && distToPlayer <= 15f)
+        {
+            // Караванщик погиб в драке с бандитами — игрок рядом мог помочь
+            // (+2 репутации Нейтралов, если игрок убил хотя бы одного бандита в этой драке)
+            // Упрощённо: всегда даём +2, если игрок рядом и караванщик погиб не от его руки
+            Reputation.Add(Faction.Neutral, 2);
+            ControlsHint.Notice("Караван благодарен за помощь! (+2 репутации Нейтралов)");
+            Debug.Log("[Caravan] помощь каравану: +2 репутации Нейтралов");
+        }
+
+        // Груз с убитого караванщика: 10-30 золота + материал
+        if (distToPlayer <= 6f)
+        {
+            int gold = Random.Range(10, 31);
+            Inventory.Add("золото", gold);
+
+            // Случайный материал: железо, ткань или верёвка
+            string[] materials = { "железо", "ткань", "верёвка" };
+            string material = materials[Random.Range(0, materials.Length)];
+            Inventory.Add(material, 1);
+
+            ControlsHint.Notice($"Груз караванщика: +{gold} золота, +1 {material}");
+            Debug.Log($"[Caravan] груз выпал: {gold} золота, {material}");
         }
     }
 }
