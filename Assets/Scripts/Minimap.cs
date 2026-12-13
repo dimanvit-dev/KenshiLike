@@ -124,6 +124,10 @@ public class Minimap : MonoBehaviour
             Add(wolf.transform.position, new Color(1f, 0.55f, 0.15f), 2.4f);
         }
 
+        // Торговцы живут отдельными объектами (без Bandit) — отдельные жёлтые точки
+        foreach (var trader in FindObjectsOfType<Trader>())
+            Add(trader.transform.position, new Color(1f, 0.88f, 0.25f), 4.2f);
+
         foreach (var camp in BanditCamp.Camps)
             Add(camp.center, new Color(0.55f, 0.1f, 0.1f), 4f);
 

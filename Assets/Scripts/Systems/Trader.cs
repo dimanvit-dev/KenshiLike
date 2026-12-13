@@ -55,6 +55,9 @@ public class Trader : MonoBehaviour
         _restockTimer = Random.Range(180f, 300f);
         // Аудит B-3: охрана спавнится лениво (при первом открытии меню),
         // караваны (Mobile) охрану не получают вовсе.
+
+        // Золотой маркер над головой: торговца видно издалека (Agent A)
+        if (GetComponent<TraderMarker>() == null) gameObject.AddComponent<TraderMarker>();
     }
 
     private float _restockTimer;
