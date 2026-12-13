@@ -34,6 +34,7 @@ public static class ProceduralMesh
     {
         var verts = new List<Vector3>();
         var tris = new List<int>();
+        var uvs = new List<Vector2>();
 
         for (int ring = 0; ring <= rings; ring++)
         {
@@ -44,6 +45,7 @@ public static class ProceduralMesh
             {
                 float a = s / (float)sides * Mathf.PI * 2f;
                 verts.Add(new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r));
+                uvs.Add(new Vector2(s / (float)sides, t));
             }
         }
 
@@ -65,6 +67,7 @@ public static class ProceduralMesh
         {
             int centerTop = verts.Count;
             verts.Add(new Vector3(0f, height, 0f));
+            uvs.Add(new Vector2(0.5f, 1f));
             int baseTop = rings * sides;
             for (int s = 0; s < sides; s++)
             {
@@ -76,6 +79,7 @@ public static class ProceduralMesh
 
         var mesh = new Mesh { name = "TaperedCyl", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
         mesh.SetVertices(verts);
+        mesh.SetUVs(0, uvs);
         mesh.SetTriangles(tris, 0);
         mesh.RecalculateNormals();
         mesh.RecalculateBounds();

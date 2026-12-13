@@ -1,0 +1,123 @@
+# Генератор растровых текстур персонажа (без внешних ассетов).
+# Запуск: powershell -ExecutionPolicy Bypass -File Tools\gen_character_textures.ps1
+# Результат: Assets\Resources\Textures\Character\*.png (cloth, leather, skin, metal, wood).
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Drawing
+
+$code = @'
+using System;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.IO;
+
+public static class CharacterTexGen
+{
+    const int S = 256;
+
+    static float Hash(int x, int y)
+    {
+        unchecked
+        {
+            uint h = (uint)x * 374761393u + (uint)y * 668265263u;
+            h = (h ^ (h >> 13)) * 1274126177u;
+            h ^= h >> 16;
+            return (h & 0xFFFFFF) / 16777215f;
+        }
+    }
+
+    static int Wrap(int v, int p) { int r = v % p; return r < 0 ? r + p : r; }
+    static float Smooth(float t) { return t * t * (3f - 2f * t); }
+
+    // Периодический value-noise: текстура тайлится.
+    static float Noise(float x, float y, int period)
+    {
+        int ix = (int)Math.Floor(x), iy = (int)Math.Floor(y);
+        float fx = x - ix, fy = y - iy;
+        int x0 = Wrap(ix, period), x1 = Wrap(ix + 1, period);
+        int y0 = Wrap(iy, period), y1 = Wrap(iy + 1, period);
+        float a = Hash(x0, y0), b = Hash(x1, y0), c = Hash(x0, y1), d = Hash(x1, y1);
+        float sx = Smooth(fx), sy = Smooth(fy);
+        float top = a + (b - a) * sx;
+        float bottom = c + (d - c) * sx;
+        return top + (bottom - top) * sy;
+    }
+
+    static float Fbm(float x, float y, int period)
+    {
+        float v = 0f, amp = 0.6f;
+        for (int i = 0; i < 3; i++)
+        {
+            v += amp * Noise(x, y, period);
+            x *= 2f; y *= 2f; period *= 2; amp *= 0.5f;
+        }
+        return v;
+    }
+
+    static void Save(float[,] g, string path)
+    {
+        var bmp = new Bitmap(S, S, PixelFormat.Format32bppArgb);
+        for (int y = 0; y < S; y++)
+            for (int x = 0; x < S; x++)
+            {
+                int c = (int)Math.Round(Math.Max(0.0, Math.Min(1.0, g[x, y])) * 255.0);
+                bmp.SetPixel(x, y, Color.FromArgb(255, c, c, c));
+            }
+        bmp.Save(path, ImageFormat.Png);
+        bmp.Dispose();
+    }
+
+    public static void Generate(string dir)
+    {
+        Directory.CreateDirectory(dir);
+
+        var cloth = new float[S, S];
+        var leather = new float[S, S];
+        var skin = new float[S, S];
+        var metal = new float[S, S];
+        var wood = new float[S, S];
+
+        for (int y = 0; y < S; y++)
+        {
+            for (int x = 0; x < S; x++)
+            {
+                // Ткань: нити 4 px + мелкое зерно и крупные пятна износа
+                float weave = (float)(Math.Sin(2.0 * Math.PI * x / 4.0) * Math.Sin(2.0 * Math.PI * y / 4.0) * 0.5 + 0.5);
+                float clothNoise = Fbm(x / 34f, y / 34f, 8);
+                cloth[x, y] = 0.93f + 0.055f * weave + 0.05f * (clothNoise - 0.5f);
+
+                // Кожа: крупное зерно, редкие заломы
+                float leatherNoise = Fbm(x / 42f, y / 42f, 8);
+                float crease = (float)Math.Abs(((y + 30.0 * Math.Sin(x * 0.021)) % 86.0) - 43.0);
+                leather[x, y] = 0.89f + 0.09f * (leatherNoise - 0.5f) + (crease > 41.5f ? -0.05f : 0f);
+
+                // Кожа лица: мягкое зерно и поры
+                float skinNoise = Fbm(x / 70f, y / 70f, 8);
+                skin[x, y] = 0.96f + 0.03f * (skinNoise - 0.5f) - (Hash(x, y) > 0.994f ? 0.055f : 0f);
+
+                // Металл: горизонтальная шлифовка + царапины
+                float row = Hash(0, y);
+                float brushed = Fbm(x / 80f, y / 12f, 8);
+                float scratch = Hash(x / 7, y * 3) > 0.987f ? -0.06f : 0f;
+                metal[x, y] = 0.91f + 0.055f * (row - 0.5f) + 0.04f * (brushed - 0.5f) + scratch;
+
+                // Дерево: вертикальные волокна и редкие сучки
+                float woodNoise = Fbm(x / 48f, y / 48f, 8);
+                float grain = (float)Math.Sin(x * 0.30 + woodNoise * 7.0);
+                float knot = Hash(x / 5, y / 5) > 0.995f ? -0.05f : 0f;
+                wood[x, y] = 0.90f + 0.055f * grain + 0.03f * (woodNoise - 0.5f) + knot;
+            }
+        }
+
+        Save(cloth, Path.Combine(dir, "cloth.png"));
+        Save(leather, Path.Combine(dir, "leather.png"));
+        Save(skin, Path.Combine(dir, "skin.png"));
+        Save(metal, Path.Combine(dir, "metal.png"));
+        Save(wood, Path.Combine(dir, "wood.png"));
+    }
+}
+'@
+
+Add-Type -TypeDefinition $code -ReferencedAssemblies System.Drawing
+$target = Join-Path $PSScriptRoot '..\Assets\Resources\Textures\Character'
+[CharacterTexGen]::Generate((Resolve-Path (New-Item -ItemType Directory -Force -Path $target)).Path)
+Get-ChildItem $target -Filter *.png | ForEach-Object { "$($_.Name) $([math]::Round($_.Length/1kb,1))kb" }

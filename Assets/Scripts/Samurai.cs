@@ -124,7 +124,7 @@ public class Samurai : MonoBehaviour
         Destroy(go.GetComponent<Collider>());
         var mf = go.GetComponent<MeshFilter>();
         GameShaders.EnsureWhiteVertexColors(mf.sharedMesh);
-        go.GetComponent<MeshRenderer>().sharedMaterial = BodyMat(color, 0.5f);
+        go.GetComponent<MeshRenderer>().sharedMaterial = BodyMat(color, 0.25f);
         go.transform.SetParent(parent, false);
         go.transform.localPosition = pos;
         go.transform.localScale = scale;
@@ -201,10 +201,16 @@ public class Samurai : MonoBehaviour
         // Голова + шлем-кабуто: купол, поля-визир, золотой гребень маедате, нащётник-шикоро
         var headGo = Empty("HeadPivot", _torso, new Vector3(0f, 0.50f, 0f));
         _head = headGo.transform;
-        Part("Head", _head, new Vector3(0f, 0.10f, 0f), new Vector3(0.21f, 0.25f, 0.21f), PrimitiveType.Sphere, Skin);
-        Part("KabutoDome", _head, new Vector3(0f, 0.155f, 0f), new Vector3(0.27f, 0.23f, 0.27f), PrimitiveType.Sphere, IronDark);
-        Part("KabutoBrim", _head, new Vector3(0f, 0.105f, 0.03f), new Vector3(0.37f, 0.03f, 0.37f), PrimitiveType.Cylinder, IronDark, Quaternion.Euler(-8f, 0f, 0f));
-        Part("Maedate", _head, new Vector3(0f, 0.24f, 0.115f), new Vector3(0.13f, 0.08f, 0.03f), PrimitiveType.Sphere, Gold);        Part("MaedateTip", _head, new Vector3(0f, 0.29f, 0.02f), new Vector3(0.045f, 0.05f, 0.045f), PrimitiveType.Cube, Gold);
+        Part("Head", _head, new Vector3(0f, 0.10f, 0f), new Vector3(0.21f, 0.25f, 0.21f), PrimitiveType.Sphere, Skin)
+            .GetComponent<MeshRenderer>().sharedMaterial = BodyMat(Skin, 0.5f);
+        Part("KabutoDome", _head, new Vector3(0f, 0.155f, 0f), new Vector3(0.27f, 0.23f, 0.27f), PrimitiveType.Sphere, IronDark)
+            .GetComponent<MeshRenderer>().sharedMaterial = MetalMat(IronDark);
+        Part("KabutoBrim", _head, new Vector3(0f, 0.105f, 0.03f), new Vector3(0.37f, 0.03f, 0.37f), PrimitiveType.Cylinder, IronDark, Quaternion.Euler(-8f, 0f, 0f))
+            .GetComponent<MeshRenderer>().sharedMaterial = MetalMat(IronDark);
+        Part("Maedate", _head, new Vector3(0f, 0.24f, 0.115f), new Vector3(0.13f, 0.08f, 0.03f), PrimitiveType.Sphere, Gold)
+            .GetComponent<MeshRenderer>().sharedMaterial = MetalMat(Gold);
+        Part("MaedateTip", _head, new Vector3(0f, 0.29f, 0.02f), new Vector3(0.045f, 0.05f, 0.045f), PrimitiveType.Cube, Gold)
+            .GetComponent<MeshRenderer>().sharedMaterial = MetalMat(Gold);
         var shikoro = new GameObject("KabutoShikoro");
         shikoro.transform.SetParent(_head, false);
         shikoro.transform.localPosition = new Vector3(0f, -0.01f, -0.01f);
@@ -241,6 +247,8 @@ public class Samurai : MonoBehaviour
         Part("TrimBar1", trim.transform, new Vector3(0f, 0.20f, 0.125f), new Vector3(0.34f, 0.02f, 0.01f), PrimitiveType.Cube, Gold);
         Part("TrimBar2", trim.transform, new Vector3(0f, 0.31f, 0.125f), new Vector3(0.34f, 0.02f, 0.01f), PrimitiveType.Cube, Gold);
         Part("TrimBarV", trim.transform, new Vector3(0f, 0.255f, 0.125f), new Vector3(0.02f, 0.13f, 0.01f), PrimitiveType.Cube, Gold);
+        foreach (var mr in trim.GetComponentsInChildren<MeshRenderer>())
+            mr.sharedMaterial = MetalMat(Gold);
         trim.SetActive(false);
 
         var skirt = new GameObject("ArmorSkirt");
@@ -279,7 +287,8 @@ public class Samurai : MonoBehaviour
         Limb("UpperArm" + side, shoulder, 0.28f, 0.055f, ArmorDark);
         var elbow = Empty("Elbow" + side, shoulder, new Vector3(0f, -0.28f, 0f)).transform;
         Limb("Forearm" + side, elbow, 0.26f, 0.048f, ArmorDark);
-        Part("Hand" + side, elbow, new Vector3(0f, -0.29f, 0f), new Vector3(0.07f, 0.09f, 0.06f), PrimitiveType.Cube, Skin);
+        Part("Hand" + side, elbow, new Vector3(0f, -0.29f, 0f), new Vector3(0.07f, 0.09f, 0.06f), PrimitiveType.Cube, Skin)
+            .GetComponent<MeshRenderer>().sharedMaterial = BodyMat(Skin, 0.5f);
         if (side == "L") _elbowL = elbow; else _elbowR = elbow;
     }
 
@@ -356,7 +365,8 @@ public class Samurai : MonoBehaviour
         Part("Tsuka", _sword, new Vector3(0f, -length * 0.5f + 0.01f, 0f),
              new Vector3(0.035f, length, 0.035f), PrimitiveType.Cube, ArmorRed);
         Part("Tsuba", _sword, new Vector3(0f, -0.005f, 0f),
-             new Vector3(0.09f, 0.02f, 0.09f), PrimitiveType.Cylinder, Steel);
+             new Vector3(0.09f, 0.02f, 0.09f), PrimitiveType.Cylinder, Steel)
+            .GetComponent<MeshRenderer>().sharedMaterial = MetalMat(Steel);
     }
 
     /// <summary>Древко: хват ближе к комлю, наконечник — впереди.</summary>
@@ -366,7 +376,7 @@ public class Samurai : MonoBehaviour
         shaft.transform.SetParent(_sword, false);
         shaft.transform.localPosition = new Vector3(0f, -length * 0.35f, 0f);
         shaft.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.TaperedCylinder(8, radius, radius, length, 1);
-        shaft.AddComponent<MeshRenderer>().sharedMaterial = BodyMat(shaftColor, 0.35f);
+        shaft.AddComponent<MeshRenderer>().sharedMaterial = BodyMat(shaftColor, 0.75f);
 
         if (tipLength <= 0f) return;
 
@@ -442,14 +452,15 @@ public class Samurai : MonoBehaviour
                 break;
         }
 
-        float metal = heavy ? 1f : 0.5f;
-        _chestMesh.GetComponent<MeshRenderer>().sharedMaterial = BodyMat(chest, metal);
-        _chestPlate1.GetComponent<MeshRenderer>().sharedMaterial = BodyMat(plate, metal);
-        _chestPlate2.GetComponent<MeshRenderer>().sharedMaterial = BodyMat(chest * 0.9f, metal);
-        _sodeL.GetComponent<MeshRenderer>().sharedMaterial = BodyMat(sode, metal);
-        _sodeR.GetComponent<MeshRenderer>().sharedMaterial = BodyMat(sode, metal);
+        bool rags = string.IsNullOrEmpty(_armorVisualId) || _armorVisualId == "rags";
+        float surf = heavy ? 1f : (rags ? 0f : 0.25f);
+        _chestMesh.GetComponent<MeshRenderer>().sharedMaterial = BodyMat(chest, surf);
+        _chestPlate1.GetComponent<MeshRenderer>().sharedMaterial = BodyMat(plate, surf);
+        _chestPlate2.GetComponent<MeshRenderer>().sharedMaterial = BodyMat(chest * 0.9f, surf);
+        _sodeL.GetComponent<MeshRenderer>().sharedMaterial = BodyMat(sode, surf);
+        _sodeR.GetComponent<MeshRenderer>().sharedMaterial = BodyMat(sode, surf);
         if (_shikoro != null)
-            _shikoro.GetComponent<MeshRenderer>().sharedMaterial = BodyMat(plate, metal);
+            _shikoro.GetComponent<MeshRenderer>().sharedMaterial = BodyMat(plate, surf);
 
         if (_armorTrim != null) _armorTrim.gameObject.SetActive(trimOn);
         if (_armorSkirt != null)
@@ -461,8 +472,8 @@ public class Samurai : MonoBehaviour
         {
             _armorShoulderL.gameObject.SetActive(heavy);
             _armorShoulderR.gameObject.SetActive(heavy);
-            _armorShoulderL.GetComponent<MeshRenderer>().sharedMaterial = BodyMat(sode * 1.1f, heavy ? 1f : 0.5f);
-            _armorShoulderR.GetComponent<MeshRenderer>().sharedMaterial = BodyMat(sode * 1.1f, heavy ? 1f : 0.5f);
+            _armorShoulderL.GetComponent<MeshRenderer>().sharedMaterial = BodyMat(sode * 1.1f, 1f);
+            _armorShoulderR.GetComponent<MeshRenderer>().sharedMaterial = BodyMat(sode * 1.1f, 1f);
         }
         if (_armorKneeL != null)
         {

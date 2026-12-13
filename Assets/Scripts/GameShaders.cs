@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -86,12 +87,45 @@ public static class GameShaders
         }
     }
 
-    /// <summary>Материал персонажа: detail 0 — ткань, 0.5 — кожа, 1 — металл.</summary>
+    /// <summary>Материал персонажа: detail 0 — ткань, 0.25 — кожа, 0.5 — кожа лица,
+    /// 0.75 — дерево, 1 — металл. Текстура — растровый PNG из Resources.</summary>
     public static Material CreateCharacterMaterial(Color color, float detail)
     {
         var mat = new Material(Character) { color = color };
-        if (mat.HasProperty("_Detail")) mat.SetFloat("_Detail", Mathf.Clamp01(detail));
+        string texName = detail >= 0.9f ? "metal"
+                       : detail >= 0.65f ? "wood"
+                       : detail >= 0.4f ? "skin"
+                       : detail >= 0.15f ? "leather"
+                       : "cloth";
+        var tex = CharacterTexture(texName);
+        if (tex != null) mat.mainTexture = tex;
+        if (mat.HasProperty("_Spec"))
+            mat.SetFloat("_Spec", detail >= 0.9f ? 0.65f : detail >= 0.65f ? 0.08f : 0.03f);
         return mat;
+    }
+
+    private static readonly Dictionary<string, Texture2D> _charTextures = new Dictionary<string, Texture2D>();
+
+    /// <summary>Сколько текстур персонажа реально загружено (для [DIAG]).</summary>
+    public static int CharacterTextureCount
+    {
+        get
+        {
+            int n = 0;
+            foreach (var kv in _charTextures) if (kv.Value != null) n++;
+            return n;
+        }
+    }
+
+    private static Texture2D CharacterTexture(string name)
+    {
+        Texture2D tex;
+        if (_charTextures.TryGetValue(name, out tex) && tex != null) return tex;
+        tex = Resources.Load<Texture2D>("Textures/Character/" + name);
+        if (tex == null)
+            Debug.LogWarning($"[GameShaders] нет текстуры персонажа: {name} (ожидалась Assets/Resources/Textures/Character/{name}.png)");
+        _charTextures[name] = tex;
+        return tex;
     }
 
     /// <summary>Материал без освещения (светящиеся цифры уровня).</summary>
