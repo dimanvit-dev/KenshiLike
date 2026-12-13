@@ -51,8 +51,12 @@ foreach ($p in @($Main, $AgentB)) {
 }
 
 function Invoke-Git([string]$repo, [string[]]$cmd, [switch]$Quiet) {
+    # git пишет предупреждения в stderr (например, "multiple merge bases") — не роняем скрипт
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
     $out = & git -C $repo @cmd 2>&1
     $code = $LASTEXITCODE
+    $ErrorActionPreference = $prev
     if (-not $Quiet -and $out) { $out | ForEach-Object { Write-Host $_ } }
     return @{ Out = $out; Code = $code }
 }
