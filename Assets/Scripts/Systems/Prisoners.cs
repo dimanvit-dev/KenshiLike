@@ -1,0 +1,174 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// B-15: Пленные в лагерях — клетка у лагерей 2+ тира с 1-2 пленными (нейтральный Bandit).
+/// Освобождение по F в 2.5 м от клетки: 20-40 золота и +3 репутации Нейтралов, охрана становится враждебной.
+/// </summary>
+public class Prisoners : MonoBehaviour
+{
+    private static readonly List<Prisoners> _all = new List<Prisoners>();
+    private List<Bandit> _prisoners = new List<Bandit>();
+    private bool _cageBuilt;
+
+    /// <summary>Количество живых пленных (для DIAG).</summary>
+    public static int AliveCount
+    {
+        get
+        {
+            int count = 0;
+            foreach (var p in _all)
+            {
+                if (p == null) continue;
+                foreach (var prisoner in p._prisoners)
+                    if (prisoner != null && !prisoner.IsDead) count++;
+            }
+            return count;
+        }
+    }
+
+    private void Awake()
+    {
+        _all.Add(this);
+    }
+
+    private void OnDestroy()
+    {
+        _all.Remove(this);
+    }
+
+    /// <summary>Построить клетку с пленными (вызывается из BanditCamp.Build для тиров 2+).</summary>
+    public static void BuildCage(Vector3 center, WorldGenerator world, int tier, Faction faction)
+    {
+        if (tier < 2) return; // только для лагерей 2+ тира
+
+        var go = new GameObject("PrisonCage");
+        go.transform.position = center;
+        var prisoners = go.AddComponent<Prisoners>();
+        prisoners.BuildCageStructures(center, world, tier, faction);
+    }
+
+    private void BuildCageStructures(Vector3 center, WorldGenerator world, int tier, Faction faction)
+    {
+        // Клетка: 4 столба + прутья (без коллайдера, чтобы игрок не застревал)
+        var batch = new ProceduralMesh.Batch();
+
+        // Позиция клетки: 6-10 м от центра лагеря, случайный угол (не перекрывает наковальню/верстак)
+        float ang = Random.Range(0f, 360f) * Mathf.Deg2Rad;
+        float rad = 6f + tier * 0.5f;
+        Vector3 cagePos = new Vector3(center.x + Mathf.Cos(ang) * rad, world.GetHeight(center.x, center.z),
+                                       center.z + Mathf.Sin(ang) * rad);
+
+        // 4 столба угла клетки
+        float cageSize = 2f;
+        for (int i = 0; i < 4; i++)
+        {
+            float px = cagePos.x + (i % 2 == 0 ? -cageSize : cageSize) * 0.5f;
+            float pz = cagePos.z + (i < 2 ? -cageSize : cageSize) * 0.5f;
+            batch.Add(ProceduralMesh.TaperedCylinder(5, 0.08f, 0.06f, 2.5f, 1),
+                ProceduralMesh.TRS(new Vector3(px, 1.25f, pz), Quaternion.identity, Vector3.one),
+                new Color(0.36f, 0.26f, 0.16f), SurfaceCodes.Wood);
+        }
+
+        // Прутья (вертикальные тонкие цилиндры)
+        int bars = 6;
+        for (int i = 0; i < bars; i++)
+        {
+            float t = (i + 0.5f) / bars;
+            float bx = Mathf.Lerp(cagePos.x - cageSize * 0.5f, cagePos.x + cageSize * 0.5f, t);
+            batch.Add(ProceduralMesh.TaperedCylinder(4, 0.03f, 0.03f, 2.2f, 1),
+                ProceduralMesh.TRS(new Vector3(bx, 1.1f, cagePos.z - cageSize * 0.5f), Quaternion.identity, Vector3.one),
+                new Color(0.4f, 0.4f, 0.42f), SurfaceCodes.Wood);
+        }
+
+        var mesh = batch.Build("CageMesh");
+        gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
+        gameObject.AddComponent<MeshRenderer>().sharedMaterial = GameShaders.CreateMaterial(Color.white);
+
+        // Пленные: 1-2 нейтральных Bandit с Hostile == false
+        int prisonerCount = Random.Range(1, 3); // 1..2
+        for (int i = 0; i < prisonerCount; i++)
+        {
+            var prisonerGo = new GameObject("Prisoner");
+            prisonerGo.transform.position = cagePos + new Vector3(Random.Range(-0.5f, 0.5f), 0f, Random.Range(-0.5f, 0.5f));
+            prisonerGo.transform.localScale = Vector3.one * Random.Range(0.95f, 1.1f);
+
+            Bandit.ForceNextFaction(Faction.Neutral);
+            var prisoner = prisonerGo.AddComponent<Bandit>();
+            prisoner.SetHostile(false);
+            prisoner.SetHome(cagePos, 0.5f); // сидит в клетке
+
+            _prisoners.Add(prisoner);
+        }
+
+        _cageBuilt = true;
+        Debug.Log($"[Prisoners] клетка построена: {prisonerCount} пленных @ {cagePos}");
+    }
+
+    private void Update()
+    {
+        if (!_cageBuilt || _prisoners.Count == 0) return;
+
+        // Проверить, рядом ли игрок и нажал ли F
+        var player = GameObject.Find("Player");
+        if (player == null) return;
+
+        float distToPlayer = Vector3.Distance(transform.position, player.transform.position);
+        if (distToPlayer > 2.5f) return;
+
+        if (Input.GetKeyDown(KeyCode.F))
+        {
+            FreePrisoners();
+        }
+    }
+
+    private void FreePrisoners()
+    {
+        int freed = 0;
+        foreach (var prisoner in _prisoners)
+        {
+            if (prisoner == null || prisoner.IsDead) continue;
+
+            // Освобождённый уходит к ближайшему городу (или исчезает через 40 м/60 с)
+            prisoner.SetHostile(false);
+            prisoner.SetHome(Vector3.zero, 0f); // свободен, убран привязки к лагерю
+            freed++;
+        }
+
+        if (freed > 0)
+        {
+            // Награда: 20-40 золота и +3 репутации Нейтралов
+            int gold = Random.Range(20, 41);
+            Inventory.Add("золото", gold);
+            Reputation.Add(Faction.Neutral, 3);
+
+            ControlsHint.Notice($"Пленные освобождены: +{gold} золота, +3 репутации Нейтралов");
+            GameAudio.PlayAt(transform.position, GameAudio.Hit, 0.6f, 1.0f);
+
+            // Охрана лагеря становится враждебной (если в 12 м есть живые охранники)
+            MakeGuardsHostile();
+
+            // Уничтожить клетку и пленных
+            Destroy(gameObject);
+        }
+    }
+
+    private void MakeGuardsHostile()
+    {
+        // Найти живых бандитов в 12 м и сделать их враждебными игроку
+        var nearbyBandits = FindObjectsOfType<Bandit>();
+        int madeHostile = 0;
+        foreach (var b in nearbyBandits)
+        {
+            if (b == null || b.IsDead) continue;
+            float dist = Vector3.Distance(transform.position, b.transform.position);
+            if (dist <= 12f && !b.Hostile)
+            {
+                b.SetHostile(true);
+                madeHostile++;
+            }
+        }
+        if (madeHostile > 0)
+            Debug.Log($"[Prisoners] охрана враждебна: {madeHostile} бандитов");
+    }
+}
