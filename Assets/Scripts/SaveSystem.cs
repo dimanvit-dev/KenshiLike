@@ -35,6 +35,7 @@ public class SaveData
     public int[] wounds;   // раны: [рука, нога], 0 — цел, 1 — лёгкая, 2 — тяжёлая
     public float hunger = 90f;
     public List<SaveEntry> wear = new List<SaveEntry>();   // износ снаряжения, проценты
+    public List<string> companions = new List<string>();   // наёмники: "уровень|x|z"
 }
 
 /// <summary>
@@ -82,6 +83,12 @@ public static class SaveSystem
         foreach (var id in Equipment.OwnedWeapons) data.ownedWeapons.Add(id);
         foreach (var id in Equipment.OwnedArmors) data.ownedArmors.Add(id);
 
+        // Наёмники (B-12): уровень и место, чтобы отряд не пропадал после F9
+        foreach (var c in Companion.Companions)
+            if (c != null && !c.IsDead)
+                data.companions.Add(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                    "{0}|{1:0.00}|{2:0.00}", c.Level, c.transform.position.x, c.transform.position.z));
+
         var p = GameObject.Find("Player");
         if (p != null)
             data.playerPos = new[] { p.transform.position.x, p.transform.position.y, p.transform.position.z };
@@ -126,6 +133,8 @@ public static class SaveSystem
             var combat = p != null ? p.GetComponent<SwordCombat>() : null;
             if (combat != null) combat.RefillHealth();
 
+            RestoreCompanions(data.companions);
+
             return true;
         }
         catch (Exception e)
@@ -133,5 +142,45 @@ public static class SaveSystem
             Debug.Log("Load failed: " + e.Message);
             return false;
         }
+    }
+
+    /// <summary>
+    /// Наёмники из сохранения (B-12): уровень и место. Создаём нейтрального Bandit
+    /// и делаем его спутником — так отряд переживает F9, как и в Kenshi.
+    /// </summary>
+    private static void RestoreCompanions(List<string> saved)
+    {
+        if (saved == null || saved.Count == 0) return;
+
+        var world = WorldGenerator.Instance;
+        var player = GameObject.Find("Player");
+        if (world == null || player == null) return;
+
+        foreach (var record in saved)
+        {
+            if (string.IsNullOrEmpty(record)) continue;
+            string[] parts = record.Split('|');
+            if (parts.Length < 3) continue;
+
+            int level;
+            float x, z;
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            if (!int.TryParse(parts[0], out level)) level = 1;
+            if (!float.TryParse(parts[1].Replace(',', '.'), System.Globalization.NumberStyles.Float, inv, out x))
+                x = player.transform.position.x;
+            if (!float.TryParse(parts[2].Replace(',', '.'), System.Globalization.NumberStyles.Float, inv, out z))
+                z = player.transform.position.z;
+
+            var go = new GameObject("Companion");
+            go.transform.position = new Vector3(x, world.GetHeight(x, z), z);
+
+            Bandit.ForceNextFaction(Faction.Neutral);
+            Bandit.ForceNextLevel(Mathf.Clamp(level, 1, 15));
+            var bandit = go.AddComponent<Bandit>();
+            bandit.SetHostile(false);
+            bandit.SetCompanion(true);
+        }
+
+        Debug.Log($"[Save] наёмников восстановлено: {Companion.AliveCount}");
     }
 }

@@ -184,7 +184,7 @@ public class ControlsHint : MonoBehaviour
                 hpStyle.normal.textColor = hpColor;
                 string auto = AutoPilot.Active ? $"   |   АВТОПИЛОТ: {AutoPilot.Goal}" : "";
                 GUI.Label(new Rect(16f, 12f, 1080f, 28f),
-                    $"Здоровье: {hp}   |   Сытость: {Hunger.Value:0}   |   Волков убито: {Wolf.KillCount}   |   Уровень: {GameProgress.PlayerLevel} (до след.: {GameProgress.WolvesLeft} волк.)   |   Бандитов: {GameProgress.BanditsKilled}   |   Роботов: {Robot.KillCount}{auto}", hpStyle);
+                    $"Здоровье: {hp}   |   Сытость: {Hunger.Value:0}   |   Волков убито: {Wolf.KillCount}   |   Уровень: {GameProgress.PlayerLevel} (до след.: {GameProgress.WolvesLeft} волк.)   |   Бандитов: {GameProgress.BanditsKilled}   |   Роботов: {Robot.KillCount}   |   Спутники: {Companion.AliveCount}/2{auto}", hpStyle);
 
                 // Полоска здоровья под строкой: цифры хороши, но глазами быстрее по бару
                 float ratio = combat != null ? Mathf.Clamp01(combat.Health / Mathf.Max(1f, combat.MaxHealth)) : 0f;
