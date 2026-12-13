@@ -92,6 +92,8 @@ public class Robot : MonoBehaviour
     private GameObject _telegraph;
     private float _telegraphOff;
     private float _rangedCooldown = 1.5f;
+    private float _waveCooldown = 6f;   // только у Стража руин: ударная волна
+    private float _waveCharge;
 
     private readonly Transform[] _hipPivots = new Transform[2];
     private readonly Transform[] _armPivots = new Transform[2];
@@ -423,6 +425,28 @@ public class Robot : MonoBehaviour
         float dist = _player != null ? DistanceFlat(transform.position, _player.position) : 999f;
         bool inLeash = !_hasHome || DistanceFlat(transform.position, _home) < Leash;
 
+        // Страж руин копит энергию и бьёт ударной волной по площади
+        if (_isBoss && _state != State.Dead)
+        {
+            _waveCooldown -= dt;
+            if (_waveCharge <= 0f && _waveCooldown <= 0f && dist < 10f && !ControlsHint.IsGameOver)
+            {
+                _waveCooldown = Random.Range(7f, 9f);
+                _waveCharge = 0.8f;
+                ControlsHint.Notice("Страж руин копит энергию!");
+                if (_telegraph != null) _telegraph.SetActive(true);
+            }
+            if (_waveCharge > 0f)
+            {
+                _waveCharge -= dt;
+                if (_waveCharge <= 0f)
+                {
+                    Shockwave();
+                    if (_telegraph != null) _telegraph.SetActive(false);
+                }
+            }
+        }
+
         if (dist < _aggroRadius && inLeash) _state = State.Chase;
         else if (_state == State.Chase && (dist > _aggroRadius * 1.8f || !inLeash)) _state = State.Wander;
 
@@ -487,7 +511,7 @@ public class Robot : MonoBehaviour
             }
         }
 
-        if (moveDir.sqrMagnitude > 0.0001f && _stagger <= 0f)
+        if (moveDir.sqrMagnitude > 0.0001f && _stagger <= 0f && _waveCharge <= 0f)
         {
             Vector3 np = transform.position + moveDir * speed * dt;
             transform.position = new Vector3(np.x, _world.GetHeight(np.x, np.z), np.z);
@@ -528,6 +552,37 @@ public class Robot : MonoBehaviour
             _telegraph.SetActive(true);
             _telegraphOff = 0.18f;
         }
+    }
+
+    /// <summary>Ударная волна Стража руин: урон по площади, отброс и кольцо искр.</summary>
+    private void Shockwave()
+    {
+        if (_playerCombat == null && _player != null)
+            _playerCombat = _player.GetComponent<SwordCombat>();
+
+        Debug.Log($"[Robots] Страж руин: ударная волна (HP игрока до удара {(_playerCombat != null ? _playerCombat.Health : -1):0})");
+        if (_player != null && DistanceFlat(transform.position, _player.position) <= 9f)
+        {
+            if (_playerCombat == null) _playerCombat = _player.GetComponent<SwordCombat>();
+            if (_playerCombat != null && _playerCombat.Health > 0f)
+            {
+                _playerCombat.TakeDamage(_damage * 1.6f);
+                Vector3 push = _player.position - transform.position;
+                push.y = 0f;
+                if (push.sqrMagnitude > 0.001f) _player.position += push.normalized * 1.6f;
+            }
+            ThirdPersonCamera.Shake(0.35f);
+            ControlsHint.Notice("Страж руин: ударная волна!");
+        }
+
+        // Кольцо искр по радиусу удара
+        for (int i = 0; i < 12; i++)
+        {
+            float a = i / 12f * Mathf.PI * 2f;
+            Vector3 p = transform.position + new Vector3(Mathf.Cos(a) * 6f, 0.7f, Mathf.Sin(a) * 6f);
+            BloodFX.Burst(p, new Color(1f, 0.55f, 0.2f), 4, 1.6f);
+        }
+        GameAudio.PlayAt(transform.position, GameAudio.Thud, 1f, 0.55f);
     }
 
     private void Animate(float speed, float dt)

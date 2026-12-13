@@ -273,6 +273,8 @@ KillRegistry, чанкенный WorldGenerator, изменения Bandit/Wolf/
 
 - 2026-12-13 | Agent A | Блок и сохранение прогресса руин: удержание **C** — меч поперёк корпуса, входящий урон −65%, удар в блоке не начинается, звон клинка (`SwordCombat.IsBlocking`, стойка в `Samurai.Animate`); в `save.json` добавлены `robotsKilled` и `bossKilled` — счётчик роботов в HUD переживает загрузку, побеждённый Страж руин не возвращается (убирается после `SaveSystem.Load`), статы `GameProgress.RobotsKilled/BossKilled` | `SwordCombat.cs`, `Samurai.cs`, `ControlsHint.cs`, `GameProgress.cs`, `Robot.cs`, `SaveSystem.cs`, `GameBootstrap.cs`, `README.md`, `GAME_DESCRIPTION.md` | build OK, `[Ruins] Страж руин уже побеждён — убран после загрузки`, `robotsKilled=14` в сейве, 0 исключений; блок проверен по коду (синтетический ввод не доходит до окна в тестах)
 
+- 2026-12-13 | Agent A | Босс-механика и ориентир: Страж руин раз в 7–9 с копит энергию (вспышка визора, стоит на месте) и бьёт ударной волной в радиусе 9 м — урон ×1.6, отброс игрока, кольцо искр из 12 точек, тряска камеры и предупреждение в HUD; на миникарте башня города-призрака отмечена светлой точкой | `Robot.cs`, `Minimap.cs`, `README.md`, `GAME_DESCRIPTION.md` | build OK, `[Robots] Страж руин: ударная волна (HP игрока до удара 371)` за 34 с, 0 исключений
+
 ## 10. Журнал
 
 Формат: `YYYY-MM-DD | агент | что сделано | файлы | проверка`.

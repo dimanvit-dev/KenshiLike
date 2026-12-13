@@ -140,6 +140,9 @@ public class Minimap : MonoBehaviour
 
         foreach (var city in Cities.All)
             Add(city.Center, new Color(1f, 0.95f, 0.72f), 5f);
+
+        // Ориентир города-призрака: обрушенная башня в центре руин
+        Add(new Vector3(BiomeMap.RuinsAnchor.x, 0f, BiomeMap.RuinsAnchor.y), new Color(0.86f, 0.76f, 0.58f), 5.5f);
     }
 
     private void OnGUI()
