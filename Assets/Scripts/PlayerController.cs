@@ -25,6 +25,23 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private float dodgeDuration = 0.32f;
     [SerializeField] private float dodgeCooldown = 1.1f;
 
+    [Header("Вода")]
+    [SerializeField] private float swimSpeed = 2.2f;
+    [SerializeField] private float swimRunSpeed = 3.4f;
+    [SerializeField] private float swimDepthThreshold = 1.1f;   // глубже — уже плавание, мельче — брод
+    [SerializeField] private float swimSurfaceOffset = 0.55f;   // голова над водой
+
+    private float _swimPhase;
+
+    /// <summary>Герой плывёт (глубина больше порога): медленнее, без ударов и уклонений.</summary>
+    public static bool Swimming { get; private set; }
+
+    /// <summary>0..1 скорость гребка — для анимации плавания.</summary>
+    public static float SwimVisual { get; private set; }
+
+    /// <summary>Глубина воды под героем в метрах (0 — сухо; для HUD и диагностики).</summary>
+    public static float WaterDepth { get; private set; }
+
     private CharacterController _controller;
     private ThirdPersonCamera _camera;
     private WorldGenerator _world;
@@ -111,6 +128,15 @@ public class PlayerController : MonoBehaviour
         return armorMul * Wounds.MoveMultiplier;
     }
 
+    /// <summary>Брод замедляет: по щиколотку почти нет, по пояс — вдвое (Kenshi без плавания).</summary>
+    private static float WadingMul()
+    {
+        if (Swimming) return 1f;
+        if (WaterDepth > 0.9f) return 0.52f;
+        if (WaterDepth > 0.35f) return 0.74f;
+        return 1f;
+    }
+
     private void Awake()
     {
         _controller = GetComponent<CharacterController>();
@@ -165,6 +191,11 @@ public class PlayerController : MonoBehaviour
         _dodgeCd -= Time.deltaTime;
         bool dodgePressed = !mapOpen && Input.GetKeyDown(KeyCode.V) &&
                             !InventoryUI.IsOpen && !CraftingUI.IsOpen && !DialogueSystem.IsOpen && !QuestEditor.IsOpen;
+        if (dodgePressed && Swimming)
+        {
+            ControlsHint.Notice("В воде не уклоняются");
+            dodgePressed = false;
+        }
         if (dodgePressed && !Wounds.CanDodge)
         {
             ControlsHint.Notice("Нога перебита — уклоняться нечем");
@@ -202,12 +233,22 @@ public class PlayerController : MonoBehaviour
             return;
         }
 
+        // ---- Вода: мельче порога — брод, глубже — плавание ----
+        UpdateWater();
+
+        if (Swimming)
+        {
+            SwimUpdate(h, v, mapOpen);
+            return;
+        }
+        SwimVisual = 0f;
+
         if (_external && !mapOpen)
         {
             moving = _externalDir.sqrMagnitude > 0.0001f;
             if (moving)
             {
-                float speed = (_externalRun ? runSpeed : walkSpeed) * SpeedMul();
+                float speed = (_externalRun ? runSpeed : walkSpeed) * SpeedMul() * WadingMul();
                 move = _externalDir.normalized * speed;
             }
         }
@@ -215,7 +256,7 @@ public class PlayerController : MonoBehaviour
         {
             moving = new Vector2(h, v).sqrMagnitude > 0.01f;
             float speed = ((Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift))
-                ? runSpeed : walkSpeed) * SpeedMul();
+                ? runSpeed : walkSpeed) * SpeedMul() * WadingMul();
 
             if (moving && _camera != null)
             {
@@ -289,5 +330,96 @@ public class PlayerController : MonoBehaviour
         {
             _verticalVelocity += gravity * Time.deltaTime;
         }
+    }
+
+    /// <summary>Определяет, плывёт ли герой: глубина важнее уровня воды под ногами.</summary>
+    private void UpdateWater()
+    {
+        var world = WorldGenerator.Instance;
+        if (world == null)
+        {
+            Swimming = false;
+            WaterDepth = 0f;
+            return;
+        }
+
+        float depth = world.WaterDepthAt(transform.position.x, transform.position.z);
+        WaterDepth = depth;
+
+        // Плывём, только если герой уже под поверхностью и под ним достаточно воды
+        bool inWater = transform.position.y < world.WaterLevel - 0.05f;
+        bool swim = inWater && depth > swimDepthThreshold;
+
+        if (swim != Swimming)
+        {
+            Swimming = swim;
+            ControlsHint.Notice(swim ? "Глубоко — герой плывёт" : "Герой выбрался на берег");
+        }
+    }
+
+    /// <summary>
+    /// Плавание: горизонтальный гребок на пониженной скорости, тело держится у поверхности.
+    /// Гравитация заменяется подъёмной силой, прыжок и уклонение недоступны.
+    /// </summary>
+    private void SwimUpdate(float h, float v, bool mapOpen)
+    {
+        var world = WorldGenerator.Instance;
+        Vector3 dir = Vector3.zero;
+        float speed = swimSpeed;
+
+        if (_external && !mapOpen)
+        {
+            dir = _externalDir;
+            speed = _externalRun ? swimRunSpeed : swimSpeed;
+        }
+        else if (!mapOpen && (Mathf.Abs(h) > 0.01f || Mathf.Abs(v) > 0.01f))
+        {
+            if (_camera != null)
+            {
+                Vector3 fwd = _camera.ForwardOnPlane;
+                Vector3 right = new Vector3(fwd.z, 0f, -fwd.x);
+                dir = fwd * v + right * h;
+            }
+            else dir = new Vector3(h, 0f, v);
+            speed = (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift))
+                ? swimRunSpeed : swimSpeed;
+        }
+
+        speed *= SpeedMul();
+
+        // Держимся у поверхности: голова над водой, ноги под ней
+        float surfaceY = world != null ? world.WaterLevel - swimSurfaceOffset : transform.position.y;
+        float vertical = Mathf.Clamp((surfaceY - transform.position.y) * 3.5f, -2.5f, 2.5f);
+        _verticalVelocity = Mathf.Lerp(_verticalVelocity, vertical, 1f - Mathf.Exp(-6f * Time.deltaTime));
+
+        if (dir.sqrMagnitude > 0.0001f)
+        {
+            dir = new Vector3(dir.x, 0f, dir.z).normalized;
+            LastMove = dir * speed;
+            _swimPhase += Time.deltaTime * (2.2f + speed * 0.9f);
+
+            Quaternion target = Quaternion.LookRotation(dir);
+            if (!_external || Time.frameCount != _faceLockFrame)
+                transform.rotation = Quaternion.Slerp(transform.rotation, target, 1f - Mathf.Exp(-rotationSpeed * Time.deltaTime));
+
+            _controller.Move((dir * speed + Vector3.up * _verticalVelocity) * Time.deltaTime);
+        }
+        else
+        {
+            LastMove = Vector3.zero;
+            _swimPhase += Time.deltaTime * 1.2f;
+
+            if (!_external && _camera != null)
+            {
+                Vector3 f = _camera.ForwardOnPlane;
+                if (f.sqrMagnitude > 0.0001f)
+                    transform.rotation = Quaternion.LookRotation(new Vector3(f.x, 0f, f.z));
+            }
+
+            _controller.Move(Vector3.up * _verticalVelocity * Time.deltaTime);
+        }
+
+        SwimVisual = Mathf.Clamp01(Mathf.Abs(Mathf.Sin(_swimPhase)));
+        _externalJump = false;   // из воды не прыгают
     }
 }

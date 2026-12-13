@@ -163,7 +163,7 @@ public class GameBootstrap : MonoBehaviour
                   $"шейдер={(GameShaders.Diffuse != null ? "OK" : "NULL")}, персонаж_текстур={GameShaders.CharacterTextureCount}/6, земля_текстур={GameShaders.TerrainTextureCount}/5, земля_нормалей={GameShaders.TerrainNormalCount}/5, проп_текстур={GameShaders.PropTextureCount}/4, " +
                   $"player={(player != null ? player.transform.position.ToString() : "нет")}, " +
                   $"camera={(cam != null ? cam.transform.position.ToString() : "нет")}, " +
-                  $"groundAtSpawn={groundAtSpawn:F2}, nearestWolf={nearestWolf:F1}m, биом={(player != null && _world != null ? BiomeMap.Russian(_world.BiomeAt(player.transform.position.x, player.transform.position.z)) : "?")}, чанков={(_world != null ? _world.ChunkCount : -1)}, городов={Cities.All.Count}, тайников-руин={RuinLoot.SpotCount}, лицо_к_камере={faceCam:0.00}, {loadout}");
+                  $"groundAtSpawn={groundAtSpawn:F2}, nearestWolf={nearestWolf:F1}m, глубина_воды={PlayerController.WaterDepth:0.0}, плывёт={(PlayerController.Swimming ? "да" : "нет")}, биом={(player != null && _world != null ? BiomeMap.Russian(_world.BiomeAt(player.transform.position.x, player.transform.position.z)) : "?")}, чанков={(_world != null ? _world.ChunkCount : -1)}, городов={Cities.All.Count}, тайников-руин={RuinLoot.SpotCount}, лицо_к_камере={faceCam:0.00}, {loadout}");
     }
 
     private void SetupLighting()

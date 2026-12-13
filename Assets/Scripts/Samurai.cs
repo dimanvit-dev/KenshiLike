@@ -551,7 +551,17 @@ public class Samurai : MonoBehaviour
         {
             _lastStepIdx = stepIdx;
             if (grounded && _speed > 0.8f)
-                GameAudio.PlayAt(transform.position, GameAudio.Step, 0.4f, Random.Range(0.9f, 1.12f));
+            {
+                if (PlayerController.WaterDepth > 0.3f)
+                {
+                    // брод: глухой шлепок и брызги у ног
+                    GameAudio.PlayAt(transform.position, GameAudio.Step, 0.5f, Random.Range(0.62f, 0.78f));
+                    BloodFX.Burst(transform.position + Vector3.up * 0.15f,
+                                  new Color(0.72f, 0.82f, 0.88f), 5, 1.4f);
+                }
+                else
+                    GameAudio.PlayAt(transform.position, GameAudio.Step, 0.4f, Random.Range(0.9f, 1.12f));
+            }
         }
 
         // Сглаживание амплитуд (переходы без рывков)
@@ -747,6 +757,35 @@ public class Samurai : MonoBehaviour
             _shoulderR.localRotation = Quaternion.Euler(-34f, 0f, -26f);
             _elbowR.localRotation = Quaternion.Euler(-64f, 0f, 0f);
             _torso.localRotation = Quaternion.Euler(_lean * 0.5f, 8f, 0f);
+        }
+
+        // ---- Плавание: корпус почти горизонтально, руки гребут, ноги бьют ----
+        if (PlayerController.Swimming)
+        {
+            float t = _time * 6f;
+            float roll = Mathf.Sin(t * 0.5f) * 4f;
+
+            _torso.localRotation = Quaternion.Euler(62f, 0f, roll);
+            _hips.localRotation = Quaternion.Euler(-12f, 0f, 0f);
+            Vector3 sp = _hips.localPosition;
+            sp.y = HipY - 0.42f;
+            sp.z = 0f;
+            _hips.localPosition = sp;
+
+            // ноги: попеременный удар, колени чуть согнуты
+            _hipL.localRotation = Quaternion.Euler(Mathf.Sin(t) * 22f + 8f, 0f, 0f);
+            _hipR.localRotation = Quaternion.Euler(-Mathf.Sin(t) * 22f + 8f, 0f, 0f);
+            _kneeL.localRotation = Quaternion.Euler(18f + Mathf.Max(0f, -Mathf.Sin(t)) * 26f, 0f, 0f);
+            _kneeR.localRotation = Quaternion.Euler(18f + Mathf.Max(0f, Mathf.Sin(t)) * 26f, 0f, 0f);
+
+            // руки: попеременные гребки перед собой
+            _shoulderL.localRotation = Quaternion.Euler(-70f + Mathf.Sin(t + 1.4f) * 45f, 0f, 22f);
+            _elbowL.localRotation = Quaternion.Euler(-30f - Mathf.Max(0f, Mathf.Sin(t + 1.4f)) * 25f, 0f, 0f);
+            _shoulderR.localRotation = Quaternion.Euler(-70f - Mathf.Sin(t + 1.4f) * 45f, 0f, -22f);
+            _elbowR.localRotation = Quaternion.Euler(-30f - Mathf.Max(0f, -Mathf.Sin(t + 1.4f)) * 25f, 0f, 0f);
+
+            _head.localRotation = Quaternion.Euler(-46f + Mathf.Sin(t) * 3f, 0f, 0f);
+            return;
         }
 
         // ---- Плащ: колышется от скорости, полосы идут волной ----

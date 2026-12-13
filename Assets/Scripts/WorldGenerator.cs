@@ -65,6 +65,7 @@ public class WorldGenerator : MonoBehaviour
 
     private void Awake()
     {
+        Instance = this;
         Random.InitState(seed);
         _waterLevel = ComputeWaterLevel();
         EnsureTemplates();
@@ -170,6 +171,16 @@ public class WorldGenerator : MonoBehaviour
 
     /// <summary>Сколько чанков сейчас загружено (для диагностики).</summary>
     public int ChunkCount => _chunks.Count;
+
+    /// <summary>Единственный генератор мира — плавание и вода спрашивают высоту через него.</summary>
+    public static WorldGenerator Instance { get; private set; }
+
+    /// <summary>Глубина воды в точке: 0 — сухо, больше — метров до дна.</summary>
+    public float WaterDepthAt(float x, float z)
+    {
+        float ground = GetHeight(x, z);
+        return Mathf.Max(0f, _waterLevel - ground);
+    }
 
     private static string Key(int cx, int cz) => cx + "|" + cz;
     private static void Decode(string key, out int cx, out int cz)

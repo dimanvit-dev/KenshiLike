@@ -40,6 +40,7 @@ public class SwordCombat : MonoBehaviour
     private float _pendingHit = -1f;
     private bool _hitApplied;
     private bool _heavy;
+    private float _swimNoticeAt = -10f;
 
     public float Health { get; private set; }
 
@@ -128,6 +129,17 @@ public class SwordCombat : MonoBehaviour
     public bool TryAttack(bool ignoreFacing = false, bool heavy = false)
     {
         if (_cooldown > 0f) return false;
+
+        // В глубокой воде мечом не размахнуться (Kenshi: сначала выбирайся на берег)
+        if (PlayerController.Swimming)
+        {
+            if (Time.time - _swimNoticeAt > 1.5f)
+            {
+                _swimNoticeAt = Time.time;
+                ControlsHint.Notice("В воде не до удара — нужно выйти на берег");
+            }
+            return false;
+        }
 
         _heavy = heavy;
         float duration = Mathf.Clamp(AttackCooldown * (heavy ? 1.35f : 1f), 0.32f, 0.95f);
