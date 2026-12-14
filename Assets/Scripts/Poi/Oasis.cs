@@ -110,10 +110,54 @@ namespace Poi
             // Собрать меш
             Mesh oasisMesh = batch.Build("Oasis");
             var oasisGo = new GameObject("Oasis");
+            oasisGo.AddComponent<OasisInteraction>(); // B-26: взаимодействие (лечение по F)
             // Меш уже собран в мировых координатах (Batch.Add) — объект остаётся в нуле.
             oasisGo.transform.SetParent(root, false);
             oasisGo.AddComponent<MeshFilter>().mesh = oasisMesh;
             oasisGo.AddComponent<MeshRenderer>().sharedMaterial = new Material(Shader.Find("Standard"));
+        }
+    }
+
+    /// <summary>
+    /// B-26: Взаимодействие с оазисом — бесплатное лечение и снятие ран по F, кулдаун 120 с.
+    /// </summary>
+    public class OasisInteraction : MonoBehaviour
+    {
+        private Transform _player;
+        private float _lastUseTime = -999f;
+        private const float Cooldown = 120f;
+
+        private void Start()
+        {
+            var player = GameObject.Find("Player");
+            if (player != null) _player = player.transform;
+        }
+
+        private void Update()
+        {
+            if (_player == null) return;
+            if (Time.time - _lastUseTime < Cooldown) return;
+
+            float distance = Vector3.Distance(transform.position, _player.position);
+            if (distance > 3f) return;
+
+            if (Input.GetKeyDown(KeyCode.F))
+            {
+                UseOasis();
+                _lastUseTime = Time.time;
+            }
+        }
+
+        private void UseOasis()
+        {
+            var health = _player.GetComponent<SwordCombat>();
+            if (health != null)
+            {
+                health.RefillHealth(); // Лечение до полного HP
+                Wounds.Clear();        // Снятие всех ран
+                ControlsHint.Notice("Оазис: раны исцелены");
+                Debug.Log("[Poi] оазис: лечение применено");
+            }
         }
     }
 }

@@ -39,6 +39,11 @@ namespace Poi
             // Спавн сундука с лутом у подножия
             SpawnLootChest(center, root);
 
+            // B-26: детект зачистки башни
+            var clearedDetector = root.gameObject.AddComponent<WatchtowerClearedDetector>();
+            clearedDetector.Center = center;
+            clearedDetector.CellKey = cellKey;
+
             // Зарегистрировать POI
             PoiInfo info = new PoiInfo
             {
@@ -164,6 +169,53 @@ namespace Poi
 
             ControlsHint.Notice($"Сундук башни: +{gold} золота");
             Destroy(gameObject);
+        }
+    }
+
+    /// <summary>
+    /// B-26: Детектор зачистки башни — уведомление и лог после уничтожения всех лучников.
+    /// </summary>
+    public class WatchtowerClearedDetector : MonoBehaviour
+    {
+        public Vector3 Center;
+        public long CellKey;
+        private int _archersAlive = 2;
+        private bool _cleared = false;
+
+        private void Start()
+        {
+            // Подписаться на смерть лучников через KillRegistry или Poll
+            StartCoroutine(CheckCleared());
+        }
+
+        private System.Collections.IEnumerator CheckCleared()
+        {
+            while (!_cleared)
+            {
+                yield return new WaitForSeconds(1f);
+
+                int alive = CountAliveArchers();
+                if (alive == 0 && _archersAlive > 0)
+                {
+                    _archersAlive = 0;
+                    _cleared = true;
+                    ControlsHint.Notice("Дозорная башня зачищена");
+                    Debug.Log($"[Poi] башня зачищена ({Center.x:0},{Center.z:0})");
+                    break;
+                }
+                _archersAlive = alive;
+            }
+        }
+
+        private int CountAliveArchers()
+        {
+            int count = 0;
+            foreach (var b in Bandit.All)
+            {
+                if (b != null && !b.IsDead && Vector3.Distance(b.transform.position, Center) <= 10f)
+                    count++;
+            }
+            return count;
         }
     }
 }
