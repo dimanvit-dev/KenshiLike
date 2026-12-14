@@ -49,8 +49,22 @@ public class Trader : MonoBehaviour
     private bool _guardsTurnedHostile;
     private bool _guardsByFire; // N-5: охрана греется у костра ночью
 
+    // B-18: торг — одна попытка за визит и пауза 60 с; скидка/наценка действуют 60 с
+    private const float HaggleDuration = 60f;
+    private const float HagglePause = 60f;
+    private const float HaggleFailMul = 1.10f;
+    private float _haggleTimer;
+    private float _hagglePauseLeft;
+    private float _haggleMul = 1f;
+    private bool _haggledThisVisit;
+    private bool _wasOpen;
+
+    /// <summary>Все торговцы сессии (самопроверка -haggletest).</summary>
+    private static readonly List<Trader> _instances = new List<Trader>();
+
     private void Awake()
     {
+        _instances.Add(this);
         SetupInventory();
         _restockTimer = Random.Range(180f, 300f);
         // Аудит B-3: охрана спавнится лениво (при первом открытии меню),
@@ -158,6 +172,19 @@ public class Trader : MonoBehaviour
             Restock();
         }
 
+        // B-18: скидка/наценка от торга живут HaggleDuration, затем цены возвращаются к репутационным
+        if (_haggleTimer > 0f)
+        {
+            _haggleTimer -= Time.deltaTime;
+            if (_haggleTimer <= 0f) _haggleMul = 1f;
+        }
+        _hagglePauseLeft -= Time.deltaTime;
+        if (_menuOpen != _wasOpen)
+        {
+            _wasOpen = _menuOpen;
+            if (!_menuOpen) _haggledThisVisit = false; // новый визит — снова можно торговаться (после паузы 60 с)
+        }
+
         if (_player == null)
         {
             var p = GameObject.Find("Player");
@@ -231,7 +258,7 @@ public class Trader : MonoBehaviour
 
         float pw = 480f;
         float ownedCount = Equipment.OwnedWeapons.Count + Equipment.OwnedArmors.Count;
-        float rows = _inventory.Count + 8f + Mathf.Min(10f, ownedCount);
+        float rows = _inventory.Count + 9f + Mathf.Min(10f, ownedCount);
         float ph = Mathf.Min(120f + rows * 34f, Screen.height - 60f);
         var panel = new Rect(Screen.width * 0.5f - pw * 0.5f, Screen.height * 0.5f - ph * 0.5f, pw, ph);
 
@@ -240,16 +267,21 @@ public class Trader : MonoBehaviour
         GUI.Box(panel, "", dim);
 
         float repMul = Reputation.PriceMultiplier(TraderFaction);
+        bool haggling = _haggleMul != 1f;
         GUI.Label(new Rect(panel.x, panel.y + 8f, pw, 28f),
-            $"Торговец ({TypeName}, {Factions.Russian(TraderFaction)})   |   Золото: {Inventory.Get("золото")}   |   Репутация: {Reputation.Get(TraderFaction)} (цены {Mathf.RoundToInt(repMul * 100f)}%)", titleStyle);
+            $"Торговец ({TypeName}, {Factions.Russian(TraderFaction)})   |   Золото: {Inventory.Get("золото")}   |   Репутация: {Reputation.Get(TraderFaction)} (цены {Mathf.RoundToInt(repMul * _haggleMul * 100f)}%)", titleStyle);
 
         float y = panel.y + 44f;
+        DrawHaggleRow(new Rect(panel.x + 16f, y, pw - 32f, 32f), labelStyle, btnStyle); // B-18
+        y += 38f;
         foreach (var item in _inventory)
         {
-            int price = Mathf.RoundToInt(item.price * repMul);
+            int price = PriceOf(item);
             bool owned = !string.IsNullOrEmpty(item.id) && OwnsEquipment(item.id);
-            GUI.Label(new Rect(panel.x + 16f, y + 4f, 260f, 26f),
-                $"{item.name} — {price} зол. (ост. {item.stock})", labelStyle);
+            string priceText = haggling
+                ? $"{item.name} — {BasePrice(item)}→{price} зол. (ост. {item.stock})" // B-18: цена до → после торга
+                : $"{item.name} — {price} зол. (ост. {item.stock})";
+            GUI.Label(new Rect(panel.x + 16f, y + 4f, 280f, 26f), priceText, labelStyle);
 
             // B-10: кнопки ×5 и ×10 для расходников (не для снаряжения)
             bool isConsumable = string.IsNullOrEmpty(item.id);
@@ -279,21 +311,15 @@ public class Trader : MonoBehaviour
         GUI.Label(new Rect(panel.x + 16f, y, pw - 32f, 24f), "Продажа (½ цены):", labelStyle);
         y += 28f;
         int shown = 0;
-        int sellAllTotal = 0; // B-10: сумма за «продать всё»
+        int sellAllTotal = JunkTotal(); // B-10/B-18: весь хлам рюкзака (еду не считает) — кнопка видна сразу
         foreach (var kv in new List<KeyValuePair<string, int>>(Inventory.Entries))
         {
             if (kv.Key == "золото" || kv.Value <= 0) continue;
-            
-            // B-10: «продать всё» — хлам (не снаряжение, не бинты, не зелья, не крафт-материалы)
-            bool isJunk = IsJunkItem(kv.Key);
-            
+
             GUI.Label(new Rect(panel.x + 16f, y + 4f, 260f, 26f), $"{kv.Key}: {kv.Value}", labelStyle);
             int sellPrice = Mathf.Max(5, Mathf.RoundToInt(EstimatePrice(kv.Key) * 0.5f * repMul));
             if (GUI.Button(new Rect(panel.x + 300f, y, 140f, 30f), $"Продать +{sellPrice}", btnStyle))
-            {
                 Sell(kv.Key, sellPrice);
-                if (isJunk) sellAllTotal += sellPrice * kv.Value;
-            }
             y += 34f;
             if (++shown >= 5 || y > panel.yMax - 110f) break;
         }
@@ -416,6 +442,166 @@ public class Trader : MonoBehaviour
         QuestSystem.Instance.OfferSweepQuest(Factions.Id(camp.faction), Factions.Russian(camp.faction), 4, 110 + camp.tier * 25);
     }
 
+    // ---------------- B-18: торг у торговца ----------------
+
+    /// <summary>Цена покупки без торга: цена × репутация.</summary>
+    private int BasePrice(TraderItem item)
+    {
+        return Mathf.Max(1, Mathf.RoundToInt(item.price * Reputation.PriceMultiplier(TraderFaction)));
+    }
+
+    /// <summary>Цена покупки с репутацией и результатом торга; по ней же списывается золото.</summary>
+    private int PriceOf(TraderItem item)
+    {
+        return Mathf.Max(1, Mathf.RoundToInt(item.price * Reputation.PriceMultiplier(TraderFaction) * _haggleMul));
+    }
+
+    /// <summary>Торг доступен: в этом визите ещё не было попытки и прошла пауза 60 с.</summary>
+    public bool CanHaggle => !_haggledThisVisit && _hagglePauseLeft <= 0f;
+
+    /// <summary>Шанс успеха торга: 45% + 2% за каждые 10 репутации фракции.</summary>
+    public static float HaggleChance(Faction f) => HaggleChanceFor(Reputation.Get(f));
+
+    private static float HaggleChanceFor(int reputation)
+    {
+        return Mathf.Clamp(0.45f + 0.02f * (reputation / 10f), 0.05f, 0.95f);
+    }
+
+    /// <summary>
+    /// B-18: попытка торга. Успех — скидка 10–15% на 60 с, провал — наценка +10% на 60 с;
+    /// после попытки кнопка молчит 60 с и до конца визита. force — для самопроверки
+    /// (true — успех, false — провал). Возвращает false, если торг сейчас недоступен.
+    /// </summary>
+    public bool TryHaggle(out bool success, bool? force = null)
+    {
+        success = false;
+        if (!CanHaggle) return false;
+
+        _haggledThisVisit = true;
+        _hagglePauseLeft = HagglePause;
+        _haggleTimer = HaggleDuration;
+
+        TraderItem sample = _inventory.Count > 0 ? _inventory[0] : null;
+        int before = sample != null ? BasePrice(sample) : 0;
+        string sampleName = sample != null ? sample.name : "";
+
+        success = force ?? (Random.value < HaggleChance(TraderFaction));
+        int percent;
+        if (success)
+        {
+            percent = Random.Range(10, 16);
+            _haggleMul = 1f - percent / 100f;
+        }
+        else
+        {
+            percent = Mathf.RoundToInt((HaggleFailMul - 1f) * 100f);
+            _haggleMul = HaggleFailMul;
+        }
+
+        string text = (success ? $"Торг удался: скидка {percent}% на 60 с" : $"Торг не удался: наценка {percent}% на 60 с")
+                      + (sample != null ? $" ({sampleName}: {before} → {PriceOf(sample)} зол.)" : "");
+        ControlsHint.Notice(text);
+        Debug.Log("[Haggle] " + text);
+        return true;
+    }
+
+    /// <summary>Строка торга в меню: кнопка либо итог прошлой попытки с обратным отсчётом.</summary>
+    private void DrawHaggleRow(Rect row, GUIStyle labelStyle, GUIStyle btnStyle)
+    {
+        if (_haggleMul != 1f)
+        {
+            bool discount = _haggleMul < 1f;
+            var style = new GUIStyle(labelStyle) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
+            style.normal.textColor = discount ? new Color(0.55f, 0.95f, 0.50f) : new Color(1f, 0.60f, 0.50f);
+            int percent = Mathf.RoundToInt(Mathf.Abs(1f - _haggleMul) * 100f);
+            GUI.Label(row, discount
+                ? $"Скидка {percent}% — ещё {Mathf.CeilToInt(_haggleTimer)} с"
+                : $"Наценка {percent}% — ещё {Mathf.CeilToInt(_haggleTimer)} с", style);
+            return;
+        }
+
+        bool can = CanHaggle;
+        string label = can
+            ? $"Поторговаться (шанс {Mathf.RoundToInt(HaggleChance(TraderFaction) * 100f)}%: скидка 10–15%, иначе наценка +10%)"
+            : _hagglePauseLeft > 0f
+                ? $"Торг: следующая попытка через {Mathf.CeilToInt(_hagglePauseLeft)} с"
+                : "Торг: одна попытка за визит";
+        GUI.enabled = can;
+        if (GUI.Button(row, label, btnStyle)) TryHaggle(out _);
+        GUI.enabled = true;
+    }
+
+    /// <summary>
+    /// B-18: самопроверка (-haggletest) — шанс торга, скидка и наценка в ценах,
+    /// защита от спама и то, что «Продать всё» не считает еду.
+    /// </summary>
+    public static void SelfTest()
+    {
+        Trader t = _instances.Count > 0 ? _instances[0] : null;
+        if (t == null || t._inventory.Count == 0) { Debug.Log("[HaggleTest] торговец не найден"); return; }
+
+        Debug.Log($"[HaggleTest] шанс торга: репутация -50 → {HaggleChanceFor(-50) * 100f:0}%, 0 → {HaggleChanceFor(0) * 100f:0}%, +50 → {HaggleChanceFor(50) * 100f:0}%");
+
+        TraderItem sample = t._inventory[0];
+        int before = t.BasePrice(sample);
+
+        t.TryHaggle(out bool ok, true);
+        float okMul = t._haggleMul;
+        int afterOk = t.PriceOf(sample);
+        bool spamBlocked = !t.TryHaggle(out _, true);
+
+        t._haggleTimer = 0f; t._haggleMul = 1f; t._haggledThisVisit = false; // новый визит, но пауза 60 с ещё идёт
+        bool pauseBlocked = !t.TryHaggle(out _, true);
+        t._hagglePauseLeft = 0f;
+
+        t.TryHaggle(out ok, false);
+        float failMul = t._haggleMul;
+        int afterFail = t.PriceOf(sample);
+        t._haggleTimer = 0f; t._haggleMul = 1f; t._haggledThisVisit = false; t._hagglePauseLeft = 0f; // вернуть торговца в норму
+
+        Debug.Log($"[HaggleTest] {sample.name}: до торга {before} зол.; успех → {afterOk} зол. (×{okMul:0.00}); " +
+                  $"провал → {afterFail} зол. (×{failMul:0.00}); повтор сразу заблокирован={spamBlocked}, после нового визита в паузе={pauseBlocked}");
+
+        // «Продать всё»: еда не должна попадать в сумму
+        int meat = Inventory.Get(Hunger.DriedMeat), bread = Inventory.Get(Hunger.Bread), clubs = Inventory.Get("дубина");
+        Inventory.Add("дубина", 2, false);
+        int junkOnly = t.JunkTotal();
+        Inventory.Add(Hunger.DriedMeat, 3, false);
+        Inventory.Add(Hunger.Bread, 2, false);
+        int withFood = t.JunkTotal();
+        Inventory.Remove("дубина", Inventory.Get("дубина")); Inventory.Add("дубина", clubs, false);
+        Inventory.Remove(Hunger.DriedMeat, Inventory.Get(Hunger.DriedMeat)); Inventory.Add(Hunger.DriedMeat, meat, false);
+        Inventory.Remove(Hunger.Bread, Inventory.Get(Hunger.Bread)); Inventory.Add(Hunger.Bread, bread, false);
+        Debug.Log($"[HaggleTest] «Продать всё»: хлам (2 дубины) = {junkOnly} зол.; с 3 сушёного мяса и 2 хлеба = {withFood} зол.; еда не продаётся={junkOnly == withFood}");
+
+        // Кадр для скриншота: герой у городского торговца ближайшего города, меню открыто, показана скидка.
+        // Город — нейтральная зона, там героя не атакуют, пока открыт снимок
+        Trader cityTrader = null;
+        float best = float.MaxValue;
+        foreach (var c in Cities.All)
+            foreach (var tr in _instances)
+            {
+                if (tr.Mobile) continue; // лидеры каравнов тоже торговцы, но уходят по маршруту
+                float d = Vector3.Distance(tr.transform.position, c.Center);
+                if (d < best) { best = d; cityTrader = tr; }
+            }
+        if (cityTrader != null)
+        {
+            Vector3 p = cityTrader.transform.position + new Vector3(2f, 0f, -2.5f);
+            var world = WorldGenerator.Instance;
+            if (world != null) p.y = world.GetHeight(p.x, p.z);
+            DebugHooks.MovePlayer(p);
+            cityTrader.TryHaggle(out _, true);
+            cityTrader._menuOpen = true;
+            Debug.Log($"[HaggleTest] для скриншота: меню открыто у торговца ({cityTrader.TypeName}), цены со скидкой ×{cityTrader._haggleMul:0.00}");
+        }
+    }
+
+    private void OnDestroy()
+    {
+        _instances.Remove(this);
+    }
+
     private void Buy(TraderItem item, int price, int count = 1)
     {
         // B-10: поддержка покупки пачками (×5/×10)
@@ -500,6 +686,9 @@ public class Trader : MonoBehaviour
         if (name == "ткань") return false;
         if (name == "верёвка") return false;
         if (name == "шкура волка") return false;
+        // B-18: еду «Продать всё» не сдаёт — без пайка герой умирает от истощения (Hunger);
+        // продать еду поштучно по-прежнему можно кнопкой в строке предмета
+        if (name == Hunger.DriedMeat || name == Hunger.Bread) return false;
         
         // Снаряжение — не хлам
         foreach (var w in Equipment.WeaponCatalog)
@@ -507,26 +696,39 @@ public class Trader : MonoBehaviour
         foreach (var a in Equipment.ArmorCatalog)
             if (a.Name == name) return false;
         
-        // Всё остальное — хлам (сушёное мясо, хлеб и т.п.)
+        // Всё остальное — хлам (дубина, топор и т.п.; еда исключена выше — B-18)
         return true;
+    }
+
+    /// <summary>Цена одной штуки хлама в «Продать всё» (3–6 золота × репутация).</summary>
+    private int JunkPrice(string name)
+    {
+        return Mathf.Max(3, Mathf.RoundToInt(EstimatePrice(name) * 0.5f * Reputation.PriceMultiplier(TraderFaction)));
+    }
+
+    /// <summary>B-18: сколько заплатят за «Продать всё» — по всему рюкзаку, а не по видимым строкам.</summary>
+    private int JunkTotal()
+    {
+        int total = 0;
+        foreach (var kv in Inventory.Entries)
+        {
+            if (kv.Key == "золото" || kv.Value <= 0 || !IsJunkItem(kv.Key)) continue;
+            total += JunkPrice(kv.Key) * kv.Value;
+        }
+        return total;
     }
 
     /// <summary>B-10: продать весь хлам из инвентаря.</summary>
     private void SellAllJunk()
     {
         int totalGold = 0;
-        float repMul = Reputation.PriceMultiplier(TraderFaction);
-        
+
         var junkKeys = new List<string>();
         foreach (var kv in Inventory.Entries)
         {
-            if (kv.Key == "золото" || kv.Value <= 0) continue;
-            if (IsJunkItem(kv.Key))
-            {
-                int sellPrice = Mathf.Max(3, Mathf.RoundToInt(EstimatePrice(kv.Key) * 0.5f * repMul));
-                totalGold += sellPrice * kv.Value;
-                junkKeys.Add(kv.Key);
-            }
+            if (kv.Key == "золото" || kv.Value <= 0 || !IsJunkItem(kv.Key)) continue;
+            totalGold += JunkPrice(kv.Key) * kv.Value;
+            junkKeys.Add(kv.Key);
         }
         
         // Удаляем весь хлам и выдаём золото
