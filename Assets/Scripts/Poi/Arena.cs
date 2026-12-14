@@ -140,6 +140,30 @@ namespace Poi
             Matrix4x4 floorTrs = ProceduralMesh.TRS(center + Vector3.up * 0.05f, Quaternion.identity, new Vector3(radius * 0.8f, 0.1f, radius * 0.8f));
             batch.Add(floorMesh, floorTrs, floorMat.color, SurfaceCodes.Flat);
 
+            // Пара чаш с огнём у входа (яркий оранжевый, без эмиссии)
+            var fireMat = GameShaders.CreateMaterial(new Color(0.95f, 0.45f, 0.12f));
+            var fireBatch = new ProceduralMesh.Batch();
+            var bowlTpl = ProceduralMesh.Prim(PrimitiveType.Cylinder);
+            var flameTpl = ProceduralMesh.Prim(PrimitiveType.Cube);
+            Vector3[] firePositions = new Vector3[]
+            {
+                center + new Vector3(-2f, 0f, -radius + 2f),
+                center + new Vector3(2f, 0f, -radius + 2f)
+            };
+            foreach (var firePos in firePositions)
+            {
+                // Чаша
+                Matrix4x4 bowlTrs = ProceduralMesh.TRS(firePos + Vector3.up * 0.5f, Quaternion.identity, new Vector3(0.35f, 0.5f, 0.35f));
+                fireBatch.Add(bowlTpl, bowlTrs, new Color(0.3f, 0.22f, 0.15f), SurfaceCodes.Flat);
+                // Огненный язычок
+                Matrix4x4 flameTrs = ProceduralMesh.TRS(firePos + Vector3.up * 1.1f, Quaternion.identity, new Vector3(0.22f, 0.7f, 0.22f));
+                fireBatch.Add(flameTpl, flameTrs, fireMat.color, SurfaceCodes.Flat);
+            }
+            Mesh fireMesh = fireBatch.Build("ArenaFires");
+            var fireGo = new GameObject("ArenaFires");
+            fireGo.AddComponent<MeshFilter>().mesh = fireMesh;
+            fireGo.AddComponent<MeshRenderer>().sharedMaterial = fireMat;
+
             // Собрать меш
             Mesh arenaMesh = batch.Build("Arena");
             var arenaGo = new GameObject("Arena");
@@ -147,7 +171,6 @@ namespace Poi
             // arenaGo.transform.position = center;
             arenaGo.AddComponent<MeshFilter>().mesh = arenaMesh;
             arenaGo.AddComponent<MeshRenderer>().sharedMaterial = stoneMat;
-            arenaGo.AddComponent<MeshCollider>();
 
             Debug.Log($"[Poi] арена: сегментов={segments}, высота стен={wallHeight:0.0} м");
         }
@@ -236,12 +259,8 @@ namespace Poi
 
             GameAudio.PlayAt(transform.position, GameAudio.Hit, 0.6f, 1.2f);
 
-            // Уведомление о зачистке арены
-            int cleared = PoiManager.Count(PoiKind.Arena);
-            if (cleared == 1)
-            {
-                Debug.Log("[Poi] арена зачищена");
-            }
+            // Уведомление о зачистке арены (первый сундук = арена зачищена)
+            Debug.Log("[Poi] арена зачищена");
 
             Destroy(gameObject);
         }

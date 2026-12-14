@@ -180,6 +180,38 @@ namespace Poi
             Matrix4x4 floorTrs = ProceduralMesh.TRS(center + Vector3.up * 0.05f, Quaternion.identity, new Vector3(width * 0.8f, 0.1f, depth * 0.8f));
             batch.Add(floorMesh, floorTrs, floorMat.color, SurfaceCodes.Flat);
 
+            // Обрушенная крыша во дворе (наклонные плиты) и ящики
+            var roofMat = GameShaders.CreateMaterial(new Color(0.55f, 0.42f, 0.28f));
+            var roofMesh = ProceduralMesh.Prim(PrimitiveType.Cube);
+            for (int i = 0; i < 4; i++)
+            {
+                float rx = center.x + Random.Range(-5f, 5f);
+                float rz = center.z + Random.Range(-4f, 4f);
+                Vector3 roofPos = new Vector3(rx, _world.GetHeight(rx, rz) + 0.3f, rz);
+                Quaternion roofRot = Quaternion.Euler(Random.Range(-15f, 15f), Random.Range(0f, 360f), Random.Range(-15f, 15f));
+                Matrix4x4 roofTrs = ProceduralMesh.TRS(roofPos, roofRot, new Vector3(2f, 0.15f, 1.5f));
+                batch.Add(roofMesh, roofTrs, roofMat.color, SurfaceCodes.Roof);
+            }
+
+            // Ящики во дворе
+            var crateMesh = ProceduralMesh.Prim(PrimitiveType.Cube);
+            for (int i = 0; i < 3; i++)
+            {
+                float cx2 = center.x + Random.Range(-6f, 6f);
+                float cz2 = center.z + Random.Range(-5f, 5f);
+                Vector3 cratePos = new Vector3(cx2, _world.GetHeight(cx2, cz2) + 0.35f, cz2);
+                Matrix4x4 crateTrs = ProceduralMesh.TRS(cratePos, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), new Vector3(0.7f, 0.7f, 0.7f));
+                batch.Add(crateMesh, crateTrs, new Color(0.42f, 0.30f, 0.18f), SurfaceCodes.Wood);
+            }
+
+            // Столб с флагом фракции (серо-синий — роботы) во дворе
+            var flagMat = GameShaders.CreateMaterial(new Color(0.35f, 0.40f, 0.50f));
+            var poleMesh = ProceduralMesh.Prim(PrimitiveType.Cylinder);
+            Matrix4x4 poleTrs = ProceduralMesh.TRS(center + Vector3.up * 2.5f, Quaternion.identity, new Vector3(0.08f, 5f, 0.08f));
+            batch.Add(poleMesh, poleTrs, new Color(0.3f, 0.22f, 0.15f), SurfaceCodes.Wood);
+            Matrix4x4 flagTrs = ProceduralMesh.TRS(center + new Vector3(0.6f, 4.5f, 0f), Quaternion.identity, new Vector3(1.2f, 0.8f, 0.05f));
+            batch.Add(poleMesh, flagTrs, flagMat.color, SurfaceCodes.Flat);
+
             // Собрать меш
             Mesh fortMesh = batch.Build("RuinFort");
             var fortGo = new GameObject("RuinFort");
@@ -187,7 +219,6 @@ namespace Poi
             // fortGo.transform.position = center;
             fortGo.AddComponent<MeshFilter>().mesh = fortMesh;
             fortGo.AddComponent<MeshRenderer>().sharedMaterial = stoneMat;
-            fortGo.AddComponent<MeshCollider>();
 
             Debug.Log($"[Poi] форт: {width:0}×{depth:0} м, башен=4, высота стен={wallHeight:0.0} м");
         }
@@ -272,12 +303,8 @@ namespace Poi
             ControlsHint.Notice($"Ящик форта: +{gold} золота");
             GameAudio.PlayAt(transform.position, GameAudio.Hit, 0.5f, 1.0f);
 
-            // Уведомление о зачистке форта
-            int cleared = PoiManager.Count(PoiKind.RuinFort);
-            if (cleared == 1)
-            {
-                Debug.Log("[Poi] форт зачищен");
-            }
+            // Уведомление о зачистке форта (первый ящик = форт зачищён)
+            Debug.Log("[Poi] форт зачищен");
 
             Destroy(gameObject);
         }

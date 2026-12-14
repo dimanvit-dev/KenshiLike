@@ -199,17 +199,18 @@ namespace Poi
         }
     }
 
-    /// <summary>
-    /// Отдых у костра: стоя в 2.5 м от костра 5 секунд — HP восстанавливается в 2 раза быстрее.
-    /// </summary>
+    /// <summary>Отдых у костра: стоя в 2.5 м от костра 5 секунд — HP восстанавливается в 2 раза быстрее.</summary>
     public class RestAtFire : MonoBehaviour
     {
         private float _restTimer;
+        private float _notifyTimer;
         private Transform _player;
         private SwordCombat _combat;
 
         private void Update()
         {
+            _notifyTimer -= Time.deltaTime;
+
             if (_player == null)
             {
                 var p = GameObject.Find("Player");
@@ -233,7 +234,12 @@ namespace Poi
                         _combat.Heal(2f * Time.deltaTime);
                     }
                     _restTimer = 0f; // сброс, чтобы не спамить уведомлением
-                    ControlsHint.Notice("Отдых у костра");
+
+                    if (_notifyTimer <= 0f)
+                    {
+                        ControlsHint.Notice("Отдых у костра");
+                        _notifyTimer = 10f; // уведомление не чаще раза в 10 секунд
+                    }
                 }
             }
             else
