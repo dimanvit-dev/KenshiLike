@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
+using Poi;
 
 /// <summary>
 /// Точка входа: собирает весь мир, игрока и камеру целиком из кода.
@@ -51,6 +52,14 @@ public class GameBootstrap : MonoBehaviour
         // Директор населения: подсеивает новые группы и стычки фракций за пределами видимости
         var director = new GameObject("SpawnDirector").AddComponent<SpawnDirector>();
         director.Init(_world);
+
+        // C-6: Менеджер достопримечательностей (POI)
+        gameObject.AddComponent<PoiManager>();
+        Poi.Arena.Initialize(_world, _world.Seed);
+        Poi.RuinFort.Initialize(_world, _world.Seed);
+        Poi.Shrine.Initialize(_world, _world.Seed);
+        Poi.TollBridge.Initialize(_world, _world.Seed);
+        Poi.CaravanStop.Initialize(_world, _world.Seed);
 
         // Загружаем сохранение, если оно есть (F5/F9 — вручную).
         // С флагом -newgame (кнопка «Новая игра») прогресс гарантированно не грузится.
