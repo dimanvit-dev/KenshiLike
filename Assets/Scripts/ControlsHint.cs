@@ -55,16 +55,17 @@ public class ControlsHint : MonoBehaviour
             return;
         }
 
-        // Сохранение / загрузка прогресса и панель инвентаря
+        // Сохранение / загрузка прогресса и панель инвентаря.
+        // F5/F9 всегда работают с быстрым слотом 1, остальные слоты — в меню паузы.
         if (Input.GetKeyDown(KeyCode.F5))
         {
-            SaveSystem.Save();
-            Notice("Прогресс сохранён");
+            SaveSystem.SaveTo(1);
+            Notice("Прогресс сохранён (слот 1)");
         }
         if (Input.GetKeyDown(KeyCode.F9))
         {
-            if (SaveSystem.Load())
-                Notice("Прогресс загружен");
+            if (SaveSystem.LoadFrom(1))
+                Notice("Прогресс загружен (слот 1)");
             else
                 Notice("Сохранение не найдено");
         }
@@ -354,31 +355,68 @@ public class ControlsHint : MonoBehaviour
     private void DrawPauseMenu()
     {
         GUI.Box(new Rect(0f, 0f, Screen.width, Screen.height), "", _dimStyle);
-        GUI.Label(new Rect(0f, Screen.height * 0.10f, Screen.width, 80f), "ПАУЗА", _titleStyle);
+        GUI.Label(new Rect(0f, Screen.height * 0.05f, Screen.width, 80f), "ПАУЗА", _titleStyle);
 
         float bw = 240f, bh = 42f;
         float x = Screen.width * 0.5f - bw * 0.5f;
-        float y = Screen.height * 0.26f;
+        float y = Screen.height * 0.16f;
 
         if (GUI.Button(new Rect(x, y, bw, bh), "Продолжить (ESC)", _buttonStyle))
             SetPaused(false);
-        if (GUI.Button(new Rect(x, y + bh + 8f, bw, bh), "Сохранить (F5)", _buttonStyle))
-            SaveSystem.Save();
-        if (GUI.Button(new Rect(x, y + 2f * (bh + 8f), bw, bh), "Новая игра", _buttonStyle))
+        if (GUI.Button(new Rect(x, y + bh + 8f, bw, bh), "Новая игра", _buttonStyle))
         {
             SaveSystem.Delete();
             AppRestart.Restart("-newgame");
         }
-        if (GUI.Button(new Rect(x, y + 3f * (bh + 8f), bw, bh), "Выход в Windows", _buttonStyle))
+        if (GUI.Button(new Rect(x, y + 2f * (bh + 8f), bw, bh), "Выход в Windows", _buttonStyle))
         {
-            SaveSystem.Save();
+            SaveSystem.SaveTo(1);
             Application.Quit();
         }
 
-        DrawSettingsBlock(x, y + 4f * (bh + 8f) + 4f, bw);
+        float blockY = DrawSlotsBlock(x, y + 3f * (bh + 8f) + 4f, bw);
+        DrawSettingsBlock(x, blockY, bw);
 
         GUI.Label(new Rect(0f, Screen.height - 46f, Screen.width, 24f),
-            "F1 — полный список управления   |   Новая игра стирает сохранение", _subStyle);
+            "F1 — полный список управления   |   F5/F9 — быстрый слот 1", _subStyle);
+    }
+
+    /// <summary>Три слота сохранений: сохранить/загрузить кнопками, F5/F9 — слот 1.</summary>
+    private float DrawSlotsBlock(float x, float y, float w)
+    {
+        var small = new GUIStyle(GUI.skin.label) { fontSize = 13, alignment = TextAnchor.MiddleLeft };
+        small.normal.textColor = new Color(0.85f, 0.83f, 0.75f);
+
+        GUI.Label(new Rect(x, y, w, 18f), "Сохранения", small);
+        y += 20f;
+
+        for (int slot = 1; slot <= 3; slot++)
+        {
+            bool exists = SaveSystem.Exists(slot);
+            GUI.contentColor = exists ? new Color(0.85f, 0.9f, 0.8f) : new Color(0.65f, 0.62f, 0.55f);
+            GUI.Label(new Rect(x, y, 110f, 26f), exists ? $"Слот {slot} •" : $"Слот {slot}", small);
+            GUI.contentColor = Color.white;
+
+            if (GUI.Button(new Rect(x + 96f, y, 68f, 26f), "Сохр.", _buttonStyle))
+            {
+                SaveSystem.SaveTo(slot);
+                Notice($"Сохранено в слот {slot}");
+            }
+            GUI.enabled = exists;
+            if (GUI.Button(new Rect(x + 170f, y, 70f, 26f), "Загр.", _buttonStyle))
+            {
+                if (SaveSystem.LoadFrom(slot))
+                {
+                    Notice($"Загружен слот {slot}");
+                    SetPaused(false);
+                }
+                else Notice($"Слот {slot} пуст");
+            }
+            GUI.enabled = true;
+            y += 30f;
+        }
+
+        return y + 8f;
     }
 
     /// <summary>Настройки в паузе: громкость, мышь, обзор, подсказки. Применяются сразу.</summary>
@@ -386,9 +424,9 @@ public class ControlsHint : MonoBehaviour
     {
         Settings.Load();
 
-        float labelH = 18f;
-        float sliderH = 18f;
-        float row = labelH + sliderH + 8f;
+        float labelH = 16f;
+        float sliderH = 16f;
+        float row = labelH + sliderH + 6f;
 
         var small = new GUIStyle(GUI.skin.label) { fontSize = 13, alignment = TextAnchor.MiddleLeft };
         small.normal.textColor = new Color(0.85f, 0.83f, 0.75f);

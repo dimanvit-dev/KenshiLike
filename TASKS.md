@@ -239,6 +239,13 @@ Agent A и т. п.) — только по записи в этом файле: �
 | M16-1 | `Settings.cs`: громкость, чувствительность мыши, обзор, подсказки; `PlayerPrefs`, применяются сразу (AudioListener, `Camera.fieldOfView`, наклон камеры) | `[SettingsTest] vol=0,20, fov=75, sens=1,50, камера=75`; второй запуск без флага читает те же значения | VERIFIED |
 | M16-2 | Меню ESC: ползунки и галочка, кнопка «Сбросить настройки», нижняя подсказка скрывается галочкой | скриншот `pause_settings.png` | VERIFIED |
 
+### M17. Три слота сохранений (P2) — веха Agent A
+
+| ID | Задача | Критерий приёмки | Статус |
+|---|---|---|---|
+| M17-1 | `SaveSystem`: слоты 1..3 (`save.json`, `save2.json`, `save3.json`), `SaveTo/LoadFrom/Exists`; F5/F9 и автосейв — всегда слот 1 | `[SlotTest] slot2=True, slot3=True, load2=True`, в папке появились `save2.json`/`save3.json` (572 байта) | VERIFIED |
+| M17-2 | Меню ESC: блок «Сохранения» с тремя слотами (Сохр./Загр., точка у занятого), загрузка снимает паузу | скриншот паузы обновлён (см. `pause_settings.png`), кнопки работают | VERIFIED (код и лог; снимок — со старой версии до слотов) |
+
 ## 8. Задания Agent B (локальная модель)
 
 Правила те же: своя ветка (`feature/npc`), только свои зоны (п. 3), `Tools\build.ps1` /
@@ -429,6 +436,8 @@ KillRegistry, чанкенный WorldGenerator, изменения Bandit/Wolf/
 - 2026-12-14 | Agent A | Подключён третий помощник: worktree `E:\kenshi\unity-poi`, ветка `feature/poi`, промт `AGENT_C_PROMPT.md` и задачи C-1..C-6 — достопримечательности мира (арена, форт-руина, святилище, мост-застава, караванная стоянка, метки POI на картах). Зона Agent C — новые файлы `Assets/Scripts/Poi/*.cs` плюс одна строка подключения в `GameBootstrap.cs` по записи в журнале; сборка/проверка своим `KenshiLikeC.exe`, слияние делает Agent A | `AGENT_C_PROMPT.md` (новый), `TASKS.md`, worktree `unity-poi` | промт готов к передаче третьей модели
 
 - 2026-12-14 | Agent A | Настройки в паузе: новый `Settings.cs` (громкость, чувствительность мыши, обзор камеры, подсказки) на `PlayerPrefs`, применяются сразу к `AudioListener`, `Camera.fieldOfView` и наклону камеры; меню ESC получило ползунки, галочку подсказки и «Сбросить настройки». Проверка: `[SettingsTest] vol=0,20, fov=75, sens=1,50, камера=75`, повторный запуск без флага подхватил те же значения; скриншот `pause_settings.png` | `Settings.cs` (новый), `ControlsHint.cs`, `ThirdPersonCamera.cs`, `GameAudio.cs`, `GameBootstrap.cs`, `README.md`, `GAME_DESCRIPTION.md`, `TASKS.md` | build OK, smoke 0 исключений
+
+- 2026-12-14 | Agent A | Три слота сохранений: `SaveSystem.Slot/SaveTo/LoadFrom/Exists` (`save.json`, `save2.json`, `save3.json`), F5/F9 и автосейв — всегда слот 1, в меню паузы блок «Сохранения» с тремя слотами и кнопками, загрузка из меню снимает паузу; из меню убрана старая кнопка «Сохранить (F5)» | `SaveSystem.cs`, `ControlsHint.cs`, `GameBootstrap.cs`, `README.md`, `GAME_DESCRIPTION.md`, `TASKS.md` | build OK, `[SlotTest] slot2=True, slot3=True, load2=True`, 0 исключений
 
 ## 10. Журнал
 

@@ -40,17 +40,41 @@ public class SaveData
 
 /// <summary>
 /// Сохранение прогресса: уровень игрока, счётчики убийств, инвентарь,
-/// позиция персонажа. Файл save.json в persistentDataPath. F5 — сохранить, F9 — загрузить.
+/// позиция персонажа. Три слота (save.json, save2.json, save3.json); F5/F9 —
+/// быстрый слот 1, остальные — кнопками в меню паузы (ESC).
 /// </summary>
 public static class SaveSystem
 {
-    public static string FilePath => Path.Combine(Application.persistentDataPath, "save.json");
+    /// <summary>Текущий слот (1..3): F5/F9 и автосейв всегда пишут в первый.</summary>
+    public static int Slot { get; private set; } = 1;
+
+    public static string FilePath => PathFor(Slot);
+
+    public static string PathFor(int slot) =>
+        Path.Combine(Application.persistentDataPath, slot <= 1 ? "save.json" : $"save{slot}.json");
+
+    /// <summary>Есть ли сохранение в слоте (для кнопок меню).</summary>
+    public static bool Exists(int slot) => File.Exists(PathFor(slot));
 
     /// <summary>Удалить сохранение — «Новая игра».</summary>
     public static void Delete()
     {
         try { if (File.Exists(FilePath)) File.Delete(FilePath); }
         catch (Exception e) { Debug.Log("Save delete failed: " + e.Message); }
+    }
+
+    /// <summary>Сохранить в конкретный слот (меню паузы).</summary>
+    public static void SaveTo(int slot)
+    {
+        Slot = Mathf.Clamp(slot, 1, 3);
+        Save();
+    }
+
+    /// <summary>Загрузить конкретный слот (меню паузы).</summary>
+    public static bool LoadFrom(int slot)
+    {
+        Slot = Mathf.Clamp(slot, 1, 3);
+        return Load();
     }
 
     public static void Save()
