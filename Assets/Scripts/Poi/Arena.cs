@@ -13,7 +13,7 @@ namespace Poi
         private static System.Collections.Generic.HashSet<long> _builtCells = new System.Collections.Generic.HashSet<long>();
 
         /// <summary>
-        /// Инициализировать арену: проверить ячейки вокруг игрока и построить, если можно.
+        /// Инициализировать арену: сохранить world/seed (C-7: постройка происходит через стриминг).
         /// </summary>
         public static void Initialize(WorldGenerator world, int seed)
         {
@@ -21,51 +21,15 @@ namespace Poi
             _initialized = true;
             _world = world;
             _seed = seed;
-
-            // Построить арену рядом с точкой появления игрока
-            for (int cx = -2; cx <= 2; cx++)
-            {
-                for (int cz = -2; cz <= 2; cz++)
-                {
-                    long cellKey = PoiManager.CellKey(cx, cz);
-                    if (PoiManager.IsCellBuilt(cellKey)) continue;
-
-                    Vector3 center = new Vector3(cx * 220f, 0f, cz * 220f);
-                    TryBuildArena(center);
-                }
-            }
+            // Стартовая постройка отключена — стриминг в PoiManager.Update
         }
 
-        private static void TryBuildArena(Vector3 center)
+        /// <summary>
+        /// C-7: Построить арену в данной позиции (вызывается из PoiManager при стриминге).
+        /// </summary>
+        public static void BuildAt(Vector3 center)
         {
             if (_world == null) return;
-
-            // Ограничение Agent A: одна арена рядом — иначе старт карты переполняется NPC.
-            // Стриминг по мере движения — задача C-7.
-            if (PoiManager.Count(PoiKind.Arena) >= 1) return;
-
-            // Проверка условий: суша, уклон, дистанция от городов/лагерей
-            if (_world.WaterDepthAt(center.x, center.z) >= 0.2f) return;
-            if (_world.GetSlope(center.x, center.z, 2f) > 0.5f) return;
-
-            foreach (var city in Cities.All)
-            {
-                float dist = Vector3.Distance(new Vector3(center.x, 0f, center.z), city.Center);
-                if (dist < 140f) return;
-            }
-
-            foreach (var camp in BanditCamp.Camps)
-            {
-                float dist = Vector3.Distance(new Vector3(center.x, 0f, center.z), camp.center);
-                if (dist < 140f) return;
-            }
-
-            // Отметить ячейку как занятую
-            int cx = Mathf.RoundToInt(center.x / 220f);
-            int cz = Mathf.RoundToInt(center.z / 220f);
-            long cellKey = PoiManager.CellKey(cx, cz);
-            if (PoiManager.IsCellBuilt(cellKey)) return;
-            PoiManager.MarkCellBuilt(cellKey);
 
             // Построить геометрию арены
             BuildArenaGeometry(center);

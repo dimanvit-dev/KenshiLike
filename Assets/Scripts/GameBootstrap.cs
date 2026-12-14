@@ -57,13 +57,14 @@ public class GameBootstrap : MonoBehaviour
         var director = new GameObject("SpawnDirector").AddComponent<SpawnDirector>();
         director.Init(_world);
 
-        // C-6: Менеджер достопримечательностей (POI)
+        // C-6/C-7: Менеджер достопримечательностей (POI) со стримингом по мере движения
         gameObject.AddComponent<PoiManager>();
-        Poi.Arena.Initialize(_world, _world.Seed);
-        Poi.RuinFort.Initialize(_world, _world.Seed);
-        Poi.Shrine.Initialize(_world, _world.Seed);
-        Poi.TollBridge.Initialize(_world, _world.Seed);
-        Poi.CaravanStop.Initialize(_world, _world.Seed);
+        // Инициализация больше не нужна — стриминг происходит в PoiManager.Update
+        // Poi.Arena.Initialize(_world, _world.Seed);
+        // Poi.RuinFort.Initialize(_world, _world.Seed);
+        // Poi.Shrine.Initialize(_world, _world.Seed);
+        // Poi.TollBridge.Initialize(_world, _world.Seed);
+        // Poi.CaravanStop.Initialize(_world, _world.Seed);
 
         // Загружаем сохранение, если оно есть (F5/F9 — вручную).
         // С флагом -newgame (кнопка «Новая игра») прогресс гарантированно не грузится.

@@ -12,7 +12,7 @@ namespace Poi
         private static int _seed;
 
         /// <summary>
-        /// Инициализировать мост-заставу: проверить ячейки и построить, если можно.
+        /// Инициализировать мост: сохранить world/seed (C-7: постройка происходит через стриминг).
         /// </summary>
         public static void Initialize(WorldGenerator world, int seed)
         {
@@ -20,56 +20,15 @@ namespace Poi
             _initialized = true;
             _world = world;
             _seed = seed;
-
-            // Мост строится там, где есть вади (глубина > 0.6 рядом)
-            for (int cx = -2; cx <= 2; cx++)
-            {
-                for (int cz = -2; cz <= 2; cz++)
-                {
-                    long cellKey = PoiManager.CellKey(cx * 12345 + 67890, cz * 54321 + 13579); // свой хэш для мостов
-                    if (PoiManager.IsCellBuilt(cellKey)) continue;
-
-                    Vector3 center = new Vector3(cx * 240f, 0f, cz * 240f);
-                    TryBuildBridge(center);
-                }
-            }
+            // Стартовая постройка отключена — стриминг в PoiManager.Update
         }
 
-        private static void TryBuildBridge(Vector3 center)
+        /// <summary>
+        /// C-7: Построить мост в данной позиции (вызывается из PoiManager при стриминге).
+        /// </summary>
+        public static void BuildAt(Vector3 center)
         {
             if (_world == null) return;
-
-            // Ограничение Agent A: один мост рядом — иначе старт карты переполняется NPC.
-            if (PoiManager.Count(PoiKind.TollBridge) >= 1) return;
-
-            // Мост строится там, где есть вади: глубина рядом > 0.6, но не слишком глубокая сама по себе
-            float depth = _world.WaterDepthAt(center.x, center.z);
-            if (depth >= 0.2f) return; // не в воде
-
-            // Проверить, есть ли вади рядом (в 10-30 м глубина > 0.6)
-            bool hasWadi = false;
-            for (int i = 0; i < 8; i++)
-            {
-                float angle = i / 8f * Mathf.PI * 2f;
-                float dist = Random.Range(10f, 30f);
-                float sampleX = center.x + Mathf.Cos(angle) * dist;
-                float sampleZ = center.z + Mathf.Sin(angle) * dist;
-                if (_world.WaterDepthAt(sampleX, sampleZ) > 0.6f)
-                {
-                    hasWadi = true;
-                    break;
-                }
-            }
-            if (!hasWadi) return;
-
-            if (_world.GetSlope(center.x, center.z, 2f) > 0.5f) return;
-
-            // Отметить ячейку как занятую
-            int cx = Mathf.RoundToInt(center.x / 240f);
-            int cz = Mathf.RoundToInt(center.z / 240f);
-            long cellKey = PoiManager.CellKey(cx * 12345 + 67890, cz * 54321 + 13579);
-            if (PoiManager.IsCellBuilt(cellKey)) return;
-            PoiManager.MarkCellBuilt(cellKey);
 
             // Построить геометрию моста
             BuildBridgeGeometry(center);

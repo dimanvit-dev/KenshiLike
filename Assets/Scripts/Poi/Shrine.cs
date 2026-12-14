@@ -12,7 +12,7 @@ namespace Poi
         private static int _seed;
 
         /// <summary>
-        /// Инициализировать святилище: проверить ячейки и построить, если можно.
+        /// Инициализировать святилище: сохранить world/seed (C-7: постройка происходит через стриминг).
         /// </summary>
         public static void Initialize(WorldGenerator world, int seed)
         {
@@ -20,44 +20,15 @@ namespace Poi
             _initialized = true;
             _world = world;
             _seed = seed;
-
-            // Святилище строится по сетке 300 м
-            for (int cx = -2; cx <= 2; cx++)
-            {
-                for (int cz = -2; cz <= 2; cz++)
-                {
-                    long cellKey = PoiManager.CellKey(cx, cz);
-                    if (PoiManager.IsCellBuilt(cellKey)) continue;
-
-                    Vector3 center = new Vector3(cx * 300f, 0f, cz * 300f);
-                    TryBuildShrine(center);
-                }
-            }
+            // Стартовая постройка отключена — стриминг в PoiManager.Update
         }
 
-        private static void TryBuildShrine(Vector3 center)
+        /// <summary>
+        /// C-7: Построить святилище в данной позиции (вызывается из PoiManager при стриминге).
+        /// </summary>
+        public static void BuildAt(Vector3 center)
         {
             if (_world == null) return;
-
-            // Ограничение Agent A: одно святилище рядом — иначе старт карты переполняется NPC.
-            if (PoiManager.Count(PoiKind.Shrine) >= 1) return;
-
-            // Проверка условий: суша, уклон, дистанция от лагерей
-            if (_world.WaterDepthAt(center.x, center.z) >= 0.2f) return;
-            if (_world.GetSlope(center.x, center.z, 2f) > 0.5f) return;
-
-            foreach (var camp in BanditCamp.Camps)
-            {
-                float dist = Vector3.Distance(new Vector3(center.x, 0f, center.z), camp.center);
-                if (dist < 80f) return;
-            }
-
-            // Отметить ячейку как занятую
-            int cx = Mathf.RoundToInt(center.x / 300f);
-            int cz = Mathf.RoundToInt(center.z / 300f);
-            long cellKey = PoiManager.CellKey(cx, cz);
-            if (PoiManager.IsCellBuilt(cellKey)) return;
-            PoiManager.MarkCellBuilt(cellKey);
 
             // Построить геометрию святилища
             BuildShrineGeometry(center);

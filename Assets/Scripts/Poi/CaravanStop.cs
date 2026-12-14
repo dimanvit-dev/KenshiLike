@@ -12,7 +12,7 @@ namespace Poi
         private static int _seed;
 
         /// <summary>
-        /// Инициализировать караванную стоянку: проверить ячейки и построить, если можно.
+        /// Инициализировать стоянку: сохранить world/seed (C-7: постройка происходит через стриминг).
         /// </summary>
         public static void Initialize(WorldGenerator world, int seed)
         {
@@ -20,44 +20,15 @@ namespace Poi
             _initialized = true;
             _world = world;
             _seed = seed;
-
-            // Стоянка строится по сетке 320 м
-            for (int cx = -2; cx <= 2; cx++)
-            {
-                for (int cz = -2; cz <= 2; cz++)
-                {
-                    long cellKey = PoiManager.CellKey(cx * 11111 + 22222, cz * 33333 + 44444); // свой хэш для стоянок
-                    if (PoiManager.IsCellBuilt(cellKey)) continue;
-
-                    Vector3 center = new Vector3(cx * 320f, 0f, cz * 320f);
-                    TryBuildStop(center);
-                }
-            }
+            // Стартовая постройка отключена — стриминг в PoiManager.Update
         }
 
-        private static void TryBuildStop(Vector3 center)
+        /// <summary>
+        /// C-7: Построить караванную стоянку в данной позиции (вызывается из PoiManager при стриминге).
+        /// </summary>
+        public static void BuildAt(Vector3 center)
         {
             if (_world == null) return;
-
-            // Ограничение Agent A: одна стоянка рядом — иначе старт карты переполняется NPC.
-            if (PoiManager.Count(PoiKind.CaravanStop) >= 1) return;
-
-            // Проверка условий: суша, уклон, дистанция от городов
-            if (_world.WaterDepthAt(center.x, center.z) >= 0.2f) return;
-            if (_world.GetSlope(center.x, center.z, 2f) > 0.5f) return;
-
-            foreach (var city in Cities.All)
-            {
-                float dist = Vector3.Distance(new Vector3(center.x, 0f, center.z), city.Center);
-                if (dist < 100f) return;
-            }
-
-            // Отметить ячейку как занятую
-            int cx = Mathf.RoundToInt(center.x / 320f);
-            int cz = Mathf.RoundToInt(center.z / 320f);
-            long cellKey = PoiManager.CellKey(cx * 11111 + 22222, cz * 33333 + 44444);
-            if (PoiManager.IsCellBuilt(cellKey)) return;
-            PoiManager.MarkCellBuilt(cellKey);
 
             // Построить геометрию стоянки
             BuildStopGeometry(center);
