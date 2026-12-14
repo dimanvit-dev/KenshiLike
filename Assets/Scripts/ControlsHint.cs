@@ -19,6 +19,7 @@ public class ControlsHint : MonoBehaviour
     private string _deathReason = "";
     private Transform _player;
     private float _fps = 60f;
+    private bool _sneakTipShown;
 
     /// <summary>Экран окончания игры показан (автосохранение не пишет поверх).</summary>
     public static bool IsGameOver { get; private set; }
@@ -88,6 +89,13 @@ public class ControlsHint : MonoBehaviour
             if (p != null) _player = p.transform;
         }
         if (_player == null) return;
+
+        // M24: первая подсказка о скрытности (Ctrl)
+        if (Stealth.IsSneaking && !_sneakTipShown)
+        {
+            _sneakTipShown = true;
+            Notice("Скрытность: враги замечают вблизи; удар в спину ×2.2");
+        }
 
         // Смерть от волков и бандитов: сначала нокаут (Knockout), потом уже конец игры
         var combat = _player.GetComponent<SwordCombat>();
@@ -258,6 +266,15 @@ public class ControlsHint : MonoBehaviour
                 }
             }
 
+            // M24: индикатор скрытности над нижней подсказкой
+            string sneak = Stealth.HudText;
+            if (sneak.Length > 0)
+            {
+                var sneakStyle = new GUIStyle(_labelStyle) { alignment = TextAnchor.LowerLeft, fontSize = 15 };
+                sneakStyle.normal.textColor = new Color(0.55f, 0.85f, 0.95f);
+                GUI.Label(new Rect(16f, Screen.height - 62f, 700f, 24f), sneak, sneakStyle);
+            }
+
             // Всплывающее сообщение (гейт уровня бандитов и т.п.)
             if (!string.IsNullOrEmpty(_notice) && Time.realtimeSinceStartup < _noticeUntil)
                 GUI.Label(new Rect(0f, 100f, Screen.width, 32f), _notice, _noticeStyle);
@@ -305,6 +322,7 @@ public class ControlsHint : MonoBehaviour
         { "X", "сильный удар: медленнее, но в 1.8 раза больнее" },
         { "V", "уклонение-рывок с неуязвимостью (0.32 с), перезарядка 1.1 с" },
         { "C (удерживать)", "блок; первые 0.28 с — парирование (урон 0, враг оглушён)" },
+        { "Ctrl (удерживать)", "красться: вдвое медленнее, враги замечают с 3–6 м, удар в спину ×2.2" },
         { "H", "перевязка бинтом (бинт тратится при завершении)" },
         { "B", "съесть паёк (сушёное мясо / хлеб) — сытость в HUD" },
         { "P", "статистика приключения: сутки, путь, убийства, репутация" },

@@ -181,6 +181,7 @@ public class GameBootstrap : MonoBehaviour
                   $"святилищ={PoiManager.Count(PoiKind.Shrine)}, мостов={PoiManager.Count(PoiKind.TollBridge)}, " +
                   $"стоянок={PoiManager.Count(PoiKind.CaravanStop)}, " +
                   $"нокаут={(Knockout.IsDowned ? "да" : "нет")}, " +
+                  $"скрытность={(Stealth.IsSneaking ? "да" : "нет")} (в_спину={Stealth.Backstabs}, визуал={Stealth.Visual:0.00}), " +
                   $"шейдер={(GameShaders.Diffuse != null ? "OK" : "NULL")}, персонаж_текстур={GameShaders.CharacterTextureCount}/6, земля_текстур={GameShaders.TerrainTextureCount}/5, земля_нормалей={GameShaders.TerrainNormalCount}/5, проп_текстур={GameShaders.PropTextureCount}/4, " +
                   $"player={(player != null ? player.transform.position.ToString() : "нет")}, " +
                   $"camera={(cam != null ? cam.transform.position.ToString() : "нет")}, " +

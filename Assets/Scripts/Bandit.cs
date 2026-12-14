@@ -869,8 +869,11 @@ public class Bandit : MonoBehaviour
             return;
         }
 
-        if (distToPlayer < 14f && Time.time >= _graceUntil) _state = State.Chase;
-        else if (_state == State.Chase) _state = State.Wander;
+        // M24 (Agent A): из скрытности героя замечают позже — спереди ~6 м, со спины ~3,6 м
+        float detect = Stealth.DetectRange(14f, transform);
+        bool inGrace = Time.time < _graceUntil;
+        if (!inGrace && distToPlayer < detect) _state = State.Chase;
+        else if (_state == State.Chase && (inGrace || distToPlayer > detect + 6f)) _state = State.Wander;
     }
 
     private void HitPlayer()

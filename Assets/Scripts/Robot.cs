@@ -471,7 +471,9 @@ public class Robot : MonoBehaviour
             }
         }
 
-        if (!heroOut && !grace && dist < _aggroRadius && inLeash) _state = State.Chase;
+        // M24 (Agent A): в скрытности роботы замечают героя только вблизи
+        float aggro = Stealth.DetectRange(_aggroRadius, transform);
+        if (!heroOut && !grace && dist < aggro && inLeash) _state = State.Chase;
         else if (_state == State.Chase && (heroOut || grace || dist > _aggroRadius * 1.8f || !inLeash)) _state = State.Wander;
 
         Vector3 moveDir = Vector3.zero;

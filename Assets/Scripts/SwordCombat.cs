@@ -197,11 +197,14 @@ public class SwordCombat : MonoBehaviour
             if (!ignoreFacing && !pointBlank && Vector3.Dot(to.normalized, forward) < attackAngleCos) continue;
             EnemiesInCone++;
 
-            wolf.TakeDamage(damage, transform.position);
+            // M24: удар в спину из скрытности — усиленный урон
+            float wolfDealt = Stealth.IsBackstab(transform, wolf.transform)
+                ? Stealth.RegisterBackstab(damage, wolf.transform) : damage;
+            wolf.TakeDamage(wolfDealt, transform.position);
             HitsLanded++;
             Equipment.WearWeapon(0.0035f);
             GameAudio.PlayAt(wolf.transform.position + Vector3.up * 0.6f, GameAudio.Hit, 0.5f, Random.Range(0.9f, 1.1f));
-            DamagePopup.Show(wolf.transform.position + Vector3.up * 0.8f, damage, false);
+            DamagePopup.Show(wolf.transform.position + Vector3.up * 0.8f, wolfDealt, wolfDealt > damage);
             ThirdPersonCamera.Shake(0.05f);
 
             Stats.AddXp(Stats.Kind.SwordSkill, xpSwordHit * 0.7f);
@@ -238,12 +241,15 @@ public class SwordCombat : MonoBehaviour
 
             bool crit = Random.value < Stats.CritChance;
             float dealt = crit ? damage * 1.6f : damage;
+            // M24: удар в спину из скрытности — усиленный урон
+            bool backstab = Stealth.IsBackstab(transform, bandit.transform);
+            if (backstab) dealt = Stealth.RegisterBackstab(dealt, bandit.transform);
 
             bool wasAlive = !bandit.IsDead;
             bandit.TakeDamage(dealt, transform.position, true);
             HitsLanded++;
             Equipment.WearWeapon(0.0035f);
-            DamagePopup.Show(bandit.transform.position + Vector3.up * 1.4f, dealt, crit);
+            DamagePopup.Show(bandit.transform.position + Vector3.up * 1.4f, dealt, crit || backstab);
             ThirdPersonCamera.Shake(crit ? 0.12f : 0.06f);
             GameAudio.PlayAt(bandit.transform.position + Vector3.up * 1.0f, GameAudio.Hit, 0.5f, Random.Range(0.9f, 1.1f));
 
@@ -280,11 +286,14 @@ public class SwordCombat : MonoBehaviour
 
             bool crit = Random.value < Stats.CritChance;
             float dealt = crit ? damage * 1.6f : damage;
+            // M24: удар в спину из скрытности — усиленный урон
+            bool backstab = Stealth.IsBackstab(transform, robot.transform);
+            if (backstab) dealt = Stealth.RegisterBackstab(dealt, robot.transform);
 
             robot.TakeDamage(dealt, transform.position, true);
             HitsLanded++;
             Equipment.WearWeapon(0.0035f);
-            DamagePopup.Show(robot.transform.position + Vector3.up * 1.5f, dealt, crit);
+            DamagePopup.Show(robot.transform.position + Vector3.up * 1.5f, dealt, crit || backstab);
             ThirdPersonCamera.Shake(crit ? 0.12f : 0.06f);
             GameAudio.PlayAt(robot.transform.position + Vector3.up * 1.0f, GameAudio.Hit, 0.5f, 0.75f);
 

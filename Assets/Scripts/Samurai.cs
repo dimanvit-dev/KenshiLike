@@ -861,6 +861,27 @@ public class Samurai : MonoBehaviour
             _kneeL.localRotation = Quaternion.Euler(80f * dodge, 0f, 0f);
             _kneeR.localRotation = Quaternion.Euler(80f * dodge, 0f, 0f);
         }
+
+        // ---- Скрытность (M24): присед — бёдра ниже, колени согнуты, корпус вперёд ----
+        float sneak = Stealth.Visual;
+        if (sneak > 0.01f)
+        {
+            Vector3 sh = _hips.localPosition;
+            sh.y -= 0.26f * sneak;
+            _hips.localPosition = sh;
+
+            _hipL.localRotation = Quaternion.Euler(s * _legAmp * 0.5f - 44f * sneak, 0f, 0f);
+            _hipR.localRotation = Quaternion.Euler(-s * _legAmp * 0.5f - 44f * sneak, 0f, 0f);
+            _kneeL.localRotation = Quaternion.Euler(bendL * 0.55f + 68f * sneak, 0f, 0f);
+            _kneeR.localRotation = Quaternion.Euler(bendR * 0.55f + 68f * sneak, 0f, 0f);
+
+            // В момент удара/блока руки и корпус ведёт боевая стойка — трогаем только ноги
+            if (_attackT < 0f && !_blocking)
+            {
+                _torso.localRotation = Quaternion.Euler(_lean + 20f * sneak, 0f, 0f);
+                _head.localRotation = Quaternion.Euler(-12f * sneak, Mathf.Sin(_time * 0.35f) * 5f * (1f - gait), 0f);
+            }
+        }
     }
 
     // Сглаживание фаз удара: без него движение читается как рывок робота

@@ -154,6 +154,8 @@ public class PlayerController : MonoBehaviour
         // Без сознания герой лежит: ни движения, ни камеры-разворота
         if (Knockout.IsDowned)
         {
+            Stealth.SetSneaking(false, transform.position);
+            Stealth.Tick(Time.deltaTime);
             LastMove = Vector3.zero;
             return;
         }
@@ -230,6 +232,9 @@ public class PlayerController : MonoBehaviour
         if (_dodgeTimer > 0f)
         {
             _dodgeTimer -= Time.deltaTime;
+            // M24: кувырок сбрасывает скрытность — после него герой снова в полный рост
+            Stealth.SetSneaking(false, transform.position);
+            Stealth.Tick(Time.deltaTime);
             transform.rotation = Quaternion.LookRotation(_dodgeDir);
 
             if (_controller.isGrounded) _verticalVelocity = -2f;
@@ -246,17 +251,28 @@ public class PlayerController : MonoBehaviour
 
         if (Swimming)
         {
+            Stealth.SetSneaking(false, transform.position);
+            Stealth.Tick(Time.deltaTime);
             SwimUpdate(h, v, mapOpen);
             return;
         }
         SwimVisual = 0f;
+
+        // M24: скрытность — удержание Ctrl (не в меню, не на карте, на земле).
+        // Пока герой крадётся, он идёт вдвое медленнее, а враги замечают его вблизи.
+        bool uiOpen = mapOpen || InventoryUI.IsOpen || CraftingUI.IsOpen ||
+                      DialogueSystem.IsOpen || QuestEditor.IsOpen;
+        bool wantSneak = !uiOpen && _controller.isGrounded &&
+                         (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl));
+        Stealth.SetSneaking(wantSneak, transform.position);
+        Stealth.Tick(Time.deltaTime);
 
         if (_external && !mapOpen)
         {
             moving = _externalDir.sqrMagnitude > 0.0001f;
             if (moving)
             {
-                float speed = (_externalRun ? runSpeed : walkSpeed) * SpeedMul() * WadingMul();
+                float speed = (_externalRun ? runSpeed : walkSpeed) * SpeedMul() * WadingMul() * Stealth.SpeedMultiplier;
                 move = _externalDir.normalized * speed;
             }
         }
@@ -264,7 +280,7 @@ public class PlayerController : MonoBehaviour
         {
             moving = new Vector2(h, v).sqrMagnitude > 0.01f;
             float speed = ((Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift))
-                ? runSpeed : walkSpeed) * SpeedMul() * WadingMul();
+                ? runSpeed : walkSpeed) * SpeedMul() * WadingMul() * Stealth.SpeedMultiplier;
 
             if (moving && _camera != null)
             {
@@ -326,9 +342,9 @@ public class PlayerController : MonoBehaviour
             ControlsHint.Notice("Застрял — выбираюсь");
         }
 
-        // Гравитация и прыжок
+        // Гравитация и прыжок (из скрытности не прыгают — сначала выпрямиться)
         if (_controller.isGrounded)        {
-            if (!mapOpen && (Input.GetButtonDown("Jump") || _externalJump))
+            if (!mapOpen && !Stealth.IsSneaking && (Input.GetButtonDown("Jump") || _externalJump))
                 _verticalVelocity = Mathf.Sqrt(2f * -gravity * jumpHeight);
             else
                 _verticalVelocity = -2f; // прижимаем к земле
