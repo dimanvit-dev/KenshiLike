@@ -57,7 +57,7 @@ namespace Poi
             var waterMesh = ProceduralMesh.Prim(PrimitiveType.Cylinder);
             Matrix4x4 waterTrs = ProceduralMesh.TRS(center + Vector3.up * (waterDepth * 0.5f), Quaternion.identity, new Vector3(waterRadius, waterDepth, waterRadius));
             
-            var waterMat = new Material(Shader.Find("Standard")) { color = new Color(0.2f, 0.5f, 0.9f, 0.7f) };
+            var waterMat = GameShaders.CreateMaterial(new Color(0.2f, 0.5f, 0.9f, 0.7f));
             batch.Add(waterMesh, waterTrs, waterMat.color, SurfaceCodes.Flat);
 
             // Пальмы: 2–3 штуки вокруг водоема (ствол + крона из конусов)
@@ -74,7 +74,7 @@ namespace Poi
                 const float trunkRadius = 0.15f;
                 var trunkMesh = ProceduralMesh.Prim(PrimitiveType.Cylinder);
                 Matrix4x4 trunkTrs = ProceduralMesh.TRS(palmPos + Vector3.up * (trunkHeight * 0.5f), Quaternion.identity, new Vector3(trunkRadius, trunkHeight, trunkRadius));
-                var trunkMat = new Material(Shader.Find("Standard")) { color = new Color(0.4f, 0.25f, 0.1f) };
+                var trunkMat = GameShaders.CreateMaterial(new Color(0.4f, 0.25f, 0.1f));
                 batch.Add(trunkMesh, trunkTrs, trunkMat.color, SurfaceCodes.Flat);
 
                 // Крона: 3 сплюснутые сферы зелёные ( конуса в PrimitiveType нет)
@@ -86,7 +86,7 @@ namespace Poi
                     float r = crownRadius * (1f - layer * 0.25f);
                     var crownMesh = ProceduralMesh.Prim(PrimitiveType.Sphere);
                     Matrix4x4 crownTrs = ProceduralMesh.TRS(new Vector3(palmPos.x, y, palmPos.z), Quaternion.identity, new Vector3(r, crownHeight * 0.5f, r));
-                    var crownMat = new Material(Shader.Find("Standard")) { color = new Color(0.2f, 0.6f, 0.2f) };
+                    var crownMat = GameShaders.CreateMaterial(new Color(0.2f, 0.6f, 0.2f));
                     batch.Add(crownMesh, crownTrs, crownMat.color, SurfaceCodes.Flat);
                 }
             }
@@ -103,7 +103,7 @@ namespace Poi
                 var rockMesh = ProceduralMesh.Prim(PrimitiveType.Sphere);
                 float scale = Random.Range(0.2f, 0.5f);
                 Matrix4x4 rockTrs = ProceduralMesh.TRS(rockPos + Vector3.up * (scale * 0.5f), Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), new Vector3(scale, scale * 0.6f, scale));
-                var rockMat = new Material(Shader.Find("Standard")) { color = new Color(0.5f, 0.5f, 0.5f) };
+                var rockMat = GameShaders.CreateMaterial(new Color(0.5f, 0.5f, 0.5f));
                 batch.Add(rockMesh, rockTrs, rockMat.color, SurfaceCodes.Flat);
             }
 
@@ -114,7 +114,7 @@ namespace Poi
             // Меш уже собран в мировых координатах (Batch.Add) — объект остаётся в нуле.
             oasisGo.transform.SetParent(root, false);
             oasisGo.AddComponent<MeshFilter>().mesh = oasisMesh;
-            oasisGo.AddComponent<MeshRenderer>().sharedMaterial = new Material(Shader.Find("Standard"));
+            oasisGo.AddComponent<MeshRenderer>().sharedMaterial = GameShaders.CreateMaterial(Color.white);
         }
     }
 

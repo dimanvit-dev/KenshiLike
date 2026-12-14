@@ -68,6 +68,12 @@ public class Robot : MonoBehaviour
     private float _bodyScale = 1.12f;
     private bool _isBoss;
 
+    // M25 (Agent A): «дикий» — заспавнен SpawnDirector; только таких можно выгружать вдали (> 260 м).
+    // Роботы фортов-руин (POI) и Страж руин не «дикие» и вдали не исчезают.
+    private bool _wild;
+    public bool IsWild => _wild;
+    public void SetWild(bool on) { _wild = on; }
+
     private State _state = State.Wander;
 
     // M19-2: реакция на нокаут/смерть героя и фора после подъёма

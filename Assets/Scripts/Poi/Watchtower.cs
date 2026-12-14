@@ -67,7 +67,7 @@ namespace Poi
             const float baseHeight = 1f;
             var baseMesh = ProceduralMesh.Prim(PrimitiveType.Cube);
             Matrix4x4 baseTrs = ProceduralMesh.TRS(center + Vector3.up * (baseHeight * 0.5f), Quaternion.identity, new Vector3(baseSize, baseHeight, baseSize));
-            var stoneMat = new Material(Shader.Find("Standard")) { color = new Color(0.6f, 0.6f, 0.6f) };
+            var stoneMat = GameShaders.CreateMaterial(new Color(0.6f, 0.6f, 0.6f));
             batch.Add(baseMesh, baseTrs, stoneMat.color, SurfaceCodes.Flat);
 
             // Вышка: цилиндр 2×2 м, высота 5 м
@@ -82,7 +82,7 @@ namespace Poi
             const float platformHeight = 0.3f;
             var platformMesh = ProceduralMesh.Prim(PrimitiveType.Cube);
             Matrix4x4 platformTrs = ProceduralMesh.TRS(center + Vector3.up * (baseHeight + towerHeight + platformHeight * 0.5f), Quaternion.identity, new Vector3(platformSize, platformHeight, platformSize));
-            var woodMat = new Material(Shader.Find("Standard")) { color = new Color(0.5f, 0.35f, 0.2f) };
+            var woodMat = GameShaders.CreateMaterial(new Color(0.5f, 0.35f, 0.2f));
             batch.Add(platformMesh, platformTrs, woodMat.color, SurfaceCodes.Flat);
 
             // Собрать меш

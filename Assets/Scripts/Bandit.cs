@@ -247,6 +247,13 @@ public class Bandit : MonoBehaviour
     /// <summary>B-12: сделать спутником игрока (никогда не атакует игрока, следует за ним, бьёт его врагов).</summary>
     public bool IsCompanion => _isCompanion;
 
+    // M25 (Agent A): «дикий» — заспавнен SpawnDirector для плотности населения; только таких
+    // и можно выгружать вдали (> 260 м). Караваны, охрана лагерей/POI, пленники, спутники и
+    // охотники за головами не «дикие» и вдали не исчезают.
+    private bool _wild;
+    public bool IsWild => _wild;
+    public void SetWild(bool on) { _wild = on; }
+
     /// <summary>B-12: сделать спутником (найм за золото; вызывается после AddComponent).</summary>
     public void SetCompanion(bool on)
     {

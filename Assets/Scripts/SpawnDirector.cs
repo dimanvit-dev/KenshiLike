@@ -51,7 +51,7 @@ public class SpawnDirector : MonoBehaviour
 
         CullFarEnemies();
 
-        int bandits = AliveBandits();
+        int bandits = WildBandits();
         if (bandits < banditTarget && TryPickSpot(out Vector3 center))
         {
             if (Random.value < skirmishChance)
@@ -65,7 +65,7 @@ public class SpawnDirector : MonoBehaviour
             SpawnWolfPack(wolfSpot, Mathf.Clamp(wolfTarget - wolves, 1, maxPerWave));
 
         // Роботы живут только в заброшенных руинах: их не бывает в пустоши или джунглях
-        int robots = AliveRobots();
+        int robots = WildRobots();
         if (robots < robotTarget && TryPickRuinsSpot(out Vector3 ruinsSpot))
             SpawnRobotPack(ruinsSpot, Mathf.Clamp(robotTarget - robots, 1, 3));
     }
@@ -121,6 +121,7 @@ public class SpawnDirector : MonoBehaviour
         Bandit.ForceNextLevel(Mathf.Clamp(level, 1, 10));
         var bandit = go.AddComponent<Bandit>();
         if (homeRadius > 0f) bandit.SetHome(home, homeRadius);
+        bandit.SetWild(true);   // M25: порождение директора — можно выгружать вдали
         return bandit;
     }
 
@@ -148,6 +149,7 @@ public class SpawnDirector : MonoBehaviour
             Robot.ForceNextLevel(RobotLevelAt(pos));
             var robot = go.AddComponent<Robot>();
             robot.SetHome(center, 16f);
+            robot.SetWild(true);   // M25: порождение директора — можно выгружать вдали
         }
         Debug.Log($"[Spawn] роботы в руинах: {count} (уровни {RobotLevelAt(center)})");
     }
@@ -177,9 +179,11 @@ public class SpawnDirector : MonoBehaviour
     /// <summary>Убрать врагов, оставшихся далеко за спиной: их место займут новые.</summary>
     private void CullFarEnemies()
     {
+        // M25: выгружаем только «диких» (спавн директора). Караваны, охрана лагерей и POI,
+        // пленники, спутники, охотники за головами и Страж руин вдали не исчезают.
         foreach (var bandit in FindObjectsOfType<Bandit>())
         {
-            if (bandit.IsDead) continue;
+            if (bandit.IsDead || !bandit.IsWild) continue;
             if (DistanceFlat(bandit.transform.position, _player.position) > cullDistance)
                 Destroy(bandit.gameObject);
         }
@@ -191,7 +195,7 @@ public class SpawnDirector : MonoBehaviour
         }
         foreach (var robot in FindObjectsOfType<Robot>())
         {
-            if (robot.IsDead) continue;
+            if (robot.IsDead || !robot.IsWild) continue;
             if (DistanceFlat(robot.transform.position, _player.position) > cullDistance)
                 Destroy(robot.gameObject);
         }
@@ -286,6 +290,22 @@ public class SpawnDirector : MonoBehaviour
     }
 
     public static int AliveRobots() => Robot.AliveCount;
+
+    /// <summary>M25: «дикие» бандиты — только порождение директора (их и выгружаем, и под них считаем плотность).</summary>
+    public static int WildBandits()
+    {
+        int n = 0;
+        foreach (var b in FindObjectsOfType<Bandit>()) if (!b.IsDead && b.IsWild) n++;
+        return n;
+    }
+
+    /// <summary>M25: «дикие» роботы — только порождение директора (роботы фортов POI и босс не в счёт).</summary>
+    public static int WildRobots()
+    {
+        int n = 0;
+        foreach (var r in FindObjectsOfType<Robot>()) if (!r.IsDead && r.IsWild) n++;
+        return n;
+    }
 
     /// <summary>Сколько пар враждующих бандитов уже сошлись в бою (ближе 20 м друг к другу).</summary>
     public static int ActiveSkirmishes()
