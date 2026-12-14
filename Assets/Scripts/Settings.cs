@@ -10,6 +10,9 @@ public static class Settings
     private const string KeySens = "kl_mouse_sensitivity";
     private const string KeyFov = "kl_fov";
     private const string KeyHints = "kl_show_hints";
+    private const string KeyShadow = "kl_shadow";
+    private const string KeyView = "kl_view_distance";
+    private const string KeyFps = "kl_show_fps";
 
     public const float DefaultVolume = 0.55f;
     public const float DefaultSensitivity = 1f;
@@ -27,6 +30,15 @@ public static class Settings
     /// <summary>Показывать нижнюю строку-подсказку в HUD.</summary>
     public static bool ShowHints { get; private set; } = true;
 
+    /// <summary>Тени: 0 — выкл, 1 — мягкие, 2 — жёсткие (для слабых машин).</summary>
+    public static int ShadowMode { get; private set; } = 1;
+
+    /// <summary>Дальность прорисовки камеры: 300 / 600 / 900 м.</summary>
+    public static float ViewDistance { get; private set; } = 600f;
+
+    /// <summary>Показывать счётчик кадров (F3).</summary>
+    public static bool ShowFps { get; private set; }
+
     private static bool _loaded;
 
     public static void Load()
@@ -38,16 +50,29 @@ public static class Settings
         MouseSensitivity = Mathf.Clamp(PlayerPrefs.GetFloat(KeySens, DefaultSensitivity), 0.3f, 2.5f);
         FieldOfView = Mathf.Clamp(PlayerPrefs.GetFloat(KeyFov, DefaultFov), 50f, 85f);
         ShowHints = PlayerPrefs.GetInt(KeyHints, 1) == 1;
+        ShadowMode = Mathf.Clamp(PlayerPrefs.GetInt(KeyShadow, 1), 0, 2);
+        ViewDistance = Mathf.Clamp(PlayerPrefs.GetFloat(KeyView, 600f), 300f, 900f);
+        ShowFps = PlayerPrefs.GetInt(KeyFps, 0) == 1;
     }
 
-    /// <summary>Применить к звуку и камере (вызывается после загрузки и при изменении).</summary>
+    /// <summary>Применить к звуку, камере, солнцу и счётчику кадров.</summary>
     public static void Apply()
     {
         Load();
         AudioListener.volume = MasterVolume;
 
         var cam = Camera.main;
-        if (cam != null) cam.fieldOfView = FieldOfView;
+        if (cam != null)
+        {
+            cam.fieldOfView = FieldOfView;
+            cam.farClipPlane = ViewDistance;
+        }
+
+        var sun = DayNightCycle.SunOverride;
+        if (sun != null)
+            sun.shadows = ShadowMode == 0 ? LightShadows.None
+                         : ShadowMode == 1 ? LightShadows.Soft
+                         : LightShadows.Hard;
     }
 
     public static void SetVolume(float value)
@@ -81,6 +106,30 @@ public static class Settings
         PlayerPrefs.SetInt(KeyHints, value ? 1 : 0);
     }
 
+    public static void SetShadowMode(int mode)
+    {
+        Load();
+        ShadowMode = Mathf.Clamp(mode, 0, 2);
+        PlayerPrefs.SetInt(KeyShadow, ShadowMode);
+        Apply();
+    }
+
+    public static void SetViewDistance(float distance)
+    {
+        Load();
+        ViewDistance = Mathf.Clamp(distance, 300f, 900f);
+        PlayerPrefs.SetFloat(KeyView, ViewDistance);
+        var cam = Camera.main;
+        if (cam != null) cam.farClipPlane = ViewDistance;
+    }
+
+    public static void SetShowFps(bool value)
+    {
+        Load();
+        ShowFps = value;
+        PlayerPrefs.SetInt(KeyFps, value ? 1 : 0);
+    }
+
     public static void ResetToDefaults()
     {
         _loaded = true;
@@ -88,11 +137,17 @@ public static class Settings
         MouseSensitivity = DefaultSensitivity;
         FieldOfView = DefaultFov;
         ShowHints = true;
+        ShadowMode = 1;
+        ViewDistance = 600f;
+        ShowFps = false;
 
         PlayerPrefs.SetFloat(KeyVolume, MasterVolume);
         PlayerPrefs.SetFloat(KeySens, MouseSensitivity);
         PlayerPrefs.SetFloat(KeyFov, FieldOfView);
         PlayerPrefs.SetInt(KeyHints, 1);
+        PlayerPrefs.SetInt(KeyShadow, ShadowMode);
+        PlayerPrefs.SetFloat(KeyView, ViewDistance);
+        PlayerPrefs.SetInt(KeyFps, 0);
         Apply();
     }
 }

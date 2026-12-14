@@ -17,6 +17,7 @@ public class ControlsHint : MonoBehaviour
     private bool _helpOpen;   // полный список управления по F1
     private string _deathReason = "";
     private Transform _player;
+    private float _fps = 60f;
 
     /// <summary>Экран окончания игры показан (автосохранение не пишет поверх).</summary>
     public static bool IsGameOver { get; private set; }
@@ -38,6 +39,8 @@ public class ControlsHint : MonoBehaviour
 
     private void Update()
     {
+        _fps = Mathf.Lerp(_fps, 1f / Mathf.Max(0.0001f, Time.unscaledDeltaTime), 0.08f);
+
         if (MainMenu.IsOpen) return;   // пока открыто стартовое меню, HUD не реагирует
 
         if (Input.GetKeyDown(KeyCode.F1))
@@ -53,6 +56,12 @@ public class ControlsHint : MonoBehaviour
         {
             SetPaused(true);
             return;
+        }
+
+        if (Input.GetKeyDown(KeyCode.F3))
+        {
+            Settings.SetShowFps(!Settings.ShowFps);
+            Notice(Settings.ShowFps ? "Счётчик кадров: вкл" : "Счётчик кадров: выкл");
         }
 
         // Сохранение / загрузка прогресса и панель инвентаря.
@@ -253,6 +262,12 @@ public class ControlsHint : MonoBehaviour
                 GUI.Label(new Rect(0f, 100f, Screen.width, 32f), _notice, _noticeStyle);
 
 
+            if (Settings.ShowFps)
+            {
+                var fpsStyle = new GUIStyle(_labelStyle) { alignment = TextAnchor.MiddleRight };
+                GUI.Label(new Rect(Screen.width - 230f, Screen.height - 56f, 214f, 22f), $"FPS: {_fps:0}", fpsStyle);
+            }
+
             // Кнопка выхода
             if (GUI.Button(new Rect(Screen.width - 132f, 12f, 116f, 32f), "Выход (ESC)", _buttonStyle))
                 SetPaused(true);
@@ -305,6 +320,7 @@ public class ControlsHint : MonoBehaviour
         { "M", "мини-карта: биомы, враги, лагеря" },
         { "N", "большая карта мира (900 м): ЛКМ — метка, ПКМ — снять" },
         { "F1", "это окно" },
+        { "F3", "счётчик кадров вкл/выкл" },
         { "ESC", "пауза: продолжить / сохранить / настройки (звук, мышь, обзор) / выход" },
     };
 
@@ -450,7 +466,21 @@ public class ControlsHint : MonoBehaviour
         bool hints = GUI.Toggle(new Rect(x, y, w, labelH + 4f), Settings.ShowHints, "Показывать подсказку внизу");
         if (hints != Settings.ShowHints) Settings.SetShowHints(hints);
 
-        y += labelH + 8f;
+        y += labelH + 6f;
+        string shadowName = Settings.ShadowMode == 0 ? "выкл" : (Settings.ShadowMode == 1 ? "мягкие" : "жёсткие");
+        if (GUI.Button(new Rect(x, y, w, 24f), $"Тени: {shadowName}", _buttonStyle))
+            Settings.SetShadowMode((Settings.ShadowMode + 1) % 3);
+
+        y += 28f;
+        if (GUI.Button(new Rect(x, y, w, 24f), $"Дальность: {Settings.ViewDistance:0} м", _buttonStyle))
+            Settings.SetViewDistance(Settings.ViewDistance >= 800f ? 300f
+                                    : (Settings.ViewDistance >= 500f ? 900f : 600f));
+
+        y += 28f;
+        if (GUI.Button(new Rect(x, y, w, 24f), $"Счётчик FPS: {(Settings.ShowFps ? "вкл" : "выкл")}", _buttonStyle))
+            Settings.SetShowFps(!Settings.ShowFps);
+
+        y += 30f;
         if (GUI.Button(new Rect(x, y, w, 28f), "Сбросить настройки", _buttonStyle))
             Settings.ResetToDefaults();
     }
