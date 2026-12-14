@@ -51,6 +51,7 @@ Unity держит блокировку проекта: **одна сборка 
 | Инфраструктура и UI | `GameBootstrap.cs`, `SaveSystem.cs`, `ControlsHint.cs`, `PlayerController.cs`, `ThirdPersonCamera.cs` | **Agent A (основной)** |
 | Мир, рендер, атмосфера | `WorldGenerator.cs`, `GrassScatter.cs`, `SkyAndClouds.cs`, `ProceduralMesh.cs`, `GameShaders.cs`, `Assets/Resources/Shaders/*` | **Agent A (основной)** |
 | NPC, фракции, торговцы, квесты | `Bandit.cs`, `Wolf.cs`, `Factions.cs`, `BanditCamp.cs`, `BloodFX.cs`, `Systems/*.cs` | **Agent B (локальная модель)** |
+| Достопримечательности мира (POI) | `Assets/Scripts/Poi/*.cs` (новые) + одна строка подключения в `GameBootstrap.cs` | **Agent C (третья модель)** |
 | Звук | `GameAudio.cs` | Agent A |
 | Документы | `GAME_DESCRIPTION.md`, `README.md`, `TASKS.md`, `AGENTS.md` | Agent A |
 
@@ -282,6 +283,22 @@ E:\kenshi\unity-npc -Out ...\KenshiLikeB.exe, проверка — Tools\smoke.p
 обнови TASKS.md/README.md, запушь feature/npc и пришли отчёт по шаблону из промта.
 ```
 
+## 8b. Задания Agent C (третья модель)
+
+Копия: **`E:\kenshi\unity-poi`**, ветка **`feature/poi`**, свой exe `KenshiLikeC.exe`.
+Промт: **`AGENT_C_PROMPT.md`**. Зона — новые файлы `Assets/Scripts/Poi/*.cs`; единственное
+касание чужого файла — одна строка `gameObject.AddComponent<PoiManager>()` в `GameBootstrap.cs`
+(со строкой «беру `GameBootstrap.cs` — подключение POI» в журнале). Слияние делает Agent A.
+
+| ID | Задача | Где | Критерий приёмки | Статус |
+|---|---|---|---|---|
+| C-1 | **Арена пустоши**: кольцо стены, трибуны, ворота, 3 гладиатора и сундук с наградой; детерминированная постановка по сетке 220 м | `Poi/Arena.cs`, `Poi/PoiManager.cs` | арена видна, гладиаторы дерутся, награда один раз, `[Poi]` логи | TODO |
+| C-2 | **Форт-руина**: стены с зубцами, две башни, ворота, 1–2 робота и 2 ящика лута | `Poi/RuinFort.cs` | форт проходим, роботы дерутся, лут один раз, `роботов=` в DIAG | TODO |
+| C-3 | **Святилище**: алтарь + жаровни, F за 20 золота лечит, снимает раны и +20 сытости (кулдаун 120 с) | `Poi/Shrine.cs` | золото списывается, лечение и раны снимаются, без золота отказ | TODO |
+| C-4 | **Мост-застава через вади**: настил, перила, шлагбаум; F за 15 золота поднимает шлагбаум на 8 с | `Poi/TollBridge.cs` | пошлина работает, шлагбаум открывается, мост стоит над низиной | TODO |
+| C-5 | **Караванная стоянка**: навес, костёр, вьючные животные-пропы; отдых у костра лечит вдвое быстрее | `Poi/CaravanStop.cs` | стоянка видна, отдых ускоряет лечение, 0 исключений | TODO |
+| C-6 | **Метки POI на картах**: `PoiManager.All`/`Count`, метки и подписи на N и M (по согласованию с Agent A) | `Poi/PoiManager.cs`, `Minimap.cs`, `BigMapUI.cs` (по разрешению) | метки видны, счётчики верные, 0 исключений | TODO |
+
 ## 9. Аудит 12.12.2026 (вся игра + логика Agent B)
 
 Проверено: слияние `feature/npc` в `master` (конфликтов нет), сборка, `smoke.ps1`, прогон автопилота 200 с,
@@ -401,6 +418,8 @@ KillRegistry, чанкенный WorldGenerator, изменения Bandit/Wolf/
 - 2026-12-14 | Agent A | Слухи: в диалоге (**E**) появилась строка «Слухи о пустоши» за 10 золота — NPC ставит метку на ближайший город/лагерь/руины/станцию (не ближе 25 м, приоритет 40–300 м, в глуши — направление в 120 м), связка с `Waypoint`; лог `[Rumor]` | `DialogueSystem.cs`, `GameBootstrap.cs`, `README.md`, `GAME_DESCRIPTION.md`, `TASKS.md` | build OK, `[RumorTest] золото 25 -> 15, метка=да`, 0 исключений
 
 - 2026-12-14 | Agent A | Нокаут (Kenshi): смертельный удар в бою отправляет в беспамятство на 6 с (экран темнеет, полоска прогресса, лежащая поза), затем герой встаёт с 25% HP, теряет четверть золота и 15 сытости; пока лежит — неуязвим, бой/движение/автопилот на паузе. Смерть осталась за пропастью и истощением | `Knockout.cs` (новый), `SwordCombat.cs`, `PlayerController.cs`, `Samurai.cs`, `AutoPilot.cs`, `ControlsHint.cs`, `GameBootstrap.cs`, `README.md`, `GAME_DESCRIPTION.md`, `TASKS.md` | build OK, `[KOTest] удар: hp=0, нокаут=да`, `[Knockout] герой очнулся, украдено 25 золота`, 0 исключений; HUD-скриншот не снят — PrintWindow отдавал устаревший кадр
+
+- 2026-12-14 | Agent A | Подключён третий помощник: worktree `E:\kenshi\unity-poi`, ветка `feature/poi`, промт `AGENT_C_PROMPT.md` и задачи C-1..C-6 — достопримечательности мира (арена, форт-руина, святилище, мост-застава, караванная стоянка, метки POI на картах). Зона Agent C — новые файлы `Assets/Scripts/Poi/*.cs` плюс одна строка подключения в `GameBootstrap.cs` по записи в журнале; сборка/проверка своим `KenshiLikeC.exe`, слияние делает Agent A | `AGENT_C_PROMPT.md` (новый), `TASKS.md`, worktree `unity-poi` | промт готов к передаче третьей модели
 
 ## 10. Журнал
 

@@ -1,4 +1,4 @@
-# KenshiLike — правила для агентов (Agent A = основной, Agent B = локальная модель)
+# KenshiLike - правила для агентов (Agent A = основной, Agent B = локальная модель, Agent C = POI)
 # Читать целиком перед любой правкой кода или метаданных проекта.
 
 Проект: **Unity 6000.6.0f1**, Windows-билд, всё содержимое процедурное (нет внешних моделей,
@@ -84,6 +84,10 @@ Definition of Done — п. 1 `TASKS.md`. Красная сборка блоки�
   `ProceduralMesh`, `GameShaders`, `Resources/Shaders`), звук, документы.
 - **Agent B**: NPC и контент (`Bandit`, `Wolf`, `Factions`, `BanditCamp`, `BloodFX`,
   `Systems/DayNightCycle`, `Systems/QuestSystem`, `Systems/Trader`).
+- **Agent C**: достопримечательности мира — новые файлы `Assets/Scripts/Poi/*.cs` (арена,
+  форт-руина, святилище, мост-застава, караванная стоянка), подключение одной строкой в
+  `GameBootstrap.cs` по записи в журнале. Копия `E:\kenshi\unity-poi`, ветка `feature/poi`,
+  exe `KenshiLikeC.exe`, промт `AGENT_C_PROMPT.md`.
 
 Правка чужого файла допустима, если без неё задача не решается: сначала строка в журнале
 `беру <файл> — <зачем>`, патч минимальный (несколько строк), сразу сборка, и в отчёте
