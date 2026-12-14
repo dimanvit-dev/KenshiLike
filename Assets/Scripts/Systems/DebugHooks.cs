@@ -296,8 +296,14 @@ public class DebugHooks : MonoBehaviour
         {
             _nextPoiShift = _t + 8f;
             _poiOffset += 600f;
-            if (player != null) PoiManager.StreamFrom(new Vector3(_poiOffset, 0f, player.transform.position.z));
-            PoiLog($"сдвиг +{_poiOffset:0} м по X");
+            // B-26: чередуем оси — сдвиг по X, затем по Z: так проверяются все 7 типов ячеек
+            // (коридор только по X даёт мало ячеек с хэшем 5/6 — оазис/башня)
+            Vector3 origin = (_poiShiftCount % 2 == 0)
+                ? new Vector3(_poiOffset, 0f, player != null ? player.transform.position.z : 0f)
+                : new Vector3(player != null ? player.transform.position.x : 0f, 0f, _poiOffset);
+            _poiShiftCount++;
+            if (player != null) PoiManager.StreamFrom(origin);
+            PoiLog($"сдвиг +{_poiOffset:0} м по {(_poiShiftCount % 2 == 0 ? "X" : "Z")}");
         }
 
         // t=38: точка стриминга возвращается к нулю — ячейки у героя перестраиваются,
@@ -312,6 +318,7 @@ public class DebugHooks : MonoBehaviour
     }
 
     private int _poiGoldBefore;
+    private int _poiShiftCount;
 
     private static PoiInfo FindActive(PoiKind kind)
     {
@@ -324,7 +331,8 @@ public class DebugHooks : MonoBehaviour
     {
         Debug.Log($"[PoiTest] {phase}: арен={PoiManager.Count(PoiKind.Arena)}, фортов={PoiManager.Count(PoiKind.RuinFort)}, " +
                   $"святилищ={PoiManager.Count(PoiKind.Shrine)}, мостов={PoiManager.Count(PoiKind.TollBridge)}, " +
-                  $"стоянок={PoiManager.Count(PoiKind.CaravanStop)}, всего активных={PoiManager.All.Count}");
+                  $"стоянок={PoiManager.Count(PoiKind.CaravanStop)}, оазисов={PoiManager.Count(PoiKind.Oasis)}, " +
+                  $"башен={PoiManager.Count(PoiKind.Watchtower)}, всего активных={PoiManager.All.Count}");
     }
 
     /// <summary>

@@ -153,6 +153,8 @@ namespace Poi
             PoiKind.RuinFort => 2,
             PoiKind.Shrine => 4,
             PoiKind.TollBridge => 3,
+            PoiKind.Oasis => 3,      // B-26
+            PoiKind.Watchtower => 2, // B-26
             _ => 3,
         };
 
@@ -187,7 +189,7 @@ namespace Poi
             unchecked
             {
                 uint hash = (uint)(cx * 73856093) ^ (uint)(cz * 19349663);
-                return (PoiKind)(hash % 5);
+                return (PoiKind)(hash % 7); // B-26: 7 типов
             }
         }
 
@@ -246,6 +248,12 @@ namespace Poi
                 case PoiKind.CaravanStop:
                     CaravanStop.BuildAt(center, cellKey, root.transform);
                     break;
+                case PoiKind.Oasis:
+                    Oasis.BuildAt(center, cellKey, root.transform);
+                    break;
+                case PoiKind.Watchtower:
+                    Watchtower.BuildAt(center, cellKey, root.transform);
+                    break;
             }
 
             _roots[cellKey] = root;
@@ -254,7 +262,7 @@ namespace Poi
     }
 
     /// <summary>Тип достопримечательности.</summary>
-    public enum PoiKind { Arena, RuinFort, Shrine, TollBridge, CaravanStop }
+    public enum PoiKind { Arena, RuinFort, Shrine, TollBridge, CaravanStop, Oasis, Watchtower }
 
     /// <summary>Информация о достопримечательности.</summary>
     public struct PoiInfo

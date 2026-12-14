@@ -60,6 +60,10 @@ public class Bandit : MonoBehaviour
     private bool _demoralized;
     private string _chiefWeaponId = "", _chiefArmorId = "";
 
+    // B-26: следующий спавн — лучник (для башни)
+    private static bool _forcedArcher;
+    public static void ForceNextArcher() { _forcedArcher = true; }
+
     private enum State { Wander, Chase, Dead }
 
     private static readonly List<Bandit> _all = new List<Bandit>();
@@ -148,6 +152,7 @@ public class Bandit : MonoBehaviour
         if (_forcedChieftain) { _forcedChieftain = false; _isChieftain = true; _isBoss = true; } // B-20: главарь 3-го тира
         _demoralized = _forcedDemoralized;
         _forcedDemoralized = false;
+        if (_forcedArcher) { _forcedArcher = false; _isArcher = true; } // B-26: лучник для башни
         _bossWeaponId = Level >= 7 ? "naginata" : Level >= 4 ? "katana" : "wakizashi";
         float hpMul = _isChieftain ? 1.6f : (_isBoss ? 1.5f : 1f);
         if (_demoralized) hpMul *= DemoralizedMul;
