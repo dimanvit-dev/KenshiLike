@@ -25,6 +25,16 @@ public class Bandit : MonoBehaviour
     /// <summary>N-1: главарь лагеря — крупнее, HP x1.5, дроп редкого снаряжения.</summary>
     public bool IsBoss => _isBoss;
 
+    /// <summary>B-20: главарь лагеря 3-го тира — уровень +4 (до 15), HP x1.6, знамя за спиной, усиленный лут.</summary>
+    public bool IsChieftain => _isChieftain;
+    public string ChiefWeaponId => _chiefWeaponId;
+    public string ChiefArmorId => _chiefArmorId;
+
+    /// <summary>B-20: новичок деморализованного лагеря — на 20% меньше HP и урона.</summary>
+    public bool Demoralized => _demoralized;
+    public const float DemoralizedMul = 0.8f;
+    public float HealthMax => _healthMax;
+
     // Для бутстрапа: жёстко задать уровень следующему заспавненному бандиту
     // (гарантия слабых бандитов первого уровня на старте).
     private static int _forcedLevel = -1;
@@ -40,6 +50,15 @@ public class Bandit : MonoBehaviour
     private bool _isBoss;
     private string _bossWeaponId = "";
     private float _healthMax;
+
+    // B-20: следующий спавн — главарь 3-го тира / ослабленный новичок деморализованного лагеря
+    private static bool _forcedChieftain;
+    public static void ForceNextChieftain() { _forcedChieftain = true; }
+    private static bool _forcedDemoralized;
+    public static void ForceNextDemoralized() { _forcedDemoralized = true; }
+    private bool _isChieftain;
+    private bool _demoralized;
+    private string _chiefWeaponId = "", _chiefArmorId = "";
 
     private enum State { Wander, Chase, Dead }
 
@@ -108,6 +127,10 @@ public class Bandit : MonoBehaviour
     private bool _isArcher;
     private float _shootCooldown;
 
+    // B-21: интерес к лежащему/мёртвому герою — цель сбрасывается, после подъёма фора 12 с
+    private static bool _wasDowned;
+    private static float _graceUntil;
+
     // B-12: спутник — следует за игроком, бьёт его врагов, не атакует игрока
     private bool _isCompanion;
     private Transform _playerTransform;
@@ -122,8 +145,20 @@ public class Bandit : MonoBehaviour
         Level = _forcedLevel > 0 ? _forcedLevel : Random.Range(1, 11); // 1..10
         _forcedLevel = -1;
         if (_forcedBoss) { _forcedBoss = false; _isBoss = true; }   // N-1: главарь
+        if (_forcedChieftain) { _forcedChieftain = false; _isChieftain = true; _isBoss = true; } // B-20: главарь 3-го тира
+        _demoralized = _forcedDemoralized;
+        _forcedDemoralized = false;
         _bossWeaponId = Level >= 7 ? "naginata" : Level >= 4 ? "katana" : "wakizashi";
-        _healthMax = (40f + 20f * Level) * (_isBoss ? 1.5f : 1f);
+        float hpMul = _isChieftain ? 1.6f : (_isBoss ? 1.5f : 1f);
+        if (_demoralized) hpMul *= DemoralizedMul;
+        _healthMax = (40f + 20f * Level) * hpMul;
+
+        // B-20: лут главаря — редкое оружие и броня каталога Equipment по его уровню
+        if (_isChieftain)
+        {
+            _chiefWeaponId = Level >= 12 ? "hammer" : Level >= 9 ? "naginata" : "katana";
+            _chiefArmorId = Level >= 12 ? "plate" : Level >= 9 ? "lacquer" : "scale";
+        }
         _health = _healthMax;
         _all.Add(this);
         _faction = _forcedFaction ?? Factions.Random();
@@ -158,6 +193,9 @@ public class Bandit : MonoBehaviour
 
     /// <summary>B-16: дерётся ли бандит сейчас с чужим фракционером.</summary>
     public bool FightingBandit => _targetBandit != null;
+
+    /// <summary>B-21: преследует ли бандит игрока (для самопроверки -kotest).</summary>
+    public bool IsChasingPlayer => _state == State.Chase && _targetBandit == null && Hostile;
 
     /// <summary>B-16: поставить бойца в отряд налёта (null — снять режим, вернуться к обычной жизни).</summary>
     public void SetRaid(RaidSquad squad) { _raid = squad; }
@@ -390,6 +428,9 @@ public class Bandit : MonoBehaviour
                 .GetComponent<MeshRenderer>().sharedMaterial = MetalMat(armor);
         }
 
+        // B-20: знамя за спиной главаря лагеря 3-го тира
+        if (_isChieftain) BuildBanner(root, Factions.Accent(fac));
+
         // Светящийся уровень + полоска здоровья над головой (вне масштабированного тела)
         float labelY = 2.10f * hm;
         var labelGo = new GameObject("LevelLabel");
@@ -517,6 +558,24 @@ public class Bandit : MonoBehaviour
         }
     }
 
+    /// <summary>B-20: знамя за спиной главаря — древко за левым плечом и полотнище в цветах фракции.</summary>
+    private void BuildBanner(Transform root, Color color)
+    {
+        var pole = new GameObject("BannerPole");
+        pole.transform.SetParent(root, false);
+        pole.transform.localPosition = new Vector3(-0.10f, 1.05f, -0.20f);
+        pole.transform.localRotation = Quaternion.Euler(14f, 0f, 0f);
+        pole.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.TaperedCylinder(5, 0.02f, 0.02f, 1.7f, 1);
+        pole.AddComponent<MeshRenderer>().sharedMaterial = Mat(Wood);
+
+        var cloth = new GameObject("BannerCloth");
+        cloth.transform.SetParent(pole.transform, false);
+        cloth.transform.localPosition = new Vector3(0f, 1.32f, 0f);
+        cloth.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.Prim(PrimitiveType.Cube);
+        cloth.AddComponent<MeshRenderer>().sharedMaterial = Mat(color);
+        cloth.transform.localScale = new Vector3(0.52f, 0.40f, 0.03f);
+    }
+
     private void Update()
     {
         if (_state == State.Dead)
@@ -547,6 +606,16 @@ public class Bandit : MonoBehaviour
         float dt = Time.deltaTime;
 
         float distToPlayer = _player != null ? DistanceFlat(transform.position, _player.position) : 999f;
+
+        // B-21: интерес к герою теряется, когда он упал (нокаут/смерть) — цель сбрасывается в
+        // AcquireTarget, а после подъёма 12 с фора (как роботы, M19-2)
+        if (Knockout.IsDowned || ControlsHint.IsGameOver) _wasDowned = true;
+        else if (_wasDowned)
+        {
+            _wasDowned = false;
+            _graceUntil = Time.time + 12f;
+            Debug.Log("[AI] интерес к герою потерян (бандиты)");
+        }
 
         // B-12: найм спутника по клавише G (рядом с нейтральным NPC, есть золото, меньше 2 спутников)
         if (!Hostile && distToPlayer < 3f && Input.GetKeyDown(KeyCode.G) && Companion.AliveCount < 2)
@@ -697,7 +766,7 @@ public class Bandit : MonoBehaviour
                         if (_targetBandit != null)
                         {
                             // междоусобица: урон фракционеру, прогресс игрока не растёт
-                            _targetBandit.TakeDamage((6f + 2f * Level) * _weaponMul, transform.position);
+                            _targetBandit.TakeDamage((6f + 2f * Level) * PowerMul, transform.position);
                             if (_targetBandit.IsDead) _targetBandit = null;
                         }
                         else
@@ -776,7 +845,8 @@ public class Bandit : MonoBehaviour
     private void AcquireTarget(float distToPlayer)
     {
         _targetBandit = null;
-        if (!Hostile)
+        // B-21: лежащего/мёртвого героя не преследуют — цель сбрасывается к патрулю/лагерю
+        if (!Hostile || Knockout.IsDowned || ControlsHint.IsGameOver)
         {
             if (_state == State.Chase) _state = State.Wander;
             return;
@@ -799,7 +869,7 @@ public class Bandit : MonoBehaviour
             return;
         }
 
-        if (distToPlayer < 14f) _state = State.Chase;
+        if (distToPlayer < 14f && Time.time >= _graceUntil) _state = State.Chase;
         else if (_state == State.Chase) _state = State.Wander;
     }
 
@@ -808,7 +878,7 @@ public class Bandit : MonoBehaviour
         if (_playerCombat == null && _player != null)
             _playerCombat = _player.GetComponent<SwordCombat>();
         if (_playerCombat != null)
-            _playerCombat.TakeDamage((6f + 2f * Level) * _weaponMul, gameObject);
+            _playerCombat.TakeDamage((6f + 2f * Level) * PowerMul, gameObject);
     }
 
     /// <summary>B-8: выстрел стрелой из лука (лучник держит дистанцию 7-16 м).</summary>
@@ -842,6 +912,9 @@ public class Bandit : MonoBehaviour
 
     public float Health => Mathf.Max(0f, _health);
 
+    /// <summary>Множитель силы удара: оружие × деморализация (B-20: новичок сломленного лагеря бьёт на 20% слабее).</summary>
+    private float PowerMul => _weaponMul * (_demoralized ? DemoralizedMul : 1f);
+
     /// <summary>Оглушение от парирования: атакующий теряет равновесие.</summary>
     public void Stagger(float seconds) => _stagger = Mathf.Max(_stagger, seconds);
 
@@ -873,9 +946,19 @@ public class Bandit : MonoBehaviour
             IsDead = true;
             KillRegistry.Record("bandit", _spawnPos, Level);
 
-            // B-17: у враждебного бандита остаётся труп с лутом (спутники и нейтралы лута не несут)
+            // B-20: смерть главаря 3-го тира ломает лагерь
+            if (_isChieftain)
+            {
+                Debug.Log($"[Camp] главарь лагеря ({_home.x:0},{_home.z:0}) пал");
+                BanditCamp.OnChieftainDead(this);
+            }
+
+            // B-17: у враждебного бандита остаётся труп с лутом (спутники и нейтралы лута не несут);
+            // B-20: в трупе главаря — 100–200 золота и редкое оружие/броня
             if (Hostile && !_isCompanion)
-                _corpse = CorpseLoot.Attach(gameObject, CorpseLoot.Kind.Bandit);
+                _corpse = _isChieftain
+                    ? CorpseLoot.Attach(gameObject, CorpseLoot.Kind.Chieftain, _chiefWeaponId, _chiefArmorId)
+                    : CorpseLoot.Attach(gameObject, CorpseLoot.Kind.Bandit);
 
             if (_torch != null) _torch.SetLit(false); // B-19: выпавший из руки факел гаснет
 
@@ -886,7 +969,7 @@ public class Bandit : MonoBehaviour
                 {
                     GameProgress.OnBanditKilled();
                     QuestSystem.Instance.NotifyEnemyKilled(Level, Factions.Id(_faction)); // N-3: зачистка по фракции
-                    if (_isBoss)
+                    if (_isBoss && !_isChieftain) // N-1; B-20: лут главаря 3-го тира лежит в трупе (CorpseLoot)
                     {
                         // N-1: главарь дропает редкое снаряжение и золото
                         Equipment.UnlockWeapon(_bossWeaponId);
@@ -951,6 +1034,7 @@ public class Bandit : MonoBehaviour
         if (_state == State.Dead) return;
         _state = State.Dead;
         IsDead = true;
+        if (_isChieftain) BanditCamp.OnChieftainDead(this); // B-20: после загрузки сейва лагерь остаётся без главаря
         Destroy(gameObject);
     }
 
@@ -1060,11 +1144,11 @@ public class Bandit : MonoBehaviour
                 var targetRobot = companionTarget.GetComponent<Robot>();
 
                 if (targetBandit != null)
-                    targetBandit.TakeDamage((6f + 2f * Level) * _weaponMul, transform.position);
+                    targetBandit.TakeDamage((6f + 2f * Level) * PowerMul, transform.position);
                 else if (targetWolf != null)
-                    targetWolf.TakeDamage((6f + 2f * Level) * _weaponMul, transform.position);
+                    targetWolf.TakeDamage((6f + 2f * Level) * PowerMul, transform.position);
                 else if (targetRobot != null)
-                    targetRobot.TakeDamage((6f + 2f * Level) * _weaponMul, transform.position);
+                    targetRobot.TakeDamage((6f + 2f * Level) * PowerMul, transform.position);
             }
         }
 

@@ -16,6 +16,8 @@ public class BanditCamp : MonoBehaviour
         public Vector3 center;
         public Faction faction;
         public int tier;
+        public int chiefGen;                 // B-20: «поколение» главаря — детерминирует точку его спавна
+        public float lastRespawn = -999f;    // B-20: время последнего пополнения (замедленный респавн)
     }
 
     private static readonly List<CampInfo> _camps = new List<CampInfo>();
@@ -60,14 +62,15 @@ public class BanditCamp : MonoBehaviour
         camp._faction = faction;
         camp._campTier = tier; // B-9: тир лагеря для вышек/знамён/лута
         camp.BuildStructures();
+        var info = new CampInfo { center = center, faction = faction, tier = tier }; // B-4
         SpawnForge(center, world);                 // наковальня и верстак в лагере
-        SpawnBoss(center, world, tier, faction); // N-1: главарь лагеря
+        SpawnBoss(center, world, tier, faction, info); // N-1: главарь лагеря (B-20: 3-й тир — вожак рангом выше)
         SpawnArchers(center, world, tier, faction); // B-8: 1-2 лучника на лагерь
         SpawnLootChest(center, world, tier, faction); // B-9: сундук с лутом
         Prisoners.BuildCage(center, world, tier, faction); // B-15: пленные в клетке (тиры 2+)
         PatrolManager.AddCamp(center, faction);    // N-2: патруль фракции
         RaidManager.Ensure();                      // B-16: налёты лагерей (лагеря 2+ тира)
-        _camps.Add(new CampInfo { center = center, faction = faction, tier = tier }); // B-4
+        _camps.Add(info);
         return camp._firePos;
     }
 
@@ -87,21 +90,33 @@ public class BanditCamp : MonoBehaviour
         }
     }
 
-    /// <summary>N-1: главарь лагеря — крупнее (x1.3), уровень tier+3, HP x1.5, редкий дроп.</summary>
-    private static void SpawnBoss(Vector3 center, WorldGenerator world, int tier, Faction faction)
+    /// <summary>
+    /// N-1: главарь лагеря — крупнее (x1.3), уровень tier+3, HP x1.5, редкий дроп.
+    /// B-20: у лагерей 3-го тира главарь рангом выше — уровень tier+4 (не выше 15), HP x1.6,
+    /// крупнее (x1.5), знамя за спиной, лут в трупе.
+    /// </summary>
+    private static void SpawnBoss(Vector3 center, WorldGenerator world, int tier, Faction faction, CampInfo info)
     {
         if (world == null) return;
-        float ang = Random.Range(0f, 360f) * Mathf.Deg2Rad;
+        bool chieftain = tier >= 3;
+
+        // Точка спавна главаря 3-го тира детерминирована (хеш центра и поколения): она же — ключ
+        // KillRegistry, поэтому убитый главарь не возвращается после загрузки сейва
+        float unit = Mathf.Repeat(Mathf.Sin(center.x * 12.9898f + center.z * 78.233f + info.chiefGen * 37.719f) * 43758.5453f, 1f);
+        float ang = chieftain ? unit * 2f * Mathf.PI : Random.Range(0f, 360f) * Mathf.Deg2Rad;
         float x = center.x + Mathf.Cos(ang) * 3f;
         float z = center.z + Mathf.Sin(ang) * 3f;
-        var go = new GameObject("Boss");
+        var go = new GameObject(chieftain ? "Chieftain" : "Boss");
         go.transform.position = new Vector3(x, world.GetHeight(x, z), z);
-        go.transform.localScale = Vector3.one * 1.3f;
-        Bandit.ForceNextLevel(Mathf.Clamp(tier + 3, 1, 10));
+        go.transform.localScale = Vector3.one * (chieftain ? 1.5f : 1.3f);
+        Bandit.ForceNextLevel(chieftain ? Mathf.Clamp(tier + 4, 1, 15) : Mathf.Clamp(tier + 3, 1, 10));
         Bandit.ForceNextFaction(faction);
-        Bandit.ForceNextBoss();
-        go.AddComponent<Bandit>();
-        go.GetComponent<Bandit>().SetHome(center, 18f);
+        if (chieftain) Bandit.ForceNextChieftain();
+        else Bandit.ForceNextBoss();
+        var bandit = go.AddComponent<Bandit>();
+        bandit.SetHome(center, 18f);
+        if (chieftain)
+            Debug.Log($"[Camp] главарь лагеря {Factions.Russian(faction)} ({x:0},{z:0}): уровень {bandit.Level}, HP {bandit.HealthMax:0}");
     }
 
     /// <summary>B-8: 1-2 лучника на лагерь (уровень как у остальных в этом лагере).</summary>
@@ -154,39 +169,175 @@ public class BanditCamp : MonoBehaviour
         go.AddComponent<LootChest>();
     }
 
-    /// <summary>B-4: держать у лагеря минимум 3 живых бандита; вызывается раз в 90 с.</summary>
+    // ---------------- B-20: главарь лагеря 3-го тира и деморализация ----------------
+
+    private const float DemoralizedInterval = 180f; // сломленный лагерь пополняется вдвое реже (вместо 90 с)
+    private static readonly Dictionary<CampInfo, bool> _demoralized = new Dictionary<CampInfo, bool>();
+
+    /// <summary>Сколько лагерей сейчас сломлены (диагностика).</summary>
+    public static int DemoralizedCount => _demoralized.Count;
+
+    public static bool IsDemoralized(CampInfo camp) => camp != null && _demoralized.ContainsKey(camp);
+
+    /// <summary>B-20: лагерь с этим центром деморализован? (PatrolManager даёт его патрулям ослабленных новичков).</summary>
+    public static bool IsDemoralizedAt(Vector3 center)
+    {
+        return IsDemoralized(FindCamp(center));
+    }
+
+    /// <summary>B-20: главарь пал — лагерь деморализован: респавн вдвое медленнее, новички слабее на 20%.</summary>
+    public static void OnChieftainDead(Bandit chieftain)
+    {
+        CampInfo camp = FindCamp(chieftain.Home);
+        if (camp == null || _demoralized.ContainsKey(camp)) return;
+        _demoralized[camp] = true;
+
+        var player = GameObject.Find("Player");
+        if (player != null && Flat(player.transform.position, camp.center) <= 120f)
+            ControlsHint.Notice($"Лагерь без главаря: {Factions.Russian(camp.faction)} сломлены — их меньше, и они слабее");
+        Debug.Log($"[Camp] лагерь {Factions.Russian(camp.faction)} ({camp.center.x:0},{camp.center.z:0}) деморализован: пополнение раз в 180 с, новые бойцы слабее на 20%");
+    }
+
+    private static CampInfo FindCamp(Vector3 pos)
+    {
+        CampInfo best = null;
+        float bestDist = 30f;
+        foreach (var c in _camps)
+        {
+            float d = Flat(c.center, pos);
+            if (d < bestDist) { bestDist = d; best = c; }
+        }
+        return best;
+    }
+
+    private static bool HasChieftain(CampInfo camp)
+    {
+        foreach (var b in Bandit.All)
+            if (b != null && !b.IsDead && b.IsChieftain && Flat(b.Home, camp.center) < 30f) return true;
+        return false;
+    }
+
+    /// <summary>Живые бойцы лагеря (привязаны к его центру и той же фракцией), включая главаря.</summary>
+    private static int AliveResidents(CampInfo camp)
+    {
+        int alive = 0;
+        foreach (var b in Bandit.All)
+        {
+            if (b == null || b.IsDead) continue;
+            if ((b.Home - camp.center).magnitude < 16f && b.CurrentFaction == camp.faction) alive++;
+        }
+        return alive;
+    }
+
+    private static void SpawnResident(CampInfo camp, WorldGenerator world, bool demoralized)
+    {
+        float ang = Random.Range(0f, 360f) * Mathf.Deg2Rad;
+        float rad = Random.Range(4f, 10f);
+        float px = camp.center.x + Mathf.Cos(ang) * rad;
+        float pz = camp.center.z + Mathf.Sin(ang) * rad;
+        var go = new GameObject("Bandit");
+        go.transform.position = new Vector3(px, world.GetHeight(px, pz), pz);
+        go.transform.localScale = Vector3.one * Random.Range(0.95f, 1.1f);
+        Bandit.ForceNextLevel(Mathf.Clamp(camp.tier + Random.Range(0, 3), 1, 10));
+        Bandit.ForceNextFaction(camp.faction);
+        if (demoralized) Bandit.ForceNextDemoralized(); // B-20: новичок сломленного лагеря слабее на 20%
+        var bandit = go.AddComponent<Bandit>();
+        bandit.SetHome(camp.center, 14f);
+
+        // B-8: 20-30% респавнящихся бандитов — лучники
+        if (Random.value < 0.25f)
+            bandit.SetArcher(true);
+    }
+
+    private static float Flat(Vector3 a, Vector3 b)
+    {
+        return new Vector2(a.x - b.x, a.z - b.z).magnitude;
+    }
+
+    /// <summary>
+    /// B-4: держать у лагеря минимум 3 живых бандита; вызывается раз в 90 с.
+    /// B-20: пока лагерь деморализован (главарь пал), пополнение идёт раз в 180 с и новичок слабее на 20%;
+    /// полная зачистка снимает деморализацию — лагерь занимает новая банда со своим главарем.
+    /// </summary>
     public static void RespawnTick(WorldGenerator world)
     {
         if (_camps.Count == 0 || world == null) return;
-        var all = FindObjectsOfType<Bandit>();
+
         foreach (var camp in _camps)
         {
-            int alive = 0;
-            foreach (var b in all)
+            int alive = AliveResidents(camp);
+            bool demoralized = IsDemoralized(camp);
+
+            // B-20: полная зачистка снимает деморализацию — лагерь занимает новая банда со своим главарем
+            if (demoralized && alive == 0)
             {
-                if (b.IsDead) continue;
-                if ((b.Home - camp.center).magnitude < 16f && b.CurrentFaction == camp.faction) alive++;
+                _demoralized.Remove(camp);
+                demoralized = false;
+                camp.chiefGen++;
+                Debug.Log($"[Camp] лагерь {Factions.Russian(camp.faction)} ({camp.center.x:0},{camp.center.z:0}) зачищен полностью — деморализация снята, лагерь заняла новая банда");
+                if (camp.tier >= 3)
+                    SpawnBoss(camp.center, world, camp.tier, camp.faction, camp);
             }
+
             if (alive >= 3) continue;
+            if (demoralized && Time.time - camp.lastRespawn < DemoralizedInterval) continue;
+            camp.lastRespawn = Time.time;
 
-            float ang = Random.Range(0f, 360f) * Mathf.Deg2Rad;
-            float rad = Random.Range(4f, 10f);
-            float px = camp.center.x + Mathf.Cos(ang) * rad;
-            float pz = camp.center.z + Mathf.Sin(ang) * rad;
-            var go = new GameObject("Bandit");
-            go.transform.position = new Vector3(px, world.GetHeight(px, pz), pz);
-            go.transform.localScale = Vector3.one * Random.Range(0.95f, 1.1f);
-            Bandit.ForceNextLevel(Mathf.Clamp(camp.tier + Random.Range(0, 3), 1, 10));
-            Bandit.ForceNextFaction(camp.faction);
-            var bandit = go.AddComponent<Bandit>();
-            bandit.SetHome(camp.center, 14f);
-
-            // B-8: 20-30% респавнящихся бандитов — лучники
-            if (Random.value < 0.25f)
-                bandit.SetArcher(true);
-
-            Debug.Log($"[Camp] лагерь {Factions.Russian(camp.faction)}: бандитов живо {alive + 1}");
+            SpawnResident(camp, world, demoralized);
+            Debug.Log($"[Camp] лагерь {Factions.Russian(camp.faction)}: бандитов живо {alive + 1}{(demoralized ? " (лагерь без главаря — новичок слабее)" : "")}");
         }
+    }
+
+    /// <summary>
+    /// B-20: самопроверка (-bosstest) — сила главаря, его смерть и лут, замедленный и ослабленный
+    /// респавн, снятие деморализации при полной зачистке. Возвращает сводку для лога.
+    /// </summary>
+    public static string SelfTest()
+    {
+        var world = WorldGenerator.Instance;
+        Bandit chief = null;
+        foreach (var b in Bandit.All)
+            if (b != null && !b.IsDead && b.IsChieftain && (chief == null || b.Level > chief.Level)) chief = b;
+        if (chief == null || world == null) return "главаря 3-го тира не найдено";
+
+        CampInfo camp = FindCamp(chief.Home);
+        string report = $"главарь {Factions.Russian(camp.faction)} ({camp.center.x:0},{camp.center.z:0}): уровень {chief.Level}, HP {chief.HealthMax:0} против {40f + 20f * chief.Level:0} у обычного бойца того же уровня; лут: {Equipment.WeaponName(chief.ChiefWeaponId)}, {Equipment.ArmorName(chief.ChiefArmorId)}";
+
+        // 1) Смерть главаря: лагерь деморализован, лут лежит в трупе
+        chief.TakeDamage(99999f, default, false);
+        CorpseLoot corpse = chief.GetComponent<CorpseLoot>(); // компонент появляется уже после смерти
+        report += $"; после смерти деморализован={IsDemoralized(camp)}, труп обыскан={(corpse != null && corpse.TryLoot())}";
+
+        // 2) В лагере оставляем одного бойца: пополнение должно прийти ослабленным, а второй раз подряд — нет
+        bool kept = false;
+        foreach (var b in Bandit.All)
+        {
+            if (b == null || b.IsDead || b.Demoralized) continue;
+            if ((b.Home - camp.center).magnitude >= 16f || b.CurrentFaction != camp.faction) continue;
+            if (!kept) { kept = true; continue; }
+            b.TakeDamage(99999f, default, false);
+        }
+        RespawnTick(world);
+        int recruits = 0;
+        float recruitHp = 0f, recruitNormal = 0f;
+        foreach (var b in Bandit.All)
+            if (b != null && !b.IsDead && b.Demoralized) { recruits++; recruitHp = b.HealthMax; recruitNormal = 40f + 20f * b.Level; }
+        report += $"; пополнение без главаря: новичков {recruits}, HP {recruitHp:0} вместо {recruitNormal:0}";
+        RespawnTick(world);
+        int recruitsAgain = 0;
+        foreach (var b in Bandit.All)
+            if (b != null && !b.IsDead && b.Demoralized) recruitsAgain++;
+        report += $"; второй респавн сразу: новичков {recruitsAgain}";
+
+        // 3) Полная зачистка: деморализация снимается, у лагеря снова есть главарь
+        foreach (var b in Bandit.All)
+        {
+            if (b == null || b.IsDead) continue;
+            if ((b.Home - camp.center).magnitude < 16f && b.CurrentFaction == camp.faction) b.TakeDamage(99999f, default, false);
+        }
+        RespawnTick(world);
+        report += $"; после полной зачистки деморализован={IsDemoralized(camp)}, новый главарь={HasChieftain(camp)}";
+        return report;
     }
 
     private Vector3 _firePos;

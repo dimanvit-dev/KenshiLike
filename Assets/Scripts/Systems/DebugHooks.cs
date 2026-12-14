@@ -5,16 +5,21 @@ using UnityEngine;
 ///   -loottest   — трупы и обыск по F (B-17);
 ///   -haggletest — торг и «Продать всё» без еды (B-18);
 ///   -torchtest  — факел у героя и волки (с -night), сводка [TorchTest] раз в 5 с (B-19);
-///   -campshot   — герой в 26 м от ближайшего лагеря (кадр охраны у костра, с -night).
-/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest] в Player.log.
+///   -campshot   — герой в 24 м от ближайшего лагеря (кадр охраны у костра, с -night);
+///   -bosstest   — главарь лагеря 3-го тира и деморализация (B-20), сводка [BossTest];
+///   -chiefshot  — герой у лагеря 3-го тира (кадр главаря со знаменем);
+///   -kotest     — интерес бандитов/волков к лежащему герою (B-21), сводка [KOTest].
+/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest] в Player.log.
 /// </summary>
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep;
     private float _nextTorchLog;
+    private float _koT;
+    private float _nextKoLog;
 
     // Перенос героя с «удержанием» над землёй, пока под ним не появится коллайдер чанка
     private static bool _holding;
@@ -30,8 +35,11 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-haggletest") _haggle = true;
             else if (arg == "-torchtest") _torch = true;
             else if (arg == "-campshot") _campShot = true;
+            else if (arg == "-bosstest") _boss = true;
+            else if (arg == "-chiefshot") _chiefShot = true;
+            else if (arg == "-kotest") _ko = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -99,24 +107,109 @@ public class DebugHooks : MonoBehaviour
         if (_campShot && _campStep == 0 && _t >= 1.5f)
         {
             _campStep = 1;
-            var camps = BanditCamp.Camps;
-            var player = GameObject.Find("Player");
-            var world = WorldGenerator.Instance;
-            if (camps.Count > 0 && player != null && world != null)
+            MoveToCamp(false);
+        }
+
+        if (_chiefShot && _campStep == 0 && _t >= 1.5f)
+        {
+            _campStep = 1;
+            MoveToCamp(true);
+        }
+
+        if (_boss && _bossStep == 0 && _t >= 2.5f)
+        {
+            _bossStep = 1;
+            Debug.Log("[BossTest] " + BanditCamp.SelfTest());
+        }
+
+        if (_ko) KoTick();
+    }
+
+    /// <summary>
+    /// B-21: герой ложится под удар (нокаут) — бандиты и волки должны сбросить цель и
+    /// не добивать; после подъёма 12 с фора. Шаги: 3 с — нокаут, 8 с — сводка «лежит»,
+    /// 16 с — сводка «очнулся» (фора ещё действует), 32 с — фора истекла, интерес вернулся.
+    /// </summary>
+    private void KoTick()
+    {
+        _koT += Time.deltaTime;
+        var player = GameObject.Find("Player");
+        if (player == null) return;
+        var ko = player.GetComponent<Knockout>();
+        var combat = player.GetComponent<SwordCombat>();
+
+        if (_koStep == 0 && _koT >= 3f)
+        {
+            _koStep = 1;
+            if (combat != null) combat.TakeDamage(99999f, player); // source != null — иначе удар не смертельный, а нокаут не включается
+            Debug.Log($"[KOTest] смертельный удар: нокаут={Knockout.IsDowned}");
+        }
+        else if (_koStep == 1 && Knockout.IsDowned) _koStep = 2; // ждём подъёма
+        else if (_koStep == 2 && !Knockout.IsDowned)
+        {
+            _koStep = 3;
+            _koT = 0f; // отсчёт форы от момента подъёма
+            Debug.Log("[KOTest] герой очнулся — начинается фора 12 с");
+        }
+
+        _nextKoLog -= Time.deltaTime;
+        if (_koStep >= 2 && _nextKoLog <= 0f)
+        {
+            _nextKoLog = 2f; // сводка раз в 2 с, не каждый кадр
+            int chasingB = 0, chasingW = 0, nearB = 0, nearW = 0;
+            foreach (var b in Bandit.All)
             {
-                BanditCamp.CampInfo nearest = camps[0];
-                float best = float.MaxValue;
-                foreach (var c in camps)
-                {
-                    float d = new Vector2(c.center.x - player.transform.position.x, c.center.z - player.transform.position.z).magnitude;
-                    if (d < best) { best = d; nearest = c; }
-                }
-                Vector3 p = nearest.center + new Vector3(0f, 0f, -26f); // к югу от лагеря: костёр перед героем
-                p.y = world.GetHeight(p.x, p.z);
-                MovePlayer(p);
-                Debug.Log($"[CampShot] герой в 26 м к югу от лагеря {Factions.Russian(nearest.faction)} ({nearest.center.x:0},{nearest.center.z:0})");
+                if (b == null || b.IsDead || !b.Hostile) continue;
+                float d = DistanceFlat(b.transform.position, player.transform.position);
+                if (b.IsChasingPlayer) chasingB++;
+                if (d < 14f) nearB++;
+            }
+            foreach (var w in Wolf.All)
+            {
+                if (w == null || w.IsDead) continue;
+                float d = DistanceFlat(w.transform.position, player.transform.position);
+                if (w.IsChasingPlayer) chasingW++;
+                if (d < 16f) nearW++;
+            }
+            string phase = _koStep == 2 ? "герой лежит" : $"после подъёма +{_koT:0.0} с (фора до +12 с)";
+            Debug.Log($"[KOTest] {phase}: преследуют игрока — бандитов {chasingB}, волков {chasingW}; в радиусе — бандитов {nearB}, волков {nearW}");
+        }
+    }
+
+    private static float DistanceFlat(Vector3 a, Vector3 b)
+    {
+        return new Vector2(a.x - b.x, a.z - b.z).magnitude;
+    }
+
+    /// <summary>Герой в 24 м к югу от лагеря: ближайшего к старту или самого сильного лагеря 3-го тира (кадр главаря).</summary>
+    private static void MoveToCamp(bool chieftainCamp)
+    {
+        var camps = BanditCamp.Camps;
+        var player = GameObject.Find("Player");
+        var world = WorldGenerator.Instance;
+        if (camps.Count == 0 || player == null || world == null) return;
+
+        BanditCamp.CampInfo pick = null;
+        if (chieftainCamp)
+        {
+            foreach (var c in camps)
+                if (c.tier >= 3 && (pick == null || c.tier > pick.tier)) pick = c;
+        }
+        else
+        {
+            float best = float.MaxValue;
+            foreach (var c in camps)
+            {
+                float d = new Vector2(c.center.x - player.transform.position.x, c.center.z - player.transform.position.z).magnitude;
+                if (d < best) { best = d; pick = c; }
             }
         }
+        if (pick == null) return;
+
+        Vector3 p = pick.center + new Vector3(0f, 0f, -24f); // к югу от лагеря: костёр перед героем
+        p.y = world.GetHeight(p.x, p.z);
+        MovePlayer(p);
+        Debug.Log($"[CampShot] герой в 24 м к югу от лагеря {Factions.Russian(pick.faction)} тира {pick.tier} ({pick.center.x:0},{pick.center.z:0})");
     }
 
     private static void SetupTorchTest()

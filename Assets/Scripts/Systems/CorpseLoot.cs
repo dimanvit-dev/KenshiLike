@@ -11,7 +11,7 @@ using UnityEngine;
 /// </summary>
 public class CorpseLoot : MonoBehaviour
 {
-    public enum Kind { Bandit, Wolf }
+    public enum Kind { Bandit, Wolf, Chieftain }
 
     public const float Lifetime = 60f;
     public const int MaxCorpses = 20;
@@ -24,6 +24,8 @@ public class CorpseLoot : MonoBehaviour
 
     private readonly List<string> _items = new List<string>(3);
     private readonly List<int> _counts = new List<int>(3);
+    private readonly List<string> _weaponIds = new List<string>(1);   // B-20: редкое снаряжение главаря
+    private readonly List<string> _armorIds = new List<string>(1);
     private int _gold;
     private float _age;
     private bool _looted;
@@ -56,8 +58,8 @@ public class CorpseLoot : MonoBehaviour
         return false;
     }
 
-    /// <summary>Превратить погибшего бандита/волка в труп с лутом.</summary>
-    public static CorpseLoot Attach(GameObject body, Kind kind)
+    /// <summary>Превратить погибшего бандита/волка в труп с лутом; для главаря — с редким снаряжением.</summary>
+    public static CorpseLoot Attach(GameObject body, Kind kind, string weaponId = null, string armorId = null)
     {
         // Кап: старые трупы уходят первыми
         _all.RemoveAll(c => c == null);
@@ -71,6 +73,8 @@ public class CorpseLoot : MonoBehaviour
         var corpse = body.AddComponent<CorpseLoot>();
         corpse._kind = kind;
         corpse.RollLoot(kind);
+        if (!string.IsNullOrEmpty(weaponId)) corpse._weaponIds.Add(weaponId);
+        if (!string.IsNullOrEmpty(armorId)) corpse._armorIds.Add(armorId);
 
         // Светящийся уровень и полоска здоровья лежащему телу не нужны
         Transform label = body.transform.Find("LevelLabel");
@@ -84,6 +88,13 @@ public class CorpseLoot : MonoBehaviour
 
     private void RollLoot(Kind kind)
     {
+        // B-20: в трупе главаря лагеря — 100–200 золота (редкое снаряжение передаётся отдельно)
+        if (kind == Kind.Chieftain)
+        {
+            _gold = Random.Range(100, 201);
+            return;
+        }
+
         _gold = Random.Range(5, 26);
         if (Random.value < 0.35f) Add(Healing.BandageItem, 1);
         if (Random.value < 0.20f) Add("железо", 1);
@@ -159,9 +170,16 @@ public class CorpseLoot : MonoBehaviour
             sb.Append(", +").Append(_counts[i]).Append(' ').Append(_items[i]);
         }
 
+        // B-20: редкое оружие и броня главаря — в рюкзак по id каталога Equipment (как в B-1)
+        foreach (var id in _weaponIds)
+            if (Equipment.UnlockWeapon(id)) sb.Append(", ").Append(Equipment.WeaponName(id));
+        foreach (var id in _armorIds)
+            if (Equipment.UnlockArmor(id)) sb.Append(", ").Append(Equipment.ArmorName(id));
+
         ControlsHint.Notice(sb.ToString());
         GameAudio.PlayAt(transform.position, GameAudio.Hit, 0.4f, 1.3f);
-        Debug.Log("[Loot] " + (_kind == Kind.Wolf ? "волк" : "бандит") + ": " + sb);
+        string who = _kind == Kind.Wolf ? "волк" : _kind == Kind.Chieftain ? "главарь лагеря" : "бандит";
+        Debug.Log("[Loot] " + who + ": " + sb);
         return true;
     }
 
