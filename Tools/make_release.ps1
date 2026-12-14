@@ -1,4 +1,4 @@
-# Собирает переносимый архив Windows-сборки KenshiLike для GitHub Releases.
+﻿# Собирает переносимый архив Windows-сборки KenshiLike для GitHub Releases.
 #
 #   powershell -ExecutionPolicy Bypass -File Tools\make_release.ps1 -Version v0.4
 #
