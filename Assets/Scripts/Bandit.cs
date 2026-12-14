@@ -81,6 +81,7 @@ public class Bandit : MonoBehaviour
     private float _legPhase;
     private float _yaw;
     private float _deathT = -1f;
+    private CorpseLoot _corpse;   // B-17: труп с лутом (null — тело исчезает, как раньше)
     private float _swingT = -1f;
     private float _stagger;
     private string _weaponName;
@@ -852,6 +853,10 @@ public class Bandit : MonoBehaviour
             IsDead = true;
             KillRegistry.Record("bandit", _spawnPos, Level);
 
+            // B-17: у враждебного бандита остаётся труп с лутом (спутники и нейтралы лута не несут)
+            if (Hostile && !_isCompanion)
+                _corpse = CorpseLoot.Attach(gameObject, CorpseLoot.Kind.Bandit);
+
             if (killedByPlayer)
             {
                 Reputation.OnBanditKilled(_faction, !Hostile);
@@ -927,17 +932,19 @@ public class Bandit : MonoBehaviour
         Destroy(gameObject);
     }
 
-    /// <summary>Смерть: падение на бок, погружение в землю, исчезновение.</summary>
+    /// <summary>Смерть: падение на бок; труп с лутом лежит минуту (B-17), затем тонет в земле и исчезает.</summary>
     private void AnimateDeath()
     {
         _deathT += Time.deltaTime;
         float t = Mathf.Clamp01(_deathT / 0.5f);
         transform.rotation = Quaternion.Euler(0f, _yaw, 90f * t);
 
-        if (_deathT > 0.6f)
+        // B-17: обыскиваемое тело лежит дольше; без лута — прежние 3 секунды
+        float rest = _corpse != null ? CorpseLoot.Lifetime : 0.6f;
+        if (_deathT > rest)
             transform.position -= Vector3.up * 0.35f * Time.deltaTime;
 
-        if (_deathT > 3f)
+        if (_deathT > rest + 2.4f)
             Destroy(gameObject);
     }
 
