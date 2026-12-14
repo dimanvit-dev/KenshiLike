@@ -44,6 +44,10 @@ public class Bandit : MonoBehaviour
     private enum State { Wander, Chase, Dead }
 
     private static readonly List<Bandit> _all = new List<Bandit>();
+
+    /// <summary>Все живые и мёртвые бандиты сессии (B-16: набор отрядов без FindObjectsOfType).</summary>
+    public static IReadOnlyList<Bandit> All => _all;
+
     private static readonly Dictionary<Color, Material> _materials = new Dictionary<Color, Material>();
 
     private static readonly Color[] Rags =
@@ -77,6 +81,7 @@ public class Bandit : MonoBehaviour
     private float _legPhase;
     private float _yaw;
     private float _deathT = -1f;
+    private CorpseLoot _corpse;   // B-17: труп с лутом (null — тело исчезает, как раньше)
     private float _swingT = -1f;
     private float _stagger;
     private string _weaponName;
@@ -84,6 +89,11 @@ public class Bandit : MonoBehaviour
     private Vector3 _home = new Vector3(0f, 0f, 99999f);
     private float _homeRadius = 0f;
     private Vector3? _forcedTarget;   // B-3: караванная цель (менеджер Caravan ведёт группу)
+
+    // B-16: налёт — отряд идёт кучно к чужому лагерю; в бою работает обычный ИИ (AcquireTarget)
+    private RaidSquad _raid;
+    private const float RaidSpread = 6f;   // радиус сбора отряда
+    private const float RaidSpeed = 3.1f;  // походный ход отряда
 
     // N-2: патруль фракции — кольцо [_patrolMinR, _patrolMaxR] вокруг лагеря
     private Vector3 _patrolCenter = new Vector3(0f, 0f, 99999f);
@@ -139,6 +149,18 @@ public class Bandit : MonoBehaviour
 
     /// <summary>B-3: принудительная точка маршрута (караваны); null — свободный бродячий режим.</summary>
     public void SetForcedTarget(Vector3? pos) { _forcedTarget = pos; }
+
+    /// <summary>B-3/B-19: занят ли бандит принудительной точкой (караван, пост у костра).</summary>
+    public bool HasForcedTarget => _forcedTarget.HasValue;
+
+    /// <summary>B-16: ведёт ли бандит отряд налёта (RaidManager).</summary>
+    public bool IsRaider => _raid != null;
+
+    /// <summary>B-16: дерётся ли бандит сейчас с чужим фракционером.</summary>
+    public bool FightingBandit => _targetBandit != null;
+
+    /// <summary>B-16: поставить бойца в отряд налёта (null — снять режим, вернуться к обычной жизни).</summary>
+    public void SetRaid(RaidSquad squad) { _raid = squad; }
 
     /// <summary>Центр «дома»/лагеря (B-4: респавн считает бандитов лагеря).</summary>
     public Vector3 Home => _home;
@@ -536,8 +558,8 @@ public class Bandit : MonoBehaviour
 
         if (_state == State.Wander)
         {
-            if (_forcedTarget.HasValue)
-                _wanderTimer = 2f; // караван: цель не перекручивать
+            if (_forcedTarget.HasValue || _raid != null)
+                _wanderTimer = 2f; // караван/налёт: цель не перекручивать
             else
             {
                 _wanderTimer -= dt;
@@ -565,13 +587,32 @@ public class Bandit : MonoBehaviour
                     }
                 }
             }
-            Vector3 to = (_forcedTarget.HasValue ? _forcedTarget.Value : _wanderTarget) - transform.position;
+            Vector3 dest = _wanderTarget;
+            if (_raid != null)
+            {
+                // B-16: отряд идёт кучно — отставшие (дальше 6 м от точки сбора) подтягиваются
+                // к ней ускоренным ходом, остальные идут к цели налёта
+                bool straggler = DistanceFlat(transform.position, _raid.Anchor) > RaidSpread;
+                dest = straggler ? _raid.Anchor : _raid.Goal;
+                Vector3 toAnchor = _raid.Anchor - transform.position;
+                toAnchor.y = 0f;
+                Vector3 toGoal = _raid.Goal - transform.position;
+                toGoal.y = 0f;
+                speed = RaidSpeed * (straggler && Vector3.Dot(toAnchor, toGoal) > 0f ? 1.45f : 1f);
+            }
+            else if (_forcedTarget.HasValue)
+            {
+                dest = _forcedTarget.Value;
+                speed = 1.8f;
+            }
+            else speed = 1.4f;
+
+            Vector3 to = dest - transform.position;
             to.y = 0f;
             if (to.magnitude > 0.7f)
-            {
                 moveDir = to.normalized;
-                speed = _forcedTarget.HasValue ? 1.8f : 1.4f;
-            }
+            else
+                speed = 0f;
         }
         else // Chase: цель — чужак-фракционер или игрок
         {
@@ -812,6 +853,10 @@ public class Bandit : MonoBehaviour
             IsDead = true;
             KillRegistry.Record("bandit", _spawnPos, Level);
 
+            // B-17: у враждебного бандита остаётся труп с лутом (спутники и нейтралы лута не несут)
+            if (Hostile && !_isCompanion)
+                _corpse = CorpseLoot.Attach(gameObject, CorpseLoot.Kind.Bandit);
+
             if (killedByPlayer)
             {
                 Reputation.OnBanditKilled(_faction, !Hostile);
@@ -887,17 +932,19 @@ public class Bandit : MonoBehaviour
         Destroy(gameObject);
     }
 
-    /// <summary>Смерть: падение на бок, погружение в землю, исчезновение.</summary>
+    /// <summary>Смерть: падение на бок; труп с лутом лежит минуту (B-17), затем тонет в земле и исчезает.</summary>
     private void AnimateDeath()
     {
         _deathT += Time.deltaTime;
         float t = Mathf.Clamp01(_deathT / 0.5f);
         transform.rotation = Quaternion.Euler(0f, _yaw, 90f * t);
 
-        if (_deathT > 0.6f)
+        // B-17: обыскиваемое тело лежит дольше; без лута — прежние 3 секунды
+        float rest = _corpse != null ? CorpseLoot.Lifetime : 0.6f;
+        if (_deathT > rest)
             transform.position -= Vector3.up * 0.35f * Time.deltaTime;
 
-        if (_deathT > 3f)
+        if (_deathT > rest + 2.4f)
             Destroy(gameObject);
     }
 

@@ -66,6 +66,7 @@ public class BanditCamp : MonoBehaviour
         SpawnLootChest(center, world, tier, faction); // B-9: сундук с лутом
         Prisoners.BuildCage(center, world, tier, faction); // B-15: пленные в клетке (тиры 2+)
         PatrolManager.AddCamp(center, faction);    // N-2: патруль фракции
+        RaidManager.Ensure();                      // B-16: налёты лагерей (лагеря 2+ тира)
         _camps.Add(new CampInfo { center = center, faction = faction, tier = tier }); // B-4
         return camp._firePos;
     }

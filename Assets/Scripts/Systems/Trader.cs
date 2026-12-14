@@ -167,7 +167,7 @@ public class Trader : MonoBehaviour
         if (_player != null)
         {
             float dist = Vector3.Distance(transform.position, _player.position);
-            if (dist < 4f && Input.GetKeyDown(KeyCode.F))
+            if (dist < 4f && Input.GetKeyDown(KeyCode.F) && !CorpseLoot.LootableWithin(_player.position, CorpseLoot.LootRadius)) // B-17: у трупа клавиша F — обыск
             {
                 // N-5: ночью лавка закрыта
                 if (DayNightCycle.IsNight)

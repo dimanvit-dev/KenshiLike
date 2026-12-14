@@ -13,6 +13,7 @@ public class NightWatch : MonoBehaviour
         if (_instance != null) return;
         var go = new GameObject("NightWatch");
         _instance = go.AddComponent<NightWatch>();
+        DebugHooks.Ensure(); // скрытые флаги самопроверки Agent B (-loottest и др.)
     }
 
     private readonly List<GameObject> _nightWolves = new List<GameObject>();

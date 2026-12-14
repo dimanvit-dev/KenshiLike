@@ -116,7 +116,8 @@ public class Prisoners : MonoBehaviour
         float distToPlayer = Vector3.Distance(transform.position, player.transform.position);
         if (distToPlayer > 2.5f) return;
 
-        if (Input.GetKeyDown(KeyCode.F))
+        // B-17: у обыскиваемого трупа клавиша F принадлежит обыску
+        if (Input.GetKeyDown(KeyCode.F) && !CorpseLoot.LootableWithin(player.transform.position, CorpseLoot.LootRadius))
         {
             FreePrisoners();
         }
