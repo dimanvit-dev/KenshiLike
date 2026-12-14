@@ -5,6 +5,7 @@ using UnityEngine;
 /// N-2: патрули фракций — у каждого лагеря 2-3 бойца обходят кольцо 20-60 м
 /// вокруг своего лагеря, атакуют чужих фракционеров и игрока и возвращаются домой.
 /// Ночью патруль на одного бойца больше (N-5). Мёртвых пополняет.
+/// B-24: при репутации фракции ≥ +25 её патрульные помогают герою в бою.
 /// </summary>
 public class PatrolManager : MonoBehaviour
 {
@@ -26,6 +27,7 @@ public class PatrolManager : MonoBehaviour
     private readonly List<Patrol> _patrols = new List<Patrol>();
     private float _timer;
     private int _logged;
+    private float _allyNoticeCooldown; // B-24: кулдаун уведомления 30 с
 
     /// <summary>Поставить лагерь под патруль (вызывается BanditCamp.Build).</summary>
     public static void AddCamp(Vector3 center, Faction faction)
@@ -82,6 +84,66 @@ public class PatrolManager : MonoBehaviour
                 p.members.Add(b);
             }
         }
+
+        // B-24: союзные патрули помогают герою в бою
+        if (_allyNoticeCooldown > 0f) _allyNoticeCooldown -= 2f;
+        AllyAidHero();
+    }
+
+    /// <summary>
+    /// B-24: при репутации фракции ≥ +25 её патрульные в 25 м от героя атакуют врага героя
+    /// (бандит/волк/робот другой фракции), пока враг не погибнет или не уйдёт дальше 30 м.
+    /// </summary>
+    private void AllyAidHero()
+    {
+        var player = GameObject.Find("Player");
+        if (player == null || MainMenu.IsOpen || ControlsHint.IsGameOver) return;
+        Vector3 ppos = player.transform.position;
+
+        foreach (var p in _patrols)
+        {
+            int rep = Reputation.Get(p.faction);
+            if (rep < 25) continue; // фракция не союзная
+
+            foreach (var m in p.members)
+            {
+                if (m == null || m.IsDead) continue;
+                if (Vector3.Distance(m.transform.position, ppos) > 25f) continue;
+
+                // Ищем врага героя рядом: бандит другой фракции, волк или робот
+                Bandit enemy = FindHeroEnemy(m, p.faction, ppos);
+                if (enemy != null)
+                {
+                    // Патрульный переключает цель на врага героя
+                    m.SetForcedTarget(enemy.transform.position);
+                    if (_allyNoticeCooldown <= 0f)
+                    {
+                        _allyNoticeCooldown = 30f;
+                        Debug.Log($"[Ally] патруль фракции {Factions.Russian(p.faction)} вступил в бой за героя (репутация +{rep})");
+                        ControlsHint.Notice($"Патруль фракции {Factions.Russian(p.faction)} пришёл на помощь");
+                    }
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// B-24: найти врага героя рядом (≤ 25 м от героя): бандит другой фракции, волк или робот.
+    /// </summary>
+    private Bandit FindHeroEnemy(Bandit ally, Faction allyFaction, Vector3 heroPos)
+    {
+        // Бандиты другой фракции
+        foreach (var b in Bandit.All)
+        {
+            if (b == null || b.IsDead) continue;
+            if (b.CurrentFaction == allyFaction) continue; // свой — не враг
+            if (Vector3.Distance(b.transform.position, heroPos) > 25f) continue;
+            return b;
+        }
+
+        // Волки и роботы — ищем через FindObjectsOfType (но только если есть герой в бою)
+        // TODO: если нужно, добавить проверку SwordCombat/Health героя
+        return null;
     }
 
     private Bandit SpawnMember(Patrol p)

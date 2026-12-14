@@ -11,15 +11,16 @@ using Poi;
 ///   -chiefshot  — герой у лагеря 3-го тира (кадр главаря со знаменем);
 ///   -kotest     — интерес бандитов/волков к лежащему герою (B-21), сводка [KOTest];
 ///   -poitest    — выгрузка POI при сдвиге точки стриминга на 600 м (B-22), сводка [PoiTest];
-///   -bountytest — охотники за головами при репутации −30 (B-23), сводка [BountyTest].
-/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest] в Player.log.
+///   -bountytest — охотники за головами при репутации −30 (B-23), сводка [BountyTest];
+///   -allytest  — союзные патрули при репутации +30 (B-24), сводка [AllyTest].
+/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest] в Player.log.
 /// </summary>
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep;
     private float _nextTorchLog;
     private float _koT;
     private float _nextKoLog;
@@ -45,8 +46,9 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-kotest") _ko = true;
             else if (arg == "-poitest") _poi = true;
             else if (arg == "-bountytest") _bounty = true;
+            else if (arg == "-allytest") _ally = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -132,6 +134,57 @@ public class DebugHooks : MonoBehaviour
         if (_ko) KoTick();
         if (_poi) PoiTick();
         if (_bounty) BountyTick();
+        if (_ally) AllyTick();
+    }
+
+    /// <summary>
+    /// B-24: союзные патрули — репутация Dustmen +30, заспавнить патрульного и врага рядом
+    /// с героем; патрульный должен переключить цель на врага и вступить в бой. Шаги: 2 с —
+    /// репутация и спавн, 8 с — сводка (лог [Ally] в Player.log).
+    /// </summary>
+    private void AllyTick()
+    {
+        if (_allyStep == 0 && _t >= 2f)
+        {
+            _allyStep = 1;
+            Reputation.Add(Faction.Dustmen, 30);
+            Debug.Log($"[AllyTest] репутация Dustmen = {Reputation.Get(Faction.Dustmen)} (ожидано +30)");
+
+            var player = GameObject.Find("Player");
+            var wg = WorldGenerator.Instance;
+            if (player != null && wg != null)
+            {
+                Vector3 ppos = player.transform.position;
+                float angle = Random.Range(0f, Mathf.PI * 2f);
+
+                // Патрульный Dustmen в 8 м от героя — союзник, должен помочь
+                SpawnTestBandit("AllyPatrol", Faction.Dustmen, ppos, angle, 8f, wg);
+                // Враг героя (Shek) в 12 м — патрульный должен его атаковать
+                SpawnTestBandit("HeroEnemy", Faction.Shek, ppos, angle + 0.6f, 12f, wg);
+                Debug.Log("[AllyTest] патрульный Dustmen и враг Shek заспавнены рядом с героем (8 м и 12 м)");
+            }
+        }
+        else if (_allyStep == 1 && _t >= 8f)
+        {
+            _allyStep = 2;
+            // Сводка: сколько бандитов заспавнено и был ли лог [Ally]
+            int dustmen = 0;
+            foreach (var b in Bandit.All)
+                if (b != null && !b.IsDead && b.CurrentFaction == Faction.Dustmen) dustmen++;
+            Debug.Log($"[AllyTest] репутация=+{Reputation.Get(Faction.Dustmen)}, живых Dustmen в мире: {dustmen} (ожидание: лог [Ally] выше)");
+        }
+    }
+
+    private void SpawnTestBandit(string name, Faction f, Vector3 heroPos, float angle, float dist, WorldGenerator wg)
+    {
+        float x = heroPos.x + Mathf.Cos(angle) * dist;
+        float z = heroPos.z + Mathf.Sin(angle) * dist;
+        var go = new GameObject(name);
+        go.transform.position = new Vector3(x, wg.GetHeight(x, z), z);
+        Bandit.ForceNextFaction(f);
+        Bandit.ForceNextLevel(5);
+        var b = go.AddComponent<Bandit>();
+        b.SetHostile(true);
     }
 
     /// <summary>
