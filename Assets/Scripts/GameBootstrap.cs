@@ -52,6 +52,7 @@ public class GameBootstrap : MonoBehaviour
         Cities.BuildAll(_world, _world.Seed); // города: стены, дома, рынок, стража и торговцы
         Caravan.SpawnAll(3); // караваны между городами (или лагерями, если городов нет)
         NightWatch.Ensure();  // B-5: ночные стаи волков
+        BountyHunters.Ensure(); // B-23: охотники за головами (месть фракций при репутации ≤ −25)
 
         // Директор населения: подсеивает новые группы и стычки фракций за пределами видимости
         var director = new GameObject("SpawnDirector").AddComponent<SpawnDirector>();
@@ -179,7 +180,7 @@ public class GameBootstrap : MonoBehaviour
                   $"стычек={SpawnDirector.ActiveSkirmishes()}, спутников={Companion.AliveCount}, пленных={Prisoners.AliveCount}, " +
                   $"арен={PoiManager.Count(PoiKind.Arena)}, фортов={PoiManager.Count(PoiKind.RuinFort)}, " +
                   $"святилищ={PoiManager.Count(PoiKind.Shrine)}, мостов={PoiManager.Count(PoiKind.TollBridge)}, " +
-                  $"стоянок={PoiManager.Count(PoiKind.CaravanStop)}, " +
+                  $"стоянок={PoiManager.Count(PoiKind.CaravanStop)}, оазисов={PoiManager.Count(PoiKind.Oasis)}, башен={PoiManager.Count(PoiKind.Watchtower)}, " +
                   $"нокаут={(Knockout.IsDowned ? "да" : "нет")}, " +
                   $"скрытность={(Stealth.IsSneaking ? "да" : "нет")} (в_спину={Stealth.Backstabs}, визуал={Stealth.Visual:0.00}), " +
                   $"шейдер={(GameShaders.Diffuse != null ? "OK" : "NULL")}, персонаж_текстур={GameShaders.CharacterTextureCount}/6, земля_текстур={GameShaders.TerrainTextureCount}/5, земля_нормалей={GameShaders.TerrainNormalCount}/5, проп_текстур={GameShaders.PropTextureCount}/4, " +

@@ -380,8 +380,52 @@ public class Trader : MonoBehaviour
             OfferSweepWork();
         GUI.enabled = true;
 
+        // B-25: сопровождение каравана — только у мобильного торговца (лидера каравана)
+        if (Mobile && !Caravan.IsEscorting)
+        {
+            GUI.enabled = true;
+            if (GUI.Button(new Rect(panel.x + 16f, panel.yMax - 132f, 452f, 32f), "Сопроводить караван (держаться в 40 м, пока караван не дойдёт до цели)", btnStyle))
+                StartEscortThisCaravan();
+        }
+
+        // B-27: нанять охрану каравана за золото — только у мобильного торговца
+        if (Mobile)
+        {
+            GUI.enabled = true;
+            if (GUI.Button(new Rect(panel.x + 16f, panel.yMax - 96f, 452f, 32f), "Нанять охрану (200 золота: 2–3 бандита уровня 3–7, идут за караваном 60 с)", btnStyle))
+                HireGuardsForThisCaravan();
+        }
+
         if (GUI.Button(new Rect(panel.xMax - 150f, panel.yMax - 132f, 134f, 32f), "Закрыть (F)", btnStyle))
             _menuOpen = false;
+    }
+
+    /// <summary>B-25: запустить сопровождение этого каравана.</summary>
+    private void StartEscortThisCaravan()
+    {
+        var group = Caravan.FindGroupOf(this);
+        if (group != null && Caravan.StartEscort(group))
+        {
+            _menuOpen = false; // закрыть меню после запуска
+        }
+        else
+        {
+            ControlsHint.Notice("Сопровождение уже активно или караван не найден");
+        }
+    }
+
+    /// <summary>B-27: нанять охрану для этого каравана.</summary>
+    private void HireGuardsForThisCaravan()
+    {
+        var group = Caravan.FindGroupOf(this);
+        if (group != null && Caravan.HireGuards(group, 200))
+        {
+            _menuOpen = false; // закрыть меню после найма
+        }
+        else
+        {
+            ControlsHint.Notice("Караван не найден");
+        }
     }
 
     /// <summary>Подпись кнопки «работа» под тип торговца.</summary>

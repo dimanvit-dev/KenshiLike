@@ -1,4 +1,5 @@
 using UnityEngine;
+using Poi;
 
 /// <summary>
 /// Скрытые флаги запуска для самопроверки систем Agent B без ввода с клавиатуры:
@@ -8,18 +9,25 @@ using UnityEngine;
 ///   -campshot   — герой в 24 м от ближайшего лагеря (кадр охраны у костра, с -night);
 ///   -bosstest   — главарь лагеря 3-го тира и деморализация (B-20), сводка [BossTest];
 ///   -chiefshot  — герой у лагеря 3-го тира (кадр главаря со знаменем);
-///   -kotest     — интерес бандитов/волков к лежащему герою (B-21), сводка [KOTest].
-/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest] в Player.log.
+///   -kotest     — интерес бандитов/волков к лежащему герою (B-21), сводка [KOTest];
+///   -poitest    — выгрузка POI при сдвиге точки стриминга на 600 м (B-22), сводка [PoiTest];
+///   -bountytest — охотники за головами при репутации −30 (B-23), сводка [BountyTest];
+///   -allytest  — союзные патрули при репутации +30 (B-24), сводка [AllyTest];
+///   -escorttest — сопровождение каравана (B-25), сводка [EscortTest].
+///   -guardtest  — найм охраны каравана за золото (B-27), сводка [GuardTest].
+/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest] в Player.log.
 /// </summary>
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep;
     private float _nextTorchLog;
     private float _koT;
     private float _nextKoLog;
+    private float _poiOffset;
+    private float _nextPoiShift;
 
     // Перенос героя с «удержанием» над землёй, пока под ним не появится коллайдер чанка
     private static bool _holding;
@@ -38,8 +46,13 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-bosstest") _boss = true;
             else if (arg == "-chiefshot") _chiefShot = true;
             else if (arg == "-kotest") _ko = true;
+            else if (arg == "-poitest") _poi = true;
+            else if (arg == "-bountytest") _bounty = true;
+            else if (arg == "-allytest") _ally = true;
+            else if (arg == "-escorttest") _escort = true;
+            else if (arg == "-guardtest") _guard = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -123,6 +136,206 @@ public class DebugHooks : MonoBehaviour
         }
 
         if (_ko) KoTick();
+        if (_poi) PoiTick();
+        if (_bounty) BountyTick();
+        if (_ally) AllyTick();
+        if (_escort) EscortTick();
+        if (_guard) GuardTick();
+    }
+
+    /// <summary>
+    /// B-25: сопровождение каравана — автоматически стартовать сопровождение и через 10 с
+    /// телепортировать героя к цели каравана. Шаги: 2 с — запуск сопровождения, 12 с — телепорт,
+    /// 20 с — сводка (ожидаемо: успех, награда 60–100 золота + 5 репутации).
+    /// </summary>
+    private void EscortTick()
+    {
+        if (_escortStep == 0 && _t >= 2f)
+        {
+            _escortStep = 1;
+            bool started = Caravan.StartFirstEscort();
+            Debug.Log($"[EscortTest] сопровождение запущено: {started}");
+        }
+        else if (_escortStep == 1 && _t >= 12f)
+        {
+            _escortStep = 2;
+            // Телепортировать героя к цели каравана (упрощённо — к ближайшему городу)
+            var player = GameObject.Find("Player");
+            if (player != null && Cities.All.Count > 0)
+            {
+                var nearest = Cities.All[0];
+                foreach (var c in Cities.All)
+                    if (Vector3.Distance(player.transform.position, c.Center) > Vector3.Distance(player.transform.position, nearest.Center))
+                        nearest = c;
+                MovePlayer(nearest.Center);
+                Debug.Log($"[EscortTest] герой телепортирован к городу {nearest.Name}");
+            }
+        }
+        else if (_escortStep == 2 && _t >= 20f)
+        {
+            _escortStep = 3;
+            Debug.Log("[EscortTest] сводка: ожидалось — успех, награда 60–100 золота + 5 репутации Нейтралов (см. логи [Escort] выше)");
+        }
+    }
+
+    /// <summary>
+    /// B-24: союзные патрули — репутация Dustmen +30, заспавнить патрульного и врага рядом
+    /// с героем; патрульный должен переключить цель на врага и вступить в бой. Шаги: 2 с —
+    /// репутация и спавн, 8 с — сводка (лог [Ally] в Player.log).
+    /// </summary>
+    private void AllyTick()
+    {
+        if (_allyStep == 0 && _t >= 2f)
+        {
+            _allyStep = 1;
+            Reputation.Add(Faction.Dustmen, 30);
+            Debug.Log($"[AllyTest] репутация Dustmen = {Reputation.Get(Faction.Dustmen)} (ожидано +30)");
+
+            var player = GameObject.Find("Player");
+            var wg = WorldGenerator.Instance;
+            if (player != null && wg != null)
+            {
+                Vector3 ppos = player.transform.position;
+                float angle = Random.Range(0f, Mathf.PI * 2f);
+
+                // Патрульный Dustmen в 8 м от героя — союзник, должен помочь
+                SpawnTestBandit("AllyPatrol", Faction.Dustmen, ppos, angle, 8f, wg);
+                // Враг героя (Shek) в 12 м — патрульный должен его атаковать
+                SpawnTestBandit("HeroEnemy", Faction.Shek, ppos, angle + 0.6f, 12f, wg);
+                Debug.Log("[AllyTest] патрульный Dustmen и враг Shek заспавнены рядом с героем (8 м и 12 м)");
+            }
+        }
+        else if (_allyStep == 1 && _t >= 8f)
+        {
+            _allyStep = 2;
+            // Сводка: сколько бандитов заспавнено и был ли лог [Ally]
+            int dustmen = 0;
+            foreach (var b in Bandit.All)
+                if (b != null && !b.IsDead && b.CurrentFaction == Faction.Dustmen) dustmen++;
+            Debug.Log($"[AllyTest] репутация=+{Reputation.Get(Faction.Dustmen)}, живых Dustmen в мире: {dustmen} (ожидание: лог [Ally] выше)");
+        }
+    }
+
+    private void SpawnTestBandit(string name, Faction f, Vector3 heroPos, float angle, float dist, WorldGenerator wg)
+    {
+        float x = heroPos.x + Mathf.Cos(angle) * dist;
+        float z = heroPos.z + Mathf.Sin(angle) * dist;
+        var go = new GameObject(name);
+        go.transform.position = new Vector3(x, wg.GetHeight(x, z), z);
+        Bandit.ForceNextFaction(f);
+        Bandit.ForceNextLevel(5);
+        var b = go.AddComponent<Bandit>();
+        b.SetHostile(true);
+    }
+
+    /// <summary>
+    /// B-23: охотники за головами — репутация Dustmen −30, отряд должен выйти на след
+    /// и идти к герою; затем герой уводится на 300 м и отряд исчезает (VanishSeconds
+    /// укорочен до 8 с). Шаги: 2 с — репутация, 8 с — сводка «идут», 14 с — телепорт,
+    /// 30 с — сводка «исчез».
+    /// </summary>
+    private void BountyTick()
+    {
+        if (_bountyStep == 0 && _t >= 2f)
+        {
+            _bountyStep = 1;
+            BountyHunters.VanishSeconds = 8f;
+            Reputation.Add(Faction.Dustmen, -30);
+            Debug.Log($"[BountyTest] репутация Dustmen = {Reputation.Get(Faction.Dustmen)} (ожидано −30)");
+        }
+        else if (_bountyStep == 1 && _t >= 8f)
+        {
+            _bountyStep = 2;
+            Debug.Log($"[BountyTest] репутация={Reputation.Get(Faction.Dustmen)}, {BountyHunters.SelfTest()} (ожидано: отряд 2–3, идут_к_герою=да)");
+        }
+        else if (_bountyStep == 2 && _t >= 14f)
+        {
+            _bountyStep = 3;
+            MovePlayer(new Vector3(300f, 0f, 0f)); // герой уходит дальше 250 м от охотников
+            Debug.Log("[BountyTest] герой перенесён на 300 м по X — отряд должен исчезнуть");
+        }
+        else if (_bountyStep == 3 && _t >= 30f)
+        {
+            _bountyStep = 4;
+            Debug.Log($"[BountyTest] через 16 с без контакта: {BountyHunters.SelfTest()} (ожидано: отряд=0)");
+        }
+    }
+
+    /// <summary>
+    /// B-22: сдвиг точки стриминга на 600 м вдоль X каждые 8 с — новые POI должны строиться,
+    /// старые за 600 м выгружаться, активных не больше лимитов; сундук арены не повторяется:
+    /// t=6 герой к сундуку арены (награда), t=36 точка стриминга возвращается к герою —
+    /// ячейка перестраивается, но сундук уже израсходован.
+    /// </summary>
+    private void PoiTick()
+    {
+        var player = GameObject.Find("Player");
+        if (_poiStep == 0 && _t >= 2f) { _poiStep = 1; _nextPoiShift = _t + 12f; PoiLog("старт"); }
+
+        if (_poiStep == 1 && _t >= 6f)
+        {
+            _poiStep = 2;
+            _poiGoldBefore = player != null ? Inventory.Get("золото") : 0;
+            PoiInfo arena = FindActive(PoiKind.Arena);
+            if (arena.Root != null)
+            {
+                MovePlayer(arena.Pos + new Vector3(0f, 0f, -14f)); // сундук у входа арены
+                Debug.Log($"[PoiTest] герой отправлен к сундуку арены ({arena.Pos.x:0},{arena.Pos.z:0})");
+            }
+        }
+        else if (_poiStep == 2 && _t >= 9f)
+        {
+            _poiStep = 3;
+            int after = player != null ? Inventory.Get("золото") : 0;
+            Debug.Log($"[PoiTest] сундук арены: золото { _poiGoldBefore } -> {after} (награда выдана один раз)");
+        }
+        else if (_poiStep == 3 && _t >= 12f)
+        {
+            _poiStep = 4;
+            if (player != null) MovePlayer(new Vector3(0f, 0f, 0f)); // герой обратно к точке стриминга
+        }
+
+        if (_poiStep >= 1 && _t >= _nextPoiShift)
+        {
+            _nextPoiShift = _t + 8f;
+            _poiOffset += 600f;
+            // B-26: чередуем оси — сдвиг по X, затем по Z: так проверяются все 7 типов ячеек
+            // (коридор только по X даёт мало ячеек с хэшем 5/6 — оазис/башня)
+            Vector3 origin = (_poiShiftCount % 2 == 0)
+                ? new Vector3(_poiOffset, 0f, player != null ? player.transform.position.z : 0f)
+                : new Vector3(player != null ? player.transform.position.x : 0f, 0f, _poiOffset);
+            _poiShiftCount++;
+            if (player != null) PoiManager.StreamFrom(origin);
+            PoiLog($"сдвиг +{_poiOffset:0} м по {(_poiShiftCount % 2 == 0 ? "X" : "Z")}");
+        }
+
+        // t=38: точка стриминга возвращается к нулю — ячейки у героя перестраиваются,
+        // но израсходованные награды не повторяются
+        if (_poiStep == 4 && _t >= 38f)
+        {
+            _poiStep = 5;
+            PoiManager.StreamFrom(Vector3.zero);
+            int chests = UnityEngine.Object.FindObjectsOfType<Poi.ArenaChest>().Length;
+            Debug.Log($"[PoiTest] повторный проход: сундуков арены в сцене {chests} (ожидаемо 0 — ячейка израсходована), всего активных={PoiManager.All.Count}");
+        }
+    }
+
+    private int _poiGoldBefore;
+    private int _poiShiftCount;
+
+    private static PoiInfo FindActive(PoiKind kind)
+    {
+        foreach (var info in PoiManager.All)
+            if (info.Kind == kind) return info;
+        return default;
+    }
+
+    private void PoiLog(string phase)
+    {
+        Debug.Log($"[PoiTest] {phase}: арен={PoiManager.Count(PoiKind.Arena)}, фортов={PoiManager.Count(PoiKind.RuinFort)}, " +
+                  $"святилищ={PoiManager.Count(PoiKind.Shrine)}, мостов={PoiManager.Count(PoiKind.TollBridge)}, " +
+                  $"стоянок={PoiManager.Count(PoiKind.CaravanStop)}, оазисов={PoiManager.Count(PoiKind.Oasis)}, " +
+                  $"башен={PoiManager.Count(PoiKind.Watchtower)}, всего активных={PoiManager.All.Count}");
     }
 
     /// <summary>
@@ -254,5 +467,63 @@ public class DebugHooks : MonoBehaviour
         }
         Debug.Log($"[TorchTest] факелов горит {Torch.LitCount}, со светом {Torch.LightCount}; волк–огонь мин. {min:0.0} м; " +
                   $"остановлено огнём {Wolf.FireRepels}, у огня сейчас {near}; охраны у костров {NightWatch.FireGuardCount}");
+    }
+
+    /// <summary>
+    /// B-27: найм охраны каравана — заспавнить караван, нанять охрану за 200 золота, проверить что бандиты появились.
+    /// Шаги: 2 с — заспавнить караван и нанять охрану, 5 с — сводка.
+    /// </summary>
+    private void GuardTick()
+    {
+        if (_guardStep == 0 && _t >= 2f)
+        {
+            _guardStep = 1;
+            // Заспавнить один караван
+            Caravan.SpawnAll(1);
+            Debug.Log("[GuardTest] караван заспавнен");
+
+            // Дать каравану появится и заспавнить охрану
+            Invoke(nameof(HireGuardsForTest), 1f);
+        }
+        else if (_guardStep == 1 && _t >= 5f)
+        {
+            _guardStep = 2;
+            int guards = CountCaravanGuards();
+            Debug.Log($"[GuardTest] сводка: охраны в мире {guards} (ожидание: 2–3)");
+        }
+    }
+
+    private void HireGuardsForTest()
+    {
+        // Найти первый караван и нанять охрану
+        var player = GameObject.Find("Player");
+        if (player == null) return;
+
+        // Ищем караван: у лидера каравана есть Trader на том же объекте, что и Bandit
+        Trader[] traders = FindObjectsOfType<Trader>();
+        foreach (var trader in traders)
+        {
+            var group = Caravan.FindGroupOf(trader);
+            if (group != null)
+            {
+                // Дать герою золото для найма
+                Inventory.Add("золото", 200);
+                bool hired = Caravan.HireGuards(group, 200);
+                Debug.Log($"[GuardTest] найм охраны: {hired}");
+                return;
+            }
+        }
+        Debug.Log("[GuardTest] торговец каравана не найден");
+    }
+
+    private int CountCaravanGuards()
+    {
+        int count = 0;
+        foreach (var b in Bandit.All)
+        {
+            if (b != null && !b.IsDead && b.gameObject.name == "CaravanGuard")
+                count++;
+        }
+        return count;
     }
 }

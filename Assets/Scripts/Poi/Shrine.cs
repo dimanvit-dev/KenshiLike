@@ -25,27 +25,30 @@ namespace Poi
 
         /// <summary>
         /// C-7: Построить святилище в данной позиции (вызывается из PoiManager при стриминге).
+        /// B-22: всё содержимое — под корневым объектом ячейки (root).
         /// </summary>
-        public static void BuildAt(Vector3 center)
+        public static void BuildAt(Vector3 center, long cellKey, Transform root)
         {
             if (_world == null) return;
 
             // Построить геометрию святилища
-            BuildShrineGeometry(center);
+            BuildShrineGeometry(center, root);
 
             // Зарегистрировать POI
             PoiInfo info = new PoiInfo
             {
                 Pos = center,
                 Name = "Святилище",
-                Kind = PoiKind.Shrine
+                Kind = PoiKind.Shrine,
+                CellKey = cellKey,
+                Root = root.gameObject
             };
             PoiManager.Register(info);
 
             Debug.Log($"[Poi] святилище построено ({center.x:0},{center.z:0})");
         }
 
-        private static void BuildShrineGeometry(Vector3 center)
+        private static void BuildShrineGeometry(Vector3 center, Transform root)
         {
             float groundY = _world.GetHeight(center.x, center.z);
             center = new Vector3(center.x, groundY, center.z);
@@ -130,6 +133,7 @@ namespace Poi
             var shrineGo = new GameObject("Shrine");
             // Меш уже собран в мировых координатах (Batch.Add) — объект остаётся в нуле.
             // shrineGo.transform.position = center;
+            shrineGo.transform.SetParent(root, false);
             shrineGo.AddComponent<MeshFilter>().mesh = shrineMesh;
             shrineGo.AddComponent<MeshRenderer>().sharedMaterial = stoneMat;
 

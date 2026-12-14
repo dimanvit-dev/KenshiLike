@@ -25,27 +25,30 @@ namespace Poi
 
         /// <summary>
         /// C-7: Построить мост в данной позиции (вызывается из PoiManager при стриминге).
+        /// B-22: всё содержимое — под корневым объектом ячейки (root).
         /// </summary>
-        public static void BuildAt(Vector3 center)
+        public static void BuildAt(Vector3 center, long cellKey, Transform root)
         {
             if (_world == null) return;
 
             // Построить геометрию моста
-            BuildBridgeGeometry(center);
+            BuildBridgeGeometry(center, root, cellKey);
 
             // Зарегистрировать POI
             PoiInfo info = new PoiInfo
             {
                 Pos = center,
                 Name = "Мост-застава",
-                Kind = PoiKind.TollBridge
+                Kind = PoiKind.TollBridge,
+                CellKey = cellKey,
+                Root = root.gameObject
             };
             PoiManager.Register(info);
 
             Debug.Log($"[Poi] мост построен ({center.x:0},{center.z:0})");
         }
 
-        private static void BuildBridgeGeometry(Vector3 center)
+        private static void BuildBridgeGeometry(Vector3 center, Transform root, long cellKey)
         {
             float groundY = _world.GetHeight(center.x, center.z);
             center = new Vector3(center.x, groundY + 1.5f, center.z); // мост приподнят над землёй
@@ -98,13 +101,16 @@ namespace Poi
             var bridgeGo = new GameObject("TollBridge");
             // Меш уже собран в мировых координатах (Batch.Add) — объект остаётся в нуле.
             // bridgeGo.transform.position = center;
+            bridgeGo.transform.SetParent(root, false);
             bridgeGo.AddComponent<MeshFilter>().mesh = bridgeMesh;
             bridgeGo.AddComponent<MeshRenderer>().sharedMaterial = woodMat;
 
             // Шлагбаум у въезда
             var barrierGo = new GameObject("BridgeBarrier");
+            barrierGo.transform.SetParent(root, false);
             barrierGo.transform.position = center + new Vector3(-bridgeLength * 0.5f - 2f, 0f, 0f);
-            barrierGo.AddComponent<BarrierGate>();
+            var gate = barrierGo.AddComponent<BarrierGate>();
+            gate.CellKey = cellKey;
 
             Debug.Log($"[Poi] мост: длина={bridgeLength:0} м, ширина={bridgeWidth:0} м, шлагбаум у въезда");
         }
@@ -119,6 +125,7 @@ namespace Poi
         private float _openTimer;
         private Transform _player;
         private Transform _barrier;
+        public long CellKey;   // B-22: уплаченная пошлина не повторяется
 
         private void Start()
         {
@@ -167,17 +174,25 @@ namespace Poi
 
         private void TryOpen()
         {
-            int gold = Inventory.Get("золото");
-            if (gold < 15)
+            // B-22: пошлина уплачена один раз — после этого шлагбаум пропускает бесплатно
+            if (!PoiManager.IsConsumed(CellKey))
             {
-                ControlsHint.Notice("Пошлина 15 золота");
-                return;
+                int gold = Inventory.Get("золото");
+                if (gold < 15)
+                {
+                    ControlsHint.Notice("Пошлина 15 золота");
+                    return;
+                }
+
+                // Списать золото
+                Inventory.Remove("золото", 15);
+                PoiManager.MarkConsumed(CellKey);
+                ControlsHint.Notice("Пошлина уплачена");
             }
-
-            // Списать золото
-            Inventory.Remove("золото", 15);
-
-            ControlsHint.Notice("Пошлина уплачена");
+            else
+            {
+                ControlsHint.Notice("Пошлина уже уплачена — проходите");
+            }
             GameAudio.PlayAt(transform.position, GameAudio.Hit, 0.5f, 1.1f);
 
             OpenBarrier();

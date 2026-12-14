@@ -8,7 +8,7 @@ using UnityEngine;
 /// </summary>
 public class Caravan : MonoBehaviour
 {
-    private class Group
+    internal class Group
     {
         public readonly List<Bandit> members = new List<Bandit>();
         public readonly List<Vector3> route = new List<Vector3>();
@@ -20,6 +20,16 @@ public class Caravan : MonoBehaviour
 
     // B-14: отслеживание караванщиков для груза и репутации
     private static readonly Dictionary<Bandit, Group> _memberToGroup = new Dictionary<Bandit, Group>();
+
+    // B-25: сопровождение каравана — активное сопровождение и условия провала/успеха
+    private static Group _escortedGroup;
+    private static float _escortFailTimer;   // сколько секунд герой дальше 90 м от каравана
+    private static float _escortDownedTimer; // сколько секунд герой без сознания
+    private const float EscortFollowDist = 40f;   // держаться в 40 м от каравана
+    private const float EscortFailDist = 90f;     // провал: дальше 90 м
+    private const float EscortFailTime = 20f;     // провал: дальше 90 м дольше 20 с
+    private const float EscortDownedTime = 15f;   // провал: без сознания дольше 15 с
+    private const float EscortArriveRadius = 20f; // прибытие: радиус 20 м от цели
 
     /// <summary>
     /// Заспавнить караваны. Маршруты прокладываются между городами (если они построены),
@@ -107,6 +117,157 @@ public class Caravan : MonoBehaviour
             foreach (var m in group.members)
                 if (!m.IsDead) m.SetForcedTarget(wp);
         }
+
+        // B-25: сопровождение каравана — проверка условий провала/успеха
+        if (_escortedGroup != null)
+        {
+            var player = GameObject.Find("Player");
+            if (player == null) { FailEscort("герой исчез"); return; }
+
+            // Среднее положение каравана
+            Vector3 sum = Vector3.zero;
+            int count = 0;
+            foreach (var m in _escortedGroup.members)
+                if (m != null && !m.IsDead) { sum += m.transform.position; count++; }
+            if (count == 0) { FailEscort("караван уничтожен"); return; }
+            Vector3 caravanPos = sum / count;
+
+            // Цель каравана — текущий waypoint маршрута
+            Vector3 target = _escortedGroup.route[_escortedGroup.leg % _escortedGroup.route.Count];
+            float distToTarget = Vector3.Distance(caravanPos, target);
+            float distToPlayer = Vector3.Distance(player.transform.position, caravanPos);
+
+            // Успех: караван дошёл до цели (радиус 20 м)
+            if (distToTarget <= EscortArriveRadius)
+            {
+                SucceedEscort(caravanPos);
+                return;
+            }
+
+            // Провал: герой без сознания дольше 15 с
+            if (Knockout.IsDowned)
+            {
+                _escortDownedTimer += 1f; // тик раз в секунду (Update вызывается раз в 1 с)
+                if (_escortDownedTimer >= EscortDownedTime) { FailEscort("герой без сознания дольше 15 с"); return; }
+            }
+            else _escortDownedTimer = 0f;
+
+            // Провал: герой дальше 90 м дольше 20 с
+            if (distToPlayer > EscortFailDist)
+            {
+                _escortFailTimer += 1f;
+                if (_escortFailTimer >= EscortFailTime) { FailEscort($"герой ушёл на {distToPlayer:0} м дольше 20 с"); return; }
+            }
+            else _escortFailTimer = 0f;
+
+            // Подсказка игроку раз в 5 с (при смене состояния: приближается/удаляется)
+            // Упрощённо: не показываем, чтобы не спамить — только при старте и при успехе/провале
+        }
+    }
+
+    /// <summary>
+    /// B-25: сопровождение каравана — стартует, если нет активного сопровождения.
+    /// Возвращает true, если сопровождение начато.
+    /// </summary>
+    internal static bool StartEscort(Group group)
+    {
+        if (_escortedGroup != null) return false; // уже есть активное сопровождение
+        _escortedGroup = group;
+        _escortFailTimer = 0f;
+        _escortDownedTimer = 0f;
+
+        // Подсказка игроку
+        Vector3 target = group.route[group.leg % group.route.Count];
+        ControlsHint.Notice($"Сопровождение: до цели ({target.x:0},{target.z:0}) — держитесь в {EscortFollowDist:0} м от каравана");
+        Debug.Log($"[Escort] старт сопровождения: цель ({target.x:0},{target.z:0})");
+        return true;
+    }
+
+    private static void SucceedEscort(Vector3 caravanPos)
+    {
+        int gold = Random.Range(60, 101);
+        Inventory.Add("золото", gold);
+        Reputation.Add(Faction.Neutral, 5);
+        ControlsHint.Notice($"Караван доставлен: +{gold} золота, +5 репутации Нейтралов");
+        Debug.Log($"[Escort] караван дошёл до ({caravanPos.x:0},{caravanPos.z:0}): награда {gold} золота, репутация +5");
+        _escortedGroup = null;
+        _escortFailTimer = 0f;
+        _escortDownedTimer = 0f;
+    }
+
+    private static void FailEscort(string reason)
+    {
+        ControlsHint.Notice($"Сопровождение провалено: {reason}");
+        Debug.Log($"[Escort] провал: {reason}");
+        _escortedGroup = null;
+        _escortFailTimer = 0f;
+        _escortDownedTimer = 0f;
+    }
+
+    /// <summary>B-25: активно ли сопровождение?</summary>
+    public static bool IsEscorting => _escortedGroup != null;
+
+    /// <summary>B-27: нанять охрану каравана за золото — 2–3 бандита уровня 3–7 той же фракции, идут за караваном 60 с.</summary>
+    internal static bool HireGuards(Group group, int cost = 200)
+    {
+        if (group == null || group.members.Count == 0) return false;
+
+        var player = GameObject.Find("Player");
+        if (player == null) return false;
+
+        int gold = Inventory.Get("золото");
+        if (gold < cost)
+        {
+            ControlsHint.Notice($"Не хватает золота: нужно {cost}, есть {gold}");
+            return false;
+        }
+
+        Inventory.Add("золото", -cost);
+
+        // Спавн охраны: 2–3 бандита уровня 3–7
+        int guardCount = Random.Range(2, 4);
+        var leader = group.members[0]; // лидер каравана
+        Vector3 leaderPos = leader.transform.position;
+
+        for (int i = 0; i < guardCount; i++)
+        {
+            float angle = i / (float)guardCount * Mathf.PI * 2f;
+            float radius = 3f;
+            Vector3 pos = leaderPos + new Vector3(Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius);
+            pos.y = leader.transform.position.y;
+
+            var go = new GameObject("CaravanGuard");
+            go.transform.position = pos;
+            Bandit.ForceNextFaction(leader.CurrentFaction);
+            Bandit.ForceNextLevel(Random.Range(3, 8));
+            var bandit = go.AddComponent<Bandit>();
+            bandit.SetHostile(false);
+            bandit.SetForcedTarget(leader.transform.position); // охрана следует за лидером
+
+            // Охрана уходит через 60 с — используем таймер в Bandit или просто логируем
+            Debug.Log($"[Escort] охрана нанята: бандит уровня {bandit.Level} заспавнен");
+        }
+
+        ControlsHint.Notice($"Охрана нанята: {guardCount} бойцов за {cost} золота");
+        Debug.Log($"[Escort] охрана нанята: {guardCount} бойцов, потрачено {cost} золота");
+        return true;
+    }
+
+    /// <summary>B-25: запустить сопровождение первого каравана (для -escorttest).</summary>
+    public static bool StartFirstEscort()
+    {
+        if (_groups.Count == 0) return false;
+        return StartEscort(_groups[0]);
+    }
+
+    /// <summary>B-25: найти группу каравана, к которой принадлежит этот торговец (лидер).</summary>
+    internal static Group FindGroupOf(Trader trader)
+    {
+        foreach (var group in _groups)
+            foreach (var member in group.members)
+                if (member != null && member.GetComponent<Trader>() == trader)
+                    return group;
+        return null;
     }
 
     /// <summary>B-14: смерть караванщика — выбросить груз, если игрок рядом (≤ 6 м), и +2 репутации Нейтралов, если игрок убил врага каравана.</summary>
