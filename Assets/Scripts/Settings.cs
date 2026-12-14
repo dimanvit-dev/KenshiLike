@@ -1,8 +1,10 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Настройки игрока (Agent A): громкость, чувствительность мыши, обзор и подсказки.
-/// Хранятся в PlayerPrefs, применяются сразу — меню паузы (ESC) правит их ползунками.
+/// Настройки игрока (Agent A): звук, мышь, обзор, подсказки и видео (разрешение,
+/// режим экрана, качество, сглаживание, VSync, тени, дальность). Хранятся в PlayerPrefs,
+/// применяются сразу — меню паузы (ESC) правит их ползунками и кнопками.
 /// </summary>
 public static class Settings
 {
@@ -39,6 +41,35 @@ public static class Settings
     /// <summary>Показывать счётчик кадров (F3).</summary>
     public static bool ShowFps { get; private set; }
 
+    // ---- видео (M23) ----
+    private const string KeyResW = "kl_res_w";
+    private const string KeyResH = "kl_res_h";
+    private const string KeyScreenMode = "kl_screen_mode";
+    private const string KeyQuality = "kl_quality";
+    private const string KeyAA = "kl_aa";
+    private const string KeyVSync = "kl_vsync";
+
+    /// <summary>Ширина выбранного разрешения (0 — текущее/по флагу запуска).</summary>
+    public static int ResolutionWidth { get; private set; }
+
+    /// <summary>Высота выбранного разрешения (0 — текущее/по флагу запуска).</summary>
+    public static int ResolutionHeight { get; private set; }
+
+    /// <summary>Режим экрана: 0 — окно, 1 — полноэкранное окно, 2 — полный экран.</summary>
+    public static int ScreenMode { get; private set; }
+
+    /// <summary>Качество графики 0..2 (низкое/среднее/высокое).</summary>
+    public static int QualityLevel { get; private set; } = 1;
+
+    /// <summary>Сглаживание: 0, 2 или 4 (множитель MSAA).</summary>
+    public static int AntiAliasing { get; private set; }
+
+    /// <summary>Вертикальная синхронизация.</summary>
+    public static bool VSync { get; private set; } = true;
+
+    /// <summary>Список доступных разрешений (без дублей, по возрастанию площади).</summary>
+    public static List<Vector2Int> Resolutions { get; private set; } = new List<Vector2Int>();
+
     private static bool _loaded;
 
     public static void Load()
@@ -53,9 +84,45 @@ public static class Settings
         ShadowMode = Mathf.Clamp(PlayerPrefs.GetInt(KeyShadow, 1), 0, 2);
         ViewDistance = Mathf.Clamp(PlayerPrefs.GetFloat(KeyView, 600f), 300f, 900f);
         ShowFps = PlayerPrefs.GetInt(KeyFps, 0) == 1;
+
+        ResolutionWidth = PlayerPrefs.GetInt(KeyResW, 0);
+        ResolutionHeight = PlayerPrefs.GetInt(KeyResH, 0);
+        ScreenMode = Mathf.Clamp(PlayerPrefs.GetInt(KeyScreenMode, 0), 0, 2);
+        QualityLevel = Mathf.Clamp(PlayerPrefs.GetInt(KeyQuality, 1), 0, 2);
+        AntiAliasing = PlayerPrefs.GetInt(KeyAA, 0);
+        VSync = PlayerPrefs.GetInt(KeyVSync, 1) == 1;
+
+        BuildResolutionList();
     }
 
-    /// <summary>Применить к звуку, камере, солнцу и счётчику кадров.</summary>
+    private static void BuildResolutionList()
+    {
+        if (Resolutions.Count > 0) return;
+        var seen = new HashSet<string>();
+
+        foreach (var r in Screen.resolutions)
+        {
+            if (r.width < 800 || r.height < 600) continue;
+            string key = r.width + "x" + r.height;
+            if (!seen.Add(key)) continue;
+            Resolutions.Add(new Vector2Int(r.width, r.height));
+        }
+
+        Resolutions.Sort((a, b) => (a.x * a.y).CompareTo(b.x * b.y));
+        if (Resolutions.Count == 0)
+            Resolutions.Add(new Vector2Int(Mathf.Max(1024, Screen.width), Mathf.Max(600, Screen.height)));
+    }
+
+    /// <summary>Текущее разрешение: выбранное или фактическое.</summary>
+    public static Vector2Int CurrentResolution =>
+        ResolutionWidth > 0 && ResolutionHeight > 0
+            ? new Vector2Int(ResolutionWidth, ResolutionHeight)
+            : new Vector2Int(Screen.width, Screen.height);
+
+    /// <summary>
+    /// Применить к звуку, камере, солнцу, качеству и экрану. Разрешение не трогаем,
+    /// если игра запущена с -screen-width/-screen-height (так работают тесты и скриншоты).
+    /// </summary>
     public static void Apply()
     {
         Load();
@@ -73,6 +140,91 @@ public static class Settings
             sun.shadows = ShadowMode == 0 ? LightShadows.None
                          : ShadowMode == 1 ? LightShadows.Soft
                          : LightShadows.Hard;
+
+        QualitySettings.SetQualityLevel(QualityLevel, true);
+        QualitySettings.antiAliasing = AntiAliasing;
+        QualitySettings.vSyncCount = VSync ? 1 : 0;
+
+        if (!HasResolutionArg() && ResolutionWidth > 0 && ResolutionHeight > 0)
+            Screen.SetResolution(ResolutionWidth, ResolutionHeight, ToFullScreenMode(ScreenMode));
+    }
+
+    private static bool HasResolutionArg()
+    {
+        foreach (var arg in System.Environment.GetCommandLineArgs())
+            if (arg == "-screen-width" || arg == "-screen-height") return true;
+        return false;
+    }
+
+    private static FullScreenMode ToFullScreenMode(int mode) =>
+        mode == 1 ? FullScreenMode.FullScreenWindow
+        : mode == 2 ? FullScreenMode.ExclusiveFullScreen
+        : FullScreenMode.Windowed;
+
+    public static void SetResolution(int width, int height)
+    {
+        Load();
+        ResolutionWidth = Mathf.Max(0, width);
+        ResolutionHeight = Mathf.Max(0, height);
+        PlayerPrefs.SetInt(KeyResW, ResolutionWidth);
+        PlayerPrefs.SetInt(KeyResH, ResolutionHeight);
+        if (!HasResolutionArg() && ResolutionWidth > 0 && ResolutionHeight > 0)
+            Screen.SetResolution(ResolutionWidth, ResolutionHeight, ToFullScreenMode(ScreenMode));
+    }
+
+    public static void SetScreenMode(int mode)
+    {
+        Load();
+        ScreenMode = Mathf.Clamp(mode, 0, 2);
+        PlayerPrefs.SetInt(KeyScreenMode, ScreenMode);
+        var res = CurrentResolution;
+        Screen.SetResolution(res.x, res.y, ToFullScreenMode(ScreenMode));
+    }
+
+    public static void SetQualityLevel(int level)
+    {
+        Load();
+        QualityLevel = Mathf.Clamp(level, 0, 2);
+        PlayerPrefs.SetInt(KeyQuality, QualityLevel);
+        QualitySettings.SetQualityLevel(QualityLevel, true);
+    }
+
+    public static void SetAntiAliasing(int aa)
+    {
+        Load();
+        AntiAliasing = aa <= 0 ? 0 : (aa <= 2 ? 2 : 4);
+        PlayerPrefs.SetInt(KeyAA, AntiAliasing);
+        QualitySettings.antiAliasing = AntiAliasing;
+    }
+
+    public static void SetVSync(bool on)
+    {
+        Load();
+        VSync = on;
+        PlayerPrefs.SetInt(KeyVSync, on ? 1 : 0);
+        QualitySettings.vSyncCount = on ? 1 : 0;
+    }
+
+    /// <summary>Сброс только видеонастроек: 1280×720, окно, среднее качество, без сглаживания.</summary>
+    public static void ResetVideo()
+    {
+        ResolutionWidth = 1280;
+        ResolutionHeight = 720;
+        ScreenMode = 0;
+        QualityLevel = 1;
+        AntiAliasing = 0;
+        VSync = true;
+
+        PlayerPrefs.SetInt(KeyResW, ResolutionWidth);
+        PlayerPrefs.SetInt(KeyResH, ResolutionHeight);
+        PlayerPrefs.SetInt(KeyScreenMode, ScreenMode);
+        PlayerPrefs.SetInt(KeyQuality, QualityLevel);
+        PlayerPrefs.SetInt(KeyAA, AntiAliasing);
+        PlayerPrefs.SetInt(KeyVSync, 1);
+
+        Apply();
+        if (!HasResolutionArg())
+            Screen.SetResolution(ResolutionWidth, ResolutionHeight, FullScreenMode.Windowed);
     }
 
     public static void SetVolume(float value)
@@ -140,6 +292,12 @@ public static class Settings
         ShadowMode = 1;
         ViewDistance = 600f;
         ShowFps = false;
+        ResolutionWidth = 0;
+        ResolutionHeight = 0;
+        ScreenMode = 0;
+        QualityLevel = 1;
+        AntiAliasing = 0;
+        VSync = true;
 
         PlayerPrefs.SetFloat(KeyVolume, MasterVolume);
         PlayerPrefs.SetFloat(KeySens, MouseSensitivity);
@@ -148,6 +306,12 @@ public static class Settings
         PlayerPrefs.SetInt(KeyShadow, ShadowMode);
         PlayerPrefs.SetFloat(KeyView, ViewDistance);
         PlayerPrefs.SetInt(KeyFps, 0);
+        PlayerPrefs.SetInt(KeyResW, 0);
+        PlayerPrefs.SetInt(KeyResH, 0);
+        PlayerPrefs.SetInt(KeyScreenMode, 0);
+        PlayerPrefs.SetInt(KeyQuality, 1);
+        PlayerPrefs.SetInt(KeyAA, 0);
+        PlayerPrefs.SetInt(KeyVSync, 1);
         Apply();
     }
 }

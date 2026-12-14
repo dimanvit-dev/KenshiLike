@@ -16,6 +16,10 @@ public class GameBootstrap : MonoBehaviour
 
     private void Awake()
     {
+        // Настройки читаем до создания камеры: разрешение и качество должны примениться раньше сцены
+        Settings.Load();
+        Settings.Apply();
+
         GameAudio.EnsureInit();
 
         // Новая игра: снаряжение и статы по умолчанию; сохранение ниже их перезапишет

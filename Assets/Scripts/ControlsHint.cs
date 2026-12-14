@@ -14,6 +14,7 @@ public class ControlsHint : MonoBehaviour
     private GUIStyle _labelStyle, _buttonStyle, _titleStyle, _dimStyle, _subStyle;
     private bool _gameOver;
     private bool _paused;
+    private int _pauseTab;    // 0 — игра, 1 — видео (M23)
     private bool _helpOpen;   // полный список управления по F1
     private string _deathReason = "";
     private Transform _player;
@@ -321,7 +322,7 @@ public class ControlsHint : MonoBehaviour
         { "N", "большая карта мира (900 м): ЛКМ — метка, ПКМ — снять" },
         { "F1", "это окно" },
         { "F3", "счётчик кадров вкл/выкл" },
-        { "ESC", "пауза: продолжить / сохранить / настройки (звук, мышь, обзор) / выход" },
+        { "ESC", "пауза: продолжить / настройки игры и видео (разрешение, экран, качество) / выход" },
     };
 
     /// <summary>Полный список управления по F1: две колонки «клавиша — действие».</summary>
@@ -372,30 +373,120 @@ public class ControlsHint : MonoBehaviour
     private void DrawPauseMenu()
     {
         GUI.Box(new Rect(0f, 0f, Screen.width, Screen.height), "", _dimStyle);
-        GUI.Label(new Rect(0f, Screen.height * 0.05f, Screen.width, 80f), "ПАУЗА", _titleStyle);
+        GUI.Label(new Rect(0f, Screen.height * 0.03f, Screen.width, 80f), "ПАУЗА", _titleStyle);
 
-        float bw = 240f, bh = 42f;
+        float bw = 240f, bh = 40f;
         float x = Screen.width * 0.5f - bw * 0.5f;
-        float y = Screen.height * 0.16f;
+        float y = Screen.height * 0.13f;
 
         if (GUI.Button(new Rect(x, y, bw, bh), "Продолжить (ESC)", _buttonStyle))
             SetPaused(false);
-        if (GUI.Button(new Rect(x, y + bh + 8f, bw, bh), "Новая игра", _buttonStyle))
+        if (GUI.Button(new Rect(x, y + bh + 6f, bw, bh), "Новая игра", _buttonStyle))
         {
             SaveSystem.Delete();
             AppRestart.Restart("-newgame");
         }
-        if (GUI.Button(new Rect(x, y + 2f * (bh + 8f), bw, bh), "Выход в Windows", _buttonStyle))
+        if (GUI.Button(new Rect(x, y + 2f * (bh + 6f), bw, bh), "Выход в Windows", _buttonStyle))
         {
             SaveSystem.SaveTo(1);
             Application.Quit();
         }
 
-        float blockY = DrawSlotsBlock(x, y + 3f * (bh + 8f) + 4f, bw);
-        DrawSettingsBlock(x, blockY, bw);
+        // Вкладки: «Игра» (сохранения, звук, мышь) и «Видео» (разрешение, экран, качество)
+        float tabsY = y + 3f * (bh + 6f) + 2f;
+        float half = (bw - 8f) * 0.5f;
+        if (GUI.Button(new Rect(x, tabsY, half, 28f), _pauseTab == 0 ? "● Игра" : "Игра", _buttonStyle))
+            _pauseTab = 0;
+        if (GUI.Button(new Rect(x + half + 8f, tabsY, half, 28f), _pauseTab == 1 ? "● Видео" : "Видео", _buttonStyle))
+            _pauseTab = 1;
 
-        GUI.Label(new Rect(0f, Screen.height - 46f, Screen.width, 24f),
+        float contentY = tabsY + 36f;
+        if (_pauseTab == 0)
+        {
+            contentY = DrawSlotsBlock(x, contentY, bw);
+            DrawSettingsBlock(x, contentY, bw);
+        }
+        else
+        {
+            DrawVideoBlock(x, contentY, bw);
+        }
+
+        GUI.Label(new Rect(0f, Screen.height - 40f, Screen.width, 24f),
             "F1 — полный список управления   |   F5/F9 — быстрый слот 1", _subStyle);
+    }
+
+    /// <summary>Видеонастройки (M23): разрешение, режим экрана, качество, сглаживание, VSync, тени, дальность.</summary>
+    private void DrawVideoBlock(float x, float y, float w)
+    {
+        Settings.Load();
+
+        // Видео-строки шире основной колонки: длинные подписи не должны обрезаться
+        const float vw = 340f;
+        float vx = Screen.width * 0.5f - vw * 0.5f;
+        w = vw;
+        x = vx;
+
+        var small = new GUIStyle(GUI.skin.label) { fontSize = 13, alignment = TextAnchor.MiddleLeft };
+        small.normal.textColor = new Color(0.85f, 0.83f, 0.75f);
+
+        // Разрешение: ◀ 1280×720 ▶
+        var res = Settings.CurrentResolution;
+        GUI.Label(new Rect(x, y, w, 18f), $"Разрешение: {res.x}×{res.y}", small);
+        y += 20f;
+
+        int idx = Settings.Resolutions.FindIndex(r => r.x == res.x && r.y == res.y);
+        if (idx < 0) idx = 0;
+
+        if (GUI.Button(new Rect(x, y, 30f, 24f), "◀", _buttonStyle))
+        {
+            int next = (idx - 1 + Settings.Resolutions.Count) % Settings.Resolutions.Count;
+            var r = Settings.Resolutions[next];
+            Settings.SetResolution(r.x, r.y);
+        }
+        if (GUI.Button(new Rect(x + w - 30f, y, 30f, 24f), "▶", _buttonStyle))
+        {
+            int next = (idx + 1) % Settings.Resolutions.Count;
+            var r = Settings.Resolutions[next];
+            Settings.SetResolution(r.x, r.y);
+        }
+        GUI.Label(new Rect(x + 34f, y, w - 68f, 24f),
+            $"{res.x} × {res.y}   ({idx + 1}/{Settings.Resolutions.Count})", small);
+
+        y += 30f;
+        string modeName = Settings.ScreenMode == 0 ? "окно"
+                        : Settings.ScreenMode == 1 ? "полноэкранное окно" : "полный экран";
+        if (GUI.Button(new Rect(x, y, w, 24f), $"Экран: {modeName}", _buttonStyle))
+            Settings.SetScreenMode((Settings.ScreenMode + 1) % 3);
+
+        y += 28f;
+        string qualityName = Settings.QualityLevel == 0 ? "низкое"
+                           : Settings.QualityLevel == 1 ? "среднее" : "высокое";
+        if (GUI.Button(new Rect(x, y, w, 24f), $"Качество: {qualityName}", _buttonStyle))
+            Settings.SetQualityLevel((Settings.QualityLevel + 1) % 3);
+
+        y += 28f;
+        string aaName = Settings.AntiAliasing <= 0 ? "выкл"
+                      : (Settings.AntiAliasing <= 2 ? "2×" : "4×");
+        if (GUI.Button(new Rect(x, y, w, 24f), $"Сглаживание: {aaName}", _buttonStyle))
+            Settings.SetAntiAliasing(Settings.AntiAliasing <= 0 ? 2 : (Settings.AntiAliasing <= 2 ? 4 : 0));
+
+        y += 28f;
+        if (GUI.Button(new Rect(x, y, w, 24f), $"VSync: {(Settings.VSync ? "вкл" : "выкл")}", _buttonStyle))
+            Settings.SetVSync(!Settings.VSync);
+
+        y += 28f;
+        string shadowName = Settings.ShadowMode == 0 ? "выкл" : (Settings.ShadowMode == 1 ? "мягкие" : "жёсткие");
+        if (GUI.Button(new Rect(x, y, w, 24f), $"Тени: {shadowName}", _buttonStyle))
+            Settings.SetShadowMode((Settings.ShadowMode + 1) % 3);
+
+        y += 28f;
+        if (GUI.Button(new Rect(x, y, w, 24f), $"Дальность: {Settings.ViewDistance:0} м", _buttonStyle))
+            Settings.SetViewDistance(Settings.ViewDistance >= 800f ? 300f
+                                    : (Settings.ViewDistance >= 500f ? 900f : 600f));
+
+        y += 30f;
+        if (GUI.Button(new Rect(x, y, w, 28f), "Сбросить видео", _buttonStyle))
+            Settings.ResetVideo();
     }
 
     /// <summary>Три слота сохранений: сохранить/загрузить кнопками, F5/F9 — слот 1.</summary>
@@ -467,16 +558,6 @@ public class ControlsHint : MonoBehaviour
         if (hints != Settings.ShowHints) Settings.SetShowHints(hints);
 
         y += labelH + 6f;
-        string shadowName = Settings.ShadowMode == 0 ? "выкл" : (Settings.ShadowMode == 1 ? "мягкие" : "жёсткие");
-        if (GUI.Button(new Rect(x, y, w, 24f), $"Тени: {shadowName}", _buttonStyle))
-            Settings.SetShadowMode((Settings.ShadowMode + 1) % 3);
-
-        y += 28f;
-        if (GUI.Button(new Rect(x, y, w, 24f), $"Дальность: {Settings.ViewDistance:0} м", _buttonStyle))
-            Settings.SetViewDistance(Settings.ViewDistance >= 800f ? 300f
-                                    : (Settings.ViewDistance >= 500f ? 900f : 600f));
-
-        y += 28f;
         if (GUI.Button(new Rect(x, y, w, 24f), $"Счётчик FPS: {(Settings.ShowFps ? "вкл" : "выкл")}", _buttonStyle))
             Settings.SetShowFps(!Settings.ShowFps);
 
