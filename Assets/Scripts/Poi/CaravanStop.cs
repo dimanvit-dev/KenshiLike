@@ -156,7 +156,8 @@ namespace Poi
             // Собрать меш
             Mesh stopMesh = batch.Build("CaravanStop");
             var stopGo = new GameObject("CaravanStop");
-            stopGo.transform.position = center;
+            // Меш уже собран в мировых координатах (Batch.Add) — объект остаётся в нуле.
+            // stopGo.transform.position = center;
             stopGo.AddComponent<MeshFilter>().mesh = stopMesh;
             stopGo.AddComponent<MeshRenderer>().sharedMaterial = woodMat;
 

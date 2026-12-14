@@ -142,7 +142,8 @@ namespace Poi
             // Собрать меш
             Mesh shrineMesh = batch.Build("Shrine");
             var shrineGo = new GameObject("Shrine");
-            shrineGo.transform.position = center;
+            // Меш уже собран в мировых координатах (Batch.Add) — объект остаётся в нуле.
+            // shrineGo.transform.position = center;
             shrineGo.AddComponent<MeshFilter>().mesh = shrineMesh;
             shrineGo.AddComponent<MeshRenderer>().sharedMaterial = stoneMat;
 

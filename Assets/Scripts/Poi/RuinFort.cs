@@ -183,7 +183,8 @@ namespace Poi
             // Собрать меш
             Mesh fortMesh = batch.Build("RuinFort");
             var fortGo = new GameObject("RuinFort");
-            fortGo.transform.position = center;
+            // Меш уже собран в мировых координатах (Batch.Add) — объект остаётся в нуле.
+            // fortGo.transform.position = center;
             fortGo.AddComponent<MeshFilter>().mesh = fortMesh;
             fortGo.AddComponent<MeshRenderer>().sharedMaterial = stoneMat;
             fortGo.AddComponent<MeshCollider>();

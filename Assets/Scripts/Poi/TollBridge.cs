@@ -137,7 +137,8 @@ namespace Poi
             // Собрать меш
             Mesh bridgeMesh = batch.Build("TollBridge");
             var bridgeGo = new GameObject("TollBridge");
-            bridgeGo.transform.position = center;
+            // Меш уже собран в мировых координатах (Batch.Add) — объект остаётся в нуле.
+            // bridgeGo.transform.position = center;
             bridgeGo.AddComponent<MeshFilter>().mesh = bridgeMesh;
             bridgeGo.AddComponent<MeshRenderer>().sharedMaterial = woodMat;
 

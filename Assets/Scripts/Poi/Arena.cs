@@ -143,7 +143,8 @@ namespace Poi
             // Собрать меш
             Mesh arenaMesh = batch.Build("Arena");
             var arenaGo = new GameObject("Arena");
-            arenaGo.transform.position = center;
+            // Меш уже собран в мировых координатах (Batch.Add) — объект остаётся в нуле.
+            // arenaGo.transform.position = center;
             arenaGo.AddComponent<MeshFilter>().mesh = arenaMesh;
             arenaGo.AddComponent<MeshRenderer>().sharedMaterial = stoneMat;
             arenaGo.AddComponent<MeshCollider>();
