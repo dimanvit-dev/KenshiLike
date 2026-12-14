@@ -23,6 +23,71 @@ public class NightWatch : MonoBehaviour
     {
         _instance = this;
         InvokeRepeating(nameof(Tick), 45f, 45f);
+        InvokeRepeating(nameof(FireTick), 1f, 0.5f); // B-19: факелы и бюджет света
+    }
+
+    // B-19: ночной режим — факелы у патрульных, 2–3 охранника с факелами у каждого костра
+    private bool _nightApplied;
+    private readonly List<Bandit> _fireGuards = new List<Bandit>();
+
+    /// <summary>B-19: сколько бойцов сейчас греются у костров с факелами (диагностика).</summary>
+    public static int FireGuardCount => _instance != null ? _instance._fireGuards.Count : 0;
+
+    private void FireTick()
+    {
+        var player = GameObject.Find("Player");
+        Torch.BudgetTick(player != null ? player.transform.position : Vector3.zero); // свет — не более ~10 факелов на сцену
+
+        bool night = DayNightCycle.IsNight;
+        if (night == _nightApplied) return;
+        _nightApplied = night;
+        if (night) NightFalls(); else DayBreaks();
+    }
+
+    /// <summary>Ночь: патрульные зажигают факелы, у каждого костра 2–3 бойца становятся на пост.</summary>
+    private void NightFalls()
+    {
+        foreach (var b in PatrolManager.AllMembers())
+            if (b != null && !b.IsDead)
+                b.SetTorch(true);
+
+        _fireGuards.Clear();
+        foreach (var camp in BanditCamp.Camps)
+        {
+            int want = Random.Range(2, 4); // 2–3 охранника
+            int taken = 0;
+            foreach (var b in Bandit.All)
+            {
+                if (taken >= want) break;
+                if (b == null || b.IsDead || !b.Hostile || b.CurrentFaction != camp.faction) continue;
+                if (b.IsBoss || b.IsRaider || b.HasForcedTarget || b.IsCompanion) continue;
+                if ((b.Home - camp.center).magnitude > 16f) continue;
+
+                // Место у костра: в стороне от наковальни и верстака (те стоят под 30° и 330°)
+                float ang = (90f + taken * 90f) * Mathf.Deg2Rad;
+                Vector3 spot = camp.center + new Vector3(Mathf.Cos(ang) * 2.8f, 0f, Mathf.Sin(ang) * 2.8f);
+                b.SetForcedTarget(spot); // идёт к костру и стоит; врагов по-прежнему видит и бьёт
+                b.SetTorch(true);
+                _fireGuards.Add(b);
+                taken++;
+            }
+        }
+
+        int withTorch = 0;
+        foreach (var b in PatrolManager.AllMembers())
+            if (b != null && !b.IsDead && b.HasTorch) withTorch++;
+        Debug.Log($"[Night] факелы зажжены: патрульных с факелами {withTorch}, у костров стоят {_fireGuards.Count}");
+    }
+
+    /// <summary>Рассвет: факелы гаснут (свет выключен), охрана возвращается к обычной жизни.</summary>
+    private void DayBreaks()
+    {
+        Torch.ExtinguishAll();
+        foreach (var b in _fireGuards)
+            if (b != null && !b.IsDead)
+                b.SetForcedTarget(null);
+        _fireGuards.Clear();
+        Debug.Log("[Night] рассвет: факелы погашены, охрана у костров разошлась");
     }
 
     private void Tick()

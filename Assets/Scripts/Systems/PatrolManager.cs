@@ -103,6 +103,18 @@ public class PatrolManager : MonoBehaviour
         if (Random.value < 0.25f)
             bandit.SetArcher(true);
 
+        if (DayNightCycle.IsNight)
+            bandit.SetTorch(true); // B-19: ночью патрульные с факелами
+
         return bandit;
+    }
+
+    /// <summary>B-19: все бойцы патрулей (факелы ночью развешивает NightWatch).</summary>
+    public static List<Bandit> AllMembers()
+    {
+        var list = new List<Bandit>();
+        if (_instance == null) return list;
+        foreach (var p in _instance._patrols) list.AddRange(p.members);
+        return list;
     }
 }

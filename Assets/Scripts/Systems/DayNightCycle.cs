@@ -51,6 +51,10 @@ public class DayNightCycle : MonoBehaviour
 
     private void Start()
     {
+        // Скрытый флаг -night: начать ночью (скриншоты и самопроверки ночных систем)
+        foreach (var arg in System.Environment.GetCommandLineArgs())
+            if (arg == "-night") _timeOfDay = 22f;
+
         _sun = SunOverride;
         if (_sun == null)
         {

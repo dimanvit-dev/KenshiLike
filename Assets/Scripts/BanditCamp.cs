@@ -259,6 +259,7 @@ public class BanditCamp : MonoBehaviour
 
         // Костёр: камни в круг + брёвна
         _firePos = transform.position;
+        Torch.RegisterFire(_firePos); // B-19: костёр — источник огня, волки к нему не подходят
         for (int i = 0; i < 6; i++)
         {
             float ang = i / 6f * Mathf.PI * 2f;
@@ -353,6 +354,11 @@ public class BanditCamp : MonoBehaviour
             ProceduralMesh.TRS(basePos + new Vector3(1.5f, towerHeight * 0.5f, 0f),
                 Quaternion.Euler(0f, 0f, -30f), new Vector3(0.4f, towerHeight, 0.1f)),
             WoodCol, SurfaceCodes.Wood);
+    }
+
+    private void OnDestroy()
+    {
+        Torch.UnregisterFire(_firePos);
     }
 
     private void Update()
