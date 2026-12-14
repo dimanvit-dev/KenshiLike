@@ -205,6 +205,7 @@ public class GameBootstrap : MonoBehaviour
         go.AddComponent<Samurai>();
         go.AddComponent<Knockout>();  // должен быть до SwordCombat: тот кэширует ссылку
         var combat = go.AddComponent<SwordCombat>();
+        go.AddComponent<AdventureStats>(); // P — статистика приключения
         go.AddComponent<Healing>();   // H — перевязка бинтом (и обработка ран)
         go.AddComponent<Hunger>();    // B — еда, сытость и истощение
         Wounds.Clear();               // новая игра: герой без ран

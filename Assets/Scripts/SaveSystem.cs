@@ -34,6 +34,9 @@ public class SaveData
 
     public int[] wounds;   // раны: [рука, нога], 0 — цел, 1 — лёгкая, 2 — тяжёлая
     public float hunger = 90f;
+    public int days;              // сутки в пустоши (AdventureStats)
+    public float travelled;       // пройдено метров
+    public float playtime;        // время в игре, секунды
     public List<SaveEntry> wear = new List<SaveEntry>();   // износ снаряжения, проценты
     public List<string> companions = new List<string>();   // наёмники: "уровень|x|z"
 }
@@ -94,7 +97,10 @@ public static class SaveSystem
             armorId = Equipment.ArmorId,
             wounds = Wounds.ToSave(),
             hunger = Hunger.Value,
-            wear = Equipment.WearSnapshot()
+            wear = Equipment.WearSnapshot(),
+            days = AdventureStats.Days,
+            travelled = AdventureStats.Travelled,
+            playtime = AdventureStats.Playtime
         };
         foreach (var kv in Inventory.Entries)
             data.items.Add(new SaveEntry { key = kv.Key, value = kv.Value });
@@ -152,6 +158,9 @@ public static class SaveSystem
             var p = GameObject.Find("Player");
             if (p != null && data.playerPos != null && data.playerPos.Length == 3)
                 p.transform.position = new Vector3(data.playerPos[0], data.playerPos[1], data.playerPos[2]);
+
+            AdventureStats.Restore(data.days, data.travelled, data.playtime,
+                                   p != null ? p.transform.position : Vector3.zero);
 
             // Максимум здоровья вырос вместе со статами — начинаем с полным
             var combat = p != null ? p.GetComponent<SwordCombat>() : null;
