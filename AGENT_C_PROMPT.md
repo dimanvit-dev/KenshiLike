@@ -48,7 +48,8 @@ git merge --ff-only origin/main
 - **Свои файлы:** только `Assets/Scripts/Poi/*.cs` (папку создай сам; `.meta` Unity сделает).
   **Единственное исключение** — одна строка подключения в `GameBootstrap.cs`:
   `gameObject.AddComponent<PoiManager>();`. Перед правкой — строка в журнале `TASKS.md`:
-  «беру `GameBootstrap.cs` — подключение POI», сама правка минимальна (одна строка).
+  «беру `GameBootstrap.cs` — подключение POI», а в теле коммита — та же строка
+  «беру GameBootstrap.cs — подключение POI» (по ней мой скрипт слияния пропускает чужой файл).
 - Больше ничего чужого не редактировать. Не трогать `WorldGenerator`, `SpawnDirector`, `Bandit`,
   `BanditCamp`, `Wolf`, `Systems/*`, `Minimap`, `BigMapUI`, `ControlsHint`, `SaveSystem`, `Equipment`,
   `SwordCombat`, `Samurai`, `PlayerController`, шейдеры и текстуры.
