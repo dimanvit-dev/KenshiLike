@@ -139,6 +139,21 @@ namespace Poi
                 batch.Add(clothMesh, clothTrs, clothMat.color, SurfaceCodes.Flat);
             }
 
+            // Камни вокруг святилища (5-7 штук)
+            var rockMat = GameShaders.CreateMaterial(new Color(0.50f, 0.48f, 0.45f));
+            var rockMesh = ProceduralMesh.Prim(PrimitiveType.Cube);
+            for (int i = 0; i < 6; i++)
+            {
+                float angle = i / 6f * Mathf.PI * 2f;
+                float radius = 4f + Random.Range(-0.5f, 0.5f);
+                float rx = center.x + Mathf.Cos(angle) * radius;
+                float rz = center.z + Mathf.Sin(angle) * radius;
+                Vector3 rockPos = new Vector3(rx, _world.GetHeight(rx, rz) + 0.2f, rz);
+                Quaternion rockRot = Quaternion.Euler(Random.Range(-10f, 10f), Random.Range(0f, 360f), Random.Range(-10f, 10f));
+                Matrix4x4 rockTrs = ProceduralMesh.TRS(rockPos, rockRot, new Vector3(0.4f, 0.4f, 0.4f));
+                batch.Add(rockMesh, rockTrs, rockMat.color, SurfaceCodes.Stone);
+            }
+
             // Собрать меш
             Mesh shrineMesh = batch.Build("Shrine");
             var shrineGo = new GameObject("Shrine");
