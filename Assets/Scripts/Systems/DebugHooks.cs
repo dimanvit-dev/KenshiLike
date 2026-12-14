@@ -5,15 +5,17 @@ using UnityEngine;
 ///   -loottest   — трупы и обыск по F (B-17);
 ///   -haggletest — торг и «Продать всё» без еды (B-18);
 ///   -torchtest  — факел у героя и волки (с -night), сводка [TorchTest] раз в 5 с (B-19);
-///   -campshot   — герой в 26 м от ближайшего лагеря (кадр охраны у костра, с -night).
-/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest] в Player.log.
+///   -campshot   — герой в 24 м от ближайшего лагеря (кадр охраны у костра, с -night);
+///   -bosstest   — главарь лагеря 3-го тира и деморализация (B-20), сводка [BossTest];
+///   -chiefshot  — герой у лагеря 3-го тира (кадр главаря со знаменем).
+/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest] в Player.log.
 /// </summary>
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep;
     private float _nextTorchLog;
 
     // Перенос героя с «удержанием» над землёй, пока под ним не появится коллайдер чанка
@@ -30,8 +32,10 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-haggletest") _haggle = true;
             else if (arg == "-torchtest") _torch = true;
             else if (arg == "-campshot") _campShot = true;
+            else if (arg == "-bosstest") _boss = true;
+            else if (arg == "-chiefshot") _chiefShot = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -99,24 +103,51 @@ public class DebugHooks : MonoBehaviour
         if (_campShot && _campStep == 0 && _t >= 1.5f)
         {
             _campStep = 1;
-            var camps = BanditCamp.Camps;
-            var player = GameObject.Find("Player");
-            var world = WorldGenerator.Instance;
-            if (camps.Count > 0 && player != null && world != null)
+            MoveToCamp(false);
+        }
+
+        if (_chiefShot && _campStep == 0 && _t >= 1.5f)
+        {
+            _campStep = 1;
+            MoveToCamp(true);
+        }
+
+        if (_boss && _bossStep == 0 && _t >= 2.5f)
+        {
+            _bossStep = 1;
+            Debug.Log("[BossTest] " + BanditCamp.SelfTest());
+        }
+    }
+
+    /// <summary>Герой в 24 м к югу от лагеря: ближайшего к старту или самого сильного лагеря 3-го тира (кадр главаря).</summary>
+    private static void MoveToCamp(bool chieftainCamp)
+    {
+        var camps = BanditCamp.Camps;
+        var player = GameObject.Find("Player");
+        var world = WorldGenerator.Instance;
+        if (camps.Count == 0 || player == null || world == null) return;
+
+        BanditCamp.CampInfo pick = null;
+        if (chieftainCamp)
+        {
+            foreach (var c in camps)
+                if (c.tier >= 3 && (pick == null || c.tier > pick.tier)) pick = c;
+        }
+        else
+        {
+            float best = float.MaxValue;
+            foreach (var c in camps)
             {
-                BanditCamp.CampInfo nearest = camps[0];
-                float best = float.MaxValue;
-                foreach (var c in camps)
-                {
-                    float d = new Vector2(c.center.x - player.transform.position.x, c.center.z - player.transform.position.z).magnitude;
-                    if (d < best) { best = d; nearest = c; }
-                }
-                Vector3 p = nearest.center + new Vector3(0f, 0f, -26f); // к югу от лагеря: костёр перед героем
-                p.y = world.GetHeight(p.x, p.z);
-                MovePlayer(p);
-                Debug.Log($"[CampShot] герой в 26 м к югу от лагеря {Factions.Russian(nearest.faction)} ({nearest.center.x:0},{nearest.center.z:0})");
+                float d = new Vector2(c.center.x - player.transform.position.x, c.center.z - player.transform.position.z).magnitude;
+                if (d < best) { best = d; pick = c; }
             }
         }
+        if (pick == null) return;
+
+        Vector3 p = pick.center + new Vector3(0f, 0f, -24f); // к югу от лагеря: костёр перед героем
+        p.y = world.GetHeight(p.x, p.z);
+        MovePlayer(p);
+        Debug.Log($"[CampShot] герой в 24 м к югу от лагеря {Factions.Russian(pick.faction)} тира {pick.tier} ({pick.center.x:0},{pick.center.z:0})");
     }
 
     private static void SetupTorchTest()

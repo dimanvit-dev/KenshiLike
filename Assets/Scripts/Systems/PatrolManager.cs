@@ -96,6 +96,8 @@ public class PatrolManager : MonoBehaviour
         go.transform.position = new Vector3(x, wg.GetHeight(x, z), z);
         go.transform.localScale = Vector3.one * Random.Range(0.95f, 1.1f);
         Bandit.ForceNextFaction(p.faction);
+        if (BanditCamp.IsDemoralizedAt(p.center))
+            Bandit.ForceNextDemoralized(); // B-20: патруль сломленного лагеря пополняется слабыми новичками
         var bandit = go.AddComponent<Bandit>();
         bandit.SetPatrol(p.center, 20f, 60f);
 
