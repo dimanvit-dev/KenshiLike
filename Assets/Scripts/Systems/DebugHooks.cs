@@ -14,14 +14,15 @@ using Poi;
 ///   -bountytest — охотники за головами при репутации −30 (B-23), сводка [BountyTest];
 ///   -allytest  — союзные патрули при репутации +30 (B-24), сводка [AllyTest];
 ///   -escorttest — сопровождение каравана (B-25), сводка [EscortTest].
-/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest] в Player.log.
+///   -guardtest  — найм охраны каравана за золото (B-27), сводка [GuardTest].
+/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest] в Player.log.
 /// </summary>
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep;
     private float _nextTorchLog;
     private float _koT;
     private float _nextKoLog;
@@ -49,8 +50,9 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-bountytest") _bounty = true;
             else if (arg == "-allytest") _ally = true;
             else if (arg == "-escorttest") _escort = true;
+            else if (arg == "-guardtest") _guard = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -138,6 +140,7 @@ public class DebugHooks : MonoBehaviour
         if (_bounty) BountyTick();
         if (_ally) AllyTick();
         if (_escort) EscortTick();
+        if (_guard) GuardTick();
     }
 
     /// <summary>
@@ -464,5 +467,63 @@ public class DebugHooks : MonoBehaviour
         }
         Debug.Log($"[TorchTest] факелов горит {Torch.LitCount}, со светом {Torch.LightCount}; волк–огонь мин. {min:0.0} м; " +
                   $"остановлено огнём {Wolf.FireRepels}, у огня сейчас {near}; охраны у костров {NightWatch.FireGuardCount}");
+    }
+
+    /// <summary>
+    /// B-27: найм охраны каравана — заспавнить караван, нанять охрану за 200 золота, проверить что бандиты появились.
+    /// Шаги: 2 с — заспавнить караван и нанять охрану, 5 с — сводка.
+    /// </summary>
+    private void GuardTick()
+    {
+        if (_guardStep == 0 && _t >= 2f)
+        {
+            _guardStep = 1;
+            // Заспавнить один караван
+            Caravan.SpawnAll(1);
+            Debug.Log("[GuardTest] караван заспавнен");
+
+            // Дать каравану появится и заспавнить охрану
+            Invoke(nameof(HireGuardsForTest), 1f);
+        }
+        else if (_guardStep == 1 && _t >= 5f)
+        {
+            _guardStep = 2;
+            int guards = CountCaravanGuards();
+            Debug.Log($"[GuardTest] сводка: охраны в мире {guards} (ожидание: 2–3)");
+        }
+    }
+
+    private void HireGuardsForTest()
+    {
+        // Найти первый караван и нанять охрану
+        var player = GameObject.Find("Player");
+        if (player == null) return;
+
+        // Ищем караван: у лидера каравана есть Trader на том же объекте, что и Bandit
+        Trader[] traders = FindObjectsOfType<Trader>();
+        foreach (var trader in traders)
+        {
+            var group = Caravan.FindGroupOf(trader);
+            if (group != null)
+            {
+                // Дать герою золото для найма
+                Inventory.Add("золото", 200);
+                bool hired = Caravan.HireGuards(group, 200);
+                Debug.Log($"[GuardTest] найм охраны: {hired}");
+                return;
+            }
+        }
+        Debug.Log("[GuardTest] торговец каравана не найден");
+    }
+
+    private int CountCaravanGuards()
+    {
+        int count = 0;
+        foreach (var b in Bandit.All)
+        {
+            if (b != null && !b.IsDead && b.gameObject.name == "CaravanGuard")
+                count++;
+        }
+        return count;
     }
 }

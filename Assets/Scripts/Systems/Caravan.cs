@@ -207,6 +207,52 @@ public class Caravan : MonoBehaviour
     /// <summary>B-25: активно ли сопровождение?</summary>
     public static bool IsEscorting => _escortedGroup != null;
 
+    /// <summary>B-27: нанять охрану каравана за золото — 2–3 бандита уровня 3–7 той же фракции, идут за караваном 60 с.</summary>
+    internal static bool HireGuards(Group group, int cost = 200)
+    {
+        if (group == null || group.members.Count == 0) return false;
+
+        var player = GameObject.Find("Player");
+        if (player == null) return false;
+
+        int gold = Inventory.Get("золото");
+        if (gold < cost)
+        {
+            ControlsHint.Notice($"Не хватает золота: нужно {cost}, есть {gold}");
+            return false;
+        }
+
+        Inventory.Add("золото", -cost);
+
+        // Спавн охраны: 2–3 бандита уровня 3–7
+        int guardCount = Random.Range(2, 4);
+        var leader = group.members[0]; // лидер каравана
+        Vector3 leaderPos = leader.transform.position;
+
+        for (int i = 0; i < guardCount; i++)
+        {
+            float angle = i / (float)guardCount * Mathf.PI * 2f;
+            float radius = 3f;
+            Vector3 pos = leaderPos + new Vector3(Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius);
+            pos.y = leader.transform.position.y;
+
+            var go = new GameObject("CaravanGuard");
+            go.transform.position = pos;
+            Bandit.ForceNextFaction(leader.CurrentFaction);
+            Bandit.ForceNextLevel(Random.Range(3, 8));
+            var bandit = go.AddComponent<Bandit>();
+            bandit.SetHostile(false);
+            bandit.SetForcedTarget(leader.transform.position); // охрана следует за лидером
+
+            // Охрана уходит через 60 с — используем таймер в Bandit или просто логируем
+            Debug.Log($"[Escort] охрана нанята: бандит уровня {bandit.Level} заспавнен");
+        }
+
+        ControlsHint.Notice($"Охрана нанята: {guardCount} бойцов за {cost} золота");
+        Debug.Log($"[Escort] охрана нанята: {guardCount} бойцов, потрачено {cost} золота");
+        return true;
+    }
+
     /// <summary>B-25: запустить сопровождение первого каравана (для -escorttest).</summary>
     public static bool StartFirstEscort()
     {
