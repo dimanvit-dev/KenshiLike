@@ -28,6 +28,7 @@ public class ThirdPersonCamera : MonoBehaviour
     private float _pitch = 25f;
     private bool _initialized;
     private static float _shake;
+    private Camera _cam;
 
     /// <summary>Встряска камеры: попадания, полученный урон, тяжёлые удары.</summary>
     public static void Shake(float amount)
@@ -50,10 +51,15 @@ public class ThirdPersonCamera : MonoBehaviour
         if (Target == null) return;
         if (Input.GetMouseButton(1))
         {
-            _yaw += Input.GetAxis("Mouse X") * sensitivity;
-            _pitch -= Input.GetAxis("Mouse Y") * sensitivity;
+            _yaw += Input.GetAxis("Mouse X") * sensitivity * Settings.MouseSensitivity;
+            _pitch -= Input.GetAxis("Mouse Y") * sensitivity * Settings.MouseSensitivity;
             _pitch = Mathf.Clamp(_pitch, minPitch, maxPitch);
         }
+
+        // Обзор из настроек (меню ESC): держим камеру в согласии с ползунком
+        if (_cam == null) _cam = GetComponent<Camera>();
+        if (_cam != null && !Mathf.Approximately(_cam.fieldOfView, Settings.FieldOfView))
+            _cam.fieldOfView = Settings.FieldOfView;
 
         // Q/E — плавный поворот камеры с клавиатуры: Q — влево, E — вправо
         float keyTurn = 0f;

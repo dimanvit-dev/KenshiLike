@@ -193,7 +193,8 @@ public class ControlsHint : MonoBehaviour
             }
 
             // Короткая строка-напоминание; полный список — по F1
-            GUI.Label(new Rect(16f, Screen.height - 30f, Screen.width - 32f, 24f), HintText(), _labelStyle);
+            if (Settings.ShowHints)
+                GUI.Label(new Rect(16f, Screen.height - 30f, Screen.width - 32f, 24f), HintText(), _labelStyle);
 
             // Здоровье и счётчик убийств
             var player = GameObject.Find("Player");
@@ -302,7 +303,7 @@ public class ControlsHint : MonoBehaviour
         { "M", "мини-карта: биомы, враги, лагеря" },
         { "N", "большая карта мира (900 м): ЛКМ — метка, ПКМ — снять" },
         { "F1", "это окно" },
-        { "ESC", "пауза: продолжить / сохранить / выход" },
+        { "ESC", "пауза: продолжить / сохранить / настройки (звук, мышь, обзор) / выход" },
     };
 
     /// <summary>Полный список управления по F1: две колонки «клавиша — действие».</summary>
@@ -353,29 +354,66 @@ public class ControlsHint : MonoBehaviour
     private void DrawPauseMenu()
     {
         GUI.Box(new Rect(0f, 0f, Screen.width, Screen.height), "", _dimStyle);
-        GUI.Label(new Rect(0f, Screen.height * 0.28f, Screen.width, 80f), "ПАУЗА", _titleStyle);
+        GUI.Label(new Rect(0f, Screen.height * 0.10f, Screen.width, 80f), "ПАУЗА", _titleStyle);
 
-        float bw = 240f, bh = 44f;
+        float bw = 240f, bh = 42f;
         float x = Screen.width * 0.5f - bw * 0.5f;
-        float y = Screen.height * 0.42f;
+        float y = Screen.height * 0.26f;
 
         if (GUI.Button(new Rect(x, y, bw, bh), "Продолжить (ESC)", _buttonStyle))
             SetPaused(false);
-        if (GUI.Button(new Rect(x, y + bh + 10f, bw, bh), "Сохранить (F5)", _buttonStyle))
+        if (GUI.Button(new Rect(x, y + bh + 8f, bw, bh), "Сохранить (F5)", _buttonStyle))
             SaveSystem.Save();
-        if (GUI.Button(new Rect(x, y + 2f * (bh + 10f), bw, bh), "Новая игра", _buttonStyle))
+        if (GUI.Button(new Rect(x, y + 2f * (bh + 8f), bw, bh), "Новая игра", _buttonStyle))
         {
             SaveSystem.Delete();
             AppRestart.Restart("-newgame");
         }
-        if (GUI.Button(new Rect(x, y + 3f * (bh + 10f), bw, bh), "Выход в Windows", _buttonStyle))
+        if (GUI.Button(new Rect(x, y + 3f * (bh + 8f), bw, bh), "Выход в Windows", _buttonStyle))
         {
             SaveSystem.Save();
             Application.Quit();
         }
 
-        GUI.Label(new Rect(0f, y + 4f * (bh + 10f) + 10f, Screen.width, 30f),
+        DrawSettingsBlock(x, y + 4f * (bh + 8f) + 4f, bw);
+
+        GUI.Label(new Rect(0f, Screen.height - 46f, Screen.width, 24f),
             "F1 — полный список управления   |   Новая игра стирает сохранение", _subStyle);
+    }
+
+    /// <summary>Настройки в паузе: громкость, мышь, обзор, подсказки. Применяются сразу.</summary>
+    private void DrawSettingsBlock(float x, float y, float w)
+    {
+        Settings.Load();
+
+        float labelH = 18f;
+        float sliderH = 18f;
+        float row = labelH + sliderH + 8f;
+
+        var small = new GUIStyle(GUI.skin.label) { fontSize = 13, alignment = TextAnchor.MiddleLeft };
+        small.normal.textColor = new Color(0.85f, 0.83f, 0.75f);
+
+        GUI.Label(new Rect(x, y, w, labelH), $"Громкость: {Settings.MasterVolume * 100f:0}%", small);
+        float v = GUI.HorizontalSlider(new Rect(x, y + labelH, w, sliderH), Settings.MasterVolume, 0f, 1f);
+        if (!Mathf.Approximately(v, Settings.MasterVolume)) Settings.SetVolume(v);
+
+        y += row;
+        GUI.Label(new Rect(x, y, w, labelH), $"Чувствительность мыши: ×{Settings.MouseSensitivity:0.00}", small);
+        float s = GUI.HorizontalSlider(new Rect(x, y + labelH, w, sliderH), Settings.MouseSensitivity, 0.3f, 2.5f);
+        if (!Mathf.Approximately(s, Settings.MouseSensitivity)) Settings.SetSensitivity(s);
+
+        y += row;
+        GUI.Label(new Rect(x, y, w, labelH), $"Обзор камеры: {Settings.FieldOfView:0}°", small);
+        float f = GUI.HorizontalSlider(new Rect(x, y + labelH, w, sliderH), Settings.FieldOfView, 50f, 85f);
+        if (!Mathf.Approximately(f, Settings.FieldOfView)) Settings.SetFov(f);
+
+        y += row;
+        bool hints = GUI.Toggle(new Rect(x, y, w, labelH + 4f), Settings.ShowHints, "Показывать подсказку внизу");
+        if (hints != Settings.ShowHints) Settings.SetShowHints(hints);
+
+        y += labelH + 8f;
+        if (GUI.Button(new Rect(x, y, w, 28f), "Сбросить настройки", _buttonStyle))
+            Settings.ResetToDefaults();
     }
 
     private static Texture2D MakeTex(int w, int h, Color col)

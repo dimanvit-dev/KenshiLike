@@ -34,6 +34,8 @@ public class GameBootstrap : MonoBehaviour
         _ = RuinLoot.Instance; // тайники лута в руинах (Agent B)
 
         var camGo = SpawnCameraRig();
+        Settings.Load();
+        Settings.Apply();   // громкость, обзор, чувствительность (меню ESC)
 
         var player = SpawnPlayer();
         camGo.GetComponent<ThirdPersonCamera>().Target = player.transform;
@@ -432,7 +434,8 @@ public class GameBootstrap : MonoBehaviour
         cam.backgroundColor = new Color(0.70f, 0.62f, 0.48f);   // пыльный горизонт
         cam.nearClipPlane = 0.1f;
         cam.farClipPlane = 600f;
-        cam.fieldOfView = 60f;
+        Settings.Load();
+        cam.fieldOfView = Settings.FieldOfView;
 
         camGo.AddComponent<ThirdPersonCamera>();
         camGo.AddComponent<AudioListener>();

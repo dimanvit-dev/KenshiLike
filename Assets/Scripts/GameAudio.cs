@@ -62,7 +62,8 @@ public static class GameAudio
             return (n * 0.55f + tone) * env;
         });
 
-        AudioListener.volume = 0.55f;
+        Settings.Load();
+        AudioListener.volume = Settings.MasterVolume;
     }
 
     private delegate float Sample(float t, int i);
