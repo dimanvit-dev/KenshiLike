@@ -1,4 +1,5 @@
 using UnityEngine;
+using Poi;
 
 /// <summary>
 /// Скрытые флаги запуска для самопроверки систем Agent B без ввода с клавиатуры:
@@ -8,18 +9,21 @@ using UnityEngine;
 ///   -campshot   — герой в 24 м от ближайшего лагеря (кадр охраны у костра, с -night);
 ///   -bosstest   — главарь лагеря 3-го тира и деморализация (B-20), сводка [BossTest];
 ///   -chiefshot  — герой у лагеря 3-го тира (кадр главаря со знаменем);
-///   -kotest     — интерес бандитов/волков к лежащему герою (B-21), сводка [KOTest].
-/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest] в Player.log.
+///   -kotest     — интерес бандитов/волков к лежащему герою (B-21), сводка [KOTest];
+///   -poitest    — выгрузка POI при сдвиге точки стриминга на 600 м (B-22), сводка [PoiTest].
+/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest] в Player.log.
 /// </summary>
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep;
     private float _nextTorchLog;
     private float _koT;
     private float _nextKoLog;
+    private float _poiOffset;
+    private float _nextPoiShift;
 
     // Перенос героя с «удержанием» над землёй, пока под ним не появится коллайдер чанка
     private static bool _holding;
@@ -38,8 +42,9 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-bosstest") _boss = true;
             else if (arg == "-chiefshot") _chiefShot = true;
             else if (arg == "-kotest") _ko = true;
+            else if (arg == "-poitest") _poi = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -123,6 +128,76 @@ public class DebugHooks : MonoBehaviour
         }
 
         if (_ko) KoTick();
+        if (_poi) PoiTick();
+    }
+
+    /// <summary>
+    /// B-22: сдвиг точки стриминга на 600 м вдоль X каждые 8 с — новые POI должны строиться,
+    /// старые за 600 м выгружаться, активных не больше лимитов; сундук арены не повторяется:
+    /// t=6 герой к сундуку арены (награда), t=36 точка стриминга возвращается к герою —
+    /// ячейка перестраивается, но сундук уже израсходован.
+    /// </summary>
+    private void PoiTick()
+    {
+        var player = GameObject.Find("Player");
+        if (_poiStep == 0 && _t >= 2f) { _poiStep = 1; _nextPoiShift = _t + 12f; PoiLog("старт"); }
+
+        if (_poiStep == 1 && _t >= 6f)
+        {
+            _poiStep = 2;
+            _poiGoldBefore = player != null ? Inventory.Get("золото") : 0;
+            PoiInfo arena = FindActive(PoiKind.Arena);
+            if (arena.Root != null)
+            {
+                MovePlayer(arena.Pos + new Vector3(0f, 0f, -14f)); // сундук у входа арены
+                Debug.Log($"[PoiTest] герой отправлен к сундуку арены ({arena.Pos.x:0},{arena.Pos.z:0})");
+            }
+        }
+        else if (_poiStep == 2 && _t >= 9f)
+        {
+            _poiStep = 3;
+            int after = player != null ? Inventory.Get("золото") : 0;
+            Debug.Log($"[PoiTest] сундук арены: золото { _poiGoldBefore } -> {after} (награда выдана один раз)");
+        }
+        else if (_poiStep == 3 && _t >= 12f)
+        {
+            _poiStep = 4;
+            if (player != null) MovePlayer(new Vector3(0f, 0f, 0f)); // герой обратно к точке стриминга
+        }
+
+        if (_poiStep >= 1 && _t >= _nextPoiShift)
+        {
+            _nextPoiShift = _t + 8f;
+            _poiOffset += 600f;
+            if (player != null) PoiManager.StreamFrom(new Vector3(_poiOffset, 0f, player.transform.position.z));
+            PoiLog($"сдвиг +{_poiOffset:0} м по X");
+        }
+
+        // t=38: точка стриминга возвращается к нулю — ячейки у героя перестраиваются,
+        // но израсходованные награды не повторяются
+        if (_poiStep == 4 && _t >= 38f)
+        {
+            _poiStep = 5;
+            PoiManager.StreamFrom(Vector3.zero);
+            int chests = UnityEngine.Object.FindObjectsOfType<Poi.ArenaChest>().Length;
+            Debug.Log($"[PoiTest] повторный проход: сундуков арены в сцене {chests} (ожидаемо 0 — ячейка израсходована), всего активных={PoiManager.All.Count}");
+        }
+    }
+
+    private int _poiGoldBefore;
+
+    private static PoiInfo FindActive(PoiKind kind)
+    {
+        foreach (var info in PoiManager.All)
+            if (info.Kind == kind) return info;
+        return default;
+    }
+
+    private void PoiLog(string phase)
+    {
+        Debug.Log($"[PoiTest] {phase}: арен={PoiManager.Count(PoiKind.Arena)}, фортов={PoiManager.Count(PoiKind.RuinFort)}, " +
+                  $"святилищ={PoiManager.Count(PoiKind.Shrine)}, мостов={PoiManager.Count(PoiKind.TollBridge)}, " +
+                  $"стоянок={PoiManager.Count(PoiKind.CaravanStop)}, всего активных={PoiManager.All.Count}");
     }
 
     /// <summary>

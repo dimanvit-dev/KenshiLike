@@ -25,27 +25,30 @@ namespace Poi
 
         /// <summary>
         /// C-7: Построить караванную стоянку в данной позиции (вызывается из PoiManager при стриминге).
+        /// B-22: всё содержимое — под корневым объектом ячейки (root).
         /// </summary>
-        public static void BuildAt(Vector3 center)
+        public static void BuildAt(Vector3 center, long cellKey, Transform root)
         {
             if (_world == null) return;
 
             // Построить геометрию стоянки
-            BuildStopGeometry(center);
+            BuildStopGeometry(center, root);
 
             // Зарегистрировать POI
             PoiInfo info = new PoiInfo
             {
                 Pos = center,
                 Name = "Караванная стоянка",
-                Kind = PoiKind.CaravanStop
+                Kind = PoiKind.CaravanStop,
+                CellKey = cellKey,
+                Root = root.gameObject
             };
             PoiManager.Register(info);
 
             Debug.Log($"[Poi] караванная стоянка построена ({center.x:0},{center.z:0})");
         }
 
-        private static void BuildStopGeometry(Vector3 center)
+        private static void BuildStopGeometry(Vector3 center, Transform root)
         {
             float groundY = _world.GetHeight(center.x, center.z);
             center = new Vector3(center.x, groundY, center.z);
@@ -129,6 +132,7 @@ namespace Poi
             var stopGo = new GameObject("CaravanStop");
             // Меш уже собран в мировых координатах (Batch.Add) — объект остаётся в нуле.
             // stopGo.transform.position = center;
+            stopGo.transform.SetParent(root, false);
             stopGo.AddComponent<MeshFilter>().mesh = stopMesh;
             stopGo.AddComponent<MeshRenderer>().sharedMaterial = woodMat;
 

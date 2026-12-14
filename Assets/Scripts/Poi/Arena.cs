@@ -26,33 +26,36 @@ namespace Poi
 
         /// <summary>
         /// C-7: Построить арену в данной позиции (вызывается из PoiManager при стриминге).
+        /// B-22: всё содержимое — под корневым объектом ячейки (root).
         /// </summary>
-        public static void BuildAt(Vector3 center)
+        public static void BuildAt(Vector3 center, long cellKey, Transform root)
         {
             if (_world == null) return;
 
             // Построить геометрию арены
-            BuildArenaGeometry(center);
+            BuildArenaGeometry(center, root);
 
             // Спавн гладиаторов
-            SpawnGladiators(center);
+            SpawnGladiators(center, root);
 
-            // Спавн сундука
-            SpawnChest(center);
+            // Спавн сундука (B-22: не повторяется после выгрузки — ячейка помечена)
+            SpawnChest(center, cellKey, root);
 
             // Зарегистрировать POI
             PoiInfo info = new PoiInfo
             {
                 Pos = center,
                 Name = "Арена пустоши",
-                Kind = PoiKind.Arena
+                Kind = PoiKind.Arena,
+                CellKey = cellKey,
+                Root = root.gameObject
             };
             PoiManager.Register(info);
 
             Debug.Log($"[Poi] арена построена ({center.x:0},{center.z:0})");
         }
 
-        private static void BuildArenaGeometry(Vector3 center)
+        private static void BuildArenaGeometry(Vector3 center, Transform root)
         {
             float groundY = _world.GetHeight(center.x, center.z);
             center = new Vector3(center.x, groundY, center.z);
@@ -125,6 +128,7 @@ namespace Poi
             }
             Mesh fireMesh = fireBatch.Build("ArenaFires");
             var fireGo = new GameObject("ArenaFires");
+            fireGo.transform.SetParent(root, false);
             fireGo.AddComponent<MeshFilter>().mesh = fireMesh;
             fireGo.AddComponent<MeshRenderer>().sharedMaterial = fireMat;
 
@@ -133,13 +137,14 @@ namespace Poi
             var arenaGo = new GameObject("Arena");
             // Меш уже собран в мировых координатах (Batch.Add) — объект остаётся в нуле.
             // arenaGo.transform.position = center;
+            arenaGo.transform.SetParent(root, false);
             arenaGo.AddComponent<MeshFilter>().mesh = arenaMesh;
             arenaGo.AddComponent<MeshRenderer>().sharedMaterial = stoneMat;
 
             Debug.Log($"[Poi] арена: сегментов={segments}, высота стен={wallHeight:0.0} м");
         }
 
-        private static void SpawnGladiators(Vector3 center)
+        private static void SpawnGladiators(Vector3 center, Transform root)
         {
             // 3 бандита-гладиатора уровня 4-8
             const int count = 3;
@@ -151,6 +156,7 @@ namespace Poi
                 pos.y = _world.GetHeight(pos.x, pos.z);
 
                 var go = new GameObject("Gladiator");
+                go.transform.SetParent(root, false);
                 go.transform.position = pos;
                 Bandit.ForceNextLevel(Random.Range(4, 9));
                 Bandit.ForceNextFaction(Faction.Dustmen);
@@ -162,15 +168,21 @@ namespace Poi
             Debug.Log($"[Poi] арена: гладиаторов заспавнено={count}");
         }
 
-        private static void SpawnChest(Vector3 center)
+        private static void SpawnChest(Vector3 center, long cellKey, Transform root)
         {
+            // B-22: сундук арены — одноразовый: ячейка помечается при открытии,
+            // после выгрузки и перестройки сундук не появляется
+            if (PoiManager.IsConsumed(cellKey)) return;
+
             // Сундук у входа: 60-120 золота + 40% шанс оружие
             var chestGo = new GameObject("ArenaChest");
+            chestGo.transform.SetParent(root, false);
             Vector3 chestPos = center + new Vector3(0f, 0f, -14f);
             chestPos.y = _world.GetHeight(chestPos.x, chestPos.z);
             chestGo.transform.position = chestPos;
 
             var chest = chestGo.AddComponent<ArenaChest>();
+            chest.CellKey = cellKey;
         }
     }
 
@@ -181,6 +193,7 @@ namespace Poi
     {
         private bool _opened;
         private Transform _player;
+        public long CellKey;   // B-22: ячейка — одноразовая награда
 
         private void Update()
         {
@@ -203,6 +216,7 @@ namespace Poi
         private void Open()
         {
             _opened = true;
+            PoiManager.MarkConsumed(CellKey); // B-22: повторный проход через ячейку наград не даёт
 
             // 60-120 золота
             int gold = Random.Range(60, 121);

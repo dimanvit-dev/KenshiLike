@@ -25,33 +25,36 @@ namespace Poi
 
         /// <summary>
         /// C-7: Построить форт в данной позиции (вызывается из PoiManager при стриминге).
+        /// B-22: всё содержимое — под корневым объектом ячейки (root).
         /// </summary>
-        public static void BuildAt(Vector3 center)
+        public static void BuildAt(Vector3 center, long cellKey, Transform root)
         {
             if (_world == null) return;
 
             // Построить геометрию форта
-            BuildFortGeometry(center);
+            BuildFortGeometry(center, root);
 
             // Спавн роботов
-            SpawnRobots(center);
+            SpawnRobots(center, root);
 
-            // Спавн ящиков с лутом
-            SpawnLootCrates(center);
+            // Спавн ящиков с лутом (B-22: одноразовые по ячейке)
+            SpawnLootCrates(center, cellKey, root);
 
             // Зарегистрировать POI
             PoiInfo info = new PoiInfo
             {
                 Pos = center,
                 Name = "Форт-руина",
-                Kind = PoiKind.RuinFort
+                Kind = PoiKind.RuinFort,
+                CellKey = cellKey,
+                Root = root.gameObject
             };
             PoiManager.Register(info);
 
             Debug.Log($"[Poi] форт построен ({center.x:0},{center.z:0})");
         }
 
-        private static void BuildFortGeometry(Vector3 center)
+        private static void BuildFortGeometry(Vector3 center, Transform root)
         {
             float groundY = _world.GetHeight(center.x, center.z);
             center = new Vector3(center.x, groundY, center.z);
@@ -182,13 +185,14 @@ namespace Poi
             var fortGo = new GameObject("RuinFort");
             // Меш уже собран в мировых координатах (Batch.Add) — объект остаётся в нуле.
             // fortGo.transform.position = center;
+            fortGo.transform.SetParent(root, false);
             fortGo.AddComponent<MeshFilter>().mesh = fortMesh;
             fortGo.AddComponent<MeshRenderer>().sharedMaterial = stoneMat;
 
             Debug.Log($"[Poi] форт: {width:0}×{depth:0} м, башен=4, высота стен={wallHeight:0.0} м");
         }
 
-        private static void SpawnRobots(Vector3 center)
+        private static void SpawnRobots(Vector3 center, Transform root)
         {
             // 1-2 робота: стражник уровня 5-10
             int count = Random.Range(1, 3);
@@ -199,6 +203,7 @@ namespace Poi
                 Vector3 pos = new Vector3(x, _world.GetHeight(x, z), z);
 
                 var go = new GameObject("FortRobot");
+                go.transform.SetParent(root, false);
                 go.transform.position = pos;
                 Robot.ForceNextLevel(Random.Range(5, 11));
                 Robot.ForceNextKind(Robot.RobotKind.Soldier);
@@ -209,8 +214,12 @@ namespace Poi
             Debug.Log($"[Poi] форт: роботов заспавнено={count}");
         }
 
-        private static void SpawnLootCrates(Vector3 center)
+        private static void SpawnLootCrates(Vector3 center, long cellKey, Transform root)
         {
+            // B-22: ящики форта — одноразовые: после открытия ячейка помечена,
+            // при перестройке ящики не появляются
+            if (PoiManager.IsConsumed(cellKey)) return;
+
             // 2 ящика с лутом: золото + железо/бинт
             for (int i = 0; i < 2; i++)
             {
@@ -219,8 +228,10 @@ namespace Poi
                 Vector3 pos = new Vector3(x, _world.GetHeight(x, z), z);
 
                 var crateGo = new GameObject("FortLootCrate");
+                crateGo.transform.SetParent(root, false);
                 crateGo.transform.position = pos;
-                crateGo.AddComponent<FortLootCrate>();
+                var crate = crateGo.AddComponent<FortLootCrate>();
+                crate.CellKey = cellKey;
             }
         }
     }
@@ -232,6 +243,7 @@ namespace Poi
     {
         private bool _opened;
         private Transform _player;
+        public long CellKey;   // B-22: ячейка — одноразовая награда
 
         private void Update()
         {
@@ -254,6 +266,7 @@ namespace Poi
         private void Open()
         {
             _opened = true;
+            PoiManager.MarkConsumed(CellKey); // B-22: повторный проход через ячейку наград не даёт
 
             // Золото: 40-80
             int gold = Random.Range(40, 81);

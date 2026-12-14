@@ -10,12 +10,16 @@ namespace Poi
     {
         private static readonly System.Collections.Generic.List<PoiInfo> _all = new System.Collections.Generic.List<PoiInfo>();
         private static readonly System.Collections.Generic.HashSet<long> _builtCells = new System.Collections.Generic.HashSet<long>();
+        private static readonly System.Collections.Generic.Dictionary<long, GameObject> _roots = new System.Collections.Generic.Dictionary<long, GameObject>();
+        // B-22: одноразовые награды по ячейке (сундук арены/форта, пошлина моста) — не повторяются
+        private static readonly System.Collections.Generic.HashSet<long> _consumed = new System.Collections.Generic.HashSet<long>();
         private static Transform _player;
         private static float _streamingTimer;
         private const float StreamingInterval = 4f; // пересчёт раз в 4 секунды
         private const float CellSize = 220f; // шаг сетки ячеек POI
         private const float MinDistance = 150f; // минимальная дистанция до героя
         private const float MaxDistance = 350f; // максимальная дистанция до героя
+        private const float UnloadDistance = 600f; // B-22: выгрузка POI дальше 600 м от точки стриминга
 
         /// <summary>Все построенные POI (публичный API для Agent A).</summary>
         public static System.Collections.Generic.IReadOnlyList<PoiInfo> All => _all;
@@ -34,6 +38,15 @@ namespace Poi
 
         /// <summary>Отметить ячейку как занятую.</summary>
         public static void MarkCellBuilt(long cellKey) => _builtCells.Add(cellKey);
+
+        /// <summary>B-22: освободить ячейку (при выгрузке POI).</summary>
+        public static void UnmarkCell(long cellKey) => _builtCells.Remove(cellKey);
+
+        /// <summary>B-22: одноразовая награда ячейки уже выдана?</summary>
+        public static bool IsConsumed(long cellKey) => _consumed.Contains(cellKey);
+
+        /// <summary>B-22: пометить ячейку — награда выдана, при перестройке не повторять.</summary>
+        public static void MarkConsumed(long cellKey) => _consumed.Add(cellKey);
 
         /// <summary>Зарегистрировать построенный POI.</summary>
         public static void Register(PoiInfo info) => _all.Add(info);
@@ -74,20 +87,31 @@ namespace Poi
             if (_streamingTimer <= 0f)
             {
                 _streamingTimer = StreamingInterval;
-                StreamNearbyPOI();
+                StreamNearbyPOI(_player.position);
             }
         }
 
         /// <summary>
+        /// B-22: точка стриминга для самопроверки (-poitest): тот же тик, но от смещённого центра.
+        /// </summary>
+        public static void StreamFrom(Vector3 origin) { if (_instance != null) _instance.StreamNearbyPOI(origin); }
+
+        private static PoiManager _instance;
+        private void Awake() => _instance = this;
+
+        /// <summary>
         /// C-7: Стриминг — искать ближайшую непостроенную ячейку в 150-350 м от героя.
         /// Строить не больше одной достопримечательности за тик, чтобы не спамить Population.
+        /// B-22: сначала выгрузка POI дальше 600 м от точки стриминга (гистерезис: постройка 150-350 м).
         /// </summary>
-        private void StreamNearbyPOI()
+        private void StreamNearbyPOI(Vector3 origin)
         {
             if (_player == null) return;
 
-            Vector3 playerPos = _player.position;
+            Vector3 playerPos = origin;
             Vector2 playerXZ = new Vector2(playerPos.x, playerPos.z);
+
+            UnloadFarPOI(playerXZ);
 
             // Ячейки вокруг героя (Agent A): раньше перебирался квадрат вокруг мирового нуля,
             // поэтому POI строились только у точки старта и исчезали, стоило отойти
@@ -131,6 +155,26 @@ namespace Poi
             PoiKind.TollBridge => 3,
             _ => 3,
         };
+
+        /// <summary>
+        /// B-22: выгрузить POI, чей центр дальше 600 м от точки стриминга: Destroy корня,
+        /// ячейка освобождается, запись уходит из _all (Count считает только активные).
+        /// </summary>
+        private void UnloadFarPOI(Vector2 originXZ)
+        {
+            for (int i = _all.Count - 1; i >= 0; i--)
+            {
+                PoiInfo info = _all[i];
+                float d = new Vector2(info.Pos.x - originXZ.x, info.Pos.y - originXZ.y).magnitude;
+                if (d <= UnloadDistance) continue;
+
+                if (info.Root != null) Destroy(info.Root);
+                _all.RemoveAt(i);
+                UnmarkCell(info.CellKey);
+                _roots.Remove(info.CellKey);
+                Debug.Log($"[Poi] выгружен {info.Name} ({info.Pos.x:0},{info.Pos.z:0})");
+            }
+        }
 
         /// <summary>
         /// Детерминированно определить тип POI для ячейки (арена, форт, святилище и т. д.).
@@ -180,26 +224,31 @@ namespace Poi
             if (IsCellBuilt(cellKey)) return false;
             MarkCellBuilt(cellKey);
 
+            // B-22: один корень на POI — всё содержимое ячейки (меши, сундуки, NPC) под ним,
+            // выгрузка одним Destroy(root)
+            var root = new GameObject($"Poi_{kind}_{cx}_{cz}");
+
             // Построить соответствующий тип POI
             switch (kind)
             {
                 case PoiKind.Arena:
-                    Arena.BuildAt(center);
+                    Arena.BuildAt(center, cellKey, root.transform);
                     break;
                 case PoiKind.RuinFort:
-                    RuinFort.BuildAt(center);
+                    RuinFort.BuildAt(center, cellKey, root.transform);
                     break;
                 case PoiKind.Shrine:
-                    Shrine.BuildAt(center);
+                    Shrine.BuildAt(center, cellKey, root.transform);
                     break;
                 case PoiKind.TollBridge:
-                    TollBridge.BuildAt(center);
+                    TollBridge.BuildAt(center, cellKey, root.transform);
                     break;
                 case PoiKind.CaravanStop:
-                    CaravanStop.BuildAt(center);
+                    CaravanStop.BuildAt(center, cellKey, root.transform);
                     break;
             }
 
+            _roots[cellKey] = root;
             return true;
         }
     }
@@ -213,5 +262,7 @@ namespace Poi
         public Vector3 Pos;
         public string Name;
         public PoiKind Kind;
+        public long CellKey;      // B-22: ячейка сетки (одноразовые награды)
+        public GameObject Root;   // B-22: корень содержимого (выгрузка одним Destroy)
     }
 }
