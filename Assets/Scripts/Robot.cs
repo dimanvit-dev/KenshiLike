@@ -69,6 +69,10 @@ public class Robot : MonoBehaviour
     private bool _isBoss;
 
     private State _state = State.Wander;
+
+    // M19-2: реакция на нокаут/смерть героя и фора после подъёма
+    private static bool _wasDowned;
+    private static float _graceUntil;
     private Vector3 _spawnPos;
     private Vector3 _home = new Vector3(0f, 0f, 99999f);
     private bool _hasHome;
@@ -425,11 +429,31 @@ public class Robot : MonoBehaviour
         float dist = _player != null ? DistanceFlat(transform.position, _player.position) : 999f;
         bool inLeash = !_hasHome || DistanceFlat(transform.position, _home) < Leash;
 
+        // M19-2: герой без сознания или мёртв — роботы теряют интерес и расходятся,
+        // а после подъёма дают фору, чтобы нокаут не превращался в добивание.
+        bool heroOut = Knockout.IsDowned || ControlsHint.IsGameOver;
+        if (heroOut)
+        {
+            _wasDowned = true;
+            if (_state == State.Chase)
+            {
+                _state = State.Wander;
+                _wanderTimer = 0.1f;
+            }
+        }
+        else if (_wasDowned)
+        {
+            _wasDowned = false;
+            _graceUntil = Time.time + 12f;
+            Debug.Log("[AI] интерес к герою потерян (роботы)");
+        }
+        bool grace = Time.time < _graceUntil;
+
         // Страж руин копит энергию и бьёт ударной волной по площади
         if (_isBoss && _state != State.Dead)
         {
             _waveCooldown -= dt;
-            if (_waveCharge <= 0f && _waveCooldown <= 0f && dist < 10f && !ControlsHint.IsGameOver)
+            if (_waveCharge <= 0f && _waveCooldown <= 0f && dist < 10f && !ControlsHint.IsGameOver && !Knockout.IsDowned)
             {
                 _waveCooldown = Random.Range(7f, 9f);
                 _waveCharge = 0.8f;
@@ -447,8 +471,8 @@ public class Robot : MonoBehaviour
             }
         }
 
-        if (dist < _aggroRadius && inLeash) _state = State.Chase;
-        else if (_state == State.Chase && (dist > _aggroRadius * 1.8f || !inLeash)) _state = State.Wander;
+        if (!heroOut && !grace && dist < _aggroRadius && inLeash) _state = State.Chase;
+        else if (_state == State.Chase && (heroOut || grace || dist > _aggroRadius * 1.8f || !inLeash)) _state = State.Wander;
 
         Vector3 moveDir = Vector3.zero;
         float speed = 0f;
@@ -506,7 +530,8 @@ public class Robot : MonoBehaviour
             {
                 _pendingHit = -1f;
                 if (_telegraph != null) _telegraph.SetActive(false);
-                if (_player != null && DistanceFlat(transform.position, _player.position) <= _attackRange + 0.9f)
+                if (_player != null && !heroOut && !Knockout.IsDowned &&
+                    DistanceFlat(transform.position, _player.position) <= _attackRange + 0.9f)
                     HitPlayer();
             }
         }
