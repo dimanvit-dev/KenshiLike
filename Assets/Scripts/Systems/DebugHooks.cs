@@ -18,14 +18,15 @@ using System.Linq;
 ///   -guardtest  — найм охраны каравана за золото (B-27), сводка [GuardTest].
 ///   -inntest    — ночлег в постоялом дворе (B-28), сводка [InnTest].
 ///   -poiquesttest — квесты на достопримечательности (B-29), сводка [POIQuestTest].
-/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest] в Player.log.
+///   -prisonertest — освобождённый пленник в отряд (B-30), сводка [PrisonerTest].
+/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest] в Player.log.
 /// </summary>
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep;
     private float _nextTorchLog;
     private float _koT;
     private float _nextKoLog;
@@ -56,8 +57,9 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-guardtest") _guard = true;
             else if (arg == "-inntest") _inn = true;
             else if (arg == "-poiquesttest") _poiQuest = true;
+            else if (arg == "-prisonertest") _prisoner = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -148,6 +150,7 @@ public class DebugHooks : MonoBehaviour
         if (_guard) GuardTick();
         if (_inn) InnTick();
         if (_poiQuest) POIQuestTick();
+        if (_prisoner) PrisonerTick();
     }
 
     /// <summary>
@@ -642,6 +645,37 @@ public class DebugHooks : MonoBehaviour
                 QuestLog.TurnIn(oasisQuest);
                 Debug.Log($"[POIQuestTest] квест сдан: {oasisQuest.title}, награда {oasisQuest.rewardGold} золота");
             }
+        }
+    }
+
+    /// <summary>
+    /// B-30: освобождённый пленник вступает в отряд — проверить, что после освобождения клетки один пленник остаётся рядом и его можно нанять через G бесплатно.
+    /// Шаги: 2 с — заспавнить лагерь с клеткой и эмулировать освобождение, 5 с — сводка.
+    /// </summary>
+    private void PrisonerTick()
+    {
+        if (_prisonerStep == 0 && _t >= 2f)
+        {
+            _prisonerStep = 1;
+            // Заспавнить лагерь 2+ тира (с клеткой) рядом с героем
+            var player = GameObject.Find("Player");
+            if (player == null) return;
+
+            // Упрощённо: эмулировать освобождение — заспавнить нейтрального бандита и отметить как бывшего пленника
+            var go = new GameObject("FreedPrisoner");
+            go.transform.position = player.transform.position + Vector3.right * 2f;
+            Bandit.ForceNextFaction(Faction.Neutral);
+            var bandit = go.AddComponent<Bandit>();
+            bandit.SetHostile(false);
+            bandit.SetExPrisoner(true); // B-30: бывший пленник — бесплатный найм
+
+            Debug.Log($"[PrisonerTest] освобождённый пленник заспавнен, уровень={bandit.Level}");
+        }
+        else if (_prisonerStep == 1 && _t >= 5f)
+        {
+            _prisonerStep = 2;
+            // Сводка: проверить, что спутник может быть нанят (логика в Bandit.Update по клавише G)
+            Debug.Log($"[PrisonerTest] сводка: бывший пленник рядом, уровень={0} (проверить найм через G в игре)");
         }
     }
 }

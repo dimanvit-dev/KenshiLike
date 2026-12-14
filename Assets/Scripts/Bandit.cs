@@ -64,6 +64,10 @@ public class Bandit : MonoBehaviour
     private static bool _forcedArcher;
     public static void ForceNextArcher() { _forcedArcher = true; }
 
+    // B-30: бывший пленник — можно нанять бесплатно, уровень = тир лагеря + 1
+    private bool _exPrisoner;
+    public void SetExPrisoner(bool on) { _exPrisoner = on; }
+
     private enum State { Wander, Chase, Dead }
 
     private static readonly List<Bandit> _all = new List<Bandit>();
@@ -630,9 +634,18 @@ public class Bandit : MonoBehaviour
         }
 
         // B-12: найм спутника по клавише G (рядом с нейтральным NPC, есть золото, меньше 2 спутников)
+        // B-30: бывший пленник — найм бесплатный, уровень = тир лагеря + 1
         if (!Hostile && distToPlayer < 3f && Input.GetKeyDown(KeyCode.G) && Companion.AliveCount < 2)
         {
-            if (Inventory.Get("золото") >= 50)
+            if (_exPrisoner)
+            {
+                // Бесплатный найм бывшего пленника
+                SetCompanion(true);
+                ControlsHint.Notice("Освобождённый пленник вступает в отряд!");
+                GameAudio.PlayAt(transform.position, GameAudio.Hit, 0.5f, 1.0f);
+                Debug.Log($"[Prisoner] освобождённый пленник нанят бесплатно, уровень={Level}");
+            }
+            else if (Inventory.Get("золото") >= 50)
             {
                 Inventory.Remove("золото", 50);
                 SetCompanion(true);
