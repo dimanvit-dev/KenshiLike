@@ -127,6 +127,10 @@ public class Bandit : MonoBehaviour
     private bool _isArcher;
     private float _shootCooldown;
 
+    // B-21: интерес к лежащему/мёртвому герою — цель сбрасывается, после подъёма фора 12 с
+    private static bool _wasDowned;
+    private static float _graceUntil;
+
     // B-12: спутник — следует за игроком, бьёт его врагов, не атакует игрока
     private bool _isCompanion;
     private Transform _playerTransform;
@@ -189,6 +193,9 @@ public class Bandit : MonoBehaviour
 
     /// <summary>B-16: дерётся ли бандит сейчас с чужим фракционером.</summary>
     public bool FightingBandit => _targetBandit != null;
+
+    /// <summary>B-21: преследует ли бандит игрока (для самопроверки -kotest).</summary>
+    public bool IsChasingPlayer => _state == State.Chase && _targetBandit == null && Hostile;
 
     /// <summary>B-16: поставить бойца в отряд налёта (null — снять режим, вернуться к обычной жизни).</summary>
     public void SetRaid(RaidSquad squad) { _raid = squad; }
@@ -600,6 +607,16 @@ public class Bandit : MonoBehaviour
 
         float distToPlayer = _player != null ? DistanceFlat(transform.position, _player.position) : 999f;
 
+        // B-21: интерес к герою теряется, когда он упал (нокаут/смерть) — цель сбрасывается в
+        // AcquireTarget, а после подъёма 12 с фора (как роботы, M19-2)
+        if (Knockout.IsDowned || ControlsHint.IsGameOver) _wasDowned = true;
+        else if (_wasDowned)
+        {
+            _wasDowned = false;
+            _graceUntil = Time.time + 12f;
+            Debug.Log("[AI] интерес к герою потерян (бандиты)");
+        }
+
         // B-12: найм спутника по клавише G (рядом с нейтральным NPC, есть золото, меньше 2 спутников)
         if (!Hostile && distToPlayer < 3f && Input.GetKeyDown(KeyCode.G) && Companion.AliveCount < 2)
         {
@@ -828,7 +845,8 @@ public class Bandit : MonoBehaviour
     private void AcquireTarget(float distToPlayer)
     {
         _targetBandit = null;
-        if (!Hostile)
+        // B-21: лежащего/мёртвого героя не преследуют — цель сбрасывается к патрулю/лагерю
+        if (!Hostile || Knockout.IsDowned || ControlsHint.IsGameOver)
         {
             if (_state == State.Chase) _state = State.Wander;
             return;
@@ -851,7 +869,7 @@ public class Bandit : MonoBehaviour
             return;
         }
 
-        if (distToPlayer < 14f) _state = State.Chase;
+        if (distToPlayer < 14f && Time.time >= _graceUntil) _state = State.Chase;
         else if (_state == State.Chase) _state = State.Wander;
     }
 

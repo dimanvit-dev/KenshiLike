@@ -36,6 +36,10 @@ public class Wolf : MonoBehaviour
     private Transform _player;
     private SwordCombat _playerCombat;
 
+    // B-21: стая теряет интерес к лежащему/мёртвому герою; после подъёма фора 12 с (как у бандитов и роботов)
+    private static bool _wasDowned;
+    private static float _graceUntil;
+
     private float _health = 80f;
     private float _biteCooldown;
     private float _wanderTimer;
@@ -67,6 +71,9 @@ public class Wolf : MonoBehaviour
 
     public bool IsDead => _state == State.Dead;
     public float Health => _health;
+
+    /// <summary>B-21: преследует ли волк игрока (для самопроверки -kotest).</summary>
+    public bool IsChasingPlayer => _state == State.Chase;
 
     /// <summary>B-13: является ли волк вожаком стаи.</summary>
     public bool IsPackLeader => _isPackLeader;
@@ -229,9 +236,18 @@ public class Wolf : MonoBehaviour
 
         // B-13: ночь — агрессивнее (радиус обнаружения ×1.5)
         float detectRadius = IsNightAggression() ? 24f : 16f;
-        if (_state == State.Wander && distToPlayer < detectRadius)
+        // B-21: лежащего/мёртвого героя стая не преследует; после подъёма 12 с фора
+        bool heroOut = Knockout.IsDowned || ControlsHint.IsGameOver;
+        if (heroOut) _wasDowned = true;
+        else if (_wasDowned)
+        {
+            _wasDowned = false;
+            _graceUntil = Time.time + 12f;
+            Debug.Log("[AI] интерес к герою потерян (волки)");
+        }
+        if (!heroOut && Time.time >= _graceUntil && _state == State.Wander && distToPlayer < detectRadius)
             _state = State.Chase;
-        else if (_state == State.Chase && distToPlayer > detectRadius + 8f)
+        else if (_state == State.Chase && (heroOut || distToPlayer > detectRadius + 8f))
             _state = State.Wander;
 
         // B-13: вожак воет раз в 7-22 с, если рядом игрок (< 80 м)
