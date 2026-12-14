@@ -35,6 +35,30 @@ public class PatrolManager : MonoBehaviour
         _instance._patrols.Add(new Patrol { center = center, faction = faction });
     }
 
+    /// <summary>B-16: ближайший живой патруль чужой фракции — цель налёта, если враждебных лагерей нет.</summary>
+    public static bool TryGetHostilePatrol(Vector3 from, Faction exclude, out Vector3 center)
+    {
+        center = Vector3.zero;
+        if (_instance == null) return false;
+
+        float best = float.MaxValue;
+        bool found = false;
+        foreach (var p in _instance._patrols)
+        {
+            if (p.faction == exclude) continue;
+            p.members.RemoveAll(m => m == null || m.IsDead);
+            if (p.members.Count == 0) continue;
+
+            Vector3 sum = Vector3.zero;
+            foreach (var m in p.members) sum += m.transform.position;
+            Vector3 c = sum / p.members.Count;
+
+            float d = new Vector2(c.x - from.x, c.z - from.z).magnitude;
+            if (d < best) { best = d; center = c; found = true; }
+        }
+        return found;
+    }
+
     private void Update()
     {
         _timer -= Time.deltaTime;
