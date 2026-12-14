@@ -394,5 +394,11 @@ public static class Cities
             bandit.SetHostile(false);
             bandit.SetHome(center, 12f);
         }
+
+        // Тренировочный манекен у площади: безопасно качать меч и силу (Agent A)
+        var dummyPos = center + new Vector3(4.2f, 0f, -2.6f);
+        if (WorldGenerator.Instance != null)
+            dummyPos.y = WorldGenerator.Instance.GetHeight(dummyPos.x, dummyPos.z) + 0.02f;
+        TrainingDummy.Build(dummyPos);
     }
 }

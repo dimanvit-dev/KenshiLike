@@ -66,6 +66,9 @@ public class Knockout : MonoBehaviour
         IsDowned = false;
         Progress = 0f;
 
+        // Компонент вешается раньше SwordCombat и в Awake его ещё нет — берём лениво,
+        // иначе герой очнётся с 0 HP и игра объявит гибель (нашёл Agent B)
+        if (_combat == null) _combat = GetComponent<SwordCombat>();
         if (_combat != null) _combat.ReviveTo(reviveHealthPart);
         Hunger.Restore(Hunger.Value - hungerLoss);
 

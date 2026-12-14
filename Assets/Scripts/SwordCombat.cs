@@ -291,6 +291,21 @@ public class SwordCombat : MonoBehaviour
             Stats.AddXp(Stats.Kind.SwordSkill, xpSwordHit);
             Stats.AddXp(Stats.Kind.Strength, xpStrengthHit);
         }
+
+        // Тренировочные манекены: урона не наносят, но опыт меча и силы капает
+        foreach (var dummy in FindObjectsOfType<TrainingDummy>())
+        {
+            Vector3 to = dummy.transform.position - origin;
+            to.y = 0f;
+            if (to.magnitude > range + 0.3f) continue;
+            bool pointBlank = to.magnitude < 1.6f;
+            if (!ignoreFacing && !pointBlank && Vector3.Dot(to.normalized, forward) < attackAngleCos) continue;
+
+            dummy.Hit(damage, transform.position);
+            HitsLanded++;
+            Equipment.WearWeapon(0.001f);   // тренировка тупит клинок слабее настоящего боя
+            ThirdPersonCamera.Shake(0.03f);
+        }
     }
 
     /// <summary>Убийство бандита: опыт меча и добыча снаряжения по его уровню.</summary>
