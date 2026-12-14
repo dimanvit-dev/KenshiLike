@@ -52,6 +52,7 @@ public class GameBootstrap : MonoBehaviour
         Cities.BuildAll(_world, _world.Seed); // города: стены, дома, рынок, стража и торговцы
         Caravan.SpawnAll(3); // караваны между городами (или лагерями, если городов нет)
         NightWatch.Ensure();  // B-5: ночные стаи волков
+        BountyHunters.Ensure(); // B-23: охотники за головами (месть фракций при репутации ≤ −25)
 
         // Директор населения: подсеивает новые группы и стычки фракций за пределами видимости
         var director = new GameObject("SpawnDirector").AddComponent<SpawnDirector>();

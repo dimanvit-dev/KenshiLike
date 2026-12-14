@@ -10,15 +10,16 @@ using Poi;
 ///   -bosstest   — главарь лагеря 3-го тира и деморализация (B-20), сводка [BossTest];
 ///   -chiefshot  — герой у лагеря 3-го тира (кадр главаря со знаменем);
 ///   -kotest     — интерес бандитов/волков к лежащему герою (B-21), сводка [KOTest];
-///   -poitest    — выгрузка POI при сдвиге точки стриминга на 600 м (B-22), сводка [PoiTest].
-/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest] в Player.log.
+///   -poitest    — выгрузка POI при сдвиге точки стриминга на 600 м (B-22), сводка [PoiTest];
+///   -bountytest — охотники за головами при репутации −30 (B-23), сводка [BountyTest].
+/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest] в Player.log.
 /// </summary>
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep;
     private float _nextTorchLog;
     private float _koT;
     private float _nextKoLog;
@@ -43,8 +44,9 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-chiefshot") _chiefShot = true;
             else if (arg == "-kotest") _ko = true;
             else if (arg == "-poitest") _poi = true;
+            else if (arg == "-bountytest") _bounty = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -129,6 +131,40 @@ public class DebugHooks : MonoBehaviour
 
         if (_ko) KoTick();
         if (_poi) PoiTick();
+        if (_bounty) BountyTick();
+    }
+
+    /// <summary>
+    /// B-23: охотники за головами — репутация Dustmen −30, отряд должен выйти на след
+    /// и идти к герою; затем герой уводится на 300 м и отряд исчезает (VanishSeconds
+    /// укорочен до 8 с). Шаги: 2 с — репутация, 8 с — сводка «идут», 14 с — телепорт,
+    /// 30 с — сводка «исчез».
+    /// </summary>
+    private void BountyTick()
+    {
+        if (_bountyStep == 0 && _t >= 2f)
+        {
+            _bountyStep = 1;
+            BountyHunters.VanishSeconds = 8f;
+            Reputation.Add(Faction.Dustmen, -30);
+            Debug.Log($"[BountyTest] репутация Dustmen = {Reputation.Get(Faction.Dustmen)} (ожидано −30)");
+        }
+        else if (_bountyStep == 1 && _t >= 8f)
+        {
+            _bountyStep = 2;
+            Debug.Log($"[BountyTest] репутация={Reputation.Get(Faction.Dustmen)}, {BountyHunters.SelfTest()} (ожидано: отряд 2–3, идут_к_герою=да)");
+        }
+        else if (_bountyStep == 2 && _t >= 14f)
+        {
+            _bountyStep = 3;
+            MovePlayer(new Vector3(300f, 0f, 0f)); // герой уходит дальше 250 м от охотников
+            Debug.Log("[BountyTest] герой перенесён на 300 м по X — отряд должен исчезнуть");
+        }
+        else if (_bountyStep == 3 && _t >= 30f)
+        {
+            _bountyStep = 4;
+            Debug.Log($"[BountyTest] через 16 с без контакта: {BountyHunters.SelfTest()} (ожидано: отряд=0)");
+        }
     }
 
     /// <summary>
