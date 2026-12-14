@@ -32,3 +32,4 @@ shot*.png
 
 # локальные настройки редактора
 UserSettings/
+dist/

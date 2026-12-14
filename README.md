@@ -23,6 +23,18 @@ powershell -ExecutionPolicy Bypass -File Tools\smoke.ps1 -Exe E:\kenshi\unity\Bu
 `build.ps1` держит мьютекс `Global\KenshiLikeUnityBuild` — параллельные сборки из разных
 копий проекта не конфликтуют; после сборки проверяет, что рядом с exe есть `<имя>_Data`.
 
+**Публикация сборки (GitHub Releases):**
+
+```powershell
+powershell -ExecutionPolicy Bypass -File Tools\make_release.ps1 -Version v0.4
+# -> dist\KenshiLike-v0.4-win64.zip (~30 МБ) + README.txt с управлением внутри
+```
+
+`Build/` в `.gitignore`, а GitHub не принимает в обычном пуше файлы больше 100 МБ,
+поэтому архив прикладывается к **Releases** (лимит ассета 2 ГБ): GitHub → Releases →
+*Draft a new release* → тег `v0.4` → архив → Publish. Через CLI —
+`gh release create v0.4 "dist\KenshiLike-v0.4-win64.zip" --title "KenshiLike v0.4"`.
+
 **Флаги запуска:** `-skipmenu` (сразу в игру), `-newgame` (стереть прогресс и начать заново),
 `-autopilot` (включить автопилот при старте), `-logFile <путь>`.
 
