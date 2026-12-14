@@ -12,15 +12,16 @@ using Poi;
 ///   -kotest     — интерес бандитов/волков к лежащему герою (B-21), сводка [KOTest];
 ///   -poitest    — выгрузка POI при сдвиге точки стриминга на 600 м (B-22), сводка [PoiTest];
 ///   -bountytest — охотники за головами при репутации −30 (B-23), сводка [BountyTest];
-///   -allytest  — союзные патрули при репутации +30 (B-24), сводка [AllyTest].
-/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest] в Player.log.
+///   -allytest  — союзные патрули при репутации +30 (B-24), сводка [AllyTest];
+///   -escorttest — сопровождение каравана (B-25), сводка [EscortTest].
+/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest] в Player.log.
 /// </summary>
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep;
     private float _nextTorchLog;
     private float _koT;
     private float _nextKoLog;
@@ -47,8 +48,9 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-poitest") _poi = true;
             else if (arg == "-bountytest") _bounty = true;
             else if (arg == "-allytest") _ally = true;
+            else if (arg == "-escorttest") _escort = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -135,6 +137,42 @@ public class DebugHooks : MonoBehaviour
         if (_poi) PoiTick();
         if (_bounty) BountyTick();
         if (_ally) AllyTick();
+        if (_escort) EscortTick();
+    }
+
+    /// <summary>
+    /// B-25: сопровождение каравана — автоматически стартовать сопровождение и через 10 с
+    /// телепортировать героя к цели каравана. Шаги: 2 с — запуск сопровождения, 12 с — телепорт,
+    /// 20 с — сводка (ожидаемо: успех, награда 60–100 золота + 5 репутации).
+    /// </summary>
+    private void EscortTick()
+    {
+        if (_escortStep == 0 && _t >= 2f)
+        {
+            _escortStep = 1;
+            bool started = Caravan.StartFirstEscort();
+            Debug.Log($"[EscortTest] сопровождение запущено: {started}");
+        }
+        else if (_escortStep == 1 && _t >= 12f)
+        {
+            _escortStep = 2;
+            // Телепортировать героя к цели каравана (упрощённо — к ближайшему городу)
+            var player = GameObject.Find("Player");
+            if (player != null && Cities.All.Count > 0)
+            {
+                var nearest = Cities.All[0];
+                foreach (var c in Cities.All)
+                    if (Vector3.Distance(player.transform.position, c.Center) > Vector3.Distance(player.transform.position, nearest.Center))
+                        nearest = c;
+                MovePlayer(nearest.Center);
+                Debug.Log($"[EscortTest] герой телепортирован к городу {nearest.Name}");
+            }
+        }
+        else if (_escortStep == 2 && _t >= 20f)
+        {
+            _escortStep = 3;
+            Debug.Log("[EscortTest] сводка: ожидалось — успех, награда 60–100 золота + 5 репутации Нейтралов (см. логи [Escort] выше)");
+        }
     }
 
     /// <summary>

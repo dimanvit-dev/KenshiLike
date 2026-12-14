@@ -380,8 +380,30 @@ public class Trader : MonoBehaviour
             OfferSweepWork();
         GUI.enabled = true;
 
+        // B-25: сопровождение каравана — только у мобильного торговца (лидера каравана)
+        if (Mobile && !Caravan.IsEscorting)
+        {
+            GUI.enabled = true;
+            if (GUI.Button(new Rect(panel.x + 16f, panel.yMax - 132f, 452f, 32f), "Сопроводить караван (держаться в 40 м, пока караван не дойдёт до цели)", btnStyle))
+                StartEscortThisCaravan();
+        }
+
         if (GUI.Button(new Rect(panel.xMax - 150f, panel.yMax - 132f, 134f, 32f), "Закрыть (F)", btnStyle))
             _menuOpen = false;
+    }
+
+    /// <summary>B-25: запустить сопровождение этого каравана.</summary>
+    private void StartEscortThisCaravan()
+    {
+        var group = Caravan.FindGroupOf(this);
+        if (group != null && Caravan.StartEscort(group))
+        {
+            _menuOpen = false; // закрыть меню после запуска
+        }
+        else
+        {
+            ControlsHint.Notice("Сопровождение уже активно или караван не найден");
+        }
     }
 
     /// <summary>Подпись кнопки «работа» под тип торговца.</summary>
