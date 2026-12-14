@@ -172,8 +172,8 @@ public class InventoryUI : MonoBehaviour
         float cd = Mathf.Max(0.2f, weapon.Cooldown * Stats.CooldownMultiplier * armor.CooldownMul);
 
         GUI.Label(new Rect(eqX, eqY + 92f, 320f, 20f),
-            $"{weapon.Name}: урон {weapon.Damage * Stats.DamageMultiplier * (1f + 0.02f * (GameProgress.PlayerLevel - 1)) * Equipment.WeaponDamageMul:0}, " +
-            $"задержка {cd:0.00} с", _stat);
+            $"{weapon.Name}: урон {weapon.Damage * Stats.DamageMultiplier * (1f + 0.02f * (GameProgress.PlayerLevel - 1)) * Equipment.WeaponDamageMul * Equipment.WeaponSharpMul:0}, " +
+            $"задержка {cd:0.00} с" + (Equipment.WeaponSharpen > 0 ? $", заточка +{Equipment.WeaponSharpen * 5}%" : ""), _stat);
         GUI.Label(new Rect(eqX, eqY + 114f, 320f, 20f),
             $"{armor.Name}: гасит {armor.Reduction * Equipment.ArmorReductionMul * 100f:0}% урона, ход ×{armor.MoveMul:0.00}", _stat);
 

@@ -193,6 +193,20 @@ public class CraftingUI : MonoBehaviour
         GUI.Label(new Rect(dx, y, dw, 22f),
             canCraft ? $"Результат: {Crafting.ResultName(recipe)}" : reason, _small);
 
+        // Заточка оружия: 2 железа + 30 золота, до +15% урона (наковальня или верстак)
+        var sharpenRect = new Rect(dx, panel.yMax - 142f, 240f, 36f);
+        bool canSharpen = _station != null && Equipment.WeaponSharpen < Equipment.MaxSharpen &&
+                          Inventory.Get("железо") >= 2 && Inventory.Get("золото") >= 30;
+        bool sharpenHover = sharpenRect.Contains(Event.current.mousePosition);
+        GUI.DrawTexture(sharpenRect, sharpenHover && canSharpen ? _buttonHoverTex : _buttonTex);
+        GUI.contentColor = canSharpen ? new Color(0.9f, 0.85f, 0.6f) : new Color(0.55f, 0.5f, 0.45f);
+        GUI.enabled = canSharpen;
+        if (GUI.Button(sharpenRect,
+                $"Заточить: +{Equipment.WeaponSharpen * 5}% (2 железа, 30 зол.)", _button))
+            Equipment.SharpenEquipped();
+        GUI.enabled = true;
+        GUI.contentColor = Color.white;
+
         // Кнопка «Создать» внизу справа
         var craftRect = new Rect(dx, panel.yMax - 96f, 240f, 42f);
         bool hover = craftRect.Contains(Event.current.mousePosition);

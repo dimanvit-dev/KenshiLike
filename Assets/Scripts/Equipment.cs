@@ -67,6 +67,10 @@ public static class Equipment
     private static readonly Dictionary<string, float> _armorWear = new Dictionary<string, float>();
     private static float _lastWearNotice;   // чтобы не спамить предупреждениями об износе
 
+    // Заточка оружия 0..3: +5% урона за уровень, покупается у наковальни.
+    private static readonly Dictionary<string, int> _weaponSharp = new Dictionary<string, int>();
+    public const int MaxSharpen = 3;
+
     public static WeaponDef Weapon => FindWeapon(_weaponId) ?? WeaponCatalog[0];
     public static ArmorDef Armor => FindArmor(_armorId) ?? ArmorCatalog[0];
     public static string WeaponId => Weapon.Id;
@@ -106,6 +110,49 @@ public static class Equipment
             _lastWearNotice = Time.time;
             ControlsHint.Notice($"{Armor.Name} разбита — ремонт у наковальни (2 железа)");
         }
+    }
+
+    /// <summary>Уровень заточки оружия в руках (0..3).</summary>
+    public static int WeaponSharpen
+    {
+        get
+        {
+            int v;
+            return _weaponSharp.TryGetValue(WeaponId, out v) ? v : 0;
+        }
+    }
+
+    /// <summary>Множитель урона от заточки: +5% за уровень.</summary>
+    public static float WeaponSharpMul => 1f + 0.05f * WeaponSharpen;
+
+    /// <summary>
+    /// Заточить оружие у наковальни: 2 железа и 30 золота за уровень, максимум 3 (+15% урона).
+    /// </summary>
+    public static bool SharpenEquipped(bool silent = false)
+    {
+        if (WeaponSharpen >= MaxSharpen)
+        {
+            if (!silent) ControlsHint.Notice($"{Weapon.Name} уже заточено до предела (+{MaxSharpen * 5}%)");
+            return false;
+        }
+        if (Inventory.Get("железо") < 2)
+        {
+            if (!silent) ControlsHint.Notice("Для заточки нужно 2 железа");
+            return false;
+        }
+        if (Inventory.Get("золото") < 30)
+        {
+            if (!silent) ControlsHint.Notice("Для заточки нужно 30 золота");
+            return false;
+        }
+
+        Inventory.Remove("железо", 2);
+        Inventory.Remove("золото", 30);
+        _weaponSharp[WeaponId] = WeaponSharpen + 1;
+
+        GameAudio.PlayAt(PlayerPos(), GameAudio.Hit, 0.45f, 1.5f);
+        if (!silent) ControlsHint.Notice($"{Weapon.Name} заточено: +{WeaponSharpen * 5}% урона");
+        return true;
     }
 
     /// <summary>Ремонт надетого снаряжения за 2 железа (наковальня/верстак).</summary>
@@ -150,6 +197,7 @@ public static class Equipment
         var list = new List<SaveEntry>();
         foreach (var kv in _weaponWear) list.Add(new SaveEntry { key = "w:" + kv.Key, value = Mathf.RoundToInt(kv.Value * 100f) });
         foreach (var kv in _armorWear) list.Add(new SaveEntry { key = "a:" + kv.Key, value = Mathf.RoundToInt(kv.Value * 100f) });
+        foreach (var kv in _weaponSharp) list.Add(new SaveEntry { key = "s:" + kv.Key, value = kv.Value });
         return list;
     }
 
@@ -160,9 +208,9 @@ public static class Equipment
         {
             if (e == null || string.IsNullOrEmpty(e.key) || e.key.Length < 3) continue;
             string id = e.key.Substring(2);
-            float v = Mathf.Clamp01(e.value / 100f);
-            if (e.key.StartsWith("w:")) _weaponWear[id] = v;
-            else _armorWear[id] = v;
+            if (e.key.StartsWith("w:")) _weaponWear[id] = Mathf.Clamp01(e.value / 100f);
+            else if (e.key.StartsWith("a:")) _armorWear[id] = Mathf.Clamp01(e.value / 100f);
+            else _weaponSharp[id] = Mathf.Clamp(e.value, 0, MaxSharpen);
         }
     }
 

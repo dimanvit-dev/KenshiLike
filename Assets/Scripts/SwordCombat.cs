@@ -61,10 +61,10 @@ public class SwordCombat : MonoBehaviour
         + healthPerToughness * (Stats.Level(Stats.Kind.Toughness) - 1)
         + healthPerPlayerLevel * (GameProgress.PlayerLevel - 1);
 
-    /// <summary>Урон удара: оружие × сила × бонус уровня игрока × поправка на рану руки и износ.</summary>
+    /// <summary>Урон удара: оружие × сила × бонус уровня игрока × поправка на рану руки, износ и заточку.</summary>
     public float AttackDamage => Equipment.Weapon.Damage * Stats.DamageMultiplier *
                                  (1f + 0.02f * (GameProgress.PlayerLevel - 1)) * Wounds.DamageMultiplier *
-                                 Equipment.WeaponDamageMul;
+                                 Equipment.WeaponDamageMul * Equipment.WeaponSharpMul;
 
     /// <summary>Задержка удара: оружие × ловкость × вес брони × поправка на рану руки.</summary>
     public float AttackCooldown =>
