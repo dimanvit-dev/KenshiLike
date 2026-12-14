@@ -15,14 +15,15 @@ using Poi;
 ///   -allytest  — союзные патрули при репутации +30 (B-24), сводка [AllyTest];
 ///   -escorttest — сопровождение каравана (B-25), сводка [EscortTest].
 ///   -guardtest  — найм охраны каравана за золото (B-27), сводка [GuardTest].
-/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest] в Player.log.
+///   -inntest    — ночлег в постоялом дворе (B-28), сводка [InnTest].
+/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest] в Player.log.
 /// </summary>
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep;
     private float _nextTorchLog;
     private float _koT;
     private float _nextKoLog;
@@ -51,8 +52,9 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-allytest") _ally = true;
             else if (arg == "-escorttest") _escort = true;
             else if (arg == "-guardtest") _guard = true;
+            else if (arg == "-inntest") _inn = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -141,6 +143,7 @@ public class DebugHooks : MonoBehaviour
         if (_ally) AllyTick();
         if (_escort) EscortTick();
         if (_guard) GuardTick();
+        if (_inn) InnTick();
     }
 
     /// <summary>
@@ -525,5 +528,63 @@ public class DebugHooks : MonoBehaviour
                 count++;
         }
         return count;
+    }
+
+    /// <summary>
+    /// B-28: ночлег в постоялом дворе — проверить, что кнопка работает: золото списано, время перенесено, лечение применено.
+    /// Шаги: 2 с — заспавнить торговца и вызвать StayAtInn, 5 с — сводка.
+    /// </summary>
+    private void InnTick()
+    {
+        if (_innStep == 0 && _t >= 2f)
+        {
+            _innStep = 1;
+            // Заспавнить торговца рядом с героем и вызвать ночлег
+            var player = GameObject.Find("Player");
+            if (player == null) return;
+
+            // Дать герою золото для ночлега
+            Inventory.Add("золото", 15);
+            int goldBefore = Inventory.Get("золото");
+            var dayNight = FindObjectOfType<DayNightCycle>();
+            float timeBefore = dayNight != null ? dayNight.TimeOfDay : 0f;
+            float hpBefore = player.GetComponent<SwordCombat>()?.Health ?? 0f;
+
+            // Вызвать StayAtInn через reflection (метод private в Trader)
+            var traderGo = new GameObject("InnTestTrader");
+            traderGo.transform.position = player.transform.position + Vector3.right * 3f;
+            var trader = traderGo.AddComponent<Trader>();
+            // Ждём Awake/Start, потом вызываем метод
+            Invoke(nameof(CallStayAtInn), 0.5f);
+
+            Debug.Log($"[InnTest] до: золото={goldBefore}, время={timeBefore:0.0}, hp={hpBefore:0}");
+        }
+        else if (_innStep == 1 && _t >= 5f)
+        {
+            _innStep = 2;
+            var player = GameObject.Find("Player");
+            if (player == null) return;
+            int goldAfter = Inventory.Get("золото");
+            float hpAfter = player.GetComponent<SwordCombat>()?.Health ?? 0f;
+            Debug.Log($"[InnTest] после: золото={goldAfter}, hp={hpAfter:0} (ожидание: золото −15, hp полное)");
+        }
+    }
+
+    private void CallStayAtInn()
+    {
+        var trader = FindObjectOfType<Trader>();
+        if (trader == null) { Debug.Log("[InnTest] торговец не найден"); return; }
+
+        // Вызвать private метод StayAtInn через reflection
+        var method = typeof(Trader).GetMethod("StayAtInn", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        if (method != null)
+        {
+            method.Invoke(trader, null);
+            Debug.Log("[InnTest] StayAtInn вызван");
+        }
+        else
+        {
+            Debug.Log("[InnTest] метод StayAtInn не найден");
+        }
     }
 }

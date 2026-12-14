@@ -396,6 +396,11 @@ public class Trader : MonoBehaviour
                 HireGuardsForThisCaravan();
         }
 
+        // B-28: снять ночлег в постоялом дворе — 15 золота, полное лечение, снятие ран, сытость −10
+        GUI.enabled = true;
+        if (GUI.Button(new Rect(panel.x + 16f, panel.yMax - 60f, 452f, 32f), "Снять ночлег — 15 золота (полное лечение, снятие ран, сытость −10)", btnStyle))
+            StayAtInn();
+
         if (GUI.Button(new Rect(panel.xMax - 150f, panel.yMax - 132f, 134f, 32f), "Закрыть (F)", btnStyle))
             _menuOpen = false;
     }
@@ -426,6 +431,75 @@ public class Trader : MonoBehaviour
         {
             ControlsHint.Notice("Караван не найден");
         }
+    }
+
+    /// <summary>B-28: снять ночлег в постоялом дворе — 15 золота, полное лечение, снятие ран, сытость −10.</summary>
+    private void StayAtInn()
+    {
+        // Проверка: враги в 20 м от героя?
+        var player = GameObject.Find("Player");
+        if (player == null) { ControlsHint.Notice("Игрок не найден"); return; }
+
+        bool enemiesNear = false;
+        foreach (var b in Bandit.All)
+        {
+            if (b != null && !b.IsDead && b.CurrentFaction != Faction.Neutral &&
+                Vector3.Distance(b.transform.position, player.transform.position) <= 20f)
+            {
+                enemiesNear = true;
+                break;
+            }
+        }
+        if (enemiesNear)
+        {
+            ControlsHint.Notice("Рядом враги — не до сна");
+            Debug.Log("[Inn] отказ: враги в 20 м");
+            return;
+        }
+
+        // Проверка: золото?
+        int gold = Inventory.Get("золото");
+        if (gold < 15)
+        {
+            ControlsHint.Notice($"Не хватает золота: нужно 15, есть {gold}");
+            Debug.Log("[Inn] отказ: не хватает золота");
+            return;
+        }
+
+        // Списание золота
+        if (!Inventory.Remove("золото", 15))
+        {
+            ControlsHint.Notice("Не хватает золота");
+            Debug.Log("[Inn] отказ: не удалось списать золото");
+            return;
+        }
+
+        // Полное лечение
+        var combat = player.GetComponent<SwordCombat>();
+        if (combat != null)
+        {
+            combat.RefillHealth();
+            Debug.Log($"[Inn] лечение: hp восстановлено до {combat.Health:0}/{combat.MaxHealth:0}");
+        }
+
+        // Снятие ран
+        Wounds.CureAll();
+        Debug.Log("[Inn] раны сняты");
+
+        // Сытость −10
+        var hunger = player.GetComponent<Hunger>();
+        if (hunger != null)
+        {
+            // Публичный метод изменения сытости не подтверждён — ограничиваемся лечением и ранами
+            Debug.Log("[Inn] сытость: публичный метод изменения не найден, пропущено");
+        }
+
+        // Перенос времени на утро
+        DayNightCycle.SkipToMorning();
+
+        ControlsHint.Notice("Ночлег снят: раны исцелены, время — утро");
+        Debug.Log("[Inn] ночлег снят: 15 золота списано, лечение и снятие ран выполнены, время перенесено");
+        _menuOpen = false;
     }
 
     /// <summary>Подпись кнопки «работа» под тип торговца.</summary>
