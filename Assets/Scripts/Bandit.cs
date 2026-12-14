@@ -162,6 +162,26 @@ public class Bandit : MonoBehaviour
     /// <summary>B-16: поставить бойца в отряд налёта (null — снять режим, вернуться к обычной жизни).</summary>
     public void SetRaid(RaidSquad squad) { _raid = squad; }
 
+    // B-19: факел в левой руке (ночью — у патрульных и охраны лагеря)
+    private Torch _torch;
+
+    /// <summary>B-19: левая кисть (локоть) — сюда встаёт факел; в правой руке оружие.</summary>
+    public Transform LeftHand => _armPivots[1] != null && _armPivots[1].childCount > 1 ? _armPivots[1].GetChild(1) : null;
+
+    public bool HasTorch => _torch != null;
+
+    /// <summary>B-19: зажечь (потушить) факел; свет включается бюджетом Torch.BudgetTick.</summary>
+    public void SetTorch(bool on)
+    {
+        if (!on)
+        {
+            if (_torch != null) _torch.SetLit(false);
+            return;
+        }
+        if (_torch == null) _torch = Torch.Attach(this);
+        if (_torch != null) _torch.SetLit(true);
+    }
+
     /// <summary>Центр «дома»/лагеря (B-4: респавн считает бандитов лагеря).</summary>
     public Vector3 Home => _home;
 
@@ -856,6 +876,8 @@ public class Bandit : MonoBehaviour
             // B-17: у враждебного бандита остаётся труп с лутом (спутники и нейтралы лута не несут)
             if (Hostile && !_isCompanion)
                 _corpse = CorpseLoot.Attach(gameObject, CorpseLoot.Kind.Bandit);
+
+            if (_torch != null) _torch.SetLit(false); // B-19: выпавший из руки факел гаснет
 
             if (killedByPlayer)
             {

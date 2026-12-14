@@ -3,15 +3,18 @@ using UnityEngine;
 /// <summary>
 /// Скрытые флаги запуска для самопроверки систем Agent B без ввода с клавиатуры:
 ///   -loottest   — трупы и обыск по F (B-17);
-///   -haggletest — торг и «Продать всё» без еды (B-18).
-/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest] в Player.log.
+///   -haggletest — торг и «Продать всё» без еды (B-18);
+///   -torchtest  — факел у героя и волки (с -night), сводка [TorchTest] раз в 5 с (B-19);
+///   -campshot   — герой в 26 м от ближайшего лагеря (кадр охраны у костра, с -night).
+/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest] в Player.log.
 /// </summary>
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle;
+    private static bool _loot, _haggle, _torch, _campShot;
     private float _t;
-    private int _lootStep, _haggleStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep;
+    private float _nextTorchLog;
 
     // Перенос героя с «удержанием» над землёй, пока под ним не появится коллайдер чанка
     private static bool _holding;
@@ -25,8 +28,10 @@ public class DebugHooks : MonoBehaviour
         {
             if (arg == "-loottest") _loot = true;
             else if (arg == "-haggletest") _haggle = true;
+            else if (arg == "-torchtest") _torch = true;
+            else if (arg == "-campshot") _campShot = true;
         }
-        if (!_loot && !_haggle) return;
+        if (!_loot && !_haggle && !_torch && !_campShot) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -82,5 +87,79 @@ public class DebugHooks : MonoBehaviour
             _haggleStep = 1;
             Trader.SelfTest();
         }
+
+        if (_torch)
+        {
+            // 1.5 с — факел в паре метров перед героем и 5 волков в 18 м: огонь должен их остановить;
+            // дальше — сводка раз в 5 с (минимальное расстояние волк–огонь не должно опускаться ниже 6 м)
+            if (_torchStep == 0 && _t >= 1.5f) { _torchStep = 1; _nextTorchLog = _t + 4f; SetupTorchTest(); }
+            else if (_torchStep == 1 && _t >= _nextTorchLog) { _nextTorchLog = _t + 5f; LogTorchTest(); }
+        }
+
+        if (_campShot && _campStep == 0 && _t >= 1.5f)
+        {
+            _campStep = 1;
+            var camps = BanditCamp.Camps;
+            var player = GameObject.Find("Player");
+            var world = WorldGenerator.Instance;
+            if (camps.Count > 0 && player != null && world != null)
+            {
+                BanditCamp.CampInfo nearest = camps[0];
+                float best = float.MaxValue;
+                foreach (var c in camps)
+                {
+                    float d = new Vector2(c.center.x - player.transform.position.x, c.center.z - player.transform.position.z).magnitude;
+                    if (d < best) { best = d; nearest = c; }
+                }
+                Vector3 p = nearest.center + new Vector3(0f, 0f, -26f); // к югу от лагеря: костёр перед героем
+                p.y = world.GetHeight(p.x, p.z);
+                MovePlayer(p);
+                Debug.Log($"[CampShot] герой в 26 м к югу от лагеря {Factions.Russian(nearest.faction)} ({nearest.center.x:0},{nearest.center.z:0})");
+            }
+        }
+    }
+
+    private static void SetupTorchTest()
+    {
+        var player = GameObject.Find("Player");
+        var world = WorldGenerator.Instance;
+        if (player == null || world == null) return;
+
+        Vector3 o = player.transform.position;
+        if (DayNightCycle.IsNight)
+        {
+            // Ночью: факел в паре метров перед героем — волки должны остановиться огнём
+            Vector3 torchPos = o + new Vector3(1.6f, 0f, 2.2f);
+            torchPos.y = world.GetHeight(torchPos.x, torchPos.z);
+            Torch.PlaceStatic(torchPos);
+            for (int i = 0; i < 5; i++)
+            {
+                float x = o.x + (i - 2) * 2.5f;
+                float z = o.z + 18f;
+                var go = new GameObject("TorchTestWolf");
+                go.transform.position = new Vector3(x, world.GetHeight(x, z), z);
+                go.AddComponent<Wolf>();
+            }
+            Debug.Log("[TorchTest] у героя поставлен факел, 5 волков отпущены в 18 м к северу");
+        }
+        else
+        {
+            // Днём проверяем обратное: ни один факел не горит и света нет
+            Debug.Log("[TorchTest] день: проверяем, что факелы не горят");
+        }
+    }
+
+    private static void LogTorchTest()
+    {
+        float min = float.MaxValue;
+        int near = 0;
+        foreach (var w in Wolf.All)
+        {
+            if (w == null || w.IsDead) continue;
+            min = Mathf.Min(min, w.FireDistance);
+            if (w.HeldByFire) near++;
+        }
+        Debug.Log($"[TorchTest] факелов горит {Torch.LitCount}, со светом {Torch.LightCount}; волк–огонь мин. {min:0.0} м; " +
+                  $"остановлено огнём {Wolf.FireRepels}, у огня сейчас {near}; охраны у костров {NightWatch.FireGuardCount}");
     }
 }

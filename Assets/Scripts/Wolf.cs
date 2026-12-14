@@ -10,6 +10,13 @@ public class Wolf : MonoBehaviour
 {
     public static int KillCount;
 
+    /// <summary>Все волки сессии (B-19: сводка по страху перед огнём без FindObjectsOfType).</summary>
+    public static IReadOnlyList<Wolf> All => _all;
+
+    /// <summary>B-19: сколько раз волки были остановлены огнём (диагностика).</summary>
+    public static int FireRepels;
+    private static float _lastFireLog;
+
     private enum State { Wander, Chase, Dead }
 
     private static readonly List<Wolf> _all = new List<Wolf>();
@@ -46,6 +53,15 @@ public class Wolf : MonoBehaviour
     private bool _isPackLeader;
     private float _fleeTimer;
     private Vector3 _fleeTarget;
+
+    // B-19: страх перед огнём — ближайший костёр/факел и удержание у границы круга огня
+    private Vector3 _firePos;
+    private float _fireDist = float.MaxValue;
+    private bool _heldByFire;
+
+    /// <summary>B-19: расстояние до ближайшего огня (для самопроверки).</summary>
+    public float FireDistance => _fireDist;
+    public bool HeldByFire => _heldByFire;
 
     private readonly Transform[] _hipPivots = new Transform[4];   // FL, FR, RL, RR
 
@@ -340,11 +356,66 @@ public class Wolf : MonoBehaviour
             targetYaw = Mathf.Atan2(moveDir.x, moveDir.z) * Mathf.Rad2Deg;
 
         Vector3 move = moveDir * speed + sep * 2.2f;
+
+        // B-19: страх перед огнём — к горящему факелу или костру ближе Torch.WolfKeepOut волк
+        // не подходит. Если огонь стоит на пути, волк обходит его по кругу.
+        bool fireNear = Torch.TryGetNearestFire(transform.position, out _firePos, out _fireDist);
+        if (fireNear && _fireDist < Torch.WolfKeepOut + 4f)
+        {
+            Vector3 away = transform.position - _firePos;
+            away.y = 0f;
+            if (away.sqrMagnitude > 0.0001f)
+            {
+                away.Normalize();
+                if (speed > 0.05f && Vector3.Dot(moveDir, away) < 0f)
+                {
+                    // Цель за огнём: вместо лобового хода — по касательной вокруг круга огня
+                    Vector3 tangent = Vector3.Cross(Vector3.up, away);
+                    if (Vector3.Dot(tangent, moveDir) < 0f) tangent = -tangent;
+                    move = tangent * speed + sep * 2.2f;
+                }
+                float push = Mathf.Clamp01((Torch.WolfKeepOut + 4f - _fireDist) / 4f);
+                move += away * (4f * push);
+            }
+        }
+
         if (move.sqrMagnitude > 0.0001f)
         {
             move = Vector3.ClampMagnitude(move, 4.5f);
             transform.position += move * dt;
         }
+
+        // Жёсткая граница: волк никогда не заходит в круг огня
+        bool held = false;
+        if (fireNear)
+        {
+            Vector3 d = transform.position - _firePos;
+            d.y = 0f;
+            float m = d.magnitude;
+            if (m < Torch.WolfKeepOut)
+            {
+                transform.position = new Vector3(_firePos.x, transform.position.y, _firePos.z)
+                                     + (m < 0.01f ? Vector3.right : d / m) * Torch.WolfKeepOut;
+                _fireDist = Torch.WolfKeepOut;
+            }
+            held = _fireDist < Torch.WolfKeepOut + 4f; // вошёл в зону отпугивания
+        }
+
+        // Диагностика: первое удержание волка у огня — в лог (не чаще раза в 5 с)
+        if (held)
+        {
+            if (!_heldByFire)
+            {
+                _heldByFire = true;
+                FireRepels++;
+                if (Time.time - _lastFireLog > 5f)
+                {
+                    _lastFireLog = Time.time;
+                    Debug.Log($"[Wolf] огонь держит волка на дистанции {_fireDist:0.0} м; остановлено огнём: {FireRepels}");
+                }
+            }
+        }
+        else if (_heldByFire && _fireDist > Torch.WolfKeepOut + 5f) _heldByFire = false;
         _yaw = Mathf.LerpAngle(_yaw, targetYaw, 1f - Mathf.Exp(-8f * dt));
 
         // Прилипание к рельефу (мир теперь бесконечный, чанкенный)
