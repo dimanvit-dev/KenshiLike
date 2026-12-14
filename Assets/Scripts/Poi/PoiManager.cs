@@ -13,6 +13,7 @@ namespace Poi
         private static Transform _player;
         private static float _streamingTimer;
         private const float StreamingInterval = 4f; // пересчёт раз в 4 секунды
+        private const float CellSize = 220f; // шаг сетки ячеек POI
         private const float MinDistance = 150f; // минимальная дистанция до героя
         private const float MaxDistance = 350f; // максимальная дистанция до героя
 
@@ -78,7 +79,7 @@ namespace Poi
         }
 
         /// <summary>
-        /// C-7: Стриминг — искать ближайшую непостроенную ячейку каждого типа в 150-350 м от героя.
+        /// C-7: Стриминг — искать ближайшую непостроенную ячейку в 150-350 м от героя.
         /// Строить не больше одной достопримечательности за тик, чтобы не спамить Population.
         /// </summary>
         private void StreamNearbyPOI()
@@ -88,18 +89,22 @@ namespace Poi
             Vector3 playerPos = _player.position;
             Vector2 playerXZ = new Vector2(playerPos.x, playerPos.z);
 
-            // Проверять ячейки в радиусе MaxDistance от героя
-            int maxCells = Mathf.CeilToInt(MaxDistance / 220f) + 1; // максимальный радиус в ячейках
-            int builtThisTick = 0;
+            // Ячейки вокруг героя (Agent A): раньше перебирался квадрат вокруг мирового нуля,
+            // поэтому POI строились только у точки старта и исчезали, стоило отойти
+            int playerCellX = Mathf.RoundToInt(playerPos.x / CellSize);
+            int playerCellZ = Mathf.RoundToInt(playerPos.z / CellSize);
+            int radius = Mathf.CeilToInt(MaxDistance / CellSize);
 
-            for (int cx = -maxCells; cx <= maxCells && builtThisTick < 1; cx++)
+            for (int dx = -radius; dx <= radius; dx++)
             {
-                for (int cz = -maxCells; cz <= maxCells && builtThisTick < 1; cz++)
+                for (int dz = -radius; dz <= radius; dz++)
                 {
+                    int cx = playerCellX + dx;
+                    int cz = playerCellZ + dz;
                     long cellKey = CellKey(cx, cz);
                     if (IsCellBuilt(cellKey)) continue;
 
-                    Vector3 cellCenter = new Vector3(cx * 220f, 0f, cz * 220f);
+                    Vector3 cellCenter = new Vector3(cx * CellSize, 0f, cz * CellSize);
                     float distance = Vector2.Distance(playerXZ, new Vector2(cellCenter.x, cellCenter.z));
 
                     // Строить только в диапазоне 150-350 м от героя
@@ -107,26 +112,38 @@ namespace Poi
 
                     // Попытка построить POI в этой ячейке (тип определяется детерминированно)
                     PoiKind kind = DeterminePOIType(cx, cz);
+
+                    // Выгрузки POI ещё нет: без лимита население росло бы бесконечно, пока герой идёт
+                    if (Count(kind) >= LimitFor(kind)) continue;
+
                     if (TryBuildPOI(kind, cellCenter))
-                    {
-                        builtThisTick++;
-                        break; // одна постройка за тик
-                    }
+                        return; // одна постройка за тик
                 }
             }
         }
+
+        /// <summary>Предел POI одного типа в мире (стриминг без выгрузки).</summary>
+        private static int LimitFor(PoiKind kind) => kind switch
+        {
+            PoiKind.Arena => 2,
+            PoiKind.RuinFort => 2,
+            PoiKind.Shrine => 4,
+            PoiKind.TollBridge => 3,
+            _ => 3,
+        };
 
         /// <summary>
         /// Детерминированно определить тип POI для ячейки (арена, форт, святилище и т. д.).
         /// </summary>
         private PoiKind DeterminePOIType(int cx, int cz)
         {
-            // Использовать хэш координат для детерминированного выбора типа
+            // Пространственный хэш: uint-переполнение и положительный остаток дают ровное
+            // распределение. Раньше long уходил в Mathf.Abs(float) и почти все ячейки
+            // превращались в арены (Agent A).
             unchecked
             {
-                long hash = ((long)cx * 0x9E3779B1u) ^ ((long)cz * 0x85EBCA6Bu);
-                int typeIndex = (int)(Mathf.Abs(hash) % 5);
-                return (PoiKind)typeIndex;
+                uint hash = (uint)(cx * 73856093) ^ (uint)(cz * 19349663);
+                return (PoiKind)(hash % 5);
             }
         }
 
@@ -157,8 +174,8 @@ namespace Poi
             }
 
             // Отметить ячейку как занятую
-            int cx = Mathf.RoundToInt(center.x / 220f);
-            int cz = Mathf.RoundToInt(center.z / 220f);
+            int cx = Mathf.RoundToInt(center.x / CellSize);
+            int cz = Mathf.RoundToInt(center.z / CellSize);
             long cellKey = CellKey(cx, cz);
             if (IsCellBuilt(cellKey)) return false;
             MarkCellBuilt(cellKey);
