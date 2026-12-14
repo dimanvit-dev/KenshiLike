@@ -17,9 +17,10 @@ public class QuestDef
     public string greeting = "Путник, есть работа.";
     public string offerText = "Сделай это — и я заплачу.";
     public string doneText = "Вот твоя плата. Пустошь не забывает услуг.";
-    public string task = "bandit";      // bandit / wolf / item / deliver
+    public string task = "bandit";      // bandit / wolf / item / deliver / poi
     public string itemId = "шкура волка"; // для task=item
     public string cityName = "";        // для task=deliver
+    public string poiKind = "";          // для task=poi: watchtower / oasis
     public int target = 1;
     public int rewardGold = 50;
     public string rewardItem = "";
@@ -97,13 +98,14 @@ public static class QuestDatabase
         return null;
     }
 
-    /// <summary>Добавляет новые квесты руин в уже существующий quests.json (по id).</summary>
+    /// <summary>Добавляет новые квесты (руины и POI) в уже существующий quests.json (по id).</summary>
     private static void EnsureRuinsQuests()
     {
         bool changed = false;
         foreach (var def in Defaults())
         {
-            if (def.id != "ruins_robots" && def.id != "ruins_boss") continue;
+            // Добавляем квесты руин и POI, если их ещё нет
+            if (def.id != "ruins_robots" && def.id != "ruins_boss" && def.id != "clear_watchtower" && def.id != "use_oasis") continue;
             if (Find(def.id) != null) continue;
             _quests.Add(def);
             changed = true;
@@ -111,7 +113,7 @@ public static class QuestDatabase
         if (changed)
         {
             Save();
-            Debug.Log("[QuestDB] добавлены новые поручения руин");
+            Debug.Log("[QuestDB] добавлены новые поручения (руины/POI)");
         }
     }
 
@@ -179,6 +181,22 @@ public static class QuestDatabase
             offerText = "Сокруши Стража руин — и пустошь запомнит твоё имя.",
             doneText = "Страж пал? Вот это сила. Возьми всё, что собрали для тебя.",
             task = "boss", target = 1, rewardGold = 250, rewardItem = "целебное зелье"
+        },
+        new QuestDef
+        {
+            id = "clear_watchtower", giver = "trader", title = "Чистое небо",
+            greeting = "Дозорная башня рядом с городом — бандиты оттуда стреляют по караванам.",
+            offerText = "Зачисти башню в 40 м от героя — заплачу 120 золота и +4 репутации Нейтралов.",
+            doneText = "Башня пуста? Отлично. Вот плата и уважение пустоши.",
+            task = "poi", poiKind = "watchtower", target = 1, rewardGold = 120
+        },
+        new QuestDef
+        {
+            id = "use_oasis", giver = "citizen", title = "Живая вода",
+            greeting = "Говорят, есть оазис с целебной водой. Искупайся там — и будешь цел.",
+            offerText = "Воспользуйся оазисом (вылечись по F) — получишь 60 золота и бинт.",
+            doneText = "Вода помогла? Вот награда.",
+            task = "poi", poiKind = "oasis", target = 1, rewardGold = 60, rewardItem = "бинт"
         },
     };
 }

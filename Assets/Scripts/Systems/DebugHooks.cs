@@ -1,5 +1,6 @@
 using UnityEngine;
 using Poi;
+using System.Linq;
 
 /// <summary>
 /// Скрытые флаги запуска для самопроверки систем Agent B без ввода с клавиатуры:
@@ -16,14 +17,15 @@ using Poi;
 ///   -escorttest — сопровождение каравана (B-25), сводка [EscortTest].
 ///   -guardtest  — найм охраны каравана за золото (B-27), сводка [GuardTest].
 ///   -inntest    — ночлег в постоялом дворе (B-28), сводка [InnTest].
-/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest] в Player.log.
+///   -poiquesttest — квесты на достопримечательности (B-29), сводка [POIQuestTest].
+/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest] в Player.log.
 /// </summary>
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep;
     private float _nextTorchLog;
     private float _koT;
     private float _nextKoLog;
@@ -53,8 +55,9 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-escorttest") _escort = true;
             else if (arg == "-guardtest") _guard = true;
             else if (arg == "-inntest") _inn = true;
+            else if (arg == "-poiquesttest") _poiQuest = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -144,6 +147,7 @@ public class DebugHooks : MonoBehaviour
         if (_escort) EscortTick();
         if (_guard) GuardTick();
         if (_inn) InnTick();
+        if (_poiQuest) POIQuestTick();
     }
 
     /// <summary>
@@ -585,6 +589,59 @@ public class DebugHooks : MonoBehaviour
         else
         {
             Debug.Log("[InnTest] метод StayAtInn не найден");
+        }
+    }
+
+    /// <summary>
+    /// B-29: квесты на достопримечательности — проверить, что счётчики WatchtowerCleared/OasisUsed работают и квесты продвигаются.
+    /// Шаги: 2 с — заспавнить башню и оазис, эмулировать зачистку/использование, 5 с — сводка.
+    /// </summary>
+    private void POIQuestTick()
+    {
+        if (_poiQuestStep == 0 && _t >= 2f)
+        {
+            _poiQuestStep = 1;
+            // Сначала взять квесты (baseline = 0), потом увеличить счётчики
+            var watchtowerQuest = QuestDatabase.All.FirstOrDefault(q => q.task == "poi" && q.poiKind == "watchtower");
+            var oasisQuest = QuestDatabase.All.FirstOrDefault(q => q.task == "poi" && q.poiKind == "oasis");
+            if (watchtowerQuest != null)
+            {
+                QuestLog.Accept(watchtowerQuest);
+                Debug.Log($"[POIQuestTest] квест взят: {watchtowerQuest.title}, прогресс до={QuestLog.Progress(watchtowerQuest)}");
+            }
+            if (oasisQuest != null)
+            {
+                QuestLog.Accept(oasisQuest);
+                Debug.Log($"[POIQuestTest] квест взят: {oasisQuest.title}, прогресс до={QuestLog.Progress(watchtowerQuest)}");
+            }
+
+            // Теперь эмулировать выполнение: увеличить счётчики
+            GameProgress.WatchtowerCleared++;
+            GameProgress.OasisUsed++;
+            Debug.Log($"[POIQuestTest] эмуляция: WatchtowerCleared={GameProgress.WatchtowerCleared}, OasisUsed={GameProgress.OasisUsed}");
+
+            // Проверить прогресс после увеличения
+            if (watchtowerQuest != null)
+                Debug.Log($"[POIQuestTest] квест: {watchtowerQuest.title}, прогресс после={QuestLog.Progress(watchtowerQuest)}");
+            if (oasisQuest != null)
+                Debug.Log($"[POIQuestTest] квест: {oasisQuest.title}, прогресс после={QuestLog.Progress(oasisQuest)}");
+        }
+        else if (_poiQuestStep == 1 && _t >= 5f)
+        {
+            _poiQuestStep = 2;
+            // Сводка: проверить, что квесты можно сдать
+            var watchtowerQuest = QuestDatabase.All.FirstOrDefault(q => q.task == "poi" && q.poiKind == "watchtower");
+            var oasisQuest = QuestDatabase.All.FirstOrDefault(q => q.task == "poi" && q.poiKind == "oasis");
+            if (watchtowerQuest != null && QuestLog.IsComplete(watchtowerQuest))
+            {
+                QuestLog.TurnIn(watchtowerQuest);
+                Debug.Log($"[POIQuestTest] квест сдан: {watchtowerQuest.title}, награда {watchtowerQuest.rewardGold} золота");
+            }
+            if (oasisQuest != null && QuestLog.IsComplete(oasisQuest))
+            {
+                QuestLog.TurnIn(oasisQuest);
+                Debug.Log($"[POIQuestTest] квест сдан: {oasisQuest.title}, награда {oasisQuest.rewardGold} золота");
+            }
         }
     }
 }

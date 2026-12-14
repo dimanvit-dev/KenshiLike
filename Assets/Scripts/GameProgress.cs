@@ -18,6 +18,12 @@ public static class GameProgress
     /// <summary>Сколько волков уже убито в счёт следующего уровня.</summary>
     public static int WolfProgress;
 
+    /// <summary>B-29: сколько раз игрок зачистил дозорную башню (для квестов poi).</summary>
+    public static int WatchtowerCleared;
+
+    /// <summary>B-29: сколько раз игрок воспользовался оазисом (для квестов poi).</summary>
+    public static int OasisUsed;
+
     /// <summary>Вызывается при смерти бандита: уровень игрока +1.</summary>
     public static void OnBanditKilled()
     {

@@ -41,6 +41,7 @@ public static class QuestLog
             case "bandit": return GameProgress.BanditsKilled;
             case "wolf": return Wolf.KillCount;
             case "robot": return GameProgress.RobotsKilled;
+            case "poi": return def.poiKind == "watchtower" ? GameProgress.WatchtowerCleared : (def.poiKind == "oasis" ? GameProgress.OasisUsed : 0);
             default: return 0;
         }
     }
@@ -64,6 +65,11 @@ public static class QuestLog
                     foreach (var city in Cities.All)
                         if (city.Name == def.cityName) return 1; // доставка считается по факту подхода
                     return 0;
+                }
+            case "poi":
+                {
+                    int current = def.poiKind == "watchtower" ? GameProgress.WatchtowerCleared : (def.poiKind == "oasis" ? GameProgress.OasisUsed : 0);
+                    return Mathf.Max(0, current - baseLine);
                 }
             default: return 0;
         }
