@@ -42,6 +42,10 @@ public class AmbushManager : MonoBehaviour
         var player = GameObject.Find("Player");
         if (player == null) return;
 
+        // M27 (Agent A): засада — только когда герой идёт пешком (не стоит и не плывёт)
+        var pc = player.GetComponent<PlayerController>();
+        if (pc == null || pc.LastSpeed < 1.5f || PlayerController.Swimming) return;
+
         // Проверка: герой вне городов/лагерей (≥ 80 м)?
         if (IsNearCityOrCamp(player.transform.position)) return;
 
@@ -70,15 +74,31 @@ public class AmbushManager : MonoBehaviour
 
     private void SpawnAmbush(Vector3 heroPos)
     {
-        // Направление «за спиной» героя — упрощённо: opposite to hero forward (если есть)
+        // M27 (Agent A): засада в 30–40 м ЗА СПИНОЙ идущего героя (против направления движения,
+        // если герой стоит — за спиной относительно взгляда), на суше и не на крутом склоне
         var player = GameObject.Find("Player");
+        var wg = WorldGenerator.Instance;
         Vector3 behind = heroPos;
         if (player != null)
         {
-            // Упрощённо: случайное направление на 30–40 м
-            float angle = Random.Range(0f, Mathf.PI * 2f);
+            var pc = player.GetComponent<PlayerController>();
+            Vector3 back = pc != null && pc.LastMove.sqrMagnitude > 0.01f
+                ? -new Vector3(pc.LastMove.x, 0f, pc.LastMove.z).normalized
+                : -new Vector3(player.transform.forward.x, 0f, player.transform.forward.z).normalized;
             float dist = Random.Range(30f, 40f);
-            behind = heroPos + new Vector3(Mathf.Cos(angle) * dist, 0f, Mathf.Sin(angle) * dist);
+            Vector3 candidate = heroPos + back * dist;
+            bool ok = wg == null || (wg.WaterDepthAt(candidate.x, candidate.z) < 0.2f && wg.GetSlope(candidate.x, candidate.z, 2f) < 0.5f);
+            if (!ok)
+            {
+                // за спиной вода/склон — ищем сторону по кругу
+                for (int k = 1; k <= 8 && !ok; k++)
+                {
+                    Vector3 dir = Quaternion.Euler(0f, k * 40f * (k % 2 == 0 ? 1f : -1f), 0f) * back;
+                    candidate = heroPos + dir * dist;
+                    if (wg == null || (wg.WaterDepthAt(candidate.x, candidate.z) < 0.2f && wg.GetSlope(candidate.x, candidate.z, 2f) < 0.5f)) ok = true;
+                }
+            }
+            behind = candidate;
         }
 
         int count = Random.Range(2, 5); // 2–4
