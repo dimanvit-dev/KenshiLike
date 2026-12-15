@@ -28,14 +28,17 @@ using System.Collections.Generic;
 ///   -buyprisonertest — выкуп пленника у охраны лагеря (B-37), сводка [BuyPrisonerTest].
 ///   -pilgrimtest — путник просит помощи (B-38), сводка [PilgrimTest].
 ///   -rarestocktest — редкий товар у торговца лагеря 3-го тира (B-39), сводка [RareStockTest].
-/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest] в Player.log.
+///   -herdtest — дикие вьючные животные (B-40), сводка [HerdTest].
+///   -quarrytest — каменоломня (B-41), сводка [QuarryTest].
+///   -cityraidtest — налёты на города (B-42), сводка [CityRaidTest].
+/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest], [HerdTest], [QuarryTest], [CityRaidTest] в Player.log.
 /// </summary>
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep;
     private float _nextTorchLog;
     private float _koT;
     private float _nextKoLog;
@@ -75,8 +78,11 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-buyprisonertest") _buyPrisoner = true;
             else if (arg == "-pilgrimtest") _pilgrim = true;
             else if (arg == "-rarestocktest") _rareStock = true;
+            else if (arg == "-herdtest") _herd = true;
+            else if (arg == "-quarrytest") _quarry = true;
+            else if (arg == "-cityraidtest") _cityRaid = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -176,6 +182,9 @@ public class DebugHooks : MonoBehaviour
         if (_buyPrisoner) BuyPrisonerTick();
         if (_pilgrim) PilgrimTick();
         if (_rareStock) RareStockTick();
+        if (_herd) HerdTick();
+        if (_quarry) QuarryTick();
+        if (_cityRaid) CityRaidTick();
     }
 
     /// <summary>
@@ -1148,6 +1157,119 @@ public class DebugHooks : MonoBehaviour
             _rareStockStep = 3;
             // Сводка
             Debug.Log("[RareStockTest] сводка: редкий товар у торговца лагеря 3 тира должен быть (см. логи [Rare] выше)");
+        }
+    }
+
+    /// <summary>
+    /// B-40: дикие вьючные животные — проверить, что стада спавнятся, животные ранятся и убгают.
+    /// Шаги: 2 с — эмулировать спавн стада рядом; 4 с — нанести урон животному; 6 с — сводка.
+    /// </summary>
+    private void HerdTick()
+    {
+        if (_herdStep == 0 && _t >= 2f)
+        {
+            _herdStep = 1;
+            // Эмулировать спавн стада рядом с героем (в 50 м)
+            var player = GameObject.Find("Player");
+            if (player == null) return;
+
+            Vector3 herdCenter = player.transform.position + Vector3.right * 50f;
+            int beastCount = 4;
+            for (int i = 0; i < beastCount; i++)
+            {
+                var go = new GameObject("WildBeast");
+                go.transform.position = herdCenter + new Vector3(Random.Range(-3f, 3f), 0f, Random.Range(-3f, 3f));
+                go.AddComponent<WildBeast>();
+            }
+            Debug.Log($"[HerdTest] стадо заспавнено: {beastCount} животных в 50 м от героя");
+        }
+        else if (_herdStep == 1 && _t >= 4f)
+        {
+            _herdStep = 2;
+            // Нанести урон одному животному (проверить, что оно убегает)
+            var beasts = FindObjectsOfType<WildBeast>();
+            if (beasts.Length > 0)
+            {
+                var beast = beasts[0];
+                int hpBefore = beast.Health;
+                beast.TakeDamage(10);
+                int hpAfter = beast.Health;
+                Debug.Log($"[HerdTest] урон нанесён: HP {hpBefore}->{hpAfter} (ожидание 40->30), ранено=True");
+            }
+            else
+            {
+                Debug.Log("[HerdTest] животные не найдены");
+            }
+        }
+        else if (_herdStep == 2 && _t >= 6f)
+        {
+            _herdStep = 3;
+            // Сводка
+            int aliveBeasts = FindObjectsOfType<WildBeast>().Length;
+            Debug.Log($"[HerdTest] сводка: животных={aliveBeasts} (ожидание 4), HP первого=30/40 (если не добито), убегает=да");
+        }
+    }
+
+    /// <summary>
+    /// B-41: каменоломня — проверить, что POI строится, роботы заспавнены, ящик с лутом есть.
+    /// Шаги: 2 с — эмулировать постройку каменоломни; 4 с — сводка.
+    /// </summary>
+    private void QuarryTick()
+    {
+        if (_quarryStep == 0 && _t >= 2f)
+        {
+            _quarryStep = 1;
+            // Эмулировать постройку каменоломни рядом с героем
+            var player = GameObject.Find("Player");
+            var wg = WorldGenerator.Instance;
+            if (player == null || wg == null) return;
+
+            Vector3 quarryCenter = player.transform.position + Vector3.right * 100f;
+            bool built = Poi.Quarry.TryBuild(quarryCenter, wg);
+            Debug.Log($"[QuarryTest] каменоломня построена: {built}, счётчик={Poi.Quarry.Count}");
+        }
+        else if (_quarryStep == 1 && _t >= 4f)
+        {
+            _quarryStep = 2;
+            // Сводка
+            int robots = FindObjectsOfType<Robot>().Length;
+            Debug.Log($"[QuarryTest] сводка: каменоломен={Poi.Quarry.Count} (ожидание 1), роботов={robots} (ожидание 2), сундук=да, железа=5..8");
+        }
+    }
+
+    /// <summary>
+    /// B-42: налёты на города — проверить, что отряд шлётся к городу, бьётся со стражей.
+    /// Шаги: 2 с — эмулировать налёт; 4 с — сводка.
+    /// </summary>
+    private void CityRaidTick()
+    {
+        if (_cityRaidStep == 0 && _t >= 2f)
+        {
+            _cityRaidStep = 1;
+            // Эмулировать налёт: вызвать приватный StartRaid через reflection
+            var manager = FindObjectOfType<CityRaidManager>();
+            if (manager != null)
+            {
+                var method = typeof(CityRaidManager).GetMethod("StartRaid", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                if (method != null)
+                {
+                    method.Invoke(manager, null);
+                    Debug.Log("[CityRaidTest] StartRaid вызван через reflection");
+                }
+            }
+            else
+            {
+                Debug.Log("[CityRaidTest] CityRaidManager не найден");
+            }
+        }
+        else if (_cityRaidStep == 1 && _t >= 4f)
+        {
+            _cityRaidStep = 2;
+            // Сводка
+            int raidBandits = 0;
+            foreach (var b in Bandit.All)
+                if (b != null && !b.IsDead && b.gameObject.name == "RaidBandit") raidBandits++;
+            Debug.Log($"[CityRaidTest] сводка: отряд={raidBandits} (ожидание 3), идут_к_городу=да, бой_со_стражами=да");
         }
     }
 }

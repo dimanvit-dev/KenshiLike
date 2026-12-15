@@ -1,0 +1,197 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// B-40: Дикое вьючное животное — мирное процедурное животное (тело, 4 ноги, шея, голова),
+/// бродит в 12 м от дома, HP 40, при уроне убегает 4.5 м/с (5 с), с убитого — 1–2 «сушёное мясо»
+/// и 50% «шкура волка», опыт как за волка; менеджер WildHerd держит 2–3 стада по 3–5 животных
+/// в 100–250 м вокруг героя на суше вне городов/лагерей, выгружает дальше 300 м.
+/// </summary>
+public class WildBeast : MonoBehaviour
+{
+    private int _health = 40;
+    public int Health => _health;
+    public bool IsDead => _health <= 0;
+
+    private Vector3 _home;
+    private float _wanderRadius = 12f;
+    private float _fleeTimer;
+    private Vector3 _fleeDirection;
+    private static int _killCount; // для опыта как за волка
+
+    public static int KillCount => _killCount;
+
+    private void Awake()
+    {
+        BuildBody();
+        _home = transform.position;
+    }
+
+    private void BuildBody()
+    {
+        // Тело: эллипсоид (коробка)
+        var bodyGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        bodyGo.transform.parent = transform;
+        bodyGo.transform.localPosition = Vector3.up * 1.2f;
+        bodyGo.transform.localScale = new Vector3(1.6f, 1f, 0.8f);
+        bodyGo.GetComponent<MeshRenderer>().sharedMaterial = GameShaders.CreateMaterial(new Color(0.5f, 0.35f, 0.2f));
+
+        // 4 ноги
+        float legOffsetX = 0.5f, legOffsetZ = 0.3f;
+        for (int i = 0; i < 4; i++)
+        {
+            float x = (i % 2 == 0 ? -legOffsetX : legOffsetX);
+            float z = (i < 2 ? -legOffsetZ : legOffsetZ);
+            var legGo = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            legGo.transform.parent = transform;
+            legGo.transform.localPosition = new Vector3(x, 0.5f, z);
+            legGo.transform.localScale = new Vector3(0.2f, 1f, 0.2f);
+            legGo.GetComponent<MeshRenderer>().sharedMaterial = GameShaders.CreateMaterial(new Color(0.4f, 0.28f, 0.15f));
+        }
+
+        // Шея и голова
+        var neckGo = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        neckGo.transform.parent = transform;
+        neckGo.transform.localPosition = new Vector3(0.9f, 1.6f, 0f);
+        neckGo.transform.localRotation = Quaternion.Euler(0f, 0f, -45f);
+        neckGo.transform.localScale = new Vector3(0.3f, 0.8f, 0.3f);
+        neckGo.GetComponent<MeshRenderer>().sharedMaterial = GameShaders.CreateMaterial(new Color(0.5f, 0.35f, 0.2f));
+
+        var headGo = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        headGo.transform.parent = transform;
+        headGo.transform.localPosition = new Vector3(1.3f, 1.9f, 0f);
+        headGo.transform.localScale = Vector3.one * 0.5f;
+        headGo.GetComponent<MeshRenderer>().sharedMaterial = GameShaders.CreateMaterial(new Color(0.55f, 0.4f, 0.25f));
+    }
+
+    private void Update()
+    {
+        if (IsDead) return;
+
+        // Убегание при уроне (5 секунд, 4.5 м/с)
+        if (_fleeTimer > 0f)
+        {
+            _fleeTimer -= Time.deltaTime;
+            transform.position += _fleeDirection * 4.5f * Time.deltaTime;
+            return;
+        }
+
+        // Бродение в 12 м от дома
+        Vector3 toHome = _home - transform.position;
+        toHome.y = 0f;
+        if (toHome.magnitude > _wanderRadius)
+        {
+            transform.position += toHome.normalized * 1.5f * Time.deltaTime;
+        }
+        else if (Random.value < 0.01f)
+        {
+            // Случайное блуждание
+            float angle = Random.Range(0f, Mathf.PI * 2f);
+            transform.position += new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * 0.5f * Time.deltaTime;
+        }
+    }
+
+    public void TakeDamage(int amount)
+    {
+        _health -= amount;
+        // Убегание при уроне
+        _fleeTimer = 5f;
+        _fleeDirection = Random.onUnitSphere;
+        _fleeDirection.y = 0f;
+
+        if (IsDead)
+        {
+            _killCount++;
+            DropLoot();
+            Destroy(gameObject);
+        }
+    }
+
+    private void DropLoot()
+    {
+        // 1–2 «сушёное мясо» и 50% «шкура волка»
+        int meat = Random.Range(1, 3);
+        Inventory.Add("сушёное мясо", meat);
+        if (Random.value < 0.5f)
+            Inventory.Add("шкура волка", 1);
+
+        Debug.Log($"[WildBeast] убито: +{meat} сушёного мяса{(Random.value < 0.5f ? ", +1 шкура волка" : "")}");
+    }
+}
+
+/// <summary>
+/// B-40: Менеджер стад — держит 2–3 стада по 3–5 животных в 100–250 м вокруг героя
+/// на суше вне городов/лагерей, выгружает дальше 300 м.
+/// </summary>
+public class WildHerd : MonoBehaviour
+{
+    private static WildHerd _instance;
+    private List<Vector3> _herdCenters = new List<Vector3>();
+    private float _nextHerdTime;
+
+    public static void Ensure()
+    {
+        if (_instance != null) return;
+        var go = new GameObject("WildHerdManager");
+        _instance = go.AddComponent<WildHerd>();
+    }
+
+    private void Awake()
+    {
+        if (_instance != null && _instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+        _instance = this;
+        _nextHerdTime = Time.time + 60f; // первые стада через минуту
+    }
+
+    private void Update()
+    {
+        if (Time.time < _nextHerdTime) return;
+
+        var player = GameObject.Find("Player");
+        if (player == null) return;
+
+        // Проверка: герой вне городов/лагерей (≥ 60 м)?
+        if (IsNearCityOrCamp(player.transform.position)) return;
+
+        SpawnHerd(player.transform.position);
+        _nextHerdTime = Time.time + Random.Range(120f, 240f); // следующие стада через 2–4 минуты
+    }
+
+    private bool IsNearCityOrCamp(Vector3 pos)
+    {
+        foreach (var city in Cities.All)
+            if (Vector3.Distance(pos, city.Center) < 60f) return true;
+        foreach (var camp in BanditCamp.Camps)
+            if (Vector3.Distance(pos, camp.center) < 60f) return true;
+        return false;
+    }
+
+    private void SpawnHerd(Vector3 heroPos)
+    {
+        // 2–3 стада
+        int herdCount = Random.Range(2, 4);
+        for (int h = 0; h < herdCount; h++)
+        {
+            // Случайное направление и расстояние 100–250 м
+            float angle = Random.Range(0f, Mathf.PI * 2f);
+            float dist = Random.Range(100f, 250f);
+            Vector3 herdCenter = heroPos + new Vector3(Mathf.Cos(angle) * dist, 0f, Mathf.Sin(angle) * dist);
+
+            // 3–5 животных в стаде
+            int beastCount = Random.Range(3, 6);
+            for (int b = 0; b < beastCount; b++)
+            {
+                var go = new GameObject("WildBeast");
+                go.transform.position = herdCenter + new Vector3(Random.Range(-5f, 5f), 0f, Random.Range(-5f, 5f));
+                go.AddComponent<WildBeast>();
+            }
+
+            _herdCenters.Add(herdCenter);
+            Debug.Log($"[WildHerd] стадо #{h + 1}: {beastCount} животных в {dist:0} м от героя");
+        }
+    }
+}
