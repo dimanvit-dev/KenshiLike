@@ -166,6 +166,7 @@ public class Bandit : MonoBehaviour
 
     // B-12: спутник — следует за игроком, бьёт его врагов, не атакует игрока
     private bool _isCompanion;
+    private bool _waitOrder; // B-48: приказ «ждать здесь» / «следовать»
     private Transform _playerTransform;
 
     private readonly Transform[] _hipPivots = new Transform[2];
@@ -275,6 +276,17 @@ public class Bandit : MonoBehaviour
 
     /// <summary>B-12: сделать спутником игрока (никогда не атакует игрока, следует за ним, бьёт его врагов).</summary>
     public bool IsCompanion => _isCompanion;
+
+    /// <summary>B-48: приказ спутнику «ждать здесь» / «следовать».</summary>
+    public bool WaitOrder => _waitOrder;
+    public void ToggleWaitOrder()
+    {
+        if (!_isCompanion) return;
+        _waitOrder = !_waitOrder;
+        string msg = _waitOrder ? $"ждать здесь ({transform.position.x:0},{transform.position.z:0})" : "следовать";
+        ControlsHint.Notice($"[Companion] приказ: {msg}");
+        Debug.Log($"[Companion] приказ: {msg}");
+    }
 
     // M25 (Agent A): «дикий» — заспавнен SpawnDirector для плотности населения; только таких
     // и можно выгружать вдали (> 260 м). Караваны, охрана лагерей/POI, пленники, спутники и
@@ -660,26 +672,35 @@ public class Bandit : MonoBehaviour
 
         // B-12: найм спутника по клавише G (рядом с нейтральным NPC, есть золото, меньше 2 спутников)
         // B-30: бывший пленник — найм бесплатный, уровень = тир лагеря + 1
-        if (!Hostile && distToPlayer < 3f && Input.GetKeyDown(KeyCode.G) && Companion.AliveCount < 2)
+        // B-48: G у спутника — переключить «ждать здесь» / «следовать»
+        if (!Hostile && distToPlayer < 3f && Input.GetKeyDown(KeyCode.G))
         {
-            if (_exPrisoner)
+            if (_isCompanion)
             {
-                // Бесплатный найм бывшего пленника
-                SetCompanion(true);
-                ControlsHint.Notice("Освобождённый пленник вступает в отряд!");
-                GameAudio.PlayAt(transform.position, GameAudio.Hit, 0.5f, 1.0f);
-                Debug.Log($"[Prisoner] освобождённый пленник нанят бесплатно, уровень={Level}");
+                // B-48: приказ спутнику
+                ToggleWaitOrder();
             }
-            else if (Inventory.Get("золото") >= 50)
+            else if (Companion.AliveCount < 2)
             {
-                Inventory.Remove("золото", 50);
-                SetCompanion(true);
-                ControlsHint.Notice("Наёмник нанят! (-50 золота)");
-                GameAudio.PlayAt(transform.position, GameAudio.Hit, 0.5f, 1.0f);
-            }
-            else
-            {
-                ControlsHint.Notice("Нужно 50 золота для найма");
+                if (_exPrisoner)
+                {
+                    // Бесплатный найм бывшего пленника
+                    SetCompanion(true);
+                    ControlsHint.Notice("Освобождённый пленник вступает в отряд!");
+                    GameAudio.PlayAt(transform.position, GameAudio.Hit, 0.5f, 1.0f);
+                    Debug.Log($"[Prisoner] освобождённый пленник нанят бесплатно, уровень={Level}");
+                }
+                else if (Inventory.Get("золото") >= 50)
+                {
+                    Inventory.Remove("золото", 50);
+                    SetCompanion(true);
+                    ControlsHint.Notice("Наёмник нанят! (-50 золота)");
+                    GameAudio.PlayAt(transform.position, GameAudio.Hit, 0.5f, 1.0f);
+                }
+                else
+                {
+                    ControlsHint.Notice("Нужно 50 золота для найма");
+                }
             }
         }
 
@@ -1150,36 +1171,40 @@ public class Bandit : MonoBehaviour
         _attackCooldown -= Time.deltaTime;
         float dt = Time.deltaTime;
 
-        // Держаться на дистанции 2.2-3.5 м от игрока
-        Vector3 toPlayer = _playerTransform.position - transform.position;
-        toPlayer.y = 0f;
-        float dist = toPlayer.magnitude;
-
+        // B-48: если приказ «ждать здесь» — не двигаться к игроку (но защищаться, если атакуют)
         Vector3 moveDir = Vector3.zero;
         float speed = 0f;
-
-        if (dist > 3.5f)
-        {
-            // Слишком далеко — приближаемся
-            moveDir = toPlayer.normalized;
-            speed = 3.5f;
-        }
-        else if (dist < 2.2f)
-        {
-            // Слишком близко — отступаем
-            moveDir = -toPlayer.normalized;
-            speed = 2.0f;
-        }
-
-        // Расталкивание с другими спутниками, чтобы не сваливаться в кучу
         Vector3 sep = Vector3.zero;
-        foreach (var other in Companion.Companions)
+
+        if (!_waitOrder)
         {
-            if (other == this || other == null || other.IsDead) continue;
-            Vector3 d = transform.position - other.transform.position;
-            d.y = 0f;
-            float m = d.magnitude;
-            if (m < 1.2f && m > 0.001f) sep += d / m * (1.2f - m);
+            // Держаться на дистанции 2.2-3.5 м от игрока
+            Vector3 toPlayer = _playerTransform.position - transform.position;
+            toPlayer.y = 0f;
+            float dist = toPlayer.magnitude;
+
+            if (dist > 3.5f)
+            {
+                // Слишком далеко — приближаемся
+                moveDir = toPlayer.normalized;
+                speed = 3.5f;
+            }
+            else if (dist < 2.2f)
+            {
+                // Слишком близко — отступаем
+                moveDir = -toPlayer.normalized;
+                speed = 2.0f;
+            }
+
+            // Расталкивание с другими спутниками, чтобы не сваливаться в кучу
+            foreach (var other in Companion.Companions)
+            {
+                if (other == this || other == null || other.IsDead) continue;
+                Vector3 d = transform.position - other.transform.position;
+                d.y = 0f;
+                float m = d.magnitude;
+                if (m < 1.2f && m > 0.001f) sep += d / m * (1.2f - m);
+            }
         }
 
         // Атака враждебных Bandit/Wolf/Robot в 12 м от игрока

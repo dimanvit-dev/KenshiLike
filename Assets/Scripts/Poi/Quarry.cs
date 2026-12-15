@@ -23,6 +23,32 @@ namespace Poi
             public int Remaining; // сколько добыч осталось (3–5)
         }
 
+        /// <summary>B-46: позиция ближайшей жилы к заданной точке (для самопроверки).</summary>
+        public static Vector3 NearestVeinPos(Vector3 from)
+        {
+            OreVein nearest = null;
+            float best = float.MaxValue;
+            foreach (var v in _veins)
+            {
+                float d = Vector3.Distance(from, v.Pos);
+                if (d < best) { best = d; nearest = v; }
+            }
+            return nearest != null ? nearest.Pos : Vector3.zero;
+        }
+
+        /// <summary>B-46: сколько добыч осталось в ближайшей жиле (для самопроверки).</summary>
+        public static int NearestVeinRemaining(Vector3 from)
+        {
+            OreVein nearest = null;
+            float best = float.MaxValue;
+            foreach (var v in _veins)
+            {
+                float d = Vector3.Distance(from, v.Pos);
+                if (d < best) { best = d; nearest = v; }
+            }
+            return nearest != null ? nearest.Remaining : 0;
+        }
+
         public static bool TryBuild(Vector3 center, WorldGenerator world)
         {
             if (_count >= MaxCount) return false;

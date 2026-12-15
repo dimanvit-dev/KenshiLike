@@ -26,6 +26,7 @@ namespace Poi
         /// <summary>
         /// C-7: Построить караванную стоянку в данной позиции (вызывается из PoiManager при стриминге).
         /// B-22: всё содержимое — под корневым объектом ячейки (root).
+        /// B-47: стационарный торговец у навеса/костра.
         /// </summary>
         public static void BuildAt(Vector3 center, long cellKey, Transform root)
         {
@@ -33,6 +34,9 @@ namespace Poi
 
             // Построить геометрию стоянки
             BuildStopGeometry(center, root);
+
+            // B-47: стационарный торговец (Food/General, Neutral, без охраны)
+            SpawnTrader(center, root);
 
             // Зарегистрировать POI
             PoiInfo info = new PoiInfo
@@ -171,6 +175,20 @@ namespace Poi
             // Голова
             Matrix4x4 headTrs = ProceduralMesh.TRS(pos + new Vector3(0.9f, 1.4f, 0f), Quaternion.identity, new Vector3(0.3f, 0.3f, 0.3f));
             batch.Add(headMesh, headTrs, mat.color, SurfaceCodes.Flat);
+        }
+
+        /// <summary>B-47: стационарный торговец у навеса/костра (Food/General, Neutral, без охраны).</summary>
+        private static void SpawnTrader(Vector3 center, Transform root)
+        {
+            var traderGo = new GameObject("CaravanStopTrader");
+            traderGo.transform.SetParent(root, false);
+            traderGo.transform.position = center + Vector3.up * 0.1f; // чуть выше земли, у костра
+
+            var trader = traderGo.AddComponent<Trader>();
+            trader.Init(Trader.TraderType.Food, Faction.Neutral);
+            // Ассортимент Food: бинт, сушёное мясо, хлеб, целебное зелье (цены ×репутация, ×5/×10 и «Продать всё» как обычно)
+
+            Debug.Log("[Poi] торговец на караванной стоянке заспавнен");
         }
     }
 
