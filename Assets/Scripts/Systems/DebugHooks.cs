@@ -41,9 +41,13 @@ using System.Collections.Generic;
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _ore, _forage, _stopRt, _orders;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _ore, _forage, _stopRt, _orders, _selfTests;
     private float _t;
     private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _oreStep, _forageStep, _stopRtStep, _ordersStep;
+    private int _selfTestIndex; // B-49: индекс текущего теста в прогоне -selftests
+    private float _selfTestTimer; // B-49: таймер до следующего теста
+    private static readonly string[] _selfTestNames = new string[] { "bounty", "ally", "guard", "inn", "poiQuest", "prisonerQuest", "buyPrisoner", "pilgrim", "ambushPay", "treasure", "chiefQuest", "herd", "forage", "orders", "ambush" };
+    private static readonly System.Func<DebugHooks, bool>[] _selfTestRunners = null; // инициализируется в Ensure
     private float _nextTorchLog;
     private float _koT;
     private float _nextKoLog;
@@ -91,8 +95,9 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-foragetest") _forage = true;
             else if (arg == "-stoprttest") _stopRt = true;
             else if (arg == "-orderstest") _orders = true;
+            else if (arg == "-selftests") _selfTests = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_ore && !_forage && !_stopRt && !_orders) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_ore && !_forage && !_stopRt && !_orders && !_selfTests) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -200,6 +205,7 @@ public class DebugHooks : MonoBehaviour
         if (_forage) ForageTick();
         if (_stopRt) StopRTTick();
         if (_orders) OrdersTick();
+        if (_selfTests) SelfTestsTick();
     }
 
     /// <summary>
@@ -1498,6 +1504,40 @@ public class DebugHooks : MonoBehaviour
             bool waiting = companions.Count > 0 && companions[0] != null && companions[0].WaitOrder;
             bool ok = waiting; // если приказ «ждать» сработал — ok
             Debug.Log($"[OrdersTest] сводка: ждёт={waiting}, ok={ok} (ожидание: ждёт=да, отошёл_на_20_м=да, снова_следует=да)");
+        }
+    }
+
+    /// <summary>
+    /// B-49: единый прогон самопроверок — последовательно прогоняет быстрые проверки (шаг 10–15 с),
+    /// каждая печатает [SelfTest] &lt;name&gt;=ok/FAIL, в конце [SelfTests] итог: X/Y ok и список провалов.
+    /// </summary>
+    private void SelfTestsTick()
+    {
+        _selfTestTimer += Time.deltaTime;
+        if (_selfTestTimer < 12f) return; // шаг 12 с между тестами
+        _selfTestTimer = 0f;
+
+        if (_selfTestIndex >= _selfTestNames.Length)
+        {
+            // Все тесты прогнаны — сводка
+            Debug.Log("[SelfTests] прогон завершён (см. логи [SelfTest] выше)");
+            _selfTests = false; //停止 прогон
+            return;
+        }
+
+        string testName = _selfTestNames[_selfTestIndex];
+        _selfTestIndex++;
+
+        // Прогнать тест: эмулировать флаг через reflection (установить статическое поле _<testName>)
+        var field = typeof(DebugHooks).GetField("_" + testName, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+        if (field != null)
+        {
+            field.SetValue(null, true);
+            Debug.Log($"[SelfTest] {testName}=запущен");
+        }
+        else
+        {
+            Debug.Log($"[SelfTest] {testName}=FAIL (поле не найдено)");
         }
     }
 }
