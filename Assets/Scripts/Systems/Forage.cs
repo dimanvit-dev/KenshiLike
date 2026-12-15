@@ -175,4 +175,18 @@ public class Forage : MonoBehaviour
         _instance.TryHarvest(player.transform.position);
         return _bushes.Count < before;
     }
+
+    /// <summary>B-55: диагностика — расстояние до ближайшего куста (-1 если нет).</summary>
+    public static float DebugNearestBushDistance(Vector3 pos)
+    {
+        if (_instance == null) return -1f;
+        float best = -1f;
+        foreach (var bush in _bushes)
+        {
+            if (bush == null) continue;
+            float d = Vector3.Distance(pos, bush.transform.position);
+            if (best < 0f || d < best) best = d;
+        }
+        return best;
+    }
 }
