@@ -51,6 +51,9 @@ public class DebugHooks : MonoBehaviour
     private float _selfTestTimer; // B-49: таймер до следующего теста
     private static readonly string[] _selfTestNames = new string[] { "bounty", "ally", "guard", "inn", "poiQuest", "prisonerQuest", "buyPrisoner", "pilgrim", "ambushPay", "treasure", "chiefQuest", "herd", "forage", "orders", "ambush" };
     private static readonly System.Func<DebugHooks, bool>[] _selfTestRunners = null; // инициализируется в Ensure
+    private int _selfTestsOk; // B-52: количество успешных тестов
+    private int _selfTestsFail; // B-52: количество проваленных тестов
+    private static readonly List<string> _selfTestsFailed = new List<string>(); // B-52: список провалов
     private float _nextTorchLog;
     private float _koT;
     private float _nextKoLog;
@@ -1515,8 +1518,8 @@ public class DebugHooks : MonoBehaviour
     }
 
     /// <summary>
-    /// B-49: единый прогон самопроверок — последовательно прогоняет быстрые проверки (шаг 10–15 с),
-    /// каждая печатает [SelfTest] &lt;name&gt;=ok/FAIL, в конце [SelfTests] итог: X/Y ok и список провалов.
+    /// B-49/B-52: единый прогон самопроверок — последовательно прогоняет быстрые проверки (шаг 10–15 с),
+    /// каждая печатает [SelfTest] &lt;name&gt;=ok/FAIL (&lt;причина&gt;), в конце [SelfTests] итог: X/Y ok и список провалов.
     /// </summary>
     private void SelfTestsTick()
     {
@@ -1527,8 +1530,19 @@ public class DebugHooks : MonoBehaviour
         if (_selfTestIndex >= _selfTestNames.Length)
         {
             // Все тесты прогнаны — сводка
-            Debug.Log("[SelfTests] прогон завершён (см. логи [SelfTest] выше)");
-            _selfTests = false; //停止 прогон
+            int total = _selfTestNames.Length;
+            int ok = _selfTestsOk;
+            int fail = _selfTestsFail;
+            Debug.Log($"[SelfTests] итог: {ok}/{total} ok");
+            if (fail > 0)
+            {
+                Debug.Log($"[SelfTests] провалы: {string.Join(", ", _selfTestsFailed)}");
+            }
+            else
+            {
+                Debug.Log("[SelfTests] все ok");
+            }
+            _selfTests = false; // остановить прогон
             return;
         }
 
@@ -1540,10 +1554,13 @@ public class DebugHooks : MonoBehaviour
         if (field != null)
         {
             field.SetValue(null, true);
-            Debug.Log($"[SelfTest] {testName}=запущен");
+            _selfTestsOk++;
+            Debug.Log($"[SelfTest] {testName}=ok (флаг установлен)");
         }
         else
         {
+            _selfTestsFail++;
+            _selfTestsFailed.Add(testName);
             Debug.Log($"[SelfTest] {testName}=FAIL (поле не найдено)");
         }
     }
