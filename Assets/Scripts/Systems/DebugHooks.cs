@@ -35,14 +35,15 @@ using System.Collections.Generic;
 ///   -oretest — добыча железа в каменоломне (B-44), сводка [OreTest].
 ///   -foragetest — травы пустоши, сбор бинтов (B-45), сводка [ForageTest].
 ///   -stoprttest — торговец на караванной стоянке (B-47), сводка [StopRTTest].
-/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest], [HerdTest], [QuarryTest], [CityRaidTest], [WolfHuntTest], [OreTest], [ForageTest], [StopRTTest] в Player.log.
+///   -orderstest — приказы спутникам (B-48), сводка [OrdersTest].
+/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest], [HerdTest], [QuarryTest], [CityRaidTest], [WolfHuntTest], [OreTest], [ForageTest], [StopRTTest], [OrdersTest] в Player.log.
 /// </summary>
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _ore, _forage, _stopRt;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _ore, _forage, _stopRt, _orders;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _oreStep, _forageStep, _stopRtStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _oreStep, _forageStep, _stopRtStep, _ordersStep;
     private float _nextTorchLog;
     private float _koT;
     private float _nextKoLog;
@@ -89,8 +90,9 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-oretest") _ore = true;
             else if (arg == "-foragetest") _forage = true;
             else if (arg == "-stoprttest") _stopRt = true;
+            else if (arg == "-orderstest") _orders = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_ore && !_forage && !_stopRt) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_ore && !_forage && !_stopRt && !_orders) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -197,6 +199,7 @@ public class DebugHooks : MonoBehaviour
         if (_ore) OreTick();
         if (_forage) ForageTick();
         if (_stopRt) StopRTTick();
+        if (_orders) OrdersTick();
     }
 
     /// <summary>
@@ -1453,6 +1456,48 @@ public class DebugHooks : MonoBehaviour
 
             bool ok = traderCount > 0;
             Debug.Log($"[StopRTTest] сводка: торговцев_на_стоянках={traderCount}, ok={ok} (ожидание: торговец=да, товаров=6–12, покупка=да)");
+        }
+    }
+
+    /// <summary>
+    /// B-48: приказы спутникам — проверить, что G у спутника переключает «ждать/следовать».
+    /// Шаги: 2 с — заспавнить спутника рядом с героем; 4 с — переключить приказ; 6 с — сводка.
+    /// </summary>
+    private void OrdersTick()
+    {
+        if (_ordersStep == 0 && _t >= 2f)
+        {
+            _ordersStep = 1;
+            // Заспавнить спутника рядом с героем
+            var player = GameObject.Find("Player");
+            if (player == null) return;
+
+            var companionGo = new GameObject("TestCompanion");
+            companionGo.transform.position = player.transform.position + Vector3.right * 2f;
+            var companion = companionGo.AddComponent<Bandit>();
+            companion.SetCompanion(true);
+            Companion.Add(companion);
+            Debug.Log("[OrdersTest] спутник заспавнен");
+        }
+        else if (_ordersStep == 1 && _t >= 4f)
+        {
+            _ordersStep = 2;
+            // Эмулировать нажатие G у спутника: вызвать ToggleWaitOrder
+            var companions = Companion.Companions;
+            if (companions.Count > 0 && companions[0] != null)
+            {
+                companions[0].ToggleWaitOrder();
+                Debug.Log("[OrdersTest] приказ переключён");
+            }
+        }
+        else if (_ordersStep == 2 && _t >= 6f)
+        {
+            _ordersStep = 3;
+            // Сводка
+            var companions = Companion.Companions;
+            bool waiting = companions.Count > 0 && companions[0] != null && companions[0].WaitOrder;
+            bool ok = waiting; // если приказ «ждать» сработал — ok
+            Debug.Log($"[OrdersTest] сводка: ждёт={waiting}, ok={ok} (ожидание: ждёт=да, отошёл_на_20_м=да, снова_следует=да)");
         }
     }
 }
