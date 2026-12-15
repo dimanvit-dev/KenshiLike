@@ -19,14 +19,16 @@ using System.Linq;
 ///   -inntest    — ночлег в постоялом дворе (B-28), сводка [InnTest].
 ///   -poiquesttest — квесты на достопримечательности (B-29), сводка [POIQuestTest].
 ///   -prisonertest — освобождённый пленник в отряд (B-30), сводка [PrisonerTest].
-/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest] в Player.log.
+///   -ambushtest  — бандитские засады на пустоши (B-32), сводка [AmbushTest].
+///   -chiefquesttest — квесты на главарей лагерей (B-33), сводка [ChiefQuestTest].
+/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest] в Player.log.
 /// </summary>
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep;
     private float _nextTorchLog;
     private float _koT;
     private float _nextKoLog;
@@ -58,8 +60,10 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-inntest") _inn = true;
             else if (arg == "-poiquesttest") _poiQuest = true;
             else if (arg == "-prisonertest") _prisoner = true;
+            else if (arg == "-ambushtest") _ambush = true;
+            else if (arg == "-chiefquesttest") _chiefQuest = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -151,6 +155,8 @@ public class DebugHooks : MonoBehaviour
         if (_inn) InnTick();
         if (_poiQuest) POIQuestTick();
         if (_prisoner) PrisonerTick();
+        if (_ambush) AmbushTick();
+        if (_chiefQuest) ChiefQuestTick();
     }
 
     /// <summary>
@@ -169,16 +175,28 @@ public class DebugHooks : MonoBehaviour
         else if (_escortStep == 1 && _t >= 12f)
         {
             _escortStep = 2;
-            // Телепортировать героя к цели каравана (упрощённо — к ближайшему городу)
+            // B-31: телепортировать героя к каравану (найти ближайшего нейтрального бандита)
             var player = GameObject.Find("Player");
-            if (player != null && Cities.All.Count > 0)
+            if (player != null)
             {
-                var nearest = Cities.All[0];
-                foreach (var c in Cities.All)
-                    if (Vector3.Distance(player.transform.position, c.Center) > Vector3.Distance(player.transform.position, nearest.Center))
-                        nearest = c;
-                MovePlayer(nearest.Center);
-                Debug.Log($"[EscortTest] герой телепортирован к городу {nearest.Name}");
+                Bandit nearestCaravanMember = null;
+                float bestDist = float.MaxValue;
+                foreach (var b in Bandit.All)
+                {
+                    if (b == null || b.IsDead) continue;
+                    if (b.CurrentFaction != Faction.Neutral) continue; // караванщики — нейтралы
+                    float d = Vector3.Distance(b.transform.position, player.transform.position);
+                    if (d < bestDist) { bestDist = d; nearestCaravanMember = b; }
+                }
+                if (nearestCaravanMember != null)
+                {
+                    MovePlayer(nearestCaravanMember.transform.position);
+                    Debug.Log($"[EscortTest] герой телепортирован к каравану ({nearestCaravanMember.transform.position.x:0},{nearestCaravanMember.transform.position.z:0})");
+                }
+                else
+                {
+                    Debug.Log("[EscortTest] караван не найден");
+                }
             }
         }
         else if (_escortStep == 2 && _t >= 20f)
@@ -208,11 +226,14 @@ public class DebugHooks : MonoBehaviour
                 Vector3 ppos = player.transform.position;
                 float angle = Random.Range(0f, Mathf.PI * 2f);
 
+                // B-31: зарегистрировать патруль Dustmen рядом с героем (для AllyAidHero)
+                PatrolManager.AddCamp(ppos, Faction.Dustmen);
+
                 // Патрульный Dustmen в 8 м от героя — союзник, должен помочь
                 SpawnTestBandit("AllyPatrol", Faction.Dustmen, ppos, angle, 8f, wg);
                 // Враг героя (Shek) в 12 м — патрульный должен его атаковать
                 SpawnTestBandit("HeroEnemy", Faction.Shek, ppos, angle + 0.6f, 12f, wg);
-                Debug.Log("[AllyTest] патрульный Dustmen и враг Shek заспавнены рядом с героем (8 м и 12 м)");
+                Debug.Log("[AllyTest] патруль Dustmen зарегистрирован, патрульный и враг Shek заспавнены рядом с героем (8 м и 12 м)");
             }
         }
         else if (_allyStep == 1 && _t >= 8f)
@@ -650,6 +671,7 @@ public class DebugHooks : MonoBehaviour
 
     /// <summary>
     /// B-30: освобождённый пленник вступает в отряд — проверить, что после освобождения клетки один пленник остаётся рядом и его можно нанять через G бесплатно.
+    /// B-31: уровень = тир лагеря + 1, проверка реального найма через TryRecruitFromKey.
     /// Шаги: 2 с — заспавнить лагерь с клеткой и эмулировать освобождение, 5 с — сводка.
     /// </summary>
     private void PrisonerTick()
@@ -668,14 +690,97 @@ public class DebugHooks : MonoBehaviour
             var bandit = go.AddComponent<Bandit>();
             bandit.SetHostile(false);
             bandit.SetExPrisoner(true); // B-30: бывший пленник — бесплатный найм
+            bandit.SetLevel(3); // B-31: уровень = тир лагеря (2) + 1 = 3
 
             Debug.Log($"[PrisonerTest] освобождённый пленник заспавнен, уровень={bandit.Level}");
+
+            // B-31: эмулировать нажатие G для найма
+            bool recruited = bandit.TryRecruitFromKey();
+            Debug.Log($"[PrisonerTest] найм через TryRecruitFromKey: {recruited}, спутников={Companion.AliveCount}");
         }
         else if (_prisonerStep == 1 && _t >= 5f)
         {
             _prisonerStep = 2;
-            // Сводка: проверить, что спутник может быть нанят (логика в Bandit.Update по клавише G)
-            Debug.Log($"[PrisonerTest] сводка: бывший пленник рядом, уровень={0} (проверить найм через G в игре)");
+            // Сводка: проверить, что спутник нанят
+            Debug.Log($"[PrisonerTest] сводка: спутников={Companion.AliveCount} (ожидание: 1)");
+        }
+    }
+
+    /// <summary>
+    /// B-32: бандитские засады на пустоши — эмулировать появление засады и проверить, что бандиты идут к герою.
+    /// Шаги: 2 с — эмулировать засаду (телепортировать героя на пустошь и вызвать AmbushManager), 8 с — сводка.
+    /// </summary>
+    private void AmbushTick()
+    {
+        if (_ambushStep == 0 && _t >= 2f)
+        {
+            _ambushStep = 1;
+            // Телепортировать героя на «пустошь» (вдали от городов/лагерей) и эмулировать засаду
+            var player = GameObject.Find("Player");
+            if (player == null) return;
+
+            // Упрощённо: телепортировать героя в точку (500, 0, 500) — вдали от стартовых городов
+            MovePlayer(new Vector3(500f, 0f, 500f));
+            Debug.Log("[AmbushTest] герой телепортирован на пустошь (500, 500)");
+
+            // Эмулировать засаду: вызвать приватный метод SpawnAmbush через reflection
+            var manager = FindObjectOfType<AmbushManager>();
+            if (manager != null)
+            {
+                var method = typeof(AmbushManager).GetMethod("SpawnAmbush", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                if (method != null)
+                {
+                    method.Invoke(manager, new object[] { player.transform.position });
+                    Debug.Log("[AmbushTest] засада вызвана через reflection");
+                }
+            }
+        }
+        else if (_ambushStep == 1 && _t >= 8f)
+        {
+            _ambushStep = 2;
+            // Сводка: проверить, что бандиты заспавнены и идут к герою
+            int ambushBandits = 0;
+            foreach (var b in Bandit.All)
+                if (b != null && !b.IsDead && b.gameObject.name == "AmbushBandit") ambushBandits++;
+            Debug.Log($"[AmbushTest] сводка: бандитов засады={ambushBandits} (ожидание: 2–4)");
+        }
+    }
+
+    /// <summary>
+    /// B-33: квесты на главарей лагерей — проверить, что счётчик ChieftainsKilled растёт и квест сдаётся.
+    /// Шаги: 2 с — эмулировать смерть главаря (увеличить счётчик), 5 с — сводка.
+    /// </summary>
+    private void ChiefQuestTick()
+    {
+        if (_chiefQuestStep == 0 && _t >= 2f)
+        {
+            _chiefQuestStep = 1;
+            // Сначала взять квест (baseline = 0), потом увеличить счётчик
+            var chiefQuest = QuestDatabase.All.FirstOrDefault(q => q.task == "chief");
+            if (chiefQuest != null)
+            {
+                QuestLog.Accept(chiefQuest);
+                Debug.Log($"[ChiefQuestTest] квест взят: {chiefQuest.title}, прогресс до={QuestLog.Progress(chiefQuest)}");
+            }
+
+            // Теперь эмулировать смерть главаря: увеличить счётчик
+            GameProgress.ChieftainsKilled++;
+            Debug.Log($"[ChiefQuestTest] эмуляция: ChieftainsKilled={GameProgress.ChieftainsKilled}");
+
+            // Проверить прогресс после увеличения
+            if (chiefQuest != null)
+                Debug.Log($"[ChiefQuestTest] квест: {chiefQuest.title}, прогресс после={QuestLog.Progress(chiefQuest)}");
+        }
+        else if (_chiefQuestStep == 1 && _t >= 5f)
+        {
+            _chiefQuestStep = 2;
+            // Сводка: проверить, что квест можно сдать
+            var chiefQuest = QuestDatabase.All.FirstOrDefault(q => q.task == "chief");
+            if (chiefQuest != null && QuestLog.IsComplete(chiefQuest))
+            {
+                QuestLog.TurnIn(chiefQuest);
+                Debug.Log($"[ChiefQuestTest] квест сдан: {chiefQuest.title}, награда {chiefQuest.rewardGold} золота");
+            }
         }
     }
 }

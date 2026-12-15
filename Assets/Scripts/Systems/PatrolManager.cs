@@ -129,14 +129,17 @@ public class PatrolManager : MonoBehaviour
 
     /// <summary>
     /// B-24: найти врага героя рядом (≤ 25 м от героя): бандит другой фракции, волк или робот.
+    /// B-31: только враждебные герою (Hostile) и не спутники.
     /// </summary>
     private Bandit FindHeroEnemy(Bandit ally, Faction allyFaction, Vector3 heroPos)
     {
-        // Бандиты другой фракции
+        // Бандиты другой фракции, враждебные и не спутники
         foreach (var b in Bandit.All)
         {
             if (b == null || b.IsDead) continue;
             if (b.CurrentFaction == allyFaction) continue; // свой — не враг
+            if (!b.Hostile) continue; // B-31: не враждебный — не враг
+            if (b.IsCompanion) continue; // B-31: спутник — не враг
             if (Vector3.Distance(b.transform.position, heroPos) > 25f) continue;
             return b;
         }

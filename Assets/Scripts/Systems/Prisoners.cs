@@ -10,6 +10,7 @@ public class Prisoners : MonoBehaviour
     private static readonly List<Prisoners> _all = new List<Prisoners>();
     private List<Bandit> _prisoners = new List<Bandit>();
     private bool _cageBuilt;
+    private int _tier; // B-31: тир лагеря для уровня освобождённого пленника
 
     /// <summary>Количество живых пленных (для DIAG).</summary>
     public static int AliveCount
@@ -50,6 +51,7 @@ public class Prisoners : MonoBehaviour
 
     private void BuildCageStructures(Vector3 center, WorldGenerator world, int tier, Faction faction)
     {
+        _tier = tier; // B-31: сохранить тир для уровня освобождённого пленника
         // Клетка: 4 столба + прутья (без коллайдера, чтобы игрок не застревал)
         var batch = new ProceduralMesh.Batch();
 
@@ -140,7 +142,8 @@ public class Prisoners : MonoBehaviour
             {
                 firstFreed = prisoner;
                 prisoner.SetExPrisoner(true);
-                // Уровень = тир лагеря + 1 (тир хранится в лагере, но мы его не знаем здесь — упростим: уровень уже есть у Bandit)
+                // B-31: уровень = тир лагеря + 1
+                prisoner.SetLevel(_tier + 1);
             }
             freed++;
         }

@@ -10,7 +10,7 @@ using UnityEngine;
 /// </summary>
 public class Bandit : MonoBehaviour
 {
-    public int Level { get; private set; }
+    public int Level { get; set; }
     public bool IsDead { get; private set; }
 
     /// <summary>Враждебность: нейтральные NPC (охрана торговцев) не преследуют игрока.</summary>
@@ -67,6 +67,30 @@ public class Bandit : MonoBehaviour
     // B-30: бывший пленник — можно нанять бесплатно, уровень = тир лагеря + 1
     private bool _exPrisoner;
     public void SetExPrisoner(bool on) { _exPrisoner = on; }
+
+    // B-31: публичный сеттер уровня (для освобождённого пленника: уровень = тир лагеря + 1)
+    public void SetLevel(int level) { Level = level; }
+
+    // B-31: эмуляция нажатия G для найма (для тестов)
+    public bool TryRecruitFromKey()
+    {
+        if (Hostile) return false;
+        if (Companion.AliveCount >= 2) return false;
+        if (_exPrisoner)
+        {
+            SetCompanion(true);
+            Debug.Log($"[Prisoner] освобождённый пленник нанят бесплатно, уровень={Level}");
+            return true;
+        }
+        if (Inventory.Get("золото") >= 50)
+        {
+            Inventory.Remove("золото", 50);
+            SetCompanion(true);
+            Debug.Log($"[Recruit] наёмник нанят, уровень={Level}, -50 золота");
+            return true;
+        }
+        return false;
+    }
 
     private enum State { Wander, Chase, Dead }
 
@@ -979,6 +1003,7 @@ public class Bandit : MonoBehaviour
             {
                 Debug.Log($"[Camp] главарь лагеря ({_home.x:0},{_home.z:0}) пал");
                 BanditCamp.OnChieftainDead(this);
+                GameProgress.ChieftainsKilled++; // B-33: счётчик для квестов chief
             }
 
             // B-17: у враждебного бандита остаётся труп с лутом (спутники и нейтралы лута не несут);
