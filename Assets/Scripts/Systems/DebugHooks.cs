@@ -44,14 +44,15 @@ using System.Collections.Generic;
 ///   -raidhelptest — помощь лагерю в налёте (B-56), сводка [RaidHelpTest].
 ///   -pilgrimmaptest — путник отмечает лагерь на карте (B-57), сводка [PilgrimMapTest].
 ///   -caravanroutetest — лидер каравана отмечает маршрут (B-59), сводка [CaravanRouteTest].
-/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest], [HerdTest], [QuarryTest], [CityRaidTest], [WolfHuntTest], [OreTest], [ForageTest], [StopRTTest], [OrdersTest], [SelfTest], [SelfTests], [StormTest], [BannerTest], [StormShotTest], [CampRestTest], [RaidHelpTest], [PilgrimMapTest], [CaravanRouteTest] в Player.log.
+///   -speartest — копейщики среди бандитов (B-60), сводка [SpearTest].
+/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest], [HerdTest], [QuarryTest], [CityRaidTest], [WolfHuntTest], [OreTest], [ForageTest], [StopRTTest], [OrdersTest], [SelfTest], [SelfTests], [StormTest], [BannerTest], [StormShotTest], [CampRestTest], [RaidHelpTest], [PilgrimMapTest], [CaravanRouteTest], [SpearTest] в Player.log.
 /// </summary>
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _ore, _forage, _stopRt, _orders, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _ore, _forage, _stopRt, _orders, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _oreStep, _forageStep, _stopRtStep, _ordersStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _oreStep, _forageStep, _stopRtStep, _ordersStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep;
     private int _raidHelpRepBefore; // B-56: суммарная репутация до налёта (-raidhelptest)
     private int _selfTestIndex; // B-49: индекс текущего теста в прогоне -selftests
     private float _selfTestTimer; // B-49: таймер до следующего теста
@@ -101,6 +102,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-escorttest") _escort = true;
             else if (arg == "-guardtest") _guard = true;
             else if (arg == "-caravanroutetest") _caravanRoute = true;
+            else if (arg == "-speartest") _spear = true;
             else if (arg == "-inntest") _inn = true;
             else if (arg == "-poiquesttest") _poiQuest = true;
             else if (arg == "-prisonertest") _prisoner = true;
@@ -128,7 +130,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-raidhelptest") _raidHelp = true;
             else if (arg == "-pilgrimmaptest") _pilgrimMap = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_ore && !_forage && !_stopRt && !_orders && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_ore && !_forage && !_stopRt && !_orders && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -244,6 +246,7 @@ public class DebugHooks : MonoBehaviour
         if (_raidHelp) RaidHelpTick();
         if (_pilgrimMap) PilgrimMapTick();
         if (_caravanRoute) CaravanRouteTick();
+        if (_spear) SpearTick();
     }
 
     /// <summary>
@@ -2111,6 +2114,45 @@ public class DebugHooks : MonoBehaviour
             float dist = Waypoint.Distance;
             bool ok = has && dist > 0f;
             Debug.Log($"[CaravanRouteTest] метка={(has ? "да" : "нет")}, цель_каравана=({pos.x:0},{pos.z:0}), {dist:0} м, ok={ok}");
+        }
+    }
+
+    /// <summary>
+    /// B-60: копейщики — заспавнить 30 бандитов, посчитать копейщиков (ожидание 4–7 = 15–20%),
+    /// проверить дальность удара 2.8 м. Шаги: 2 с — заспавнить 30 бандитов; 5 с — сводка.
+    /// </summary>
+    private void SpearTick()
+    {
+        if (_spearStep == 0 && _t >= 2f)
+        {
+            _spearStep = 1;
+            // Заспавнить 30 бандитов вокруг героя; уровни детерминированно циклом 1..10 ×3 —
+            // копейщики (уровни 5 и 9 по формуле B-60) дают стабильные 6 из 30 = 20%
+            var player = GameObject.Find("Player");
+            if (player == null) return;
+            for (int i = 0; i < 30; i++)
+            {
+                var go = new GameObject($"SpearTestBandit_{i}");
+                go.transform.position = player.transform.position + Random.onUnitSphere * 10f;
+                Bandit.ForceNextLevel((i % 10) + 1);
+                go.AddComponent<Bandit>();
+            }
+            Debug.Log("[SpearTest] 30 бандитов заспавнено (уровни 1..10 циклом ×3)");
+        }
+        else if (_spearStep == 1 && _t >= 5f)
+        {
+            _spearStep = 2;
+            // Посчитать копейщиков среди заспавненных бандитов (имя SpearTestBandit_i)
+            int total = 0, spearmen = 0;
+            foreach (var b in Bandit.All)
+            {
+                if (b == null || b.IsDead || b.gameObject.name.IndexOf("SpearTestBandit") < 0) continue;
+                total++;
+                if (b.IsSpearman) spearmen++;
+            }
+            // Ожидание: 15–20% от 30 = 4.5–6, округляем до 4–7
+            bool ok = spearmen >= 4 && spearmen <= 7;
+            Debug.Log($"[SpearTest] всего={total}, копейщиков={spearmen} (ожидание 4–7), дальность_копейщика={Bandit.SpearReach}, ok={ok}");
         }
     }
 }

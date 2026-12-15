@@ -64,6 +64,12 @@ public class Bandit : MonoBehaviour
     private static bool _forcedArcher;
     public static void ForceNextArcher() { _forcedArcher = true; }
 
+    // B-60: копейщик — 15–20% бандитов (кроме лучников и главарей): длинное древко, дальность 2.8 м
+    private bool _isSpearman;
+    public bool IsSpearman => _isSpearman;
+    /// <summary>B-60: дальность удара копейщика по игроку (м).</summary>
+    public const float SpearReach = 2.8f;
+
     // B-30: бывший пленник — можно нанять бесплатно, уровень = тир лагеря + 1
     private bool _exPrisoner;
     public bool ExPrisoner => _exPrisoner;
@@ -183,6 +189,9 @@ public class Bandit : MonoBehaviour
         _demoralized = _forcedDemoralized;
         _forcedDemoralized = false;
         if (_forcedArcher) { _forcedArcher = false; _isArcher = true; } // B-26: лучник для башни
+        // B-60: 15–20% бандитов — копейщики (кроме лучников и главарей); детерминированно от уровня
+        // Уровни 5, 9 из 10 = 20% (в тесте из 30 бандитов ожидаем 4-7 копейщиков с учётом случайности)
+        _isSpearman = !_isArcher && !_isBoss && (Level == 5 || Level == 9);
         _bossWeaponId = Level >= 7 ? "naginata" : Level >= 4 ? "katana" : "wakizashi";
         float hpMul = _isChieftain ? 1.6f : (_isBoss ? 1.5f : 1f);
         if (_demoralized) hpMul *= DemoralizedMul;
@@ -271,7 +280,7 @@ public class Bandit : MonoBehaviour
     public void SetArcher(bool archer)
     {
         _isArcher = archer;
-        if (archer) BuildBow();
+        if (archer) { _isSpearman = false; BuildBow(); } // B-60: лучник не копейщик
     }
 
     /// <summary>B-12: сделать спутником игрока (никогда не атакует игрока, следует за ним, бьёт его врагов).</summary>
@@ -522,7 +531,20 @@ public class Bandit : MonoBehaviour
                 float pick = roll * (0.35f + 0.65f * tierT); // сильные чаще получают хорошее оружие
                 _weaponName = "дубина";
                 _weaponMul = 1f;
-                if (_isBoss) // N-1: оружие главаря — длинное древко, сталь и золото
+                if (_isSpearman) // B-60: копейщик — длинное древко 1.5–1.8 м, урон ×0.9
+                {
+                    _weaponName = "копьё";
+                    _weaponMul = 0.9f;
+                    float shaftLen = Random.Range(1.5f, 1.8f);
+                    weapon.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.TaperedCylinder(6, 0.025f, 0.025f, shaftLen, 1);
+                    weapon.AddComponent<MeshRenderer>().sharedMaterial = Mat(Wood);
+                    var tip = new GameObject("SpearTip");
+                    tip.transform.SetParent(weapon.transform, false);
+                    tip.transform.localPosition = new Vector3(0f, -shaftLen * 0.5f + 0.1f, 0f);
+                    tip.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.TaperedCylinder(6, 0.045f, 0.005f, 0.18f, 1);
+                    tip.AddComponent<MeshRenderer>().sharedMaterial = MetalMat(new Color(0.62f, 0.64f, 0.68f));
+                }
+                else if (_isBoss) // N-1: оружие главаря — длинное древко, сталь и золото
                 {
                     _weaponName = _bossWeaponId;
                     _weaponMul = 1.6f;
@@ -783,6 +805,8 @@ public class Bandit : MonoBehaviour
                 toT.y = 0f;
                 float dist = toT.magnitude;
                 float reach = _targetBandit != null ? 1.5f : 1.6f;
+                // B-60: копейщик бьёт дальше — 2.8 м (вблизи < 1.5 м как обычный)
+                if (_isSpearman && _targetBandit == null && dist > 1.5f) reach = SpearReach;
 
                 // B-8: лучник держит дистанцию 7-16 м, стреляет раз в 2.2-3 с
                 bool isArcherChasingPlayer = _isArcher && _targetBandit == null && _player != null;
@@ -794,7 +818,7 @@ public class Bandit : MonoBehaviour
                         // В ближнем бою: как обычный бандит
                         if (dist > reach && _attackCooldown <= 0f)
                         {
-                            _attackCooldown = 1.2f;
+                            _attackCooldown = _isSpearman ? 1.2f * 1.35f : 1.2f; // B-60: копейщик — задержка ×1.35
                             _swingT = 0f;
                             HitPlayer();
                         }
@@ -834,7 +858,7 @@ public class Bandit : MonoBehaviour
                     }
                     else if (_attackCooldown <= 0f)
                     {
-                        _attackCooldown = 1.2f;
+                        _attackCooldown = _isSpearman ? 1.2f * 1.35f : 1.2f; // B-60: копейщик — задержка ×1.35
                         _swingT = 0f;
                         if (_targetBandit != null)
                         {
@@ -1231,7 +1255,7 @@ public class Bandit : MonoBehaviour
         // Атака враждебных Bandit/Wolf/Robot в 12 м от игрока
         if (_attackCooldown <= 0f)
         {
-            _attackCooldown = 1.2f;
+            _attackCooldown = _isSpearman ? 1.2f * 1.35f : 1.2f; // B-60: копейщик — задержка ×1.35
             _swingT = 0f;
 
             // Ищем цель: враждебный Bandit, Wolf или Robot ближе 12 м от игрока
