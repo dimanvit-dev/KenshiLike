@@ -20,14 +20,15 @@ using System.Linq;
 ///   -poiquesttest — квесты на достопримечательности (B-29), сводка [POIQuestTest].
 ///   -prisonertest — освобождённый пленник в отряд (B-30), сводка [PrisonerTest].
 ///   -ambushtest  — бандитские засады на пустоши (B-32), сводка [AmbushTest].
-/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest] в Player.log.
+///   -chiefquesttest — квесты на главарей лагерей (B-33), сводка [ChiefQuestTest].
+/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest] в Player.log.
 /// </summary>
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep;
     private float _nextTorchLog;
     private float _koT;
     private float _nextKoLog;
@@ -60,8 +61,9 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-poiquesttest") _poiQuest = true;
             else if (arg == "-prisonertest") _prisoner = true;
             else if (arg == "-ambushtest") _ambush = true;
+            else if (arg == "-chiefquesttest") _chiefQuest = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -154,6 +156,7 @@ public class DebugHooks : MonoBehaviour
         if (_poiQuest) POIQuestTick();
         if (_prisoner) PrisonerTick();
         if (_ambush) AmbushTick();
+        if (_chiefQuest) ChiefQuestTick();
     }
 
     /// <summary>
@@ -740,6 +743,44 @@ public class DebugHooks : MonoBehaviour
             foreach (var b in Bandit.All)
                 if (b != null && !b.IsDead && b.gameObject.name == "AmbushBandit") ambushBandits++;
             Debug.Log($"[AmbushTest] сводка: бандитов засады={ambushBandits} (ожидание: 2–4)");
+        }
+    }
+
+    /// <summary>
+    /// B-33: квесты на главарей лагерей — проверить, что счётчик ChieftainsKilled растёт и квест сдаётся.
+    /// Шаги: 2 с — эмулировать смерть главаря (увеличить счётчик), 5 с — сводка.
+    /// </summary>
+    private void ChiefQuestTick()
+    {
+        if (_chiefQuestStep == 0 && _t >= 2f)
+        {
+            _chiefQuestStep = 1;
+            // Сначала взять квест (baseline = 0), потом увеличить счётчик
+            var chiefQuest = QuestDatabase.All.FirstOrDefault(q => q.task == "chief");
+            if (chiefQuest != null)
+            {
+                QuestLog.Accept(chiefQuest);
+                Debug.Log($"[ChiefQuestTest] квест взят: {chiefQuest.title}, прогресс до={QuestLog.Progress(chiefQuest)}");
+            }
+
+            // Теперь эмулировать смерть главаря: увеличить счётчик
+            GameProgress.ChieftainsKilled++;
+            Debug.Log($"[ChiefQuestTest] эмуляция: ChieftainsKilled={GameProgress.ChieftainsKilled}");
+
+            // Проверить прогресс после увеличения
+            if (chiefQuest != null)
+                Debug.Log($"[ChiefQuestTest] квест: {chiefQuest.title}, прогресс после={QuestLog.Progress(chiefQuest)}");
+        }
+        else if (_chiefQuestStep == 1 && _t >= 5f)
+        {
+            _chiefQuestStep = 2;
+            // Сводка: проверить, что квест можно сдать
+            var chiefQuest = QuestDatabase.All.FirstOrDefault(q => q.task == "chief");
+            if (chiefQuest != null && QuestLog.IsComplete(chiefQuest))
+            {
+                QuestLog.TurnIn(chiefQuest);
+                Debug.Log($"[ChiefQuestTest] квест сдан: {chiefQuest.title}, награда {chiefQuest.rewardGold} золота");
+            }
         }
     }
 }

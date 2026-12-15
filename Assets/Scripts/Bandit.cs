@@ -1003,6 +1003,7 @@ public class Bandit : MonoBehaviour
             {
                 Debug.Log($"[Camp] главарь лагеря ({_home.x:0},{_home.z:0}) пал");
                 BanditCamp.OnChieftainDead(this);
+                GameProgress.ChieftainsKilled++; // B-33: счётчик для квестов chief
             }
 
             // B-17: у враждебного бандита остаётся труп с лутом (спутники и нейтралы лута не несут);

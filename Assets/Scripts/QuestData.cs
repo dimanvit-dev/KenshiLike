@@ -98,14 +98,14 @@ public static class QuestDatabase
         return null;
     }
 
-    /// <summary>Добавляет новые квесты (руины и POI) в уже существующий quests.json (по id).</summary>
+    /// <summary>Добавляет новые квесты (руины, POI и главарей) в уже существующий quests.json (по id).</summary>
     private static void EnsureRuinsQuests()
     {
         bool changed = false;
         foreach (var def in Defaults())
         {
-            // Добавляем квесты руин и POI, если их ещё нет
-            if (def.id != "ruins_robots" && def.id != "ruins_boss" && def.id != "clear_watchtower" && def.id != "use_oasis") continue;
+            // Добавляем квесты руин, POI и главарей, если их ещё нет
+            if (def.id != "ruins_robots" && def.id != "ruins_boss" && def.id != "clear_watchtower" && def.id != "use_oasis" && def.id != "kill_chieftain") continue;
             if (Find(def.id) != null) continue;
             _quests.Add(def);
             changed = true;
@@ -113,7 +113,7 @@ public static class QuestDatabase
         if (changed)
         {
             Save();
-            Debug.Log("[QuestDB] добавлены новые поручения (руины/POI)");
+            Debug.Log("[QuestDB] добавлены новые поручения (руины/POI/главари)");
         }
     }
 
@@ -197,6 +197,14 @@ public static class QuestDatabase
             offerText = "Воспользуйся оазисом (вылечись по F) — получишь 60 золота и бинт.",
             doneText = "Вода помогла? Вот награда.",
             task = "poi", poiKind = "oasis", target = 1, rewardGold = 60, rewardItem = "бинт"
+        },
+        new QuestDef
+        {
+            id = "kill_chieftain", giver = "trader", title = "Вожак под замком",
+            greeting = "Лагерь 3-го тира стал слишком нагл: их вожак грабит караваны.",
+            offerText = "Убей главаря лагеря 3-го тира — заплачу 200 золота и +6 репутации Нейтралов.",
+            doneText = "Вожак пал? Пустошь дышит спокойнее. Вот плата.",
+            task = "chief", target = 1, rewardGold = 200
         },
     };
 }

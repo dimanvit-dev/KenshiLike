@@ -15,6 +15,9 @@ public static class GameProgress
     /// <summary>Страж руин уже побеждён — босс не возвращается после загрузки.</summary>
     public static bool BossKilled;
 
+    /// <summary>B-33: сколько главарей лагерей 3-го тира убито (для квестов chief).</summary>
+    public static int ChieftainsKilled;
+
     /// <summary>Сколько волков уже убито в счёт следующего уровня.</summary>
     public static int WolfProgress;
 
