@@ -260,6 +260,12 @@ public class Caravan : MonoBehaviour
         return StartEscort(_groups[0]);
     }
 
+    /// <summary>B-46: сколько бойцов в сопровождаемом караване (для самопроверки).</summary>
+    public static int EscortedGroupMembers()
+    {
+        return _escortedGroup != null ? _escortedGroup.members.Count : 0;
+    }
+
     /// <summary>B-25: найти группу каравана, к которой принадлежит этот торговец (лидер).</summary>
     internal static Group FindGroupOf(Trader trader)
     {
