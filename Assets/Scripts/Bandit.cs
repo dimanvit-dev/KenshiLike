@@ -66,6 +66,7 @@ public class Bandit : MonoBehaviour
 
     // B-30: бывший пленник — можно нанять бесплатно, уровень = тир лагеря + 1
     private bool _exPrisoner;
+    public bool ExPrisoner => _exPrisoner;
     public void SetExPrisoner(bool on) { _exPrisoner = on; }
 
     // B-31: публичный сеттер уровня (для освобождённого пленника: уровень = тир лагеря + 1)

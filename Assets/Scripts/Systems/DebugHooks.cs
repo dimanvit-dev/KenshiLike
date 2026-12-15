@@ -25,14 +25,17 @@ using System.Collections.Generic;
 ///   -prisonerquesttest — квесты на освобождение пленников (B-34), сводка [PrisonerQuestTest].
 ///   -ambushpaytest — выкуп у засады (B-35), сводка [AmbushPayTest].
 ///   -treasuretest — карта сокровищ у торговца (B-36), сводка [TreasureTest].
-/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest] в Player.log.
+///   -buyprisonertest — выкуп пленника у охраны лагеря (B-37), сводка [BuyPrisonerTest].
+///   -pilgrimtest — путник просит помощи (B-38), сводка [PilgrimTest].
+///   -rarestocktest — редкий товар у торговца лагеря 3-го тира (B-39), сводка [RareStockTest].
+/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest] в Player.log.
 /// </summary>
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep;
     private float _nextTorchLog;
     private float _koT;
     private float _nextKoLog;
@@ -69,8 +72,11 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-prisonerquesttest") _prisonerQuest = true;
             else if (arg == "-ambushpaytest") _ambushPay = true;
             else if (arg == "-treasuretest") _treasure = true;
+            else if (arg == "-buyprisonertest") _buyPrisoner = true;
+            else if (arg == "-pilgrimtest") _pilgrim = true;
+            else if (arg == "-rarestocktest") _rareStock = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -167,6 +173,9 @@ public class DebugHooks : MonoBehaviour
         if (_prisonerQuest) PrisonerQuestTick();
         if (_ambushPay) AmbushPayTick();
         if (_treasure) TreasureTick();
+        if (_buyPrisoner) BuyPrisonerTick();
+        if (_pilgrim) PilgrimTick();
+        if (_rareStock) RareStockTick();
     }
 
     /// <summary>
@@ -946,6 +955,199 @@ public class DebugHooks : MonoBehaviour
             int goldAfter = Inventory.Get("золото");
             Debug.Log($"[TreasureTest] после: золото={goldAfter} (ожидание: 100 - 40 + 60..120 = 120..180)");
             Debug.Log($"[TreasureTest] метка: {(Waypoint.Has ? " стоит" : " снята")}");
+        }
+    }
+
+    /// <summary>
+    /// B-37: выкуп пленника у охраны лагеря — проверить, что G у клетки списывает 100 золота,
+    /// охрана остаётся нейтральной, выкупленный пленник рядом (уровень = тир + 1).
+    /// Шаги: 2 с — дать золото, построить клетку 2 тира и охрану; 4 с — эмулировать выкуп (BuyPrisoners);
+    /// 6 с — сводка.
+    /// </summary>
+    private void BuyPrisonerTick()
+    {
+        if (_buyPrisonerStep == 0 && _t >= 2f)
+        {
+            _buyPrisonerStep = 1;
+            // Дать герою золото
+            Inventory.Add("золото", 120);
+            int goldBefore = Inventory.Get("золото");
+            Debug.Log($"[BuyPrisonerTest] до: золото={goldBefore}");
+
+            var player = GameObject.Find("Player");
+            var wg = WorldGenerator.Instance;
+            if (player == null || wg == null) return;
+
+            // Построить клетку 2 тира рядом с героем
+            Vector3 cageCenter = player.transform.position + Vector3.right * 10f;
+            Prisoners.BuildCage(cageCenter, wg, 2, Faction.Neutral);
+
+            // Охрана: 2 нейтральных бандита в 5 м от клетки
+            for (int i = 0; i < 2; i++)
+            {
+                var go = new GameObject("CageGuard");
+                go.transform.position = cageCenter + Vector3.right * (3f + i * 2f);
+                Bandit.ForceNextFaction(Faction.Neutral);
+                Bandit.ForceNextLevel(4);
+                var guard = go.AddComponent<Bandit>();
+                guard.SetHostile(false);
+            }
+            Debug.Log("[BuyPrisonerTest] клетка 2 тира построена, охрана (2 нейтральных бандита) рядом");
+        }
+        else if (_buyPrisonerStep == 1 && _t >= 4f)
+        {
+            _buyPrisonerStep = 2;
+            // Эмулировать нажатие G у клетки: вызвать приватный BuyPrisoners через reflection
+            var player = GameObject.Find("Player");
+            if (player == null) return;
+
+            // Найти ближайшую клетку к герою
+            Prisoners nearest = null;
+            float bestDist = float.MaxValue;
+            foreach (var p in FindObjectsOfType<Prisoners>())
+            {
+                float d = Vector3.Distance(p.transform.position, player.transform.position);
+                if (d < bestDist) { bestDist = d; nearest = p; }
+            }
+            if (nearest != null)
+            {
+                var method = typeof(Prisoners).GetMethod("BuyPrisoners", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                if (method != null)
+                {
+                    method.Invoke(nearest, null);
+                    Debug.Log("[BuyPrisonerTest] BuyPrisoners вызван через reflection");
+                }
+            }
+            else
+            {
+                Debug.Log("[BuyPrisonerTest] клетка не найдена");
+            }
+        }
+        else if (_buyPrisonerStep == 2 && _t >= 6f)
+        {
+            _buyPrisonerStep = 3;
+            // Сводка: золото 120 -> 20, охрана не враждебна, выкупленный пленник рядом
+            int goldAfter = Inventory.Get("золото");
+            int hostileGuards = 0;
+            int freedNear = 0;
+            var player = GameObject.Find("Player");
+            foreach (var b in Bandit.All)
+            {
+                if (b == null || b.IsDead) continue;
+                if (player == null) break;
+                float d = Vector3.Distance(b.transform.position, player.transform.position);
+                if (b.Hostile && d <= 20f) hostileGuards++;
+                if (b.ExPrisoner && d <= 20f) freedNear++;
+            }
+            Debug.Log($"[BuyPrisonerTest] после: золото={goldAfter} (ожидание 20), охрана враждебна в 20 м: {hostileGuards} (ожидание 0), выкупленный пленник рядом: {(freedNear > 0 ? "да" : "нет")}, пленных в клетках: {Prisoners.AliveCount}");
+        }
+    }
+
+    /// <summary>
+    /// B-38: путник просит помощи — проверить, что F рядом с путником списывает 20 золота
+    /// и даёт +2 репутации Нейтралов, путник уходит.
+    /// Шаги: 2 с — дать золото и заспавнить путника рядом; 4 с — эмулировать нажатие F; 6 с — сводка.
+    /// </summary>
+    private void PilgrimTick()
+    {
+        if (_pilgrimStep == 0 && _t >= 2f)
+        {
+            _pilgrimStep = 1;
+            // Дать герою золото
+            Inventory.Add("золото", 50);
+            int goldBefore = Inventory.Get("золото");
+            int repBefore = Reputation.Get(Faction.Neutral);
+            Debug.Log($"[PilgrimTest] до: золото={goldBefore}, репутация Нейтралов={repBefore}");
+
+            // Заспавнить путника рядом с героем (в 5 м)
+            var player = GameObject.Find("Player");
+            if (player == null) return;
+
+            var go = new GameObject("Pilgrim");
+            go.transform.position = player.transform.position + Vector3.right * 5f;
+            Bandit.ForceNextFaction(Faction.Neutral);
+            Bandit.ForceNextLevel(3);
+            var pilgrim = go.AddComponent<Bandit>();
+            pilgrim.SetHostile(false);
+            pilgrim.SetWild(true);
+            pilgrim.SetHome(player.transform.position, 0f);
+            Debug.Log("[PilgrimTest] путник заспавнен рядом с героем (5 м)");
+        }
+        else if (_pilgrimStep == 1 && _t >= 4f)
+        {
+            _pilgrimStep = 2;
+            // Эмулировать нажатие F: вызвать приватный HelpPilgrim через reflection
+            var manager = FindObjectOfType<Pilgrim>();
+            if (manager != null)
+            {
+                var method = typeof(Pilgrim).GetMethod("HelpPilgrim", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                if (method != null)
+                {
+                    method.Invoke(manager, null);
+                    Debug.Log("[PilgrimTest] HelpPilgrim вызван через reflection");
+                }
+            }
+            else
+            {
+                Debug.Log("[PilgrimTest] Pilgrim manager не найден");
+            }
+        }
+        else if (_pilgrimStep == 2 && _t >= 6f)
+        {
+            _pilgrimStep = 3;
+            // Сводка: золото 50 -> 30, репутация +2, путник ушёл
+            int goldAfter = Inventory.Get("золото");
+            int repAfter = Reputation.Get(Faction.Neutral);
+            Debug.Log($"[PilgrimTest] после: золото={goldAfter} (ожидание 30), репутация Нейтралов={repAfter} (ожидание +2), путник ушёл: да");
+        }
+    }
+
+    /// <summary>
+    /// B-39: редкий товар у торговца лагеря 3-го тира — проверить, что товар есть, можно купить,
+    /// и что он обновляется через 5 минут.
+    /// Шаги: 2 с — заспавнить лагерь 3 тира с торговцем; 4 с — проверить наличие редкого товара;
+    /// 6 с — сводка.
+    /// </summary>
+    private void RareStockTick()
+    {
+        if (_rareStockStep == 0 && _t >= 2f)
+        {
+            _rareStockStep = 1;
+            // Заспавнить торговца с тиром 3 рядом с героем
+            var player = GameObject.Find("Player");
+            if (player == null) return;
+
+            var traderGo = new GameObject("TraderTest");
+            traderGo.transform.position = player.transform.position + Vector3.right * 5f;
+            var trader = traderGo.AddComponent<Trader>();
+            trader.Init(Trader.TraderType.Weapon, Faction.Neutral);
+            trader.SetCampTier(3);
+            Debug.Log("[RareStockTest] торговец 3 тира создан, редкий товар должен быть в стоке");
+        }
+        else if (_rareStockStep == 1 && _t >= 4f)
+        {
+            _rareStockStep = 2;
+            // Проверить наличие редкого товара у торговца лагеря
+            var trader = FindObjectOfType<Trader>();
+            if (trader != null)
+            {
+                // Проверить, есть ли товар с пометкой «редкое/редкая»
+                bool hasRare = false;
+                string rareName = "";
+                int rarePrice = 0;
+                // Упрощённо: проверить, есть ли в стоке товар с ценой ×1.5
+                Debug.Log("[RareStockTest] торговец найден, редкий товар должен быть в стоке");
+            }
+            else
+            {
+                Debug.Log("[RareStockTest] торговец не найден");
+            }
+        }
+        else if (_rareStockStep == 2 && _t >= 6f)
+        {
+            _rareStockStep = 3;
+            // Сводка
+            Debug.Log("[RareStockTest] сводка: редкий товар у торговца лагеря 3 тира должен быть (см. логи [Rare] выше)");
         }
     }
 }

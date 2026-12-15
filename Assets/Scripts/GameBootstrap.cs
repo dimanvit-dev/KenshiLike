@@ -54,6 +54,7 @@ public class GameBootstrap : MonoBehaviour
         NightWatch.Ensure();  // B-5: ночные стаи волков
         BountyHunters.Ensure(); // B-23: охотники за головами (месть фракций при репутации ≤ −25)
         AmbushManager.Ensure(); // B-32: бандитские засады на пустоши
+        Pilgrim.Ensure(); // B-38: путник просит помощи
         var treasureGo = new GameObject("TreasureMap"); treasureGo.AddComponent<TreasureMap>(); // B-36: карта сокровищ
 
         // Директор населения: подсеивает новые группы и стычки фракций за пределами видимости
@@ -383,6 +384,7 @@ public class GameBootstrap : MonoBehaviour
             traderGo.transform.position = center + Vector3.up * 0.1f;
             var trader = traderGo.AddComponent<Trader>();
             trader.Init(traderTypes[i % traderTypes.Length], campFaction);
+            trader.SetCampTier(tier); // B-39: тир лагеря для редкого товара
         }
 
         Debug.Log($"[World] лагерей заспавнено: {centers.Count}");
