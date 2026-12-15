@@ -118,10 +118,70 @@ public class Prisoners : MonoBehaviour
         float distToPlayer = Vector3.Distance(transform.position, player.transform.position);
         if (distToPlayer > 2.5f) return;
 
+        // B-37: выкуп пленников по G — 100 золота, охрана остаётся нейтральной
+        if (Input.GetKeyDown(KeyCode.G))
+        {
+            BuyPrisoners();
+            return;
+        }
+
         // B-17: у обыскиваемого трупа клавиша F принадлежит обыску
         if (Input.GetKeyDown(KeyCode.F) && !CorpseLoot.LootableWithin(player.transform.position, CorpseLoot.LootRadius))
         {
             FreePrisoners();
+        }
+    }
+
+    /// <summary>B-37: выкупить пленников — 100 золота; охрана остаётся нейтральной, награда не выдаётся;
+    /// один выкупленный остаётся рядом и доступен для найма по G (уровень = тир + 1), как в B-30.</summary>
+    private void BuyPrisoners()
+    {
+        if (Inventory.Get("золото") < 100)
+        {
+            ControlsHint.Notice("Нужно 100 золота для выкупа пленников");
+            return;
+        }
+        if (!Inventory.Remove("золото", 100)) return;
+
+        int freed = 0;
+        Bandit firstFreed = null;
+        foreach (var prisoner in _prisoners)
+        {
+            if (prisoner == null || prisoner.IsDead) continue;
+
+            prisoner.SetHostile(false);
+            prisoner.SetHome(Vector3.zero, 0f); // свободен, убран привязки к лагерю
+
+            // B-30/B-37: первый выкупленный — бывший пленник (бесплатный найм, уровень = тир + 1)
+            if (firstFreed == null)
+            {
+                firstFreed = prisoner;
+                prisoner.SetExPrisoner(true);
+                prisoner.SetLevel(_tier + 1);
+            }
+            freed++;
+        }
+
+        if (freed > 0)
+        {
+            ControlsHint.Notice("Пленники выкуплены: −100 золота, охрана спокойна");
+            GameAudio.PlayAt(transform.position, GameAudio.Hit, 0.6f, 1.0f);
+            Debug.Log("[Prisoners] выкуп: 100 золота, охрана спокойна");
+
+            // B-30/B-37: первый выкупленный остаётся рядом с клеткой (можно нанять через G)
+            if (firstFreed != null)
+            {
+                firstFreed.transform.position = transform.position + Vector3.right * 2f;
+                Debug.Log($"[Prisoner] выкупленный пленник остался рядом с клеткой, уровень={firstFreed.Level}");
+            }
+
+            // Уничтожить клетку и остальных пленных
+            Destroy(gameObject);
+        }
+        else
+        {
+            // Пленных нет — вернуть золото (клетка пуста)
+            Inventory.Add("золото", 100);
         }
     }
 

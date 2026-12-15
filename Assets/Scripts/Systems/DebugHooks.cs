@@ -25,14 +25,15 @@ using System.Collections.Generic;
 ///   -prisonerquesttest — квесты на освобождение пленников (B-34), сводка [PrisonerQuestTest].
 ///   -ambushpaytest — выкуп у засады (B-35), сводка [AmbushPayTest].
 ///   -treasuretest — карта сокровищ у торговца (B-36), сводка [TreasureTest].
-/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest] в Player.log.
+///   -buyprisonertest — выкуп пленника у охраны лагеря (B-37), сводка [BuyPrisonerTest].
+/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest] в Player.log.
 /// </summary>
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep;
     private float _nextTorchLog;
     private float _koT;
     private float _nextKoLog;
@@ -69,8 +70,9 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-prisonerquesttest") _prisonerQuest = true;
             else if (arg == "-ambushpaytest") _ambushPay = true;
             else if (arg == "-treasuretest") _treasure = true;
+            else if (arg == "-buyprisonertest") _buyPrisoner = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -167,6 +169,7 @@ public class DebugHooks : MonoBehaviour
         if (_prisonerQuest) PrisonerQuestTick();
         if (_ambushPay) AmbushPayTick();
         if (_treasure) TreasureTick();
+        if (_buyPrisoner) BuyPrisonerTick();
     }
 
     /// <summary>
@@ -946,6 +949,91 @@ public class DebugHooks : MonoBehaviour
             int goldAfter = Inventory.Get("золото");
             Debug.Log($"[TreasureTest] после: золото={goldAfter} (ожидание: 100 - 40 + 60..120 = 120..180)");
             Debug.Log($"[TreasureTest] метка: {(Waypoint.Has ? " стоит" : " снята")}");
+        }
+    }
+
+    /// <summary>
+    /// B-37: выкуп пленника у охраны лагеря — проверить, что G у клетки списывает 100 золота,
+    /// охрана остаётся нейтральной, выкупленный пленник рядом (уровень = тир + 1).
+    /// Шаги: 2 с — дать золото, построить клетку 2 тира и охрану; 4 с — эмулировать выкуп (BuyPrisoners);
+    /// 6 с — сводка.
+    /// </summary>
+    private void BuyPrisonerTick()
+    {
+        if (_buyPrisonerStep == 0 && _t >= 2f)
+        {
+            _buyPrisonerStep = 1;
+            // Дать герою золото
+            Inventory.Add("золото", 120);
+            int goldBefore = Inventory.Get("золото");
+            Debug.Log($"[BuyPrisonerTest] до: золото={goldBefore}");
+
+            var player = GameObject.Find("Player");
+            var wg = WorldGenerator.Instance;
+            if (player == null || wg == null) return;
+
+            // Построить клетку 2 тира рядом с героем
+            Vector3 cageCenter = player.transform.position + Vector3.right * 10f;
+            Prisoners.BuildCage(cageCenter, wg, 2, Faction.Neutral);
+
+            // Охрана: 2 нейтральных бандита в 5 м от клетки
+            for (int i = 0; i < 2; i++)
+            {
+                var go = new GameObject("CageGuard");
+                go.transform.position = cageCenter + Vector3.right * (3f + i * 2f);
+                Bandit.ForceNextFaction(Faction.Neutral);
+                Bandit.ForceNextLevel(4);
+                var guard = go.AddComponent<Bandit>();
+                guard.SetHostile(false);
+            }
+            Debug.Log("[BuyPrisonerTest] клетка 2 тира построена, охрана (2 нейтральных бандита) рядом");
+        }
+        else if (_buyPrisonerStep == 1 && _t >= 4f)
+        {
+            _buyPrisonerStep = 2;
+            // Эмулировать нажатие G у клетки: вызвать приватный BuyPrisoners через reflection
+            var player = GameObject.Find("Player");
+            if (player == null) return;
+
+            // Найти ближайшую клетку к герою
+            Prisoners nearest = null;
+            float bestDist = float.MaxValue;
+            foreach (var p in FindObjectsOfType<Prisoners>())
+            {
+                float d = Vector3.Distance(p.transform.position, player.transform.position);
+                if (d < bestDist) { bestDist = d; nearest = p; }
+            }
+            if (nearest != null)
+            {
+                var method = typeof(Prisoners).GetMethod("BuyPrisoners", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                if (method != null)
+                {
+                    method.Invoke(nearest, null);
+                    Debug.Log("[BuyPrisonerTest] BuyPrisoners вызван через reflection");
+                }
+            }
+            else
+            {
+                Debug.Log("[BuyPrisonerTest] клетка не найдена");
+            }
+        }
+        else if (_buyPrisonerStep == 2 && _t >= 6f)
+        {
+            _buyPrisonerStep = 3;
+            // Сводка: золото 120 -> 20, охрана не враждебна, выкупленный пленник рядом
+            int goldAfter = Inventory.Get("золото");
+            int hostileGuards = 0;
+            int freedNear = 0;
+            var player = GameObject.Find("Player");
+            foreach (var b in Bandit.All)
+            {
+                if (b == null || b.IsDead) continue;
+                if (player == null) break;
+                float d = Vector3.Distance(b.transform.position, player.transform.position);
+                if (b.Hostile && d <= 20f) hostileGuards++;
+                if (b.ExPrisoner && d <= 20f) freedNear++;
+            }
+            Debug.Log($"[BuyPrisonerTest] после: золото={goldAfter} (ожидание 20), охрана враждебна в 20 м: {hostileGuards} (ожидание 0), выкупленный пленник рядом: {(freedNear > 0 ? "да" : "нет")}, пленных в клетках: {Prisoners.AliveCount}");
         }
     }
 }
