@@ -1,6 +1,7 @@
 using UnityEngine;
 using Poi;
 using System.Linq;
+using System.Collections.Generic;
 
 /// <summary>
 /// Скрытые флаги запуска для самопроверки систем Agent B без ввода с клавиатуры:
@@ -22,14 +23,16 @@ using System.Linq;
 ///   -ambushtest  — бандитские засады на пустоши (B-32), сводка [AmbushTest].
 ///   -chiefquesttest — квесты на главарей лагерей (B-33), сводка [ChiefQuestTest].
 ///   -prisonerquesttest — квесты на освобождение пленников (B-34), сводка [PrisonerQuestTest].
-/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest] в Player.log.
+///   -ambushpaytest — выкуп у засады (B-35), сводка [AmbushPayTest].
+///   -treasuretest — карта сокровищ у торговца (B-36), сводка [TreasureTest].
+/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest] в Player.log.
 /// </summary>
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep;
     private float _nextTorchLog;
     private float _koT;
     private float _nextKoLog;
@@ -64,8 +67,10 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-ambushtest") _ambush = true;
             else if (arg == "-chiefquesttest") _chiefQuest = true;
             else if (arg == "-prisonerquesttest") _prisonerQuest = true;
+            else if (arg == "-ambushpaytest") _ambushPay = true;
+            else if (arg == "-treasuretest") _treasure = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -160,6 +165,8 @@ public class DebugHooks : MonoBehaviour
         if (_ambush) AmbushTick();
         if (_chiefQuest) ChiefQuestTick();
         if (_prisonerQuest) PrisonerQuestTick();
+        if (_ambushPay) AmbushPayTick();
+        if (_treasure) TreasureTick();
     }
 
     /// <summary>
@@ -822,6 +829,123 @@ public class DebugHooks : MonoBehaviour
                 QuestLog.TurnIn(prisonerQuest);
                 Debug.Log($"[PrisonerQuestTest] квест сдан: {prisonerQuest.title}, награда {prisonerQuest.rewardGold} золота");
             }
+        }
+    }
+
+    /// <summary>
+    /// B-35: выкуп у засады — проверить, что G списывает 60 золота и засада снимается.
+    /// Шаги: 2 с — эмулировать засаду и дать герою золото, 5 с — эмулировать нажатие G, 8 с — сводка.
+    /// </summary>
+    private void AmbushPayTick()
+    {
+        if (_ambushPayStep == 0 && _t >= 2f)
+        {
+            _ambushPayStep = 1;
+            // Дать герою золото для выкупа
+            Inventory.Add("золото", 60);
+            int goldBefore = Inventory.Get("золото");
+            Debug.Log($"[AmbushPayTest] до: золото={goldBefore}");
+
+            // Эмулировать засаду: вызвать приватный метод SpawnAmbush через reflection
+            var player = GameObject.Find("Player");
+            if (player == null) return;
+            var manager = FindObjectOfType<AmbushManager>();
+            if (manager != null)
+            {
+                var method = typeof(AmbushManager).GetMethod("SpawnAmbush", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                if (method != null)
+                {
+                    method.Invoke(manager, new object[] { player.transform.position });
+                    Debug.Log("[AmbushPayTest] засада вызвана через reflection");
+
+                    // B-35: телепортировать героя к бандитам засады (в пределах 10 м)
+                    var mb = typeof(AmbushManager).GetField("_ambushBandits", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                    var list = mb != null ? mb.GetValue(manager) as List<Bandit> : null;
+                    Debug.Log($"[AmbushPayTest] list={(list == null ? "null" : list.Count.ToString())}");
+                    if (list != null && list.Count > 0 && list[0] != null)
+                        MovePlayer(list[0].transform.position);
+                }
+            }
+        }
+        else if (_ambushPayStep == 1 && _t >= 4f)
+        {
+            _ambushPayStep = 2;
+            // Эмулировать нажатие G: вызвать приватный метод TryPayRansom через reflection
+            var player = GameObject.Find("Player");
+            if (player == null) return;
+            var manager = FindObjectOfType<AmbushManager>();
+            if (manager != null)
+            {
+                var method = typeof(AmbushManager).GetMethod("TryPayRansom", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                if (method != null)
+                {
+                    method.Invoke(manager, new object[] { player.transform.position });
+                    Debug.Log("[AmbushPayTest] TryPayRansom вызван через reflection");
+                }
+            }
+        }
+        else if (_ambushPayStep == 2 && _t >= 6f)
+        {
+            _ambushPayStep = 3;
+            // Сводка: проверить, что золото списано и засада снята
+            int goldAfter = Inventory.Get("золото");
+            Debug.Log($"[AmbushPayTest] после: золото={goldAfter} (ожидание: −60)");
+        }
+    }
+
+    /// <summary>
+    /// B-36: карта сокровищ у торговца — проверить, что покупка работает, клад спрятан и может быть найден.
+    /// Шаги: 2 с — дать золото и купить карту, 5 с — телепортироваться к кладу, 8 с — сводка.
+    /// </summary>
+    private void TreasureTick()
+    {
+        if (_treasureStep == 0 && _t >= 2f)
+        {
+            _treasureStep = 1;
+            // Дать герою золото для покупки карты
+            Inventory.Add("золото", 100);
+            int goldBefore = Inventory.Get("золото");
+            Debug.Log($"[TreasureTest] до: золото={goldBefore}");
+
+            // Эмулировать покупку карты: вызвать BuyTreasureMap через reflection
+            var trader = FindObjectOfType<Trader>();
+            if (trader != null)
+            {
+                var method = typeof(Trader).GetMethod("BuyTreasureMap", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                if (method != null)
+                {
+                    method.Invoke(trader, null);
+                    Debug.Log("[TreasureTest] BuyTreasureMap вызван через reflection");
+                }
+            }
+        }
+        else if (_treasureStep == 1 && _t >= 5f)
+        {
+            _treasureStep = 2;
+            // Телепортироваться к кладу (если он спрятан)
+            var player = GameObject.Find("Player");
+            if (player != null)
+            {
+                // Проверить, есть ли метка
+                if (Waypoint.Has)
+                {
+                    Debug.Log($"[TreasureTest] метка стоит: {Waypoint.Distance:0} м");
+                    MovePlayer(Waypoint.Position);
+                    Debug.Log("[TreasureTest] герой телепортирован к кладу");
+                }
+                else
+                {
+                    Debug.Log("[TreasureTest] метка не стоит — клад не спрятан?");
+                }
+            }
+        }
+        else if (_treasureStep == 2 && _t >= 8f)
+        {
+            _treasureStep = 3;
+            // Сводка: проверить, что золото изменилось и клад найден
+            int goldAfter = Inventory.Get("золото");
+            Debug.Log($"[TreasureTest] после: золото={goldAfter} (ожидание: 100 - 40 + 60..120 = 120..180)");
+            Debug.Log($"[TreasureTest] метка: {(Waypoint.Has ? " стоит" : " снята")}");
         }
     }
 }
