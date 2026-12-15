@@ -56,6 +56,7 @@ public class GameBootstrap : MonoBehaviour
         AmbushManager.Ensure(); // B-32: бандитские засады на пустоши
         Pilgrim.Ensure(); // B-38: путник просит помощи
         WildHerd.Ensure(); // B-40: дикие вьючные животные
+        CityRaidManager.Ensure(); // B-42: налёты на города
         var treasureGo = new GameObject("TreasureMap"); treasureGo.AddComponent<TreasureMap>(); // B-36: карта сокровищ
 
         // Директор населения: подсеивает новые группы и стычки фракций за пределами видимости
