@@ -118,11 +118,73 @@ public class Pilgrim : MonoBehaviour
 
         Reputation.Add(Faction.Neutral, 2);
 
+        // B-57: благодарный путник указывает ближайший лагерь бандитов и ставит метку на карте
+        PointToNearestCamp();
+
         // Путник уходит
         if (_pilgrim != null && !_pilgrim.IsDead)
         {
             _pilgrim.SetHome(Vector3.zero, 0f);
         }
         _pilgrim = null;
+    }
+
+    /// <summary>
+    /// B-57: путник говорит «Видел лагерь <фракция> к <направлению>…» и ставит метку `Waypoint`
+    /// на центр ближайшего лагеря (40–300 м от героя — то же «интересное» кольцо, что у слухов M14).
+    /// Уже стоящая метка перезаписывается только если новый лагерь ближе. Нет лагерей в 40–300 м —
+    /// путник просто благодарит (метки нет). Публичный API `Waypoint.Set/Has/Distance` — без хаков.
+    /// </summary>
+    private void PointToNearestCamp()
+    {
+        var player = GameObject.Find("Player");
+        if (player == null) return;
+
+        Vector3 from = player.transform.position;
+        BanditCamp.CampInfo nearest = default;
+        float bestDist = float.MaxValue;
+        foreach (var camp in BanditCamp.Camps)
+        {
+            Vector3 d = camp.center - from;
+            d.y = 0f;
+            float dist = d.magnitude;
+            if (dist >= 40f && dist <= 300f && dist < bestDist)
+            {
+                bestDist = dist;
+                nearest = camp;
+            }
+        }
+
+        if (bestDist == float.MaxValue)
+        {
+            Debug.Log("[Pilgrim] рядом лагерей нет");
+            return;
+        }
+
+        // Метка перезаписывается только если новый лагерь ближе текущей метки (аналогия M14)
+        if (!Waypoint.Has || bestDist < Waypoint.Distance)
+            Waypoint.Set(nearest.center);
+
+        string dir = CompassDative(from, nearest.center);
+        ControlsHint.Notice($"Путник указал лагерь: к {dir}, {bestDist:0} м");
+        Debug.Log($"[Pilgrim] метка на лагерь: ({nearest.center.x:0},{nearest.center.z:0}), {bestDist:0} м");
+    }
+
+    /// <summary>B-57: направление в дательном падеже (к северо-востоку…), как Waypoint.Compass (север = +Z).</summary>
+    private static string CompassDative(Vector3 from, Vector3 to)
+    {
+        Vector3 d = to - from;
+        d.y = 0f;
+        if (d.sqrMagnitude < 0.0001f) return "месту";
+        float angle = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; // 0 = север (+Z)
+        if (angle < 0f) angle += 360f;
+        if (angle < 22.5f || angle >= 337.5f) return "северу";
+        if (angle < 67.5f) return "северо-востоку";
+        if (angle < 112.5f) return "востоку";
+        if (angle < 157.5f) return "юго-востоку";
+        if (angle < 202.5f) return "югу";
+        if (angle < 247.5f) return "юго-западу";
+        if (angle < 292.5f) return "западу";
+        return "северо-западу";
     }
 }

@@ -37,10 +37,12 @@ public class PatrolManager : MonoBehaviour
         _instance._patrols.Add(new Patrol { center = center, faction = faction });
     }
 
-    /// <summary>B-16: ближайший живой патруль чужой фракции — цель налёта, если враждебных лагерей нет.</summary>
-    public static bool TryGetHostilePatrol(Vector3 from, Faction exclude, out Vector3 center)
+    /// <summary>B-16: ближайший живой патруль чужой фракции — цель налёта, если враждебных лагерей нет.
+    /// B-56: additionally outputs the patrol's faction (for raid-help reputation).</summary>
+    public static bool TryGetHostilePatrol(Vector3 from, Faction exclude, out Vector3 center, out Faction faction)
     {
         center = Vector3.zero;
+        faction = exclude;
         if (_instance == null) return false;
 
         float best = float.MaxValue;
@@ -56,7 +58,7 @@ public class PatrolManager : MonoBehaviour
             Vector3 c = sum / p.members.Count;
 
             float d = new Vector2(c.x - from.x, c.z - from.z).magnitude;
-            if (d < best) { best = d; center = c; found = true; }
+            if (d < best) { best = d; center = c; faction = p.faction; found = true; }
         }
         return found;
     }

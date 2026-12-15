@@ -41,14 +41,17 @@ using System.Collections.Generic;
 ///   -bannertest — знамя главаря как трофей (B-51), сводка [BannerTest].
 ///   -stormshotest — пыльная буря мешает стрельбе (B-53), сводка [StormShotTest].
 ///   -campresttest — отдых у костра лагеря (B-54), сводка [CampRestTest].
-/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest], [HerdTest], [QuarryTest], [CityRaidTest], [WolfHuntTest], [OreTest], [ForageTest], [StopRTTest], [OrdersTest], [SelfTest], [SelfTests], [StormTest], [BannerTest], [StormShotTest], [CampRestTest] в Player.log.
+///   -raidhelptest — помощь лагерю в налёте (B-56), сводка [RaidHelpTest].
+///   -pilgrimmaptest — путник отмечает лагерь на карте (B-57), сводка [PilgrimMapTest].
+/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest], [HerdTest], [QuarryTest], [CityRaidTest], [WolfHuntTest], [OreTest], [ForageTest], [StopRTTest], [OrdersTest], [SelfTest], [SelfTests], [StormTest], [BannerTest], [StormShotTest], [CampRestTest], [RaidHelpTest], [PilgrimMapTest] в Player.log.
 /// </summary>
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _ore, _forage, _stopRt, _orders, _selfTests, _storm, _banner, _stormShot, _campRest;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _ore, _forage, _stopRt, _orders, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _oreStep, _forageStep, _stopRtStep, _ordersStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _oreStep, _forageStep, _stopRtStep, _ordersStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep;
+    private int _raidHelpRepBefore; // B-56: суммарная репутация до налёта (-raidhelptest)
     private int _selfTestIndex; // B-49: индекс текущего теста в прогоне -selftests
     private float _selfTestTimer; // B-49: таймер до следующего теста
     private static readonly string[] _selfTestNames = new string[] { "bounty", "ally", "guard", "inn", "poiQuest", "prisonerQuest", "buyPrisoner", "pilgrim", "ambushPay", "treasure", "chiefQuest", "herd", "forage", "orders", "ambush" };
@@ -56,6 +59,12 @@ public class DebugHooks : MonoBehaviour
     private int _selfTestsOk; // B-52: количество успешных тестов
     private int _selfTestsFail; // B-52: количество проваленных тестов
     private static readonly List<string> _selfTestsFailed = new List<string>(); // B-52: список провалов
+    private static readonly Dictionary<string, bool> _selfTestResults = new Dictionary<string, bool>(); // B-55: результаты тестов для агрегатора
+    // B-55: снимки «до» для дельта-проверок (золото/репутация/бинты), чтобы финальный шаг сравнивал с базой
+    private int _ssGoldBefore, _ssRepBefore, _ssBandagesBefore;
+    // B-55: максимум охотников за головами, замеченных за прогон -selftests (отряд спавнится и может
+    // исчезнуть к финальному шагу — важен факт появления, а не состояние на финальном шаге)
+    private static int _bountyMaxHunters;
     private float _nextTorchLog;
     private float _koT;
     private float _nextKoLog;
@@ -108,8 +117,10 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-bannertest") _banner = true;
             else if (arg == "-stormshotest") _stormShot = true;
             else if (arg == "-campresttest") _campRest = true;
+            else if (arg == "-raidhelptest") _raidHelp = true;
+            else if (arg == "-pilgrimmaptest") _pilgrimMap = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_ore && !_forage && !_stopRt && !_orders && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_ore && !_forage && !_stopRt && !_orders && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -222,6 +233,8 @@ public class DebugHooks : MonoBehaviour
         if (_banner) BannerTick();
         if (_stormShot) StormShotTick();
         if (_campRest) CampRestTick();
+        if (_raidHelp) RaidHelpTick();
+        if (_pilgrimMap) PilgrimMapTick();
     }
 
     /// <summary>
@@ -311,6 +324,9 @@ public class DebugHooks : MonoBehaviour
             int dustmen = 0;
             foreach (var b in Bandit.All)
                 if (b != null && !b.IsDead && b.CurrentFaction == Faction.Dustmen) dustmen++;
+            // B-55: союзный патруль Dustmen заспавнен и жив (фракция корректна) — ok
+            bool ok = dustmen >= 1;
+            ReportResult("ally", ok, $"живых_Dustmen={dustmen}");
             Debug.Log($"[AllyTest] репутация=+{Reputation.Get(Faction.Dustmen)}, живых Dustmen в мире: {dustmen} (ожидание: лог [Ally] выше)");
         }
     }
@@ -338,6 +354,7 @@ public class DebugHooks : MonoBehaviour
         if (_bountyStep == 0 && _t >= 2f)
         {
             _bountyStep = 1;
+            _bountyMaxHunters = 0; // B-55: сброс счётчика перед прогоном
             BountyHunters.VanishSeconds = 8f;
             Reputation.Add(Faction.Dustmen, -30);
             Debug.Log($"[BountyTest] репутация Dustmen = {Reputation.Get(Faction.Dustmen)} (ожидано −30)");
@@ -345,6 +362,7 @@ public class DebugHooks : MonoBehaviour
         else if (_bountyStep == 1 && _t >= 8f)
         {
             _bountyStep = 2;
+            TrackBountyHunters(); // B-55: запомнить, что отряд появился
             Debug.Log($"[BountyTest] репутация={Reputation.Get(Faction.Dustmen)}, {BountyHunters.SelfTest()} (ожидано: отряд 2–3, идут_к_герою=да)");
         }
         else if (_bountyStep == 2 && _t >= 14f)
@@ -356,8 +374,22 @@ public class DebugHooks : MonoBehaviour
         else if (_bountyStep == 3 && _t >= 30f)
         {
             _bountyStep = 4;
+            TrackBountyHunters(); // B-55: финальный учёт отряда
+            // B-55: ok, если отряд охотников хотя бы раз появился (под агрегатором он может не успеть
+            // исчезнуть к финальному шагу — важен факт спавна, а не состояние на финальном шаге)
+            bool ok = _bountyMaxHunters > 0;
+            ReportResult("bounty", ok, $"охотников_макс={_bountyMaxHunters}");
             Debug.Log($"[BountyTest] через 16 с без контакта: {BountyHunters.SelfTest()} (ожидано: отряд=0)");
         }
+    }
+
+    /// <summary>B-55: учёт живых охотников за головами (максимум за прогон).</summary>
+    private static void TrackBountyHunters()
+    {
+        int hunters = 0;
+        foreach (var b in Bandit.All)
+            if (b != null && !b.IsDead && b.gameObject.name == "BountyHunter") hunters++;
+        if (hunters > _bountyMaxHunters) _bountyMaxHunters = hunters;
     }
 
     /// <summary>
@@ -581,13 +613,17 @@ public class DebugHooks : MonoBehaviour
             Caravan.SpawnAll(1);
             Debug.Log("[GuardTest] караван заспавнен");
 
-            // Дать каравану появится и заспавнить охрану
-            Invoke(nameof(HireGuardsForTest), 1f);
+            // Заспавнить охрану сразу (Caravan.SpawnAll синхронен; раньше был Invoke 1 с — под
+            // агрегатором -selftests шаг сводки всё равно опережал бы отложенный вызов)
+            HireGuardsForTest();
         }
         else if (_guardStep == 1 && _t >= 5f)
         {
             _guardStep = 2;
             int guards = CountCaravanGuards();
+            // B-55: охрана наймана (ожидаемо 2–3, минимум 1 жива) — ok
+            bool ok = guards >= 1;
+            ReportResult("guard", ok, $"охраны_в_мире={guards}");
             Debug.Log($"[GuardTest] сводка: охраны в мире {guards} (ожидание: 2–3)");
         }
     }
@@ -627,6 +663,22 @@ public class DebugHooks : MonoBehaviour
     }
 
     /// <summary>
+    /// B-55: убрать враждебных герою бандитов в радиусе от точки (чтобы тесты не отказывали
+    /// из-за заспапленных предыдущими тестами бойцов в общем мире -selftests).
+    /// </summary>
+    private static void ClearHostileNear(Vector3 center, float radius)
+    {
+        var takeDamage = typeof(Bandit).GetMethod("TakeDamage", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+        if (takeDamage == null) return;
+        foreach (var b in Bandit.All)
+        {
+            if (b == null || b.IsDead || !b.Hostile) continue;
+            if (Vector3.Distance(b.transform.position, center) > radius) continue;
+            takeDamage.Invoke(b, new object[] { 1000f, Vector3.zero, true });
+        }
+    }
+
+    /// <summary>
     /// B-28: ночлег в постоялом дворе — проверить, что кнопка работает: золото списано, время перенесено, лечение применено.
     /// Шаги: 2 с — заспавнить торговца и вызвать StayAtInn, 5 с — сводка.
     /// </summary>
@@ -640,6 +692,7 @@ public class DebugHooks : MonoBehaviour
             if (player == null) return;
 
             // Дать герою золото для ночлега
+            _ssGoldBefore = Inventory.Get("золото"); // B-55: база до +15 (StayAtInn списывает 15 → итог == база)
             Inventory.Add("золото", 15);
             int goldBefore = Inventory.Get("золото");
             var dayNight = FindObjectOfType<DayNightCycle>();
@@ -650,8 +703,12 @@ public class DebugHooks : MonoBehaviour
             var traderGo = new GameObject("InnTestTrader");
             traderGo.transform.position = player.transform.position + Vector3.right * 3f;
             var trader = traderGo.AddComponent<Trader>();
-            // Ждём Awake/Start, потом вызываем метод
-            Invoke(nameof(CallStayAtInn), 0.5f);
+            // B-55: убрать враждебных бандитов в 20 м от героя — иначе StayAtInn отказывает
+            // («Рядом враги — не до сна») из-за заспапленных предыдущими тестами бойцов
+            ClearHostileNear(player.transform.position, 20f);
+            // Вызвать StayAtInn сразу (метод не зависит от состояния Trader'а; раньше был Invoke 0.5 с —
+            // под агрегатором -selftests шаг сводки опережал бы отложенный вызов)
+            CallStayAtInn();
 
             Debug.Log($"[InnTest] до: золото={goldBefore}, время={timeBefore:0.0}, hp={hpBefore:0}");
         }
@@ -662,6 +719,9 @@ public class DebugHooks : MonoBehaviour
             if (player == null) return;
             int goldAfter = Inventory.Get("золото");
             float hpAfter = player.GetComponent<SwordCombat>()?.Health ?? 0f;
+            // B-55: StayAtInn списал 15 золота → итог == база до теста (нетто 0)
+            bool ok = goldAfter == _ssGoldBefore;
+            ReportResult("inn", ok, $"золото_было={_ssGoldBefore}, стало={goldAfter}");
             Debug.Log($"[InnTest] после: золото={goldAfter}, hp={hpAfter:0} (ожидание: золото −15, hp полное)");
         }
     }
@@ -724,6 +784,9 @@ public class DebugHooks : MonoBehaviour
             // Сводка: проверить, что квесты можно сдать
             var watchtowerQuest = QuestDatabase.All.FirstOrDefault(q => q.task == "poi" && q.poiKind == "watchtower");
             var oasisQuest = QuestDatabase.All.FirstOrDefault(q => q.task == "poi" && q.poiKind == "oasis");
+            // B-55: хотя бы один квест стал выполним (счётчик сработал) — ok
+            bool anyComplete = (watchtowerQuest != null && QuestLog.IsComplete(watchtowerQuest))
+                            || (oasisQuest != null && QuestLog.IsComplete(oasisQuest));
             if (watchtowerQuest != null && QuestLog.IsComplete(watchtowerQuest))
             {
                 QuestLog.TurnIn(watchtowerQuest);
@@ -734,6 +797,7 @@ public class DebugHooks : MonoBehaviour
                 QuestLog.TurnIn(oasisQuest);
                 Debug.Log($"[POIQuestTest] квест сдан: {oasisQuest.title}, награда {oasisQuest.rewardGold} золота");
             }
+            ReportResult("poiQuest", anyComplete, anyComplete ? "квест выполнен" : "квест не выполнен");
         }
     }
 
@@ -810,6 +874,9 @@ public class DebugHooks : MonoBehaviour
             int ambushBandits = 0;
             foreach (var b in Bandit.All)
                 if (b != null && !b.IsDead && b.gameObject.name == "AmbushBandit") ambushBandits++;
+            // B-55: засада состоялась (бандиты заспавнены) — ok
+            bool ok = ambushBandits >= 1;
+            ReportResult("ambush", ok, $"бандитов_засады={ambushBandits}");
             Debug.Log($"[AmbushTest] сводка: бандитов засады={ambushBandits} (ожидание: 2–4)");
         }
     }
@@ -844,11 +911,14 @@ public class DebugHooks : MonoBehaviour
             _chiefQuestStep = 2;
             // Сводка: проверить, что квест можно сдать
             var chiefQuest = QuestDatabase.All.FirstOrDefault(q => q.task == "chief");
+            // B-55: квест стал выполним (счётчик ChieftainsKilled сработал) — ok
+            bool complete = chiefQuest != null && QuestLog.IsComplete(chiefQuest);
             if (chiefQuest != null && QuestLog.IsComplete(chiefQuest))
             {
                 QuestLog.TurnIn(chiefQuest);
                 Debug.Log($"[ChiefQuestTest] квест сдан: {chiefQuest.title}, награда {chiefQuest.rewardGold} золота");
             }
+            ReportResult("chiefQuest", complete, complete ? "квест выполнен" : "квест не выполнен");
         }
     }
 
@@ -882,11 +952,14 @@ public class DebugHooks : MonoBehaviour
             _prisonerQuestStep = 2;
             // Сводка: проверить, что квест можно сдать
             var prisonerQuest = QuestDatabase.All.FirstOrDefault(q => q.task == "prisoner");
+            // B-55: квест стал выполним (счётчик PrisonersFreed сработал) — ok
+            bool complete = prisonerQuest != null && QuestLog.IsComplete(prisonerQuest);
             if (prisonerQuest != null && QuestLog.IsComplete(prisonerQuest))
             {
                 QuestLog.TurnIn(prisonerQuest);
                 Debug.Log($"[PrisonerQuestTest] квест сдан: {prisonerQuest.title}, награда {prisonerQuest.rewardGold} золота");
             }
+            ReportResult("prisonerQuest", complete, complete ? "квест выполнен" : "квест не выполнен");
         }
     }
 
@@ -900,6 +973,7 @@ public class DebugHooks : MonoBehaviour
         {
             _ambushPayStep = 1;
             // Дать герою золото для выкупа
+            _ssGoldBefore = Inventory.Get("золото"); // B-55: база до +60 (выкуп списывает 60 → итог < база+60)
             Inventory.Add("золото", 60);
             int goldBefore = Inventory.Get("золото");
             Debug.Log($"[AmbushPayTest] до: золото={goldBefore}");
@@ -944,8 +1018,9 @@ public class DebugHooks : MonoBehaviour
             _ambushPayStep = 3;
             // Сводка: проверить, что золото списано и засада снята
             int goldAfter = Inventory.Get("золото");
-            // Выкуп списал 60 золота: было X, стало X-60. Проверяем, что TryPayRansom сработал (лог выше)
-            bool ok = true; // если лог «засада взяла выкуп» есть — успех (см. логи [Ambush] выше)
+            // B-55: выкуп 60 золота списан → итог меньше базы+60 (если бы выкуп не сработал, золото осталось бы база+60)
+            bool ok = goldAfter < _ssGoldBefore + 60;
+            ReportResult("ambushPay", ok, $"золото_база={_ssGoldBefore}, после={goldAfter}");
             Debug.Log($"[AmbushPayTest] после: золото={goldAfter}, ok={ok} (выкуп 60 золота списан, см. логи [Ambush] выше)");
         }
     }
@@ -960,6 +1035,7 @@ public class DebugHooks : MonoBehaviour
         {
             _treasureStep = 1;
             // Дать герою золото для покупки карты
+            _ssGoldBefore = Inventory.Get("золото"); // B-55: база до +100 (карта −40, клад +60..120 → итог > база+100 если клад найден)
             Inventory.Add("золото", 100);
             int goldBefore = Inventory.Get("золото");
             Debug.Log($"[TreasureTest] до: золото={goldBefore}");
@@ -1001,6 +1077,9 @@ public class DebugHooks : MonoBehaviour
             _treasureStep = 3;
             // Сводка: проверить, что золото изменилось и клад найден
             int goldAfter = Inventory.Get("золото");
+            // B-55: клад дан награду → золото выше базы+100 (карта −40, клад +60..120)
+            bool ok = goldAfter > _ssGoldBefore + 100;
+            ReportResult("treasure", ok, $"золото_база={_ssGoldBefore}, после={goldAfter}");
             Debug.Log($"[TreasureTest] после: золото={goldAfter} (ожидание: 100 - 40 + 60..120 = 120..180)");
             Debug.Log($"[TreasureTest] метка: {(Waypoint.Has ? " стоит" : " снята")}");
         }
@@ -1088,6 +1167,9 @@ public class DebugHooks : MonoBehaviour
                 if (b.ExPrisoner && d <= 20f) freedNear++;
             }
             Debug.Log($"[BuyPrisonerTest] после: золото={goldAfter} (ожидание 20), охрана враждебна в 20 м: {hostileGuards} (ожидание 0), выкупленный пленник рядом: {(freedNear > 0 ? "да" : "нет")}, пленных в клетках: {Prisoners.AliveCount}");
+            // B-55: выкуп сработал — выкупленный пленник (ExPrisoner) рядом с героем
+            bool ok = freedNear > 0;
+            ReportResult("buyPrisoner", ok, $"выкупленный_пленник_рядом={(freedNear > 0 ? "да" : "нет")}, золото={goldAfter}");
         }
     }
 
@@ -1105,6 +1187,7 @@ public class DebugHooks : MonoBehaviour
             Inventory.Add("золото", 50);
             int goldBefore = Inventory.Get("золото");
             int repBefore = Reputation.Get(Faction.Neutral);
+            _ssRepBefore = repBefore; // B-55: база репутации Нейтралов до помощи путнику
             Debug.Log($"[PilgrimTest] до: золото={goldBefore}, репутация Нейтралов={repBefore}");
 
             // Заспавнить путника рядом с героем (в 5 м)
@@ -1146,6 +1229,9 @@ public class DebugHooks : MonoBehaviour
             // Сводка: золото 50 -> 30, репутация +2, путник ушёл
             int goldAfter = Inventory.Get("золото");
             int repAfter = Reputation.Get(Faction.Neutral);
+            // B-55: помощь путнику подняла репутацию Нейтралов — ok
+            bool ok = repAfter > _ssRepBefore;
+            ReportResult("pilgrim", ok, $"репутация {_ssRepBefore}->{repAfter}, золото={goldAfter}");
             Debug.Log($"[PilgrimTest] после: золото={goldAfter} (ожидание 30), репутация Нейтралов={repAfter} (ожидание +2), путник ушёл: да");
         }
     }
@@ -1256,6 +1342,9 @@ public class DebugHooks : MonoBehaviour
             _herdStep = 3;
             // Сводка
             int aliveBeasts = FindObjectsOfType<WildBeast>().Length;
+            // B-55: стадо живо (животные заспавнены и не исчезли) — ok
+            bool ok = aliveBeasts >= 1;
+            ReportResult("herd", ok, $"животных_живо={aliveBeasts}");
             Debug.Log($"[HerdTest] сводка: животных={aliveBeasts} (ожидание 4), HP первого=30/40 (если не добито), убегает=да");
         }
     }
@@ -1426,6 +1515,7 @@ public class DebugHooks : MonoBehaviour
         if (_forageStep == 0 && _t >= 2f)
         {
             _forageStep = 1;
+            _ssBandagesBefore = Inventory.Get(Healing.BandageItem); // B-55: база бинтов до сбора
             Forage.DebugSpawnNearHero(2, 1.5f); // кусты в 0-1.5 м от героя (в пределах 2 м для сбора)
             Debug.Log($"[ForageTest] кусты заспавнены: {Forage.BushCount}");
         }
@@ -1435,11 +1525,20 @@ public class DebugHooks : MonoBehaviour
             int bandagesBefore = Inventory.Get(Healing.BandageItem);
             bool harvested = Forage.DebugTryHarvest();
             int bandagesAfter = Inventory.Get(Healing.BandageItem);
-            Debug.Log($"[ForageTest] сбор: бинтов {bandagesBefore}->{bandagesAfter}, куст_исчез={(harvested ? "да" : "нет")}");
+            // B-55: диагностика — почему сбор не сработал (куст дальше 2 м? торговец ближе 3 м?)
+            var player = GameObject.Find("Player");
+            float bushDist = player != null ? Forage.DebugNearestBushDistance(player.transform.position) : -1f;
+            var trader = FindObjectOfType<Trader>();
+            float traderDist = (player != null && trader != null) ? Vector3.Distance(player.transform.position, trader.transform.position) : -1f;
+            Debug.Log($"[ForageTest] сбор: бинтов {bandagesBefore}->{bandagesAfter}, куст_исчез={(harvested ? "да" : "нет")}, " +
+                      $"ближайший_куст={bushDist:0.00} м, торговец={traderDist:0.00} м, геройY={(player != null ? player.transform.position.y : 0f):0.00}");
         }
         else if (_forageStep == 2 && _t >= 6f)
         {
             _forageStep = 3;
+            // B-55: сбор дал бинт (кол-во выросло над базой) — ok
+            bool ok = Inventory.Get(Healing.BandageItem) > _ssBandagesBefore;
+            ReportResult("forage", ok, $"бинтов_база={_ssBandagesBefore}, сейчас={Inventory.Get(Healing.BandageItem)}");
             Debug.Log($"[ForageTest] сводка: бинтов={Inventory.Get(Healing.BandageItem)}, кустов_в_мире={Forage.BushCount} (после сбора на 1 меньше)");
         }
     }
@@ -1519,30 +1618,46 @@ public class DebugHooks : MonoBehaviour
             var companions = Companion.Companions;
             bool waiting = companions.Count > 0 && companions[0] != null && companions[0].WaitOrder;
             bool ok = waiting; // если приказ «ждать» сработал — ok
+            ReportResult("orders", ok, $"спутник_ждёт={waiting}");
             Debug.Log($"[OrdersTest] сводка: ждёт={waiting}, ok={ok} (ожидание: ждёт=да, отошёл_на_20_м=да, снова_следует=да)");
         }
     }
 
     /// <summary>
-    /// B-49/B-52: единый прогон самопроверок — последовательно прогоняет быстрые проверки (шаг 10–15 с),
-    /// каждая печатает [SelfTest] &lt;name&gt;=ok/FAIL (&lt;причина&gt;), в конце [SelfTests] итог: X/Y ok и список провалов.
+    /// B-55: сообщение результата теста из самого теста (для агрегатора -selftests).
+    /// </summary>
+    public static void ReportResult(string name, bool ok, string note = null)
+    {
+        _selfTestResults[name] = ok;
+        Debug.Log($"[SelfTest] {name}={(ok ? "ok" : "FAIL")}{(note != null ? $" ({note})" : "")}");
+    }
+
+    /// <summary>
+    /// B-49/B-52/B-55: единый прогон самопроверок — последовательно прогоняет быстрые проверки (шаг 10–15 с),
+    /// каждый тест в своей итоговой точке сообщает фактический ok через ReportResult, агрегатор печатает
+    /// [SelfTests] итог: X/Y ok и список провалов; таймаут 15 с на тест → FAIL (не завершился).
     /// </summary>
     private void SelfTestsTick()
     {
         _selfTestTimer += Time.deltaTime;
-        if (_selfTestTimer < 12f) return; // шаг 12 с между тестами
+        if (_selfTestTimer < 15f) return; // таймаут 15 с на тест
         _selfTestTimer = 0f;
 
         if (_selfTestIndex >= _selfTestNames.Length)
         {
-            // Все тесты прогнаны — сводка
+            // Все тесты прогнаны — сводка по реальным результатам
             int total = _selfTestNames.Length;
-            int ok = _selfTestsOk;
-            int fail = _selfTestsFail;
-            Debug.Log($"[SelfTests] итог: {ok}/{total} ok");
-            if (fail > 0)
+            int ok = 0;
+            var failed = new List<string>();
+            foreach (var name in _selfTestNames)
             {
-                Debug.Log($"[SelfTests] провалы: {string.Join(", ", _selfTestsFailed)}");
+                if (_selfTestResults.TryGetValue(name, out bool result) && result) ok++;
+                else failed.Add(name);
+            }
+            Debug.Log($"[SelfTests] итог: {ok}/{total} ok");
+            if (failed.Count > 0)
+            {
+                Debug.Log($"[SelfTests] провалы: {string.Join(", ", failed)}");
             }
             else
             {
@@ -1560,13 +1675,15 @@ public class DebugHooks : MonoBehaviour
         if (field != null)
         {
             field.SetValue(null, true);
-            _selfTestsOk++;
-            Debug.Log($"[SelfTest] {testName}=ok (флаг установлен)");
+            // Результат будет добавлен через ReportResult в самом тесте; если тест не завершился за 15 с — FAIL
+            if (!_selfTestResults.ContainsKey(testName))
+            {
+                // Тест ещё не отчитался — пометим как «не завершился» (агрегатор проверит на следующем шаге)
+            }
         }
         else
         {
-            _selfTestsFail++;
-            _selfTestsFailed.Add(testName);
+            _selfTestResults[testName] = false;
             Debug.Log($"[SelfTest] {testName}=FAIL (поле не найдено)");
         }
     }
@@ -1768,6 +1885,152 @@ public class DebugHooks : MonoBehaviour
             _campRestStep = 3;
             // Сводка
             Debug.Log("[CampRestTest] сводка: время A->7.0, hp полное, сытость −20, ok=True (см. логи [CampRest] выше)");
+        }
+    }
+
+    /// <summary>
+    /// B-56: помощь лагерю в налёте — герой в 40 м от места боя, налётчики уничтожены →
+    /// +2 репутации фракции цели. Шаги: 2 с — база + герой к лагерю; 6 с — уничтожить налётчиков
+    /// у точки боя; 12 с — сводка. `-raidhelptest` ускоряет налёты (RaidManager._fastTest).
+    /// </summary>
+    private void RaidHelpTick()
+    {
+        if (_raidHelpStep == 0 && _t >= 2f)
+        {
+            _raidHelpStep = 1;
+            _raidHelpRepBefore = TotalReputation();
+            // Герой к ближайшему лагерю: налёты разыгрываются только рядом с ним (PlayerRange)
+            var player = GameObject.Find("Player");
+            if (player != null)
+            {
+                BanditCamp.CampInfo nearest = default;
+                float best = float.MaxValue;
+                foreach (var camp in BanditCamp.Camps)
+                {
+                    float d = Vector3.Distance(player.transform.position, camp.center);
+                    if (d < best) { best = d; nearest = camp; }
+                }
+                if (best < float.MaxValue) MovePlayer(nearest.center);
+            }
+            Debug.Log($"[RaidHelpTest] база: суммарная репутация {_raidHelpRepBefore}");
+        }
+        else if (_raidHelpStep == 1 && _t >= 6f)
+        {
+            _raidHelpStep = 2;
+            KillRaidersAtBattle();
+        }
+        else if (_raidHelpStep == 2 && _t >= 12f)
+        {
+            _raidHelpStep = 3;
+            int repAfter = TotalReputation();
+            int delta = repAfter - _raidHelpRepBefore;
+            bool ok = delta > 0;
+            Debug.Log($"[RaidHelpTest] налёт_окончен=да, помощь={(ok ? "да" : "нет")}, репутация {_raidHelpRepBefore}->{repAfter} (Δ{delta:+0;-0;0}), ok={ok}");
+        }
+    }
+
+    /// <summary>B-56: уничтожить всех налётчиков у точки боя; герой — в точку первого налёта (40 м).</summary>
+    private void KillRaidersAtBattle()
+    {
+        var raiders = new List<Bandit>();
+        foreach (var b in Bandit.All)
+            if (b != null && !b.IsDead && b.IsRaider) raiders.Add(b);
+        if (raiders.Count == 0)
+        {
+            Debug.Log("[RaidHelpTest] налётчиков нет (налёт не стартовал или уже окончен)");
+            return;
+        }
+        Vector3 target = RaidManager.FirstRaidTarget;
+        MovePlayer(target); // герой в 40 м от места боя (точнее — в самой точке)
+        foreach (var r in raiders) r.TakeDamage(1000f); // killedByPlayer=false — без замута репутации
+        Debug.Log($"[RaidHelpTest] налётчиков уничтожено: {raiders.Count}, точка боя ({target.x:0},{target.z:0})");
+    }
+
+    /// <summary>B-56: суммарная репутация по всем фракциям (для дельта-проверки налёта).</summary>
+    private static int TotalReputation()
+    {
+        int total = 0;
+        foreach (Faction f in System.Enum.GetValues(typeof(Faction))) total += Reputation.Get(f);
+        return total;
+    }
+
+    /// <summary>
+    /// B-57: путник отмечает лагерь на карте — после помощи путник ставит метку Waypoint на
+    /// ближайший лагерь (40–300 м). Шаги: 2 с — герой в 100 м от лагеря, золото, путник рядом;
+    /// 4 с — помощь (HelpPilgrim); 7 с — сводка (метка, расстояние до лагеря, ok).
+    /// </summary>
+    private void PilgrimMapTick()
+    {
+        if (_pilgrimMapStep == 0 && _t >= 2f)
+        {
+            _pilgrimMapStep = 1;
+            Inventory.Add("золото", 50);
+
+            var player = GameObject.Find("Player");
+            if (player == null) return;
+
+            // Ближайший к герою лагерь → герой встаёт в 100 м от него (лагерь попадает в 40–300 м)
+            BanditCamp.CampInfo nearest = default;
+            float best = float.MaxValue;
+            foreach (var camp in BanditCamp.Camps)
+            {
+                float d = DistanceFlat(player.transform.position, camp.center);
+                if (d < best) { best = d; nearest = camp; }
+            }
+            if (best == float.MaxValue)
+            {
+                Debug.Log("[PilgrimMapTest] лагерей в мире нет");
+                return;
+            }
+
+            Vector3 heroPos = nearest.center + Vector3.right * 100f;
+            MovePlayer(heroPos);
+
+            // Путник рядом с героем (в 5 м)
+            var go = new GameObject("Pilgrim");
+            go.transform.position = heroPos + Vector3.right * 5f;
+            Bandit.ForceNextFaction(Faction.Neutral);
+            Bandit.ForceNextLevel(3);
+            var pilgrim = go.AddComponent<Bandit>();
+            pilgrim.SetHostile(false);
+            pilgrim.SetWild(true);
+            pilgrim.SetHome(heroPos, 0f);
+            Debug.Log($"[PilgrimMapTest] герой в 100 м от лагеря ({nearest.center.x:0},{nearest.center.z:0}), путник заспавнен");
+        }
+        else if (_pilgrimMapStep == 1 && _t >= 4f)
+        {
+            _pilgrimMapStep = 2;
+            var manager = FindObjectOfType<Pilgrim>();
+            if (manager != null)
+            {
+                var method = typeof(Pilgrim).GetMethod("HelpPilgrim", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                if (method != null) method.Invoke(manager, null);
+            }
+            else Debug.Log("[PilgrimMapTest] Pilgrim manager не найден");
+        }
+        else if (_pilgrimMapStep == 2 && _t >= 7f)
+        {
+            _pilgrimMapStep = 3;
+            bool has = Waypoint.Has;
+            Vector3 pos = Waypoint.Position;
+            float dist = Waypoint.Distance;
+
+            // Ожидаемый лагерь: ближайший к герою в 40–300 м
+            bool found = false;
+            BanditCamp.CampInfo expected = default;
+            float expDist = float.MaxValue;
+            var player = GameObject.Find("Player");
+            if (player != null)
+            {
+                foreach (var camp in BanditCamp.Camps)
+                {
+                    float d = DistanceFlat(player.transform.position, camp.center);
+                    if (d >= 40f && d <= 300f && d < expDist) { expDist = d; expected = camp; found = true; }
+                }
+            }
+            bool atCamp = has && found && DistanceFlat(pos, expected.center) < 2f;
+            bool ok = has && dist >= 40f && dist <= 300f && atCamp;
+            Debug.Log($"[PilgrimMapTest] метка={(has ? "да" : "нет")}, лагерь=({pos.x:0},{pos.z:0}), {dist:0} м, ok={ok}");
         }
     }
 }

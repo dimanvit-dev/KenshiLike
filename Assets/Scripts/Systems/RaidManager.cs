@@ -37,6 +37,7 @@ public class RaidManager : MonoBehaviour
         public Faction faction;
         public Vector3 target;        // точка налёта: центр чужого лагеря или чужого патруля
         public string targetName;
+        public Faction targetFaction; // B-56: фракция защищаемого лагеря/ патруля (цель налёта) — для награды за помощь героя
         public readonly RaidSquad squad = new RaidSquad();
         public int started;
         public float age;
@@ -67,6 +68,16 @@ public class RaidManager : MonoBehaviour
     /// <summary>Сколько отрядов сейчас в пути (диагностика).</summary>
     public static int ActiveRaids => _instance != null ? _instance._squads.Count : 0;
 
+    /// <summary>B-56 (-raidhelptest): точка боя первого активного налёта; Vector3.zero — налётов нет.</summary>
+    public static Vector3 FirstRaidTarget
+    {
+        get
+        {
+            if (_instance == null || _instance._squads.Count == 0) return Vector3.zero;
+            return _instance._squads[0].target;
+        }
+    }
+
     public static void Ensure()
     {
         if (_instance != null) return;
@@ -79,7 +90,8 @@ public class RaidManager : MonoBehaviour
     {
         _instance = this;
         foreach (var arg in System.Environment.GetCommandLineArgs())
-            if (arg == "-raidtest") _fastTest = true;
+            // -raidhelptest (B-56) тоже ускоряет налёты: тесту нужна развязка рядом с героем
+            if (arg == "-raidtest" || arg == "-raidhelptest") _fastTest = true;
     }
 
     private void Update()
@@ -128,6 +140,19 @@ public class RaidManager : MonoBehaviour
 
             if (s.squad.Members.Count == 0)
             {
+                // B-56: налётчики уничтожены — защищаемый лагерь выжил. Если герой был в 40 м от
+                // места боя, он помог отбиться: +2 репутации фракции цели (один раз на налёт).
+                bool heroHelped = _player != null && Flat(_player.position, s.target) <= 40f;
+                if (heroHelped)
+                {
+                    Reputation.Add(s.targetFaction, 2);
+                    ControlsHint.Notice("Лагерь отбился — спасибо за помощь");
+                    Debug.Log($"[Raid] помощь героя засчитана: +2 репутации {Factions.Russian(s.targetFaction)}");
+                }
+                else
+                {
+                    Debug.Log($"[Raid] налёт окончен: отряд уничтожен, герой далеко — победили {Factions.Russian(s.targetFaction)} (защитный лагерь выжил)");
+                }
                 Debug.Log($"[Raid] отряд фракции {Factions.Russian(s.faction)}: налёт окончен — отряд уничтожен возле {s.targetName} ({s.target.x:0},{s.target.z:0})");
                 _squads.RemoveAt(i);
                 continue;
@@ -175,6 +200,9 @@ public class RaidManager : MonoBehaviour
                 {
                     foreach (var m in s.squad.Members)
                         if (m != null) m.SetRaid(null);
+                    // B-56: налёт окончен возвратом домой; если отряд победил — защищаемый лагерь разгромлен
+                    if (s.outcome == "победа")
+                        Debug.Log($"[Raid] налёт окончен: лагерь разгромлен — победили {Factions.Russian(s.faction)}");
                     Debug.Log($"[Raid] отряд фракции {Factions.Russian(s.faction)}: налёт окончен — {s.outcome}, вернулись {s.squad.Members.Count} из {s.started}");
                     _squads.RemoveAt(i);
                 }
@@ -203,7 +231,7 @@ public class RaidManager : MonoBehaviour
                 _testLaunched = true;
                 Vector3 away = c.center - _player.position;
                 away.y = 0f;
-                Launch(c, c.center + away.normalized * 45f, "учебная цель");
+                Launch(c, c.center + away.normalized * 45f, "учебная цель", c.faction);
                 break;
             }
         }
@@ -216,6 +244,7 @@ public class RaidManager : MonoBehaviour
         // Цель — ближайший лагерь чужой фракции; если враждебных лагерей нет — чужой патруль
         Vector3 target = home.center;
         string targetName = "";
+        Faction targetFaction = home.faction; // B-56: фракция цели (защищаемого лагеря/патруля)
         bool hasTarget = false;
         float best = float.MaxValue;
         foreach (var c in BanditCamp.Camps)
@@ -227,12 +256,13 @@ public class RaidManager : MonoBehaviour
                 best = d;
                 target = c.center;
                 targetName = $"лагерь {Factions.Russian(c.faction)}";
+                targetFaction = c.faction; // B-56
                 hasTarget = true;
             }
         }
         if (!hasTarget)
         {
-            if (!PatrolManager.TryGetHostilePatrol(home.center, home.faction, out target)) return;
+            if (!PatrolManager.TryGetHostilePatrol(home.center, home.faction, out target, out targetFaction)) return;
             targetName = "чужой патруль";
         }
 
@@ -243,7 +273,7 @@ public class RaidManager : MonoBehaviour
             return;
         }
 
-        if (!Launch(home, target, targetName))
+        if (!Launch(home, target, targetName, targetFaction))
         {
             cr.timer = 45f; // лагерь поредел — попробуем позже
             return;
@@ -264,7 +294,7 @@ public class RaidManager : MonoBehaviour
     }
 
     /// <summary>Собрать отряд из собственных бойцов лагеря и отправить к цели; false — бойцов не хватает.</summary>
-    private bool Launch(BanditCamp.CampInfo home, Vector3 target, string targetName)
+    private bool Launch(BanditCamp.CampInfo home, Vector3 target, string targetName, Faction targetFaction)
     {
         // Отряд — собственные бойцы лагеря (население не растёт): без главаря, занятых
         // караваном/постом и уже ушедших в налёт
@@ -281,7 +311,7 @@ public class RaidManager : MonoBehaviour
         candidates.Sort((a, b) => Flat(a.transform.position, home.center).CompareTo(Flat(b.transform.position, home.center)));
         int want = Mathf.Min(candidates.Count, Random.Range(MinSquad, MaxSquad + 1));
 
-        var s = new Squad { home = home, faction = home.faction, target = target, targetName = targetName, started = want };
+        var s = new Squad { home = home, faction = home.faction, target = target, targetName = targetName, targetFaction = targetFaction, started = want };
         for (int i = 0; i < want; i++)
         {
             var m = candidates[i];
