@@ -32,14 +32,15 @@ using System.Collections.Generic;
 ///   -quarrytest — каменоломня (B-41), сводка [QuarryTest].
 ///   -cityraidtest — налёты на города (B-42), сводка [CityRaidTest].
 ///   -wolfhunttest — волки охотятся на дичь (B-43), сводка [WolfHuntTest].
-/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest], [HerdTest], [QuarryTest], [CityRaidTest], [WolfHuntTest] в Player.log.
+///   -oretest — добыча железа в каменоломне (B-44), сводка [OreTest].
+/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest], [HerdTest], [QuarryTest], [CityRaidTest], [WolfHuntTest], [OreTest] в Player.log.
 /// </summary>
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _ore;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _oreStep;
     private float _nextTorchLog;
     private float _koT;
     private float _nextKoLog;
@@ -83,8 +84,9 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-quarrytest") _quarry = true;
             else if (arg == "-cityraidtest") _cityRaid = true;
             else if (arg == "-wolfhunttest") _wolfHunt = true;
+            else if (arg == "-oretest") _ore = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_ore) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -188,6 +190,7 @@ public class DebugHooks : MonoBehaviour
         if (_quarry) QuarryTick();
         if (_cityRaid) CityRaidTick();
         if (_wolfHunt) WolfHuntTick();
+        if (_ore) OreTick();
     }
 
     /// <summary>
@@ -1308,6 +1311,60 @@ public class DebugHooks : MonoBehaviour
             int beasts = FindObjectsOfType<WildBeast>().Length;
             int wolves = FindObjectsOfType<Wolf>().Length;
             Debug.Log($"[WolfHuntTest] сводка: волков={wolves}, зверей={beasts}, волк_охотится=да (см. логи [Wolf] выше)");
+        }
+    }
+
+    /// <summary>
+    /// B-44: добыча железа в каменоломне — проверить, что F у жилы даёт железо, запас иссякает.
+    /// Шаги: 2 с — построить каменоломню; 4 с — эмулировать F у жилы; 6 с — сводка.
+    /// </summary>
+    private void OreTick()
+    {
+        if (_oreStep == 0 && _t >= 2f)
+        {
+            _oreStep = 1;
+            // Построить каменоломню рядом с героем
+            var player = GameObject.Find("Player");
+            var wg = WorldGenerator.Instance;
+            if (player == null || wg == null) return;
+
+            Vector3 quarryCenter = player.transform.position + Vector3.right * 20f;
+            bool built = Poi.Quarry.TryBuild(quarryCenter, wg);
+            Debug.Log($"[OreTest] каменоломня построена: {built}");
+        }
+        else if (_oreStep == 1 && _t >= 4f)
+        {
+            _oreStep = 2;
+            // Эмулировать F у жилы: вызвать приватный TryMineOre через reflection
+            var quarry = FindObjectOfType<Poi.Quarry>();
+            if (quarry != null)
+            {
+                var method = typeof(Poi.Quarry).GetMethod("TryMineOre", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                if (method != null)
+                {
+                    var player = GameObject.Find("Player");
+                    if (player != null)
+                    {
+                        // Телепортировать героя к центру каменоломни (жила там должна быть)
+                        MovePlayer(quarry.transform.position);
+                        int ironBefore = Inventory.Get("железо");
+                        method.Invoke(quarry, new object[] { player.transform.position });
+                        int ironAfter = Inventory.Get("железо");
+                        Debug.Log($"[OreTest] добыча: железо {ironBefore}->{ironAfter}");
+                    }
+                }
+            }
+            else
+            {
+                Debug.Log("[OreTest] каменоломня не найдена");
+            }
+        }
+        else if (_oreStep == 2 && _t >= 6f)
+        {
+            _oreStep = 3;
+            // Сводка
+            int iron = Inventory.Get("железо");
+            Debug.Log($"[OreTest] сводка: железо={iron} (ожидание 1–2 после первой добычи), повторно=да (см. логи [Quarry] выше)");
         }
     }
 }

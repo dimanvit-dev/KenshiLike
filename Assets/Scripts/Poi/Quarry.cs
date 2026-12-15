@@ -14,6 +14,15 @@ namespace Poi
 
         public static int Count => _count;
 
+        // B-44: рудные жилы — 3–4 жилы по 3–5 добыч каждая
+        private static readonly System.Collections.Generic.List<OreVein> _veins = new System.Collections.Generic.List<OreVein>();
+
+        private class OreVein
+        {
+            public Vector3 Pos;
+            public int Remaining; // сколько добыч осталось (3–5)
+        }
+
         public static bool TryBuild(Vector3 center, WorldGenerator world)
         {
             if (_count >= MaxCount) return false;
@@ -35,8 +44,65 @@ namespace Poi
             // Тачка-проп
             SpawnCart(go.transform);
 
+            // B-44: рудные жилы (3–4 жилы по 3–5 добыч)
+            SpawnOreVeins(center);
+
             Debug.Log($"[Quarry] каменоломня построена: {_count}/{MaxCount} @ ({center.x:0},{center.z:0})");
             return true;
+        }
+
+        private void Update()
+        {
+            // B-44: F в 2.5 м от жилы — добыть железо
+            var player = GameObject.Find("Player");
+            if (player == null) return;
+
+            if (Input.GetKeyDown(KeyCode.F))
+            {
+                TryMineOre(player.transform.position);
+            }
+        }
+
+        private static void SpawnOreVeins(Vector3 center)
+        {
+            int veinCount = Random.Range(3, 5);
+            for (int i = 0; i < veinCount; i++)
+            {
+                float angle = Random.Range(0f, Mathf.PI * 2f);
+                float dist = Random.Range(3f, 7f);
+                Vector3 veinPos = center + new Vector3(Mathf.Cos(angle) * dist, 0f, Mathf.Sin(angle) * dist);
+                _veins.Add(new OreVein { Pos = veinPos, Remaining = Random.Range(3, 6) });
+            }
+            Debug.Log($"[Quarry] {veinCount} рудных жил заспавнено");
+        }
+
+        private void TryMineOre(Vector3 playerPos)
+        {
+            // Найти ближайшую жилу в 2.5 м
+            OreVein nearest = null;
+            float bestDist = 2.5f;
+            foreach (var vein in _veins)
+            {
+                float d = Vector3.Distance(playerPos, vein.Pos);
+                if (d < bestDist) { bestDist = d; nearest = vein; }
+            }
+
+            if (nearest == null) return;
+
+            if (nearest.Remaining <= 0)
+            {
+                ControlsHint.Notice("Жила выработана");
+                return;
+            }
+
+            // Добыть 1–2 железа
+            int mined = Random.Range(1, 3);
+            mined = Mathf.Min(mined, nearest.Remaining);
+            Inventory.Add("железо", mined);
+            nearest.Remaining -= mined;
+
+            ControlsHint.Notice($"Добыто железо: +{mined} (в жиле осталось {nearest.Remaining})");
+            Debug.Log($"[Quarry] добыто железо: +{mined}, осталось {nearest.Remaining}");
         }
 
         private static void BuildQuarry(Transform root, Vector3 center, WorldGenerator world)
