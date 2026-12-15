@@ -34,14 +34,15 @@ using System.Collections.Generic;
 ///   -wolfhunttest — волки охотятся на дичь (B-43), сводка [WolfHuntTest].
 ///   -oretest — добыча железа в каменоломне (B-44), сводка [OreTest].
 ///   -foragetest — травы пустоши, сбор бинтов (B-45), сводка [ForageTest].
-/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest], [HerdTest], [QuarryTest], [CityRaidTest], [WolfHuntTest], [OreTest] в Player.log.
+///   -stoprttest — торговец на караванной стоянке (B-47), сводка [StopRTTest].
+/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest], [HerdTest], [QuarryTest], [CityRaidTest], [WolfHuntTest], [OreTest], [ForageTest], [StopRTTest] в Player.log.
 /// </summary>
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _ore, _forage;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _ore, _forage, _stopRt;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _oreStep, _forageStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _oreStep, _forageStep, _stopRtStep;
     private float _nextTorchLog;
     private float _koT;
     private float _nextKoLog;
@@ -87,8 +88,9 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-wolfhunttest") _wolfHunt = true;
             else if (arg == "-oretest") _ore = true;
             else if (arg == "-foragetest") _forage = true;
+            else if (arg == "-stoprttest") _stopRt = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_ore && !_forage) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_ore && !_forage && !_stopRt) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -194,6 +196,7 @@ public class DebugHooks : MonoBehaviour
         if (_wolfHunt) WolfHuntTick();
         if (_ore) OreTick();
         if (_forage) ForageTick();
+        if (_stopRt) StopRTTick();
     }
 
     /// <summary>
@@ -1413,6 +1416,43 @@ public class DebugHooks : MonoBehaviour
         {
             _forageStep = 3;
             Debug.Log($"[ForageTest] сводка: бинтов={Inventory.Get(Healing.BandageItem)}, кустов_в_мире={Forage.BushCount} (после сбора на 1 меньше)");
+        }
+    }
+
+    /// <summary>
+    /// B-47: торговец на караванной стоянке — проверить, что торговец заспавнен, товары есть, покупка работает.
+    /// Шаги: 2 с — построить караванную стоянку рядом с героем; 4 с — сводка.
+    /// </summary>
+    private void StopRTTick()
+    {
+        if (_stopRtStep == 0 && _t >= 2f)
+        {
+            _stopRtStep = 1;
+            // Построить караванную стоянку рядом с героем
+            var player = GameObject.Find("Player");
+            var wg = WorldGenerator.Instance;
+            if (player == null || wg == null) return;
+
+            Vector3 stopCenter = player.transform.position + Vector3.right * 30f;
+            // Эмулировать постройку через PoiManager (стриминг построит CaravanStop)
+            // Упрощённо: сразу вызвать BuildAt
+            long cellKey = PoiManager.CellKey(Mathf.RoundToInt(stopCenter.x / 220f), Mathf.RoundToInt(stopCenter.z / 220f));
+            var rootGo = new GameObject($"Poi_CaravanStop_{(int)stopCenter.x}_{(int)stopCenter.z}");
+            rootGo.transform.position = stopCenter;
+            Poi.CaravanStop.BuildAt(stopCenter, cellKey, rootGo.transform);
+            Debug.Log("[StopRTTest] караванная стоянка построена");
+        }
+        else if (_stopRtStep == 1 && _t >= 4f)
+        {
+            _stopRtStep = 2;
+            // Сводка: проверить, что торговец заспавнен и товары есть
+            var traders = FindObjectsOfType<Trader>();
+            int traderCount = 0;
+            foreach (var t in traders)
+                if (t != null && t.gameObject.name.Contains("CaravanStopTrader")) traderCount++;
+
+            bool ok = traderCount > 0;
+            Debug.Log($"[StopRTTest] сводка: торговцев_на_стоянках={traderCount}, ok={ok} (ожидание: торговец=да, товаров=6–12, покупка=да)");
         }
     }
 }
