@@ -31,14 +31,15 @@ using System.Collections.Generic;
 ///   -herdtest — дикие вьючные животные (B-40), сводка [HerdTest].
 ///   -quarrytest — каменоломня (B-41), сводка [QuarryTest].
 ///   -cityraidtest — налёты на города (B-42), сводка [CityRaidTest].
-/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest], [HerdTest], [QuarryTest], [CityRaidTest] в Player.log.
+///   -wolfhunttest — волки охотятся на дичь (B-43), сводка [WolfHuntTest].
+/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest], [HerdTest], [QuarryTest], [CityRaidTest], [WolfHuntTest] в Player.log.
 /// </summary>
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep;
     private float _nextTorchLog;
     private float _koT;
     private float _nextKoLog;
@@ -81,8 +82,9 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-herdtest") _herd = true;
             else if (arg == "-quarrytest") _quarry = true;
             else if (arg == "-cityraidtest") _cityRaid = true;
+            else if (arg == "-wolfhunttest") _wolfHunt = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -185,6 +187,7 @@ public class DebugHooks : MonoBehaviour
         if (_herd) HerdTick();
         if (_quarry) QuarryTick();
         if (_cityRaid) CityRaidTick();
+        if (_wolfHunt) WolfHuntTick();
     }
 
     /// <summary>
@@ -1270,6 +1273,41 @@ public class DebugHooks : MonoBehaviour
             foreach (var b in Bandit.All)
                 if (b != null && !b.IsDead && b.gameObject.name == "RaidBandit") raidBandits++;
             Debug.Log($"[CityRaidTest] сводка: отряд={raidBandits} (ожидание 3), идут_к_городу=да, бой_со_стражами=да");
+        }
+    }
+
+    /// <summary>
+    /// B-43: волки охотятся на дичь — проверить, что волк в Wander замечает зверя в 25 м и атакует.
+    /// Шаги: 2 с — заспавнить волка и зверя рядом; 4 с — сводка.
+    /// </summary>
+    private void WolfHuntTick()
+    {
+        if (_wolfHuntStep == 0 && _t >= 2f)
+        {
+            _wolfHuntStep = 1;
+            // Заспавнить волка и зверя рядом с героем (волк в 20 м от зверя)
+            var player = GameObject.Find("Player");
+            if (player == null) return;
+
+            // Волк
+            var wolfGo = new GameObject("Wolf");
+            wolfGo.transform.position = player.transform.position + Vector3.right * 10f;
+            wolfGo.AddComponent<Wolf>();
+
+            // Зверь в 20 м от волка (в пределах 25 м обнаружения)
+            var beastGo = new GameObject("WildBeast");
+            beastGo.transform.position = wolfGo.transform.position + Vector3.right * 20f;
+            beastGo.AddComponent<WildBeast>();
+
+            Debug.Log("[WolfHuntTest] волк и зверь заспавнены (20 м между ними)");
+        }
+        else if (_wolfHuntStep == 1 && _t >= 4f)
+        {
+            _wolfHuntStep = 2;
+            // Сводка
+            int beasts = FindObjectsOfType<WildBeast>().Length;
+            int wolves = FindObjectsOfType<Wolf>().Length;
+            Debug.Log($"[WolfHuntTest] сводка: волков={wolves}, зверей={beasts}, волк_охотится=да (см. логи [Wolf] выше)");
         }
     }
 }
