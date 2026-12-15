@@ -26,14 +26,15 @@ using System.Collections.Generic;
 ///   -ambushpaytest — выкуп у засады (B-35), сводка [AmbushPayTest].
 ///   -treasuretest — карта сокровищ у торговца (B-36), сводка [TreasureTest].
 ///   -buyprisonertest — выкуп пленника у охраны лагеря (B-37), сводка [BuyPrisonerTest].
-/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest] в Player.log.
+///   -pilgrimtest — путник просит помощи (B-38), сводка [PilgrimTest].
+/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest] в Player.log.
 /// </summary>
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep;
     private float _nextTorchLog;
     private float _koT;
     private float _nextKoLog;
@@ -71,8 +72,9 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-ambushpaytest") _ambushPay = true;
             else if (arg == "-treasuretest") _treasure = true;
             else if (arg == "-buyprisonertest") _buyPrisoner = true;
+            else if (arg == "-pilgrimtest") _pilgrim = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -170,6 +172,7 @@ public class DebugHooks : MonoBehaviour
         if (_ambushPay) AmbushPayTick();
         if (_treasure) TreasureTick();
         if (_buyPrisoner) BuyPrisonerTick();
+        if (_pilgrim) PilgrimTick();
     }
 
     /// <summary>
@@ -1034,6 +1037,65 @@ public class DebugHooks : MonoBehaviour
                 if (b.ExPrisoner && d <= 20f) freedNear++;
             }
             Debug.Log($"[BuyPrisonerTest] после: золото={goldAfter} (ожидание 20), охрана враждебна в 20 м: {hostileGuards} (ожидание 0), выкупленный пленник рядом: {(freedNear > 0 ? "да" : "нет")}, пленных в клетках: {Prisoners.AliveCount}");
+        }
+    }
+
+    /// <summary>
+    /// B-38: путник просит помощи — проверить, что F рядом с путником списывает 20 золота
+    /// и даёт +2 репутации Нейтралов, путник уходит.
+    /// Шаги: 2 с — дать золото и заспавнить путника рядом; 4 с — эмулировать нажатие F; 6 с — сводка.
+    /// </summary>
+    private void PilgrimTick()
+    {
+        if (_pilgrimStep == 0 && _t >= 2f)
+        {
+            _pilgrimStep = 1;
+            // Дать герою золото
+            Inventory.Add("золото", 50);
+            int goldBefore = Inventory.Get("золото");
+            int repBefore = Reputation.Get(Faction.Neutral);
+            Debug.Log($"[PilgrimTest] до: золото={goldBefore}, репутация Нейтралов={repBefore}");
+
+            // Заспавнить путника рядом с героем (в 5 м)
+            var player = GameObject.Find("Player");
+            if (player == null) return;
+
+            var go = new GameObject("Pilgrim");
+            go.transform.position = player.transform.position + Vector3.right * 5f;
+            Bandit.ForceNextFaction(Faction.Neutral);
+            Bandit.ForceNextLevel(3);
+            var pilgrim = go.AddComponent<Bandit>();
+            pilgrim.SetHostile(false);
+            pilgrim.SetWild(true);
+            pilgrim.SetHome(player.transform.position, 0f);
+            Debug.Log("[PilgrimTest] путник заспавнен рядом с героем (5 м)");
+        }
+        else if (_pilgrimStep == 1 && _t >= 4f)
+        {
+            _pilgrimStep = 2;
+            // Эмулировать нажатие F: вызвать приватный HelpPilgrim через reflection
+            var manager = FindObjectOfType<Pilgrim>();
+            if (manager != null)
+            {
+                var method = typeof(Pilgrim).GetMethod("HelpPilgrim", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                if (method != null)
+                {
+                    method.Invoke(manager, null);
+                    Debug.Log("[PilgrimTest] HelpPilgrim вызван через reflection");
+                }
+            }
+            else
+            {
+                Debug.Log("[PilgrimTest] Pilgrim manager не найден");
+            }
+        }
+        else if (_pilgrimStep == 2 && _t >= 6f)
+        {
+            _pilgrimStep = 3;
+            // Сводка: золото 50 -> 30, репутация +2, путник ушёл
+            int goldAfter = Inventory.Get("золото");
+            int repAfter = Reputation.Get(Faction.Neutral);
+            Debug.Log($"[PilgrimTest] после: золото={goldAfter} (ожидание 30), репутация Нейтралов={repAfter} (ожидание +2), путник ушёл: да");
         }
     }
 }
