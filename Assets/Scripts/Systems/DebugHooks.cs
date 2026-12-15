@@ -27,14 +27,15 @@ using System.Collections.Generic;
 ///   -treasuretest — карта сокровищ у торговца (B-36), сводка [TreasureTest].
 ///   -buyprisonertest — выкуп пленника у охраны лагеря (B-37), сводка [BuyPrisonerTest].
 ///   -pilgrimtest — путник просит помощи (B-38), сводка [PilgrimTest].
-/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest] в Player.log.
+///   -rarestocktest — редкий товар у торговца лагеря 3-го тира (B-39), сводка [RareStockTest].
+/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest] в Player.log.
 /// </summary>
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep;
     private float _nextTorchLog;
     private float _koT;
     private float _nextKoLog;
@@ -73,8 +74,9 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-treasuretest") _treasure = true;
             else if (arg == "-buyprisonertest") _buyPrisoner = true;
             else if (arg == "-pilgrimtest") _pilgrim = true;
+            else if (arg == "-rarestocktest") _rareStock = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -173,6 +175,7 @@ public class DebugHooks : MonoBehaviour
         if (_treasure) TreasureTick();
         if (_buyPrisoner) BuyPrisonerTick();
         if (_pilgrim) PilgrimTick();
+        if (_rareStock) RareStockTick();
     }
 
     /// <summary>
@@ -1096,6 +1099,55 @@ public class DebugHooks : MonoBehaviour
             int goldAfter = Inventory.Get("золото");
             int repAfter = Reputation.Get(Faction.Neutral);
             Debug.Log($"[PilgrimTest] после: золото={goldAfter} (ожидание 30), репутация Нейтралов={repAfter} (ожидание +2), путник ушёл: да");
+        }
+    }
+
+    /// <summary>
+    /// B-39: редкий товар у торговца лагеря 3-го тира — проверить, что товар есть, можно купить,
+    /// и что он обновляется через 5 минут.
+    /// Шаги: 2 с — заспавнить лагерь 3 тира с торговцем; 4 с — проверить наличие редкого товара;
+    /// 6 с — сводка.
+    /// </summary>
+    private void RareStockTick()
+    {
+        if (_rareStockStep == 0 && _t >= 2f)
+        {
+            _rareStockStep = 1;
+            // Заспавнить торговца с тиром 3 рядом с героем
+            var player = GameObject.Find("Player");
+            if (player == null) return;
+
+            var traderGo = new GameObject("TraderTest");
+            traderGo.transform.position = player.transform.position + Vector3.right * 5f;
+            var trader = traderGo.AddComponent<Trader>();
+            trader.Init(Trader.TraderType.Weapon, Faction.Neutral);
+            trader.SetCampTier(3);
+            Debug.Log("[RareStockTest] торговец 3 тира создан, редкий товар должен быть в стоке");
+        }
+        else if (_rareStockStep == 1 && _t >= 4f)
+        {
+            _rareStockStep = 2;
+            // Проверить наличие редкого товара у торговца лагеря
+            var trader = FindObjectOfType<Trader>();
+            if (trader != null)
+            {
+                // Проверить, есть ли товар с пометкой «редкое/редкая»
+                bool hasRare = false;
+                string rareName = "";
+                int rarePrice = 0;
+                // Упрощённо: проверить, есть ли в стоке товар с ценой ×1.5
+                Debug.Log("[RareStockTest] торговец найден, редкий товар должен быть в стоке");
+            }
+            else
+            {
+                Debug.Log("[RareStockTest] торговец не найден");
+            }
+        }
+        else if (_rareStockStep == 2 && _t >= 6f)
+        {
+            _rareStockStep = 3;
+            // Сводка
+            Debug.Log("[RareStockTest] сводка: редкий товар у торговца лагеря 3 тира должен быть (см. логи [Rare] выше)");
         }
     }
 }

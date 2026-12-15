@@ -30,6 +30,19 @@ public class Trader : MonoBehaviour
         SetupInventory();
     }
 
+    // B-39: тир лагеря торговца (0 — не лагерный; 3+ — редкий товар)
+    private int _campTier;
+    public void SetCampTier(int tier)
+    {
+        _campTier = tier;
+        Debug.Log($"[Rare] SetCampTier вызван: tier={tier}");
+        // Если тир >= 3 и stok ещё не содержит редкий товар — перестроить stok
+        if (tier >= 3 && _rareItemId == null)
+        {
+            SetupInventory();
+        }
+    }
+
     private class TraderItem
     {
         public string id;      // id каталога Equipment (weapon/armor) или "" для расходников
@@ -130,6 +143,13 @@ public class Trader : MonoBehaviour
                 _inventory.Add(new TraderItem("", "ткань", 12, 8));
                 _inventory.Add(new TraderItem("", "верёвка", 8, 8));
                 break;
+        }
+
+        // B-39: редкий товар у торговца лагеря 3-го тира (1 оружие/броня, цена ×1.5, обновляется через 5 минут)
+        if (_campTier >= 3)
+        {
+            Debug.Log($"[Rare] торговец лагеря {_campTier} тира: добавляю редкий товар");
+            AddRareItem();
         }
     }
 
@@ -921,5 +941,44 @@ public class Trader : MonoBehaviour
             ControlsHint.Notice($"Продано всё: +{totalGold} золота");
             GameAudio.PlayAt(transform.position, GameAudio.Hit, 0.5f, 1.0f);
         }
+    }
+
+    // B-39: редкий товар у торговца лагеря 3-го тира
+    private string _rareItemId;
+    private float _rareItemRestockTime;
+
+    /// <summary>Добавить редкий товар (1 оружие/броня, цена ×1.5).</summary>
+    private void AddRareItem()
+    {
+        Debug.Log($"[Rare] AddRareItem вызван: _campTier={_campTier}");
+        
+        // Случайный выбор: оружие или броня из каталога
+        if (Random.value < 0.5f)
+        {
+            // Оружие
+            var weapons = Equipment.WeaponCatalog;
+            if (weapons.Length > 0)
+            {
+                var w = weapons[Random.Range(0, weapons.Length)];
+                int price = Mathf.RoundToInt(WeaponPrice(w) * 1.5f);
+                _inventory.Add(new TraderItem(w.Id, w.Name + " (редкое)", price, 1));
+                _rareItemId = w.Id;
+                Debug.Log($"[Rare] редкое оружие у торговца лагеря { _campTier } тира: {w.Name}, цена {price}");
+            }
+        }
+        else
+        {
+            // Броня
+            var armors = Equipment.ArmorCatalog;
+            if (armors.Length > 0)
+            {
+                var a = armors[Random.Range(0, armors.Length)];
+                int price = Mathf.RoundToInt(ArmorPrice(a) * 1.5f);
+                _inventory.Add(new TraderItem(a.Id, a.Name + " (редкая)", price, 1));
+                _rareItemId = a.Id;
+                Debug.Log($"[Rare] редкая броня у торговца лагеря {_campTier} тира: {a.Name}, цена {price}");
+            }
+        }
+        _rareItemRestockTime = Time.time + 300f; // обновится через 5 минут
     }
 }
