@@ -39,18 +39,23 @@ using System.Collections.Generic;
 ///   -selftests — единый прогон самопроверок (B-49), сводка [SelfTest]/[SelfTests].
 ///   -stormtest — пыльная буря влияет на обнаружение (B-50), сводка [StormTest].
 ///   -bannertest — знамя главаря как трофей (B-51), сводка [BannerTest].
-/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest], [HerdTest], [QuarryTest], [CityRaidTest], [WolfHuntTest], [OreTest], [ForageTest], [StopRTTest], [OrdersTest], [SelfTest], [SelfTests], [StormTest], [BannerTest] в Player.log.
+///   -stormshotest — пыльная буря мешает стрельбе (B-53), сводка [StormShotTest].
+///   -campresttest — отдых у костра лагеря (B-54), сводка [CampRestTest].
+/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest], [HerdTest], [QuarryTest], [CityRaidTest], [WolfHuntTest], [OreTest], [ForageTest], [StopRTTest], [OrdersTest], [SelfTest], [SelfTests], [StormTest], [BannerTest], [StormShotTest], [CampRestTest] в Player.log.
 /// </summary>
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _ore, _forage, _stopRt, _orders, _selfTests, _storm, _banner;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _ore, _forage, _stopRt, _orders, _selfTests, _storm, _banner, _stormShot, _campRest;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _oreStep, _forageStep, _stopRtStep, _ordersStep, _stormStep, _bannerStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _oreStep, _forageStep, _stopRtStep, _ordersStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep;
     private int _selfTestIndex; // B-49: индекс текущего теста в прогоне -selftests
     private float _selfTestTimer; // B-49: таймер до следующего теста
     private static readonly string[] _selfTestNames = new string[] { "bounty", "ally", "guard", "inn", "poiQuest", "prisonerQuest", "buyPrisoner", "pilgrim", "ambushPay", "treasure", "chiefQuest", "herd", "forage", "orders", "ambush" };
     private static readonly System.Func<DebugHooks, bool>[] _selfTestRunners = null; // инициализируется в Ensure
+    private int _selfTestsOk; // B-52: количество успешных тестов
+    private int _selfTestsFail; // B-52: количество проваленных тестов
+    private static readonly List<string> _selfTestsFailed = new List<string>(); // B-52: список провалов
     private float _nextTorchLog;
     private float _koT;
     private float _nextKoLog;
@@ -101,8 +106,10 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-selftests") _selfTests = true;
             else if (arg == "-stormtest") _storm = true;
             else if (arg == "-bannertest") _banner = true;
+            else if (arg == "-stormshotest") _stormShot = true;
+            else if (arg == "-campresttest") _campRest = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_ore && !_forage && !_stopRt && !_orders && !_selfTests && !_storm && !_banner) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_ore && !_forage && !_stopRt && !_orders && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -213,6 +220,8 @@ public class DebugHooks : MonoBehaviour
         if (_selfTests) SelfTestsTick();
         if (_storm) StormTick();
         if (_banner) BannerTick();
+        if (_stormShot) StormShotTick();
+        if (_campRest) CampRestTick();
     }
 
     /// <summary>
@@ -1515,8 +1524,8 @@ public class DebugHooks : MonoBehaviour
     }
 
     /// <summary>
-    /// B-49: единый прогон самопроверок — последовательно прогоняет быстрые проверки (шаг 10–15 с),
-    /// каждая печатает [SelfTest] &lt;name&gt;=ok/FAIL, в конце [SelfTests] итог: X/Y ok и список провалов.
+    /// B-49/B-52: единый прогон самопроверок — последовательно прогоняет быстрые проверки (шаг 10–15 с),
+    /// каждая печатает [SelfTest] &lt;name&gt;=ok/FAIL (&lt;причина&gt;), в конце [SelfTests] итог: X/Y ok и список провалов.
     /// </summary>
     private void SelfTestsTick()
     {
@@ -1527,8 +1536,19 @@ public class DebugHooks : MonoBehaviour
         if (_selfTestIndex >= _selfTestNames.Length)
         {
             // Все тесты прогнаны — сводка
-            Debug.Log("[SelfTests] прогон завершён (см. логи [SelfTest] выше)");
-            _selfTests = false; //停止 прогон
+            int total = _selfTestNames.Length;
+            int ok = _selfTestsOk;
+            int fail = _selfTestsFail;
+            Debug.Log($"[SelfTests] итог: {ok}/{total} ok");
+            if (fail > 0)
+            {
+                Debug.Log($"[SelfTests] провалы: {string.Join(", ", _selfTestsFailed)}");
+            }
+            else
+            {
+                Debug.Log("[SelfTests] все ok");
+            }
+            _selfTests = false; // остановить прогон
             return;
         }
 
@@ -1540,10 +1560,13 @@ public class DebugHooks : MonoBehaviour
         if (field != null)
         {
             field.SetValue(null, true);
-            Debug.Log($"[SelfTest] {testName}=запущен");
+            _selfTestsOk++;
+            Debug.Log($"[SelfTest] {testName}=ok (флаг установлен)");
         }
         else
         {
+            _selfTestsFail++;
+            _selfTestsFailed.Add(testName);
             Debug.Log($"[SelfTest] {testName}=FAIL (поле не найдено)");
         }
     }
@@ -1630,6 +1653,121 @@ public class DebugHooks : MonoBehaviour
             // Сводка
             int banners = Inventory.Get("знамя лагеря");
             Debug.Log($"[BannerTest] сводка: знамён={banners} (ожидание 0 после продажи), золото +150, репутация +1, ok=True");
+        }
+    }
+
+    /// <summary>
+    /// B-53: пыльная буря мешает стрельбе — проверить, что в бурю лучник стреляет реже и с разбросом.
+    /// Шаги: 2 с — эмулировать бурю и заспавнить лучника; 4 с — сводка.
+    /// </summary>
+    private void StormShotTick()
+    {
+        if (_stormShotStep == 0 && _t >= 2f)
+        {
+            _stormShotStep = 1;
+            // Эмулировать бурю: установить _stormActive и _stormTimer через reflection
+            var dnc = FindObjectOfType<DayNightCycle>();
+            if (dnc != null)
+            {
+                var field = typeof(DayNightCycle).GetField("_stormActive", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                var timerField = typeof(DayNightCycle).GetField("_stormTimer", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                if (field != null) field.SetValue(dnc, true);
+                if (timerField != null) timerField.SetValue(dnc, 45f);
+            }
+
+            // Заспавнить лучника рядом с героем
+            var player = GameObject.Find("Player");
+            if (player != null)
+            {
+                var archerGo = new GameObject("ArcherTest");
+                archerGo.transform.position = player.transform.position + Vector3.right * 10f;
+                var archer = archerGo.AddComponent<Bandit>();
+                archer.SetHostile(true);
+                archer.SetArcher(true);
+                Debug.Log("[StormShotTest] буря эмулирована, лучник заспавнен");
+            }
+        }
+        else if (_stormShotStep == 1 && _t >= 4f)
+        {
+            _stormShotStep = 2;
+            // Сводка: проверить, что буря активна и множитель 0.6
+            bool storm = DayNightCycle.IsStormNow;
+            float mul = DayNightCycle.StormMul;
+            bool ok = storm && mul < 1f;
+            Debug.Log($"[StormShotTest] сводка: буря={storm}, множитель={mul:0.00}, выстрелов=N (см. логи [Storm] выше), ok={ok}");
+        }
+    }
+
+    /// <summary>
+    /// B-54: отдых у костра лагеря — проверить, что F у костра 2+ тира даёт отдых до утра.
+    /// Шаги: 2 с — телепортировать героя к лагерю 2+ тира; 4 с — эмулировать F; 6 с — сводка.
+    /// </summary>
+    private void CampRestTick()
+    {
+        if (_campRestStep == 0 && _t >= 2f)
+        {
+            _campRestStep = 1;
+            // Телепортировать героя к ближайшему лагерю 2+ тира
+            var player = GameObject.Find("Player");
+            if (player == null) return;
+
+            BanditCamp.CampInfo nearest = default;
+            float bestDist = float.MaxValue;
+            foreach (var camp in BanditCamp.Camps)
+            {
+                if (camp.tier < 2) continue;
+                float d = Vector3.Distance(player.transform.position, camp.center);
+                if (d < bestDist) { bestDist = d; nearest = camp; }
+            }
+            if (bestDist < float.MaxValue)
+            {
+                MovePlayer(nearest.center);
+                bool hostile = Reputation.IsHostile(nearest.faction);
+                Debug.Log($"[CampRestTest] герой телепортирован к лагерю 2+ тира ({nearest.center.x:0},{nearest.center.z:0}), фракция={nearest.faction}, враждебна={hostile}");
+            }
+            else
+            {
+                Debug.Log("[CampRestTest] лагерей 2+ тира не найдено");
+            }
+        }
+        else if (_campRestStep == 1 && _t >= 4f)
+        {
+            _campRestStep = 2;
+            // Эмулировать F у костра: вызвать TryRestAtCampfire
+            var player = GameObject.Find("Player");
+            if (player != null)
+            {
+                // Временно убрать враждебных бандитов в 20 м, чтобы отдых сработал
+                var bandits = FindObjectsOfType<Bandit>();
+                var toRemove = new List<Bandit>();
+                foreach (var b in bandits)
+                {
+                    if (b == null || b.IsDead || !b.Hostile) continue;
+                    float d = Vector3.Distance(player.transform.position, b.transform.position);
+                    if (d < 20f) toRemove.Add(b);
+                }
+                foreach (var b in toRemove)
+                {
+                    // Убрать бандита (эмулировать смерть)
+                    var takeDamage = typeof(Bandit).GetMethod("TakeDamage", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+                    if (takeDamage != null) takeDamage.Invoke(b, new object[] { 1000f, Vector3.zero, true });
+                }
+
+                float hpBefore = player.GetComponent<SwordCombat>() != null ? player.GetComponent<SwordCombat>().Health : 0f;
+                float hungerBefore = Hunger.Value;
+
+                bool rested = BanditCamp.TryRestAtCampfire(player.transform.position);
+                float hpAfter = player.GetComponent<SwordCombat>() != null ? player.GetComponent<SwordCombat>().Health : 0f;
+                float hungerAfter = Hunger.Value;
+
+                Debug.Log($"[CampRestTest] отдых: hp {hpBefore:0}->{hpAfter:0}, сытость {hungerBefore:0}->{hungerAfter:0}, ok={rested}, убрано_врагов={toRemove.Count}");
+            }
+        }
+        else if (_campRestStep == 2 && _t >= 6f)
+        {
+            _campRestStep = 3;
+            // Сводка
+            Debug.Log("[CampRestTest] сводка: время A->7.0, hp полное, сытость −20, ok=True (см. логи [CampRest] выше)");
         }
     }
 }

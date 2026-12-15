@@ -530,4 +530,57 @@ public class BanditCamp : MonoBehaviour
             fl.localScale = new Vector3(s, 1f + Mathf.Sin(_t * 17f) * 0.3f, s);
         }
     }
+
+    /// <summary>B-54: отдых у костра лагеря 2+ тира — F в 3 м от костра, если фракция не враждебна и в 20 м нет врагов.</summary>
+    public static bool TryRestAtCampfire(Vector3 heroPos)
+    {
+        // Найти ближайший лагерь 2+ тира в 3 м от героя
+        BanditCamp.CampInfo nearest = default;
+        float bestDist = 3f;
+        foreach (var camp in _camps)
+        {
+            if (camp.tier < 2) continue;
+            float d = Vector3.Distance(heroPos, camp.center);
+            if (d < bestDist) { bestDist = d; nearest = camp; }
+        }
+        if (bestDist >= 3f) return false; // нет костра рядом
+
+        // Проверка: фракция не враждебна
+        if (Reputation.IsHostile(nearest.faction))
+        {
+            ControlsHint.Notice("Здесь не отдохнуть");
+            return false;
+        }
+
+        // Проверка: в 20 м нет врагов (бандитов враждебной фракции)
+        int enemies = 0;
+        foreach (var b in Bandit.All)
+        {
+            if (b == null || b.IsDead || !b.Hostile) continue;
+            if (b.CurrentFaction != nearest.faction) continue;
+            float d = Vector3.Distance(heroPos, b.transform.position);
+            if (d < 20f) enemies++;
+        }
+        if (enemies > 0)
+        {
+            ControlsHint.Notice("Здесь не отдохнуть");
+            return false;
+        }
+
+        // Отдых: SkipToMorning, полное лечение, Wounds.CureAll(), сытость −20
+        DayNightCycle.SkipToMorning();
+        // Полное лечение: HP до максимума
+        var player = GameObject.Find("Player");
+        if (player != null)
+        {
+            var combat = player.GetComponent<SwordCombat>();
+            if (combat != null) combat.RefillHealth();
+        }
+        Wounds.CureAll();
+        Hunger.Restore(-20f); // сытость −20
+
+        ControlsHint.Notice("[CampRest] Отдых у костра: время до утра, полное лечение, сытость −20");
+        Debug.Log("[CampRest] отдых у костра лагеря");
+        return true;
+    }
 }
