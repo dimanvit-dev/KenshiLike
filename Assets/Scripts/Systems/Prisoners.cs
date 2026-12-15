@@ -4,6 +4,8 @@ using UnityEngine;
 /// <summary>
 /// B-15: Пленные в лагерях — клетка у лагерей 2+ тира с 1-2 пленными (нейтральный Bandit).
 /// Освобождение по F в 2.5 м от клетки: 20-40 золота и +3 репутации Нейтралов, охрана становится враждебной.
+/// B-63: если вся охрана лагеря мертва (живых враждебных бандитов нет в 20 м от клетки) и герой в 40 м —
+/// клетка открывается сама: та же награда (20-40 золота, +3 Нейтралов), но охрана НЕ становится враждебной.
 /// </summary>
 public class Prisoners : MonoBehaviour
 {
@@ -11,6 +13,8 @@ public class Prisoners : MonoBehaviour
     private List<Bandit> _prisoners = new List<Bandit>();
     private bool _cageBuilt;
     private int _tier; // B-31: тир лагеря для уровня освобождённого пленника
+    private float _autoOpenT; // B-63: таймер автооткрытия (проверка каждые 1.5 с)
+    private Vector3 _campCenter; // B-63: центр лагеря (для лога автооткрытия)
 
     /// <summary>Количество живых пленных (для DIAG).</summary>
     public static int AliveCount
@@ -52,6 +56,7 @@ public class Prisoners : MonoBehaviour
     private void BuildCageStructures(Vector3 center, WorldGenerator world, int tier, Faction faction)
     {
         _tier = tier; // B-31: сохранить тир для уровня освобождённого пленника
+        _campCenter = center; // B-63: центр лагеря для лога автооткрытия
         // Клетка: 4 столба + прутья (без коллайдера, чтобы игрок не застревал)
         var batch = new ProceduralMesh.Batch();
 
@@ -115,6 +120,14 @@ public class Prisoners : MonoBehaviour
         // Проверить, рядом ли игрок и нажал ли F
         var player = GameObject.Find("Player");
         if (player == null) return;
+
+        // B-63: автооткрытие при мёртвой охране (раз в 1.5 с) — герой в 40 м, живых враждебных охранников в 20 м от клетки нет
+        _autoOpenT += Time.deltaTime;
+        if (_autoOpenT >= 1.5f)
+        {
+            _autoOpenT = 0f;
+            if (TryAutoOpenIfGuardsDead(player.transform.position)) return;
+        }
 
         float distToPlayer = Vector3.Distance(transform.position, player.transform.position);
         if (distToPlayer > 2.5f) return;
@@ -186,7 +199,7 @@ public class Prisoners : MonoBehaviour
         }
     }
 
-    private void FreePrisoners()
+    private void FreePrisoners(bool makeGuardsHostile = true)
     {
         int freed = 0;
         Bandit firstFreed = null; // B-30: первый освобождённый останется рядом с клеткой
@@ -220,8 +233,9 @@ public class Prisoners : MonoBehaviour
             ControlsHint.Notice($"Пленные освобождены: +{gold} золота, +3 репутации Нейтралов");
             GameAudio.PlayAt(transform.position, GameAudio.Hit, 0.6f, 1.0f);
 
-            // Охрана лагеря становится враждебной (если в 12 м есть живые охранники)
-            MakeGuardsHostile();
+            // Охрана лагеря становится враждебной (если в 12 м есть живые охранники);
+            // B-63: при автооткрытии (охрана мертва) охрана НЕ становится враждебной
+            if (makeGuardsHostile) MakeGuardsHostile();
 
             // B-30: первый освобождённый остаётся рядом с клеткой (нейтральный союзник, можно нанять через G)
             if (firstFreed != null)
@@ -233,6 +247,35 @@ public class Prisoners : MonoBehaviour
             // Уничтожить клетку и остальных пленных
             Destroy(gameObject);
         }
+    }
+
+    /// <summary>B-63: если у клетки есть живые пленные, живых враждебных охранников в 20 м от клетки нет,
+    /// а герой в 40 м — клетка открывается сама: те же последствия, что при F-освобождении, но без MakeGuardsHostile.
+    /// Возвращает true, если клетка открыта (Update выходит).</summary>
+    private bool TryAutoOpenIfGuardsDead(Vector3 heroPos)
+    {
+        // Есть живые пленные?
+        bool anyAlive = false;
+        foreach (var prisoner in _prisoners)
+            if (prisoner != null && !prisoner.IsDead) { anyAlive = true; break; }
+        if (!anyAlive) return false;
+
+        // Герой в 40 м от клетки?
+        if (Vector3.Distance(heroPos, transform.position) > 40f) return false;
+
+        // В 20 м от клетки нет живых охранников (враждебных бандитов)?
+        int guards = 0;
+        foreach (var b in Bandit.All)
+        {
+            if (b == null || b.IsDead || !b.Hostile) continue;
+            if (Vector3.Distance(b.transform.position, transform.position) <= 20f) { guards++; break; }
+        }
+        if (guards > 0) return false;
+
+        // Открыть: те же последствия, что при F-освобождении, но охрана не становится враждебной
+        FreePrisoners(false);
+        Debug.Log($"[Prisoners] охрана мертва — пленники освобождены (лагерь {_campCenter.x:0},{_campCenter.z:0})");
+        return true;
     }
 
     private void MakeGuardsHostile()
