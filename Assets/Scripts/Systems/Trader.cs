@@ -401,6 +401,11 @@ public class Trader : MonoBehaviour
         if (GUI.Button(new Rect(panel.x + 16f, panel.yMax - 60f, 452f, 32f), "Снять ночлег — 15 золота (полное лечение, снятие ран, сытость −10)", btnStyle))
             StayAtInn();
 
+        // B-36: купить карту сокровищ — 40 золота (не чаще раза в 5 минут)
+        GUI.enabled = true;
+        if (GUI.Button(new Rect(panel.x + 16f, panel.yMax - 164f, 452f, 32f), "Купить карту сокровищ — 40 золота (метка на карте)", btnStyle))
+            BuyTreasureMap();
+
         if (GUI.Button(new Rect(panel.xMax - 150f, panel.yMax - 132f, 134f, 32f), "Закрыть (F)", btnStyle))
             _menuOpen = false;
     }
@@ -514,6 +519,45 @@ public class Trader : MonoBehaviour
 
         ControlsHint.Notice("Ночлег снят: раны исцелены, сытость −10, время — утро");
         Debug.Log("[Inn] ночлег снят: 15 золота списано, лечение, снятие ран, сытость −10, время перенесено");
+        _menuOpen = false;
+    }
+
+    /// <summary>B-36: купить карту сокровищ — 40 золота (не чаще раза в 5 минут).</summary>
+    private void BuyTreasureMap()
+    {
+        var player = GameObject.Find("Player");
+        if (player == null) { ControlsHint.Notice("Игрок не найден"); return; }
+
+        // Проверка: золото?
+        int gold = Inventory.Get("золото");
+        if (gold < 40)
+        {
+            ControlsHint.Notice("Нужно 40 золота");
+            Debug.Log("[Treasure] отказ: не хватает золота");
+            return;
+        }
+
+        // Проверка: не покупалRecently? (5 минут)
+        if (!TreasureMap.CanBuyNow())
+        {
+            ControlsHint.Notice("Карту можно купить не чаще раза в 5 минут");
+            Debug.Log("[Treasure] отказ: слишком рано");
+            return;
+        }
+
+        // Списание золота
+        if (!Inventory.Remove("золото", 40))
+        {
+            ControlsHint.Notice("Не хватает золота");
+            Debug.Log("[Treasure] отказ: не удалось списать золото");
+            return;
+        }
+
+        // Спрятать клад и поставить метку
+        TreasureMap.HideTreasure(player.transform.position);
+        TreasureMap.MarkNow();
+        ControlsHint.Notice("Карта сокровищ куплена: метка на карте");
+        Debug.Log("[Treasure] карта куплена: 40 золота списано");
         _menuOpen = false;
     }
 

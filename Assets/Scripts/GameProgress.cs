@@ -18,6 +18,9 @@ public static class GameProgress
     /// <summary>B-33: сколько главарей лагерей 3-го тира убито (для квестов chief).</summary>
     public static int ChieftainsKilled;
 
+    /// <summary>B-34: сколько пленников освобождено (для квестов prisoner).</summary>
+    public static int PrisonersFreed;
+
     /// <summary>Сколько волков уже убито в счёт следующего уровня.</summary>
     public static int WolfProgress;
 

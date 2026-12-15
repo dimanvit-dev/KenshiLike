@@ -43,6 +43,7 @@ public static class QuestLog
             case "robot": return GameProgress.RobotsKilled;
             case "poi": return def.poiKind == "watchtower" ? GameProgress.WatchtowerCleared : (def.poiKind == "oasis" ? GameProgress.OasisUsed : 0);
             case "chief": return GameProgress.ChieftainsKilled;
+            case "prisoner": return GameProgress.PrisonersFreed;
             default: return 0;
         }
     }
@@ -73,6 +74,7 @@ public static class QuestLog
                     return Mathf.Max(0, current - baseLine);
                 }
             case "chief": return Mathf.Max(0, GameProgress.ChieftainsKilled - baseLine);
+            case "prisoner": return Mathf.Max(0, GameProgress.PrisonersFreed - baseLine);
             default: return 0;
         }
     }

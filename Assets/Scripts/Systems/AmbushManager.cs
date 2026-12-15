@@ -151,6 +151,12 @@ public class AmbushManager : MonoBehaviour
             return;
         }
 
+        // B-35: выкуп у засады — G рядом с бандитами засады (10 м) при ≥ 60 золота
+        if (Input.GetKeyDown(KeyCode.G))
+        {
+            TryPayRansom(player.transform.position);
+        }
+
         // Если все бандиты засады мертвы — засада снята
         bool anyAlive = false;
         foreach (var b in _ambushBandits)
@@ -167,5 +173,54 @@ public class AmbushManager : MonoBehaviour
         _ambushBandits.Clear();
         _ambushFailTimer = 0f;
         Debug.Log($"[Ambush] засада снята: {reason}");
+    }
+
+    /// <summary>B-35: выкуп у засады — G рядом с бандитами (10 м) при ≥ 60 золота: списать 60, бандиты мирные и исчезают через 3 с.</summary>
+    private void TryPayRansom(Vector3 heroPos)
+    {
+        Debug.Log("[Ambush] TryPayRansom вызван");
+        
+        // Найти ближайшего бандита засады в 10 м
+        Bandit nearest = null;
+        float bestDist = float.MaxValue;
+        foreach (var b in _ambushBandits)
+        {
+            if (b == null || b.IsDead) continue;
+            float d = Vector3.Distance(b.transform.position, heroPos);
+            if (d < bestDist) { bestDist = d; nearest = b; }
+        }
+
+        if (nearest == null || bestDist > 10f)
+        {
+            Debug.Log($"[Ambush] TryPayRansom отказ: nearest={(nearest == null ? "null" : "есть")}, bestDist={bestDist:0}");
+            ControlsHint.Notice("Рядом нет бандитов засады");
+            return;
+        }
+
+        // Проверка: есть ли 60 золота?
+        int gold = Inventory.Get("золото");
+        if (gold < 60)
+        {
+            ControlsHint.Notice("Нужно 60 золота для выкупа");
+            Debug.Log("[Ambush] отказ: не хватает золота для выкупа");
+            return;
+        }
+
+        // Списание золота
+        Inventory.Remove("золото", 60);
+
+        // Бандиты становятся мирными и исчезают через 3 с
+        foreach (var b in _ambushBandits)
+        {
+            if (b == null || b.IsDead) continue;
+            b.SetHostile(false);
+            // Исчезновение через 3 с — упрощённо: Destroy сразу или через Invoke
+            Destroy(b.gameObject, 3f);
+        }
+
+        ControlsHint.Notice("Засада взяла выкуп: 60 золота");
+        Debug.Log("[Ambush] засада взяла выкуп: 60 золота, бандиты разойдутся через 3 с");
+        _ambushActive = false;
+        _ambushBandits.Clear();
     }
 }
