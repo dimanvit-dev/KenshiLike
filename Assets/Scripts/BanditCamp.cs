@@ -577,9 +577,9 @@ public class BanditCamp : MonoBehaviour
             if (combat != null) combat.RefillHealth();
         }
         Wounds.CureAll();
-        Hunger.Restore(-20f); // сытость −20
+        Hunger.Restore(Hunger.Value - 20f); // M28: было Restore(-20f) — обнуляло сытость
 
-        ControlsHint.Notice("[CampRest] Отдых у костра: время до утра, полное лечение, сытость −20");
+        ControlsHint.Notice("Вы отдохнули у костра: время — утро, раны исцелены, сытость −20");
         Debug.Log("[CampRest] отдых у костра лагеря");
         return true;
     }
