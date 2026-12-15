@@ -42,14 +42,15 @@ using System.Collections.Generic;
 ///   -stormshotest — пыльная буря мешает стрельбе (B-53), сводка [StormShotTest].
 ///   -campresttest — отдых у костра лагеря (B-54), сводка [CampRestTest].
 ///   -raidhelptest — помощь лагерю в налёте (B-56), сводка [RaidHelpTest].
-/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest], [HerdTest], [QuarryTest], [CityRaidTest], [WolfHuntTest], [OreTest], [ForageTest], [StopRTTest], [OrdersTest], [SelfTest], [SelfTests], [StormTest], [BannerTest], [StormShotTest], [CampRestTest], [RaidHelpTest] в Player.log.
+///   -pilgrimmaptest — путник отмечает лагерь на карте (B-57), сводка [PilgrimMapTest].
+/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest], [HerdTest], [QuarryTest], [CityRaidTest], [WolfHuntTest], [OreTest], [ForageTest], [StopRTTest], [OrdersTest], [SelfTest], [SelfTests], [StormTest], [BannerTest], [StormShotTest], [CampRestTest], [RaidHelpTest], [PilgrimMapTest] в Player.log.
 /// </summary>
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _ore, _forage, _stopRt, _orders, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _ore, _forage, _stopRt, _orders, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _oreStep, _forageStep, _stopRtStep, _ordersStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _oreStep, _forageStep, _stopRtStep, _ordersStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep;
     private int _raidHelpRepBefore; // B-56: суммарная репутация до налёта (-raidhelptest)
     private int _selfTestIndex; // B-49: индекс текущего теста в прогоне -selftests
     private float _selfTestTimer; // B-49: таймер до следующего теста
@@ -117,8 +118,9 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-stormshotest") _stormShot = true;
             else if (arg == "-campresttest") _campRest = true;
             else if (arg == "-raidhelptest") _raidHelp = true;
+            else if (arg == "-pilgrimmaptest") _pilgrimMap = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_ore && !_forage && !_stopRt && !_orders && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_ore && !_forage && !_stopRt && !_orders && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -232,6 +234,7 @@ public class DebugHooks : MonoBehaviour
         if (_stormShot) StormShotTick();
         if (_campRest) CampRestTick();
         if (_raidHelp) RaidHelpTick();
+        if (_pilgrimMap) PilgrimMapTick();
     }
 
     /// <summary>
@@ -1949,5 +1952,85 @@ public class DebugHooks : MonoBehaviour
         int total = 0;
         foreach (Faction f in System.Enum.GetValues(typeof(Faction))) total += Reputation.Get(f);
         return total;
+    }
+
+    /// <summary>
+    /// B-57: путник отмечает лагерь на карте — после помощи путник ставит метку Waypoint на
+    /// ближайший лагерь (40–300 м). Шаги: 2 с — герой в 100 м от лагеря, золото, путник рядом;
+    /// 4 с — помощь (HelpPilgrim); 7 с — сводка (метка, расстояние до лагеря, ok).
+    /// </summary>
+    private void PilgrimMapTick()
+    {
+        if (_pilgrimMapStep == 0 && _t >= 2f)
+        {
+            _pilgrimMapStep = 1;
+            Inventory.Add("золото", 50);
+
+            var player = GameObject.Find("Player");
+            if (player == null) return;
+
+            // Ближайший к герою лагерь → герой встаёт в 100 м от него (лагерь попадает в 40–300 м)
+            BanditCamp.CampInfo nearest = default;
+            float best = float.MaxValue;
+            foreach (var camp in BanditCamp.Camps)
+            {
+                float d = DistanceFlat(player.transform.position, camp.center);
+                if (d < best) { best = d; nearest = camp; }
+            }
+            if (best == float.MaxValue)
+            {
+                Debug.Log("[PilgrimMapTest] лагерей в мире нет");
+                return;
+            }
+
+            Vector3 heroPos = nearest.center + Vector3.right * 100f;
+            MovePlayer(heroPos);
+
+            // Путник рядом с героем (в 5 м)
+            var go = new GameObject("Pilgrim");
+            go.transform.position = heroPos + Vector3.right * 5f;
+            Bandit.ForceNextFaction(Faction.Neutral);
+            Bandit.ForceNextLevel(3);
+            var pilgrim = go.AddComponent<Bandit>();
+            pilgrim.SetHostile(false);
+            pilgrim.SetWild(true);
+            pilgrim.SetHome(heroPos, 0f);
+            Debug.Log($"[PilgrimMapTest] герой в 100 м от лагеря ({nearest.center.x:0},{nearest.center.z:0}), путник заспавнен");
+        }
+        else if (_pilgrimMapStep == 1 && _t >= 4f)
+        {
+            _pilgrimMapStep = 2;
+            var manager = FindObjectOfType<Pilgrim>();
+            if (manager != null)
+            {
+                var method = typeof(Pilgrim).GetMethod("HelpPilgrim", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                if (method != null) method.Invoke(manager, null);
+            }
+            else Debug.Log("[PilgrimMapTest] Pilgrim manager не найден");
+        }
+        else if (_pilgrimMapStep == 2 && _t >= 7f)
+        {
+            _pilgrimMapStep = 3;
+            bool has = Waypoint.Has;
+            Vector3 pos = Waypoint.Position;
+            float dist = Waypoint.Distance;
+
+            // Ожидаемый лагерь: ближайший к герою в 40–300 м
+            bool found = false;
+            BanditCamp.CampInfo expected = default;
+            float expDist = float.MaxValue;
+            var player = GameObject.Find("Player");
+            if (player != null)
+            {
+                foreach (var camp in BanditCamp.Camps)
+                {
+                    float d = DistanceFlat(player.transform.position, camp.center);
+                    if (d >= 40f && d <= 300f && d < expDist) { expDist = d; expected = camp; found = true; }
+                }
+            }
+            bool atCamp = has && found && DistanceFlat(pos, expected.center) < 2f;
+            bool ok = has && dist >= 40f && dist <= 300f && atCamp;
+            Debug.Log($"[PilgrimMapTest] метка={(has ? "да" : "нет")}, лагерь=({pos.x:0},{pos.z:0}), {dist:0} м, ok={ok}");
+        }
     }
 }
