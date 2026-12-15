@@ -36,14 +36,16 @@ using System.Collections.Generic;
 ///   -foragetest — травы пустоши, сбор бинтов (B-45), сводка [ForageTest].
 ///   -stoprttest — торговец на караванной стоянке (B-47), сводка [StopRTTest].
 ///   -orderstest — приказы спутникам (B-48), сводка [OrdersTest].
-/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest], [HerdTest], [QuarryTest], [CityRaidTest], [WolfHuntTest], [OreTest], [ForageTest], [StopRTTest], [OrdersTest] в Player.log.
+///   -selftests — единый прогон самопроверок (B-49), сводка [SelfTest]/[SelfTests].
+///   -stormtest — пыльная буря влияет на обнаружение (B-50), сводка [StormTest].
+/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest], [HerdTest], [QuarryTest], [CityRaidTest], [WolfHuntTest], [OreTest], [ForageTest], [StopRTTest], [OrdersTest], [SelfTest], [SelfTests], [StormTest] в Player.log.
 /// </summary>
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _ore, _forage, _stopRt, _orders, _selfTests;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _ore, _forage, _stopRt, _orders, _selfTests, _storm;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _oreStep, _forageStep, _stopRtStep, _ordersStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _oreStep, _forageStep, _stopRtStep, _ordersStep, _stormStep;
     private int _selfTestIndex; // B-49: индекс текущего теста в прогоне -selftests
     private float _selfTestTimer; // B-49: таймер до следующего теста
     private static readonly string[] _selfTestNames = new string[] { "bounty", "ally", "guard", "inn", "poiQuest", "prisonerQuest", "buyPrisoner", "pilgrim", "ambushPay", "treasure", "chiefQuest", "herd", "forage", "orders", "ambush" };
@@ -96,8 +98,9 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-stoprttest") _stopRt = true;
             else if (arg == "-orderstest") _orders = true;
             else if (arg == "-selftests") _selfTests = true;
+            else if (arg == "-stormtest") _storm = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_ore && !_forage && !_stopRt && !_orders && !_selfTests) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_ore && !_forage && !_stopRt && !_orders && !_selfTests && !_storm) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -206,6 +209,7 @@ public class DebugHooks : MonoBehaviour
         if (_stopRt) StopRTTick();
         if (_orders) OrdersTick();
         if (_selfTests) SelfTestsTick();
+        if (_storm) StormTick();
     }
 
     /// <summary>
@@ -1538,6 +1542,38 @@ public class DebugHooks : MonoBehaviour
         else
         {
             Debug.Log($"[SelfTest] {testName}=FAIL (поле не найдено)");
+        }
+    }
+
+    /// <summary>
+    /// B-50: пыльная буря влияет на обнаружение — проверить, что множитель 0.6 в бурю и радиус бандита падает.
+    /// Шаги: 2 с — эмулировать бурю; 4 с — сводка.
+    /// </summary>
+    private void StormTick()
+    {
+        if (_stormStep == 0 && _t >= 2f)
+        {
+            _stormStep = 1;
+            // Эмулировать бурю: установить _stormActive и _stormTimer через reflection
+            var dnc = FindObjectOfType<DayNightCycle>();
+            if (dnc != null)
+            {
+                var field = typeof(DayNightCycle).GetField("_stormActive", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                var timerField = typeof(DayNightCycle).GetField("_stormTimer", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                if (field != null) field.SetValue(dnc, true);
+                if (timerField != null) timerField.SetValue(dnc, 45f); // длительность бури
+                Debug.Log("[StormTest] буря эмулирована");
+            }
+        }
+        else if (_stormStep == 1 && _t >= 4f)
+        {
+            _stormStep = 2;
+            // Сводка: проверить множитель и радиус бандита
+            float mul = DayNightCycle.StormMul;
+            bool storm = DayNightCycle.IsStormNow;
+            float expectedMul = 0.6f;
+            bool ok = storm && Mathf.Abs(mul - expectedMul) < 0.01f;
+            Debug.Log($"[StormTest] сводка: буря={storm}, множитель={mul:0.00}, дальность_бандита 14->{14f * mul:0.0}, ok={ok}");
         }
     }
 }

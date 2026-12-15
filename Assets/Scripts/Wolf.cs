@@ -240,7 +240,8 @@ public class Wolf : MonoBehaviour
 
         // B-13: ночь — агрессивнее (радиус обнаружения ×1.5)
         // M24 (Agent A): из скрытности героя замечают позже (доля от радиуса, вблизи — всегда)
-        float detectRadius = Stealth.DetectRange(IsNightAggression() ? 24f : 16f, transform);
+        // B-50: пыльная буря снижает обнаружение (×0.6)
+        float detectRadius = Stealth.DetectRange((IsNightAggression() ? 24f : 16f) * DayNightCycle.StormMul, transform);
         // B-21: лежащего/мёртвого героя стая не преследует; после подъёма 12 с фора
         bool heroOut = Knockout.IsDowned || ControlsHint.IsGameOver;
         if (heroOut) _wasDowned = true;

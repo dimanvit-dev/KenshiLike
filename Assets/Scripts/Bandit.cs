@@ -941,7 +941,8 @@ public class Bandit : MonoBehaviour
         }
 
         // M24 (Agent A): из скрытности героя замечают позже — спереди ~6 м, со спины ~3,6 м
-        float detect = Stealth.DetectRange(14f, transform);
+        // B-50: пыльная буря снижает обнаружение (×0.6)
+        float detect = Stealth.DetectRange(14f * DayNightCycle.StormMul, transform);
         bool inGrace = Time.time < _graceUntil;
         if (!inGrace && distToPlayer < detect) _state = State.Chase;
         else if (_state == State.Chase && (inGrace || distToPlayer > detect + 6f)) _state = State.Wander;

@@ -478,7 +478,8 @@ public class Robot : MonoBehaviour
         }
 
         // M24 (Agent A): в скрытности роботы замечают героя только вблизи
-        float aggro = Stealth.DetectRange(_aggroRadius, transform);
+        // B-50: пыльная буря снижает аггро (×0.6)
+        float aggro = Stealth.DetectRange(_aggroRadius * DayNightCycle.StormMul, transform);
         if (!heroOut && !grace && dist < aggro && inLeash) _state = State.Chase;
         else if (_state == State.Chase && (heroOut || grace || dist > _aggroRadius * 1.8f || !inLeash)) _state = State.Wander;
 
