@@ -46,14 +46,15 @@ using System.Collections.Generic;
 ///   -caravanroutetest — лидер каравана отмечает маршрут (B-59), сводка [CaravanRouteTest].
 ///   -speartest — копейщики среди бандитов (B-60), сводка [SpearTest].
 ///   -caravannighttest — караваны отдыхают ночью (B-62), сводка [CaravanNightTest].
-/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest], [HerdTest], [QuarryTest], [CityRaidTest], [WolfHuntTest], [OreTest], [ForageTest], [StopRTTest], [OrdersTest], [SelfTest], [SelfTests], [StormTest], [BannerTest], [StormShotTest], [CampRestTest], [RaidHelpTest], [PilgrimMapTest], [CaravanRouteTest], [SpearTest], [CaravanNightTest] в Player.log.
+///   -cellopentest — клетка открывается при зачистке лагеря (B-63), сводка [CellOpenTest].
+/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest], [HerdTest], [QuarryTest], [CityRaidTest], [WolfHuntTest], [OreTest], [ForageTest], [StopRTTest], [OrdersTest], [SelfTest], [SelfTests], [StormTest], [BannerTest], [StormShotTest], [CampRestTest], [RaidHelpTest], [PilgrimMapTest], [CaravanRouteTest], [SpearTest], [CaravanNightTest], [CellOpenTest] в Player.log.
 /// </summary>
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _ore, _forage, _stopRt, _orders, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _ore, _forage, _stopRt, _orders, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _oreStep, _forageStep, _stopRtStep, _ordersStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _oreStep, _forageStep, _stopRtStep, _ordersStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep;
     private int _raidHelpRepBefore; // B-56: суммарная репутация до налёта (-raidhelptest)
     private int _selfTestIndex; // B-49: индекс текущего теста в прогоне -selftests
     private float _selfTestTimer; // B-49: таймер до следующего теста
@@ -67,6 +68,8 @@ public class DebugHooks : MonoBehaviour
     private int _forageBandagesBefore; // B-61: бинтов до теста
     private int _forageBushesBefore; // B-61: кустов до теста
     private bool _caravanNightNight, _caravanNightStood, _caravanNightWalks; // B-62: состояния для сводки -caravannighttest
+    private int _cellOpenPrisonersBefore, _cellOpenGoldBefore, _cellOpenRepBefore; // B-63: база для -cellopentest
+    private Bandit _cellOpenWitness; // B-63: нейтральный свидетель (проверка, что охрана не стала враждебной)
     private static readonly string[] _selfTestNames = new string[] { "bounty", "ally", "guard", "inn", "poiQuest", "prisonerQuest", "buyPrisoner", "pilgrim", "ambushPay", "treasure", "chiefQuest", "herd", "forage", "orders", "ambush" };
     private static readonly System.Func<DebugHooks, bool>[] _selfTestRunners = null; // инициализируется в Ensure
     private int _selfTestsOk; // B-52: количество успешных тестов
@@ -109,6 +112,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-caravanroutetest") _caravanRoute = true;
             else if (arg == "-speartest") _spear = true;
             else if (arg == "-caravannighttest") _caravanNight = true;
+            else if (arg == "-cellopentest") _cellOpen = true;
             else if (arg == "-inntest") _inn = true;
             else if (arg == "-poiquesttest") _poiQuest = true;
             else if (arg == "-prisonertest") _prisoner = true;
@@ -136,7 +140,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-raidhelptest") _raidHelp = true;
             else if (arg == "-pilgrimmaptest") _pilgrimMap = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_ore && !_forage && !_stopRt && !_orders && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_ore && !_forage && !_stopRt && !_orders && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -254,6 +258,7 @@ public class DebugHooks : MonoBehaviour
         if (_caravanRoute) CaravanRouteTick();
         if (_spear) SpearTick();
         if (_caravanNight) CaravanNightTick();
+        if (_cellOpen) CellOpenTick();
     }
 
     /// <summary>
@@ -2222,5 +2227,72 @@ public class DebugHooks : MonoBehaviour
         if (dnc == null) return;
         var field = typeof(DayNightCycle).GetField("_timeOfDay", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
         if (field != null) field.SetValue(dnc, hour);
+    }
+
+    /// <summary>
+    /// B-63: клетка открывается при зачистке лагеря — построить клетку + охрану + свидетеля у героя,
+    /// убить всех враждебных охранников в 20 м от клетки, подвести героя, дождаться автооткрытия (проверка каждые 1.5 с).
+    /// Шаги: 2 с — построить + зачистить; 8 с — сводка.
+    /// </summary>
+    private void CellOpenTick()
+    {
+        if (_cellOpenStep == 0 && _t >= 2f)
+        {
+            _cellOpenStep = 1;
+            var player = GameObject.Find("Player");
+            if (player == null) return;
+            var world = WorldGenerator.Instance;
+            if (world == null) return;
+
+            // Клетка рядом с героем (2 тир — минимальный с пленными); компонент Prisoners стоит в center
+            Vector3 center = player.transform.position + Vector3.right * 30f;
+            Prisoners.BuildCage(center, world, 2, Faction.Dustmen);
+
+            _cellOpenPrisonersBefore = Prisoners.AliveCount; // после постройки — включает клетку теста
+            _cellOpenGoldBefore = Inventory.Get("золото");
+            _cellOpenRepBefore = Reputation.Get(Faction.Neutral);
+
+            // Охрана: 2 враждебных бандита фракции лагеря в 20 м от клетки (убийство их не трогает репутацию Нейтралов)
+            for (int i = 0; i < 2; i++)
+            {
+                var go = new GameObject("CellOpenGuard");
+                go.transform.position = center + new Vector3(Random.Range(-8f, 8f), 0f, Random.Range(-8f, 8f));
+                Bandit.ForceNextFaction(Faction.Dustmen);
+                go.AddComponent<Bandit>();
+            }
+
+            // Свидетель: нейтральный невраждебный бандит в 12 м (проверка, что охрана не стала враждебной)
+            var wgo = new GameObject("CellOpenWitness");
+            wgo.transform.position = center + Vector3.right * 3f;
+            Bandit.ForceNextFaction(Faction.Neutral);
+            var witness = wgo.AddComponent<Bandit>();
+            witness.SetHostile(false);
+            _cellOpenWitness = witness;
+
+            // «Зачистка охраны»: убить всех живых враждебных бандитов в 20 м от клетки
+            foreach (var b in Bandit.All)
+            {
+                if (b == null || b.IsDead || !b.Hostile) continue;
+                if (Vector3.Distance(b.transform.position, center) <= 20f)
+                    b.TakeDamage(99999f, Vector3.zero, true);
+            }
+
+            // Подвести героя к клетке (в пределах 40 м)
+            MovePlayer(center);
+            Debug.Log($"[CellOpenTest] клетка построена @ {center.x:0},{center.z:0}: охрана убита, герой подведён");
+        }
+        else if (_cellOpenStep == 1 && _t >= 8f)
+        {
+            _cellOpenStep = 2;
+            int prisonersAfter = Prisoners.AliveCount;
+            int goldAfter = Inventory.Get("золото");
+            int repAfter = Reputation.Get(Faction.Neutral);
+            bool witnessOk = _cellOpenWitness != null && !_cellOpenWitness.IsDead && !_cellOpenWitness.Hostile;
+            bool prisonersOk = prisonersAfter < _cellOpenPrisonersBefore;
+            bool goldOk = goldAfter >= _cellOpenGoldBefore + 20;
+            bool repOk = repAfter >= _cellOpenRepBefore + 3;
+            bool ok = prisonersOk && goldOk && repOk && witnessOk;
+            Debug.Log($"[CellOpenTest] пленных {_cellOpenPrisonersBefore}->{prisonersAfter}, золото {_cellOpenGoldBefore}->{goldAfter}, репутация {_cellOpenRepBefore}->{repAfter}, охрана_враждебна={(witnessOk ? "нет" : "да")}, ok={ok}");
+        }
     }
 }
