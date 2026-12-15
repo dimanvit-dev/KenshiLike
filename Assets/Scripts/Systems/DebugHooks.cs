@@ -169,16 +169,28 @@ public class DebugHooks : MonoBehaviour
         else if (_escortStep == 1 && _t >= 12f)
         {
             _escortStep = 2;
-            // Телепортировать героя к цели каравана (упрощённо — к ближайшему городу)
+            // B-31: телепортировать героя к каравану (найти ближайшего нейтрального бандита)
             var player = GameObject.Find("Player");
-            if (player != null && Cities.All.Count > 0)
+            if (player != null)
             {
-                var nearest = Cities.All[0];
-                foreach (var c in Cities.All)
-                    if (Vector3.Distance(player.transform.position, c.Center) > Vector3.Distance(player.transform.position, nearest.Center))
-                        nearest = c;
-                MovePlayer(nearest.Center);
-                Debug.Log($"[EscortTest] герой телепортирован к городу {nearest.Name}");
+                Bandit nearestCaravanMember = null;
+                float bestDist = float.MaxValue;
+                foreach (var b in Bandit.All)
+                {
+                    if (b == null || b.IsDead) continue;
+                    if (b.CurrentFaction != Faction.Neutral) continue; // караванщики — нейтралы
+                    float d = Vector3.Distance(b.transform.position, player.transform.position);
+                    if (d < bestDist) { bestDist = d; nearestCaravanMember = b; }
+                }
+                if (nearestCaravanMember != null)
+                {
+                    MovePlayer(nearestCaravanMember.transform.position);
+                    Debug.Log($"[EscortTest] герой телепортирован к каравану ({nearestCaravanMember.transform.position.x:0},{nearestCaravanMember.transform.position.z:0})");
+                }
+                else
+                {
+                    Debug.Log("[EscortTest] караван не найден");
+                }
             }
         }
         else if (_escortStep == 2 && _t >= 20f)
@@ -208,11 +220,14 @@ public class DebugHooks : MonoBehaviour
                 Vector3 ppos = player.transform.position;
                 float angle = Random.Range(0f, Mathf.PI * 2f);
 
+                // B-31: зарегистрировать патруль Dustmen рядом с героем (для AllyAidHero)
+                PatrolManager.AddCamp(ppos, Faction.Dustmen);
+
                 // Патрульный Dustmen в 8 м от героя — союзник, должен помочь
                 SpawnTestBandit("AllyPatrol", Faction.Dustmen, ppos, angle, 8f, wg);
                 // Враг героя (Shek) в 12 м — патрульный должен его атаковать
                 SpawnTestBandit("HeroEnemy", Faction.Shek, ppos, angle + 0.6f, 12f, wg);
-                Debug.Log("[AllyTest] патрульный Dustmen и враг Shek заспавнены рядом с героем (8 м и 12 м)");
+                Debug.Log("[AllyTest] патруль Dustmen зарегистрирован, патрульный и враг Shek заспавнены рядом с героем (8 м и 12 м)");
             }
         }
         else if (_allyStep == 1 && _t >= 8f)
@@ -650,6 +665,7 @@ public class DebugHooks : MonoBehaviour
 
     /// <summary>
     /// B-30: освобождённый пленник вступает в отряд — проверить, что после освобождения клетки один пленник остаётся рядом и его можно нанять через G бесплатно.
+    /// B-31: уровень = тир лагеря + 1, проверка реального найма через TryRecruitFromKey.
     /// Шаги: 2 с — заспавнить лагерь с клеткой и эмулировать освобождение, 5 с — сводка.
     /// </summary>
     private void PrisonerTick()
@@ -668,14 +684,19 @@ public class DebugHooks : MonoBehaviour
             var bandit = go.AddComponent<Bandit>();
             bandit.SetHostile(false);
             bandit.SetExPrisoner(true); // B-30: бывший пленник — бесплатный найм
+            bandit.SetLevel(3); // B-31: уровень = тир лагеря (2) + 1 = 3
 
             Debug.Log($"[PrisonerTest] освобождённый пленник заспавнен, уровень={bandit.Level}");
+
+            // B-31: эмулировать нажатие G для найма
+            bool recruited = bandit.TryRecruitFromKey();
+            Debug.Log($"[PrisonerTest] найм через TryRecruitFromKey: {recruited}, спутников={Companion.AliveCount}");
         }
         else if (_prisonerStep == 1 && _t >= 5f)
         {
             _prisonerStep = 2;
-            // Сводка: проверить, что спутник может быть нанят (логика в Bandit.Update по клавише G)
-            Debug.Log($"[PrisonerTest] сводка: бывший пленник рядом, уровень={0} (проверить найм через G в игре)");
+            // Сводка: проверить, что спутник нанят
+            Debug.Log($"[PrisonerTest] сводка: спутников={Companion.AliveCount} (ожидание: 1)");
         }
     }
 }
