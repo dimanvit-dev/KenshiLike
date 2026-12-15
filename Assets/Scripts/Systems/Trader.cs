@@ -426,6 +426,11 @@ public class Trader : MonoBehaviour
         if (GUI.Button(new Rect(panel.x + 16f, panel.yMax - 164f, 452f, 32f), "Купить карту сокровищ — 40 золота (метка на карте)", btnStyle))
             BuyTreasureMap();
 
+        // B-51: продать знамя лагеря — 150 золота
+        GUI.enabled = Inventory.Get("знамя лагеря") > 0;
+        if (GUI.enabled && GUI.Button(new Rect(panel.x + 16f, panel.yMax - 200f, 452f, 32f), "Продать знамя лагеря — 150 золота", btnStyle))
+            SellBanner();
+
         if (GUI.Button(new Rect(panel.xMax - 150f, panel.yMax - 132f, 134f, 32f), "Закрыть (F)", btnStyle))
             _menuOpen = false;
     }
@@ -980,5 +985,18 @@ public class Trader : MonoBehaviour
             }
         }
         _rareItemRestockTime = Time.time + 300f; // обновится через 5 минут
+    }
+
+    /// <summary>B-51: продать знамя лагеря — 150 золота, +1 репутации Нейтралов.</summary>
+    private void SellBanner()
+    {
+        if (Inventory.Get("знамя лагеря") <= 0) return;
+
+        Inventory.Remove("знамя лагеря", 1);
+        Inventory.Add("золото", 150);
+        Reputation.Add(Faction.Neutral, 1);
+
+        ControlsHint.Notice("Знамя лагеря продано: +150 золота, +1 репутации Нейтралов");
+        Debug.Log("[Trader] знамя лагеря продано: +150 золота, +1 репутации Нейтралов");
     }
 }
