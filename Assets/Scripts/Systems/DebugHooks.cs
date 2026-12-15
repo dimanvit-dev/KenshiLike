@@ -43,14 +43,15 @@ using System.Collections.Generic;
 ///   -campresttest — отдых у костра лагеря (B-54), сводка [CampRestTest].
 ///   -raidhelptest — помощь лагерю в налёте (B-56), сводка [RaidHelpTest].
 ///   -pilgrimmaptest — путник отмечает лагерь на карте (B-57), сводка [PilgrimMapTest].
-/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest], [HerdTest], [QuarryTest], [CityRaidTest], [WolfHuntTest], [OreTest], [ForageTest], [StopRTTest], [OrdersTest], [SelfTest], [SelfTests], [StormTest], [BannerTest], [StormShotTest], [CampRestTest], [RaidHelpTest], [PilgrimMapTest] в Player.log.
+///   -caravanroutetest — лидер каравана отмечает маршрут (B-59), сводка [CaravanRouteTest].
+/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest], [HerdTest], [QuarryTest], [CityRaidTest], [WolfHuntTest], [OreTest], [ForageTest], [StopRTTest], [OrdersTest], [SelfTest], [SelfTests], [StormTest], [BannerTest], [StormShotTest], [CampRestTest], [RaidHelpTest], [PilgrimMapTest], [CaravanRouteTest] в Player.log.
 /// </summary>
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _ore, _forage, _stopRt, _orders, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _ore, _forage, _stopRt, _orders, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _oreStep, _forageStep, _stopRtStep, _ordersStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _oreStep, _forageStep, _stopRtStep, _ordersStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep;
     private int _raidHelpRepBefore; // B-56: суммарная репутация до налёта (-raidhelptest)
     private int _selfTestIndex; // B-49: индекс текущего теста в прогоне -selftests
     private float _selfTestTimer; // B-49: таймер до следующего теста
@@ -99,6 +100,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-allytest") _ally = true;
             else if (arg == "-escorttest") _escort = true;
             else if (arg == "-guardtest") _guard = true;
+            else if (arg == "-caravanroutetest") _caravanRoute = true;
             else if (arg == "-inntest") _inn = true;
             else if (arg == "-poiquesttest") _poiQuest = true;
             else if (arg == "-prisonertest") _prisoner = true;
@@ -126,7 +128,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-raidhelptest") _raidHelp = true;
             else if (arg == "-pilgrimmaptest") _pilgrimMap = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_ore && !_forage && !_stopRt && !_orders && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_ore && !_forage && !_stopRt && !_orders && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -241,6 +243,7 @@ public class DebugHooks : MonoBehaviour
         if (_campRest) CampRestTick();
         if (_raidHelp) RaidHelpTick();
         if (_pilgrimMap) PilgrimMapTick();
+        if (_caravanRoute) CaravanRouteTick();
     }
 
     /// <summary>
@@ -2072,6 +2075,42 @@ public class DebugHooks : MonoBehaviour
             bool atCamp = has && found && DistanceFlat(pos, expected.center) < 2f;
             bool ok = has && dist >= 40f && dist <= 300f && atCamp;
             Debug.Log($"[PilgrimMapTest] метка={(has ? "да" : "нет")}, лагерь=({pos.x:0},{pos.z:0}), {dist:0} м, ok={ok}");
+        }
+    }
+
+    /// <summary>
+    /// B-59: лидер каравана отмечает маршрут — заспавнить караван, вызвать Caravan.MarkRoute,
+    /// проверить Waypoint.Has и расстояние до цели маршрута. Шаги: 2 с — караван + MarkRoute;
+    /// 5 с — сводка (метка, цель, ok).
+    /// </summary>
+    private void CaravanRouteTick()
+    {
+        if (_caravanRouteStep == 0 && _t >= 2f)
+        {
+            _caravanRouteStep = 1;
+            Caravan.SpawnAll(1);
+            Debug.Log("[CaravanRouteTest] караван заспавнен");
+
+            // Найти мобильного торговца (лидера каравана) и вызвать MarkRoute
+            Trader[] traders = FindObjectsOfType<Trader>();
+            foreach (var trader in traders)
+            {
+                if (trader.IsMobile)
+                {
+                    Caravan.MarkRoute(trader);
+                    Debug.Log("[CaravanRouteTest] MarkRoute вызван");
+                    break;
+                }
+            }
+        }
+        else if (_caravanRouteStep == 1 && _t >= 5f)
+        {
+            _caravanRouteStep = 2;
+            bool has = Waypoint.Has;
+            Vector3 pos = Waypoint.Position;
+            float dist = Waypoint.Distance;
+            bool ok = has && dist > 0f;
+            Debug.Log($"[CaravanRouteTest] метка={(has ? "да" : "нет")}, цель_каравана=({pos.x:0},{pos.z:0}), {dist:0} м, ok={ok}");
         }
     }
 }

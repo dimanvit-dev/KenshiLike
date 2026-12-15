@@ -276,6 +276,26 @@ public class Caravan : MonoBehaviour
         return null;
     }
 
+    /// <summary>B-59: отметить маршрут каравана на карте — Waypoint на текущую цель маршрута.</summary>
+    public static void MarkRoute(Trader trader)
+    {
+        var group = FindGroupOf(trader);
+        if (group == null || group.route.Count == 0)
+        {
+            ControlsHint.Notice("Караван не найден");
+            return;
+        }
+
+        Vector3 target = group.route[group.leg % group.route.Count];
+        var player = GameObject.Find("Player");
+        float dist = player != null ? Vector3.Distance(player.transform.position, target) : -1f;
+
+        Waypoint.Set(target);
+        string dir = Waypoint.Compass();
+        ControlsHint.Notice($"Караван идёт: {dir}, {dist:0} м");
+        Debug.Log($"[Caravan] маршрут отмечен: ({target.x:0},{target.z:0}), {dist:0} м");
+    }
+
     /// <summary>B-14: смерть караванщика — выбросить груз, если игрок рядом (≤ 6 м), и +2 репутации Нейтралов, если игрок убил врага каравана.</summary>
     public static void OnMemberKilled(Bandit member, bool killedByPlayer)
     {
