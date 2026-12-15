@@ -168,6 +168,8 @@ public class Trader : MonoBehaviour
     }
 
     private bool Mobile;
+    /// <summary>B-59: мобильный торговец (лидер каравана) — для тестов.</summary>
+    public bool IsMobile => Mobile;
 
     private void SpawnGuard()
     {
@@ -399,6 +401,14 @@ public class Trader : MonoBehaviour
         if (GUI.Button(new Rect(panel.x + 238f, panel.yMax - 88f, 210f, 32f), "Зачистка лагеря", btnStyle))
             OfferSweepWork();
         GUI.enabled = true;
+
+        // B-59: куда идёт караван — отметить маршрут на карте (только у мобильного торговца)
+        if (Mobile)
+        {
+            GUI.enabled = true;
+            if (GUI.Button(new Rect(panel.x + 16f, panel.yMax - 236f, 452f, 32f), "Куда идёте? — отметить на карте", btnStyle))
+                Caravan.MarkRoute(this);
+        }
 
         // B-25: сопровождение каравана — только у мобильного торговца (лидера каравана)
         if (Mobile && !Caravan.IsEscorting)
