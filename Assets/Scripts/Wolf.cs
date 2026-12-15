@@ -32,6 +32,10 @@ public class Wolf : MonoBehaviour
     private static readonly Color NoseColor = new Color(0.08f, 0.08f, 0.09f);
 
     private State _state = State.Wander;
+
+    // B-43: волк охотится на дичь (WildBeast) — цель погони, если волк в Wander и зверь в 25 м
+    private WildBeast _beastTarget;
+    private float _beastChaseTimer;
     private WorldGenerator _world;
     private Transform _player;
     private SwordCombat _playerCombat;
@@ -251,6 +255,44 @@ public class Wolf : MonoBehaviour
         else if (_state == State.Chase && (heroOut || distToPlayer > detectRadius + 8f))
             _state = State.Wander;
 
+        // B-43: волк в Wander замечает дичь (WildBeast) в 25 м и переходит в погоню
+        if (_state == State.Wander && _beastTarget == null)
+        {
+            _beastTarget = FindNearestBeast(transform.position, 25f);
+            if (_beastTarget != null) _beastChaseTimer = 0f;
+        }
+        if (_beastTarget != null)
+        {
+            _beastChaseTimer += dt;
+            // Погоня за дичью: идти к зверю, пока он жив и не дальше 45 м
+            if (_beastTarget == null || _beastTarget.IsDead || _beastChaseTimer > 10f)
+            {
+                _beastTarget = null; // цель потеряна
+            }
+            else
+            {
+                float distToBeast = DistanceFlat(transform.position, _beastTarget.transform.position);
+                if (distToBeast > 45f)
+                {
+                    _beastTarget = null; // дичь ушла — брошено
+                }
+                else if (distToBeast <= 1.5f && _biteCooldown <= 0f)
+                {
+                    // Укус дичи: урон 6 (как у волка по игроку)
+                    _biteCooldown = 1.1f;
+                    int damage = 6;
+                    _beastTarget.TakeDamage(damage);
+                    Debug.Log($"[Wolf] волк укусил зверя: урон {damage}, HP зверя={_beastTarget.Health}");
+
+                    // Если герой рядом (≤ 20 м) — лог «стая загнала зверя»
+                    if (distToPlayer <= 20f)
+                        Debug.Log("[Wolf] стая загнала зверя");
+                }
+            }
+        }
+
+        // Переключение на героя, если он в 14–16 м или нанёс урон (обычная логика выше)
+
         // B-13: вожак воет раз в 7-22 с, если рядом игрок (< 80 м)
         _howlTimer -= dt;
         if (_howlTimer <= 0f)
@@ -280,18 +322,32 @@ public class Wolf : MonoBehaviour
 
         if (_state == State.Wander && _fleeTimer <= 0f)
         {
-            _wanderTimer -= dt;
-            if (_wanderTimer <= 0f)
+            // B-43: если есть цель-зверь — идти к нему, иначе блуждать
+            if (_beastTarget != null && !_beastTarget.IsDead)
             {
-                _wanderTimer = Random.Range(1.5f, 4.5f);
-                _wanderTarget = transform.position + new Vector3(Random.Range(-8f, 8f), 0f, Random.Range(-8f, 8f));
+                Vector3 toBeast = _beastTarget.transform.position - transform.position;
+                toBeast.y = 0f;
+                if (toBeast.magnitude > 1.4f)
+                {
+                    moveDir = toBeast.normalized;
+                    speed = 3.9f; // скорость погони за дичью
+                }
             }
-            Vector3 to = _wanderTarget - transform.position;
-            to.y = 0f;
-            if (to.magnitude > 0.7f)
+            else
             {
-                moveDir = to.normalized;
-                speed = 1.3f;
+                _wanderTimer -= dt;
+                if (_wanderTimer <= 0f)
+                {
+                    _wanderTimer = Random.Range(1.5f, 4.5f);
+                    _wanderTarget = transform.position + new Vector3(Random.Range(-8f, 8f), 0f, Random.Range(-8f, 8f));
+                }
+                Vector3 to = _wanderTarget - transform.position;
+                to.y = 0f;
+                if (to.magnitude > 0.7f)
+                {
+                    moveDir = to.normalized;
+                    speed = 1.3f;
+                }
             }
         }
         else // Chase
@@ -617,5 +673,19 @@ public class Wolf : MonoBehaviour
     private bool IsNightAggression()
     {
         return DayNightCycle.IsNight;
+    }
+
+    /// <summary>B-43: найти ближайшего зверя (WildBeast) в радиусе.</summary>
+    private WildBeast FindNearestBeast(Vector3 from, float radius)
+    {
+        WildBeast nearest = null;
+        float best = radius;
+        foreach (var b in FindObjectsOfType<WildBeast>())
+        {
+            if (b == null || b.IsDead) continue;
+            float d = DistanceFlat(transform.position, b.transform.position);
+            if (d < best) { best = d; nearest = b; }
+        }
+        return nearest;
     }
 }

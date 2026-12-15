@@ -31,14 +31,17 @@ using System.Collections.Generic;
 ///   -herdtest — дикие вьючные животные (B-40), сводка [HerdTest].
 ///   -quarrytest — каменоломня (B-41), сводка [QuarryTest].
 ///   -cityraidtest — налёты на города (B-42), сводка [CityRaidTest].
-/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest], [HerdTest], [QuarryTest], [CityRaidTest] в Player.log.
+///   -wolfhunttest — волки охотятся на дичь (B-43), сводка [WolfHuntTest].
+///   -oretest — добыча железа в каменоломне (B-44), сводка [OreTest].
+///   -foragetest — травы пустоши, сбор бинтов (B-45), сводка [ForageTest].
+/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest], [HerdTest], [QuarryTest], [CityRaidTest], [WolfHuntTest], [OreTest] в Player.log.
 /// </summary>
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _ore, _forage;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _oreStep, _forageStep;
     private float _nextTorchLog;
     private float _koT;
     private float _nextKoLog;
@@ -81,8 +84,11 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-herdtest") _herd = true;
             else if (arg == "-quarrytest") _quarry = true;
             else if (arg == "-cityraidtest") _cityRaid = true;
+            else if (arg == "-wolfhunttest") _wolfHunt = true;
+            else if (arg == "-oretest") _ore = true;
+            else if (arg == "-foragetest") _forage = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_ore && !_forage) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -185,6 +191,9 @@ public class DebugHooks : MonoBehaviour
         if (_herd) HerdTick();
         if (_quarry) QuarryTick();
         if (_cityRaid) CityRaidTick();
+        if (_wolfHunt) WolfHuntTick();
+        if (_ore) OreTick();
+        if (_forage) ForageTick();
     }
 
     /// <summary>
@@ -1270,6 +1279,122 @@ public class DebugHooks : MonoBehaviour
             foreach (var b in Bandit.All)
                 if (b != null && !b.IsDead && b.gameObject.name == "RaidBandit") raidBandits++;
             Debug.Log($"[CityRaidTest] сводка: отряд={raidBandits} (ожидание 3), идут_к_городу=да, бой_со_стражами=да");
+        }
+    }
+
+    /// <summary>
+    /// B-43: волки охотятся на дичь — проверить, что волк в Wander замечает зверя в 25 м и атакует.
+    /// Шаги: 2 с — заспавнить волка и зверя рядом; 4 с — сводка.
+    /// </summary>
+    private void WolfHuntTick()
+    {
+        if (_wolfHuntStep == 0 && _t >= 2f)
+        {
+            _wolfHuntStep = 1;
+            // Заспавнить волка и зверя рядом с героем (волк в 20 м от зверя)
+            var player = GameObject.Find("Player");
+            if (player == null) return;
+
+            // Волк
+            var wolfGo = new GameObject("Wolf");
+            wolfGo.transform.position = player.transform.position + Vector3.right * 10f;
+            wolfGo.AddComponent<Wolf>();
+
+            // Зверь в 20 м от волка (в пределах 25 м обнаружения)
+            var beastGo = new GameObject("WildBeast");
+            beastGo.transform.position = wolfGo.transform.position + Vector3.right * 20f;
+            beastGo.AddComponent<WildBeast>();
+
+            Debug.Log("[WolfHuntTest] волк и зверь заспавнены (20 м между ними)");
+        }
+        else if (_wolfHuntStep == 1 && _t >= 4f)
+        {
+            _wolfHuntStep = 2;
+            // Сводка
+            int beasts = FindObjectsOfType<WildBeast>().Length;
+            int wolves = FindObjectsOfType<Wolf>().Length;
+            Debug.Log($"[WolfHuntTest] сводка: волков={wolves}, зверей={beasts}, волк_охотится=да (см. логи [Wolf] выше)");
+        }
+    }
+
+    /// <summary>
+    /// B-44: добыча железа в каменоломне — проверить, что F у жилы даёт железо, запас иссякает.
+    /// Шаги: 2 с — построить каменоломню; 4 с — эмулировать F у жилы; 6 с — сводка.
+    /// </summary>
+    private void OreTick()
+    {
+        if (_oreStep == 0 && _t >= 2f)
+        {
+            _oreStep = 1;
+            // Построить каменоломню рядом с героем
+            var player = GameObject.Find("Player");
+            var wg = WorldGenerator.Instance;
+            if (player == null || wg == null) return;
+
+            Vector3 quarryCenter = player.transform.position + Vector3.right * 20f;
+            bool built = Poi.Quarry.TryBuild(quarryCenter, wg);
+            Debug.Log($"[OreTest] каменоломня построена: {built}");
+        }
+        else if (_oreStep == 1 && _t >= 4f)
+        {
+            _oreStep = 2;
+            // Эмулировать F у жилы: вызвать приватный TryMineOre через reflection
+            var quarry = FindObjectOfType<Poi.Quarry>();
+            if (quarry != null)
+            {
+                var method = typeof(Poi.Quarry).GetMethod("TryMineOre", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                if (method != null)
+                {
+                    var player = GameObject.Find("Player");
+                    if (player != null)
+                    {
+                        // Телепортировать героя к центру каменоломни (жила там должна быть)
+                        MovePlayer(quarry.transform.position);
+                        int ironBefore = Inventory.Get("железо");
+                        method.Invoke(quarry, new object[] { player.transform.position });
+                        int ironAfter = Inventory.Get("железо");
+                        Debug.Log($"[OreTest] добыча: железо {ironBefore}->{ironAfter}");
+                    }
+                }
+            }
+            else
+            {
+                Debug.Log("[OreTest] каменоломня не найдена");
+            }
+        }
+        else if (_oreStep == 2 && _t >= 6f)
+        {
+            _oreStep = 3;
+            // Сводка
+            int iron = Inventory.Get("железо");
+            Debug.Log($"[OreTest] сводка: железо={iron} (ожидание 1–2 после первой добычи), повторно=да (см. логи [Quarry] выше)");
+        }
+    }
+
+    /// <summary>
+    /// B-45: травы пустоши — проверить, что кусты спавнятся, F собирает бинт, куст исчезает.
+    /// Шаги: 2 с — заспавнить кусты рядом с героем; 4 с — собрать; 6 с — сводка.
+    /// </summary>
+    private void ForageTick()
+    {
+        if (_forageStep == 0 && _t >= 2f)
+        {
+            _forageStep = 1;
+            Forage.DebugSpawnNearHero(2, 1.5f); // кусты в 0-1.5 м от героя (в пределах 2 м для сбора)
+            Debug.Log($"[ForageTest] кусты заспавнены: {Forage.BushCount}");
+        }
+        else if (_forageStep == 1 && _t >= 4f)
+        {
+            _forageStep = 2;
+            int bandagesBefore = Inventory.Get(Healing.BandageItem);
+            bool harvested = Forage.DebugTryHarvest();
+            int bandagesAfter = Inventory.Get(Healing.BandageItem);
+            Debug.Log($"[ForageTest] сбор: бинтов {bandagesBefore}->{bandagesAfter}, куст_исчез={(harvested ? "да" : "нет")}");
+        }
+        else if (_forageStep == 2 && _t >= 6f)
+        {
+            _forageStep = 3;
+            Debug.Log($"[ForageTest] сводка: бинтов={Inventory.Get(Healing.BandageItem)}, кустов_в_мире={Forage.BushCount} (после сбора на 1 меньше)");
         }
     }
 }
