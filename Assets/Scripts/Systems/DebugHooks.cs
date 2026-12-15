@@ -19,14 +19,15 @@ using System.Linq;
 ///   -inntest    — ночлег в постоялом дворе (B-28), сводка [InnTest].
 ///   -poiquesttest — квесты на достопримечательности (B-29), сводка [POIQuestTest].
 ///   -prisonertest — освобождённый пленник в отряд (B-30), сводка [PrisonerTest].
-/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest] в Player.log.
+///   -ambushtest  — бандитские засады на пустоши (B-32), сводка [AmbushTest].
+/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest] в Player.log.
 /// </summary>
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep;
     private float _nextTorchLog;
     private float _koT;
     private float _nextKoLog;
@@ -58,8 +59,9 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-inntest") _inn = true;
             else if (arg == "-poiquesttest") _poiQuest = true;
             else if (arg == "-prisonertest") _prisoner = true;
+            else if (arg == "-ambushtest") _ambush = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -151,6 +153,7 @@ public class DebugHooks : MonoBehaviour
         if (_inn) InnTick();
         if (_poiQuest) POIQuestTick();
         if (_prisoner) PrisonerTick();
+        if (_ambush) AmbushTick();
     }
 
     /// <summary>
@@ -697,6 +700,46 @@ public class DebugHooks : MonoBehaviour
             _prisonerStep = 2;
             // Сводка: проверить, что спутник нанят
             Debug.Log($"[PrisonerTest] сводка: спутников={Companion.AliveCount} (ожидание: 1)");
+        }
+    }
+
+    /// <summary>
+    /// B-32: бандитские засады на пустоши — эмулировать появление засады и проверить, что бандиты идут к герою.
+    /// Шаги: 2 с — эмулировать засаду (телепортировать героя на пустошь и вызвать AmbushManager), 8 с — сводка.
+    /// </summary>
+    private void AmbushTick()
+    {
+        if (_ambushStep == 0 && _t >= 2f)
+        {
+            _ambushStep = 1;
+            // Телепортировать героя на «пустошь» (вдали от городов/лагерей) и эмулировать засаду
+            var player = GameObject.Find("Player");
+            if (player == null) return;
+
+            // Упрощённо: телепортировать героя в точку (500, 0, 500) — вдали от стартовых городов
+            MovePlayer(new Vector3(500f, 0f, 500f));
+            Debug.Log("[AmbushTest] герой телепортирован на пустошь (500, 500)");
+
+            // Эмулировать засаду: вызвать приватный метод SpawnAmbush через reflection
+            var manager = FindObjectOfType<AmbushManager>();
+            if (manager != null)
+            {
+                var method = typeof(AmbushManager).GetMethod("SpawnAmbush", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                if (method != null)
+                {
+                    method.Invoke(manager, new object[] { player.transform.position });
+                    Debug.Log("[AmbushTest] засада вызвана через reflection");
+                }
+            }
+        }
+        else if (_ambushStep == 1 && _t >= 8f)
+        {
+            _ambushStep = 2;
+            // Сводка: проверить, что бандиты заспавнены и идут к герою
+            int ambushBandits = 0;
+            foreach (var b in Bandit.All)
+                if (b != null && !b.IsDead && b.gameObject.name == "AmbushBandit") ambushBandits++;
+            Debug.Log($"[AmbushTest] сводка: бандитов засады={ambushBandits} (ожидание: 2–4)");
         }
     }
 }
