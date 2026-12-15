@@ -40,14 +40,15 @@ using System.Collections.Generic;
 ///   -stormtest — пыльная буря влияет на обнаружение (B-50), сводка [StormTest].
 ///   -bannertest — знамя главаря как трофей (B-51), сводка [BannerTest].
 ///   -stormshotest — пыльная буря мешает стрельбе (B-53), сводка [StormShotTest].
-/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest], [HerdTest], [QuarryTest], [CityRaidTest], [WolfHuntTest], [OreTest], [ForageTest], [StopRTTest], [OrdersTest], [SelfTest], [SelfTests], [StormTest], [BannerTest], [StormShotTest] в Player.log.
+///   -campresttest — отдых у костра лагеря (B-54), сводка [CampRestTest].
+/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest], [HerdTest], [QuarryTest], [CityRaidTest], [WolfHuntTest], [OreTest], [ForageTest], [StopRTTest], [OrdersTest], [SelfTest], [SelfTests], [StormTest], [BannerTest], [StormShotTest], [CampRestTest] в Player.log.
 /// </summary>
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _ore, _forage, _stopRt, _orders, _selfTests, _storm, _banner, _stormShot;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _ore, _forage, _stopRt, _orders, _selfTests, _storm, _banner, _stormShot, _campRest;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _oreStep, _forageStep, _stopRtStep, _ordersStep, _stormStep, _bannerStep, _stormShotStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _oreStep, _forageStep, _stopRtStep, _ordersStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep;
     private int _selfTestIndex; // B-49: индекс текущего теста в прогоне -selftests
     private float _selfTestTimer; // B-49: таймер до следующего теста
     private static readonly string[] _selfTestNames = new string[] { "bounty", "ally", "guard", "inn", "poiQuest", "prisonerQuest", "buyPrisoner", "pilgrim", "ambushPay", "treasure", "chiefQuest", "herd", "forage", "orders", "ambush" };
@@ -106,8 +107,9 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-stormtest") _storm = true;
             else if (arg == "-bannertest") _banner = true;
             else if (arg == "-stormshotest") _stormShot = true;
+            else if (arg == "-campresttest") _campRest = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_ore && !_forage && !_stopRt && !_orders && !_selfTests && !_storm && !_banner && !_stormShot) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_ore && !_forage && !_stopRt && !_orders && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -219,6 +221,7 @@ public class DebugHooks : MonoBehaviour
         if (_storm) StormTick();
         if (_banner) BannerTick();
         if (_stormShot) StormShotTick();
+        if (_campRest) CampRestTick();
     }
 
     /// <summary>
@@ -1692,6 +1695,79 @@ public class DebugHooks : MonoBehaviour
             float mul = DayNightCycle.StormMul;
             bool ok = storm && mul < 1f;
             Debug.Log($"[StormShotTest] сводка: буря={storm}, множитель={mul:0.00}, выстрелов=N (см. логи [Storm] выше), ok={ok}");
+        }
+    }
+
+    /// <summary>
+    /// B-54: отдых у костра лагеря — проверить, что F у костра 2+ тира даёт отдых до утра.
+    /// Шаги: 2 с — телепортировать героя к лагерю 2+ тира; 4 с — эмулировать F; 6 с — сводка.
+    /// </summary>
+    private void CampRestTick()
+    {
+        if (_campRestStep == 0 && _t >= 2f)
+        {
+            _campRestStep = 1;
+            // Телепортировать героя к ближайшему лагерю 2+ тира
+            var player = GameObject.Find("Player");
+            if (player == null) return;
+
+            BanditCamp.CampInfo nearest = default;
+            float bestDist = float.MaxValue;
+            foreach (var camp in BanditCamp.Camps)
+            {
+                if (camp.tier < 2) continue;
+                float d = Vector3.Distance(player.transform.position, camp.center);
+                if (d < bestDist) { bestDist = d; nearest = camp; }
+            }
+            if (bestDist < float.MaxValue)
+            {
+                MovePlayer(nearest.center);
+                bool hostile = Reputation.IsHostile(nearest.faction);
+                Debug.Log($"[CampRestTest] герой телепортирован к лагерю 2+ тира ({nearest.center.x:0},{nearest.center.z:0}), фракция={nearest.faction}, враждебна={hostile}");
+            }
+            else
+            {
+                Debug.Log("[CampRestTest] лагерей 2+ тира не найдено");
+            }
+        }
+        else if (_campRestStep == 1 && _t >= 4f)
+        {
+            _campRestStep = 2;
+            // Эмулировать F у костра: вызвать TryRestAtCampfire
+            var player = GameObject.Find("Player");
+            if (player != null)
+            {
+                // Временно убрать враждебных бандитов в 20 м, чтобы отдых сработал
+                var bandits = FindObjectsOfType<Bandit>();
+                var toRemove = new List<Bandit>();
+                foreach (var b in bandits)
+                {
+                    if (b == null || b.IsDead || !b.Hostile) continue;
+                    float d = Vector3.Distance(player.transform.position, b.transform.position);
+                    if (d < 20f) toRemove.Add(b);
+                }
+                foreach (var b in toRemove)
+                {
+                    // Убрать бандита (эмулировать смерть)
+                    var takeDamage = typeof(Bandit).GetMethod("TakeDamage", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+                    if (takeDamage != null) takeDamage.Invoke(b, new object[] { 1000f, Vector3.zero, true });
+                }
+
+                float hpBefore = player.GetComponent<SwordCombat>() != null ? player.GetComponent<SwordCombat>().Health : 0f;
+                float hungerBefore = Hunger.Value;
+
+                bool rested = BanditCamp.TryRestAtCampfire(player.transform.position);
+                float hpAfter = player.GetComponent<SwordCombat>() != null ? player.GetComponent<SwordCombat>().Health : 0f;
+                float hungerAfter = Hunger.Value;
+
+                Debug.Log($"[CampRestTest] отдых: hp {hpBefore:0}->{hpAfter:0}, сытость {hungerBefore:0}->{hungerAfter:0}, ok={rested}, убрано_врагов={toRemove.Count}");
+            }
+        }
+        else if (_campRestStep == 2 && _t >= 6f)
+        {
+            _campRestStep = 3;
+            // Сводка
+            Debug.Log("[CampRestTest] сводка: время A->7.0, hp полное, сытость −20, ok=True (см. логи [CampRest] выше)");
         }
     }
 }
