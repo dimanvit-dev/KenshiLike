@@ -96,6 +96,9 @@ public class Caravan : MonoBehaviour
 
     private void Update()
     {
+        // B-64: F у ночного привала каравана — отдых до утра (проверка каждый кадр, до троттла раз в 1 с)
+        if (Input.GetKeyDown(KeyCode.F)) TryCaravanRestF();
+
         _timer -= Time.deltaTime;
         if (_timer > 0f) return;
         _timer = 1f;
@@ -343,6 +346,96 @@ public class Caravan : MonoBehaviour
                 living++;
                 if (!m.HasForcedTarget) standing++;
             }
+    }
+
+    /// <summary>B-64: F у ночного привала каравана — обработчик клавиши (проверяется каждый кадр).</summary>
+    private static void TryCaravanRestF()
+    {
+        var player = GameObject.Find("Player");
+        if (player == null) return;
+        TryRestAtCaravan(player.transform.position);
+    }
+
+    /// <summary>
+    /// B-64: отдых у ночного привала каравана — F в 6 м от участника привала: бесплатный отдых до утра
+    /// (SkipToMorning, полное лечение, раны сняты, сытость −20). Отказ при враждебном враге в 20 м и у трупа
+    /// (F у трупа принадлежит обыску — конвенция B-17). Возвращает true, если отдых состоялся.
+    /// </summary>
+    public static bool TryRestAtCaravan(Vector3 heroPos)
+    {
+        // Есть караван на ночном привале с живым участником в 6 м от героя?
+        bool hasResting = false;
+        foreach (var group in _groups)
+        {
+            if (!group.nightRest) continue;
+            foreach (var m in group.members)
+                if (m != null && !m.IsDead && Vector3.Distance(heroPos, m.transform.position) <= 6f)
+                { hasResting = true; break; }
+            if (hasResting) break;
+        }
+        if (!hasResting) return false; // караван не на привале (день) — просто ничего не делаем
+
+        // F у трупа принадлежит обыску (B-17: торговец и клетка уступают труп — караван тоже уступает)
+        if (CorpseLoot.LootableWithin(heroPos, CorpseLoot.LootRadius)) return false;
+
+        // Отказ: враждебный враг в 20 м (бандит/волк/робот)
+        if (HostileEnemyNear(heroPos, 20f))
+        {
+            ControlsHint.Notice("Рядом враги — не до сна");
+            return false;
+        }
+
+        // Отдых до утра
+        var dnc = FindObjectOfType<DayNightCycle>();
+        float timeBefore = dnc != null ? dnc.TimeOfDay : 0f;
+        var player = GameObject.Find("Player");
+        var combat = player != null ? player.GetComponent<SwordCombat>() : null;
+        float hpBefore = combat != null ? combat.Health : 0f;
+        float hungerBefore = Hunger.Value;
+
+        DayNightCycle.SkipToMorning();
+        if (combat != null) combat.RefillHealth();
+        Wounds.CureAll();
+        Hunger.Restore(Hunger.Value - 20f);
+
+        ControlsHint.Notice("Вы отдохнули у привала каравана");
+        float hpAfter = combat != null ? combat.Health : 0f;
+        Debug.Log($"[Caravan] отдых у привала: время {timeBefore:0.0}->7.0, hp {hpBefore:0}->{hpAfter:0}, сытость {hungerBefore:0}->{Hunger.Value:0}");
+        return true;
+    }
+
+    /// <summary>B-64: есть ли враждебный враг в радиусе метрах (враждебные бандиты, живые волки, живые роботы)?</summary>
+    private static bool HostileEnemyNear(Vector3 pos, float radius)
+    {
+        foreach (var b in Bandit.All)
+        {
+            if (b == null || b.IsDead || !b.Hostile) continue;
+            if (Vector3.Distance(pos, b.transform.position) <= radius) return true;
+        }
+        foreach (var w in Wolf.All)
+        {
+            if (w == null || w.IsDead) continue;
+            if (Vector3.Distance(pos, w.transform.position) <= radius) return true;
+        }
+        foreach (var r in FindObjectsOfType<Robot>())
+        {
+            if (r == null || r.IsDead) continue;
+            if (Vector3.Distance(pos, r.transform.position) <= radius) return true;
+        }
+        return false;
+    }
+
+    /// <summary>B-64: позиция первого живого участника каравана на ночном привале (для -caravanresttest).</summary>
+    public static bool DebugTryRestingMemberPos(out Vector3 pos)
+    {
+        pos = default;
+        foreach (var group in _groups)
+        {
+            if (!group.nightRest) continue;
+            foreach (var m in group.members)
+                if (m != null && !m.IsDead) { pos = m.transform.position; return true; }
+        }
+        return false;
     }
 
     /// <summary>B-14: смерть караванщика — выбросить груз, если игрок рядом (≤ 6 м), и +2 репутации Нейтралов, если игрок убил врага каравана.</summary>
