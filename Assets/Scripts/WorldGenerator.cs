@@ -321,6 +321,7 @@ public class WorldGenerator : MonoBehaviour
         {
             if (biome == Biome.Jungle) return Color.Lerp(c, BiomeMap.Foliage(Biome.Jungle, 0.55f), 0.65f);
             if (biome == Biome.Rocks) return Color.Lerp(c, BiomeMap.Foliage(Biome.Rocks, 0.5f), 0.45f);
+            if (biome == Biome.Ash) return Color.Lerp(c, BiomeMap.Foliage(Biome.Ash, 0.4f), 0.7f); // M26: обугленная листва
             return c;
         }
 

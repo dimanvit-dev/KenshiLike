@@ -150,6 +150,8 @@ public class BigMapUI : MonoBehaviour
 
         // Ориентир: башня города-призрака
         Add(new Vector3(BiomeMap.RuinsAnchor.x, 0f, BiomeMap.RuinsAnchor.y), new Color(0.86f, 0.76f, 0.58f), 7f, "Руины");
+        // M26: ориентир пепельных земель
+        Add(new Vector3(BiomeMap.AshAnchor.x, 0f, BiomeMap.AshAnchor.y), new Color(0.92f, 0.55f, 0.35f), 7f, "Пепельные земли");
     }
 
     private void OnGUI()

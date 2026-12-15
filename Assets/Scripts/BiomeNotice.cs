@@ -42,5 +42,10 @@ public class BiomeNotice : MonoBehaviour
             ControlsHint.Notice("Болото: трясина, камыш и вода в низинах");
             _cooldown = 60f;
         }
+        else if (now == Biome.Ash)
+        {
+            ControlsHint.Notice("Пепельные земли: чёрная зола, угольные скалы и обугленные деревья");
+            _cooldown = 60f;
+        }
     }
 }
