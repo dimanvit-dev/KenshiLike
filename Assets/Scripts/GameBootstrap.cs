@@ -55,6 +55,7 @@ public class GameBootstrap : MonoBehaviour
         BountyHunters.Ensure(); // B-23: охотники за головами (месть фракций при репутации ≤ −25)
         AmbushManager.Ensure(); // B-32: бандитские засады на пустоши
         Pilgrim.Ensure(); // B-38: путник просит помощи
+        WildHerd.Ensure(); // B-40: дикие вьючные животные
         var treasureGo = new GameObject("TreasureMap"); treasureGo.AddComponent<TreasureMap>(); // B-36: карта сокровищ
 
         // Директор населения: подсеивает новые группы и стычки фракций за пределами видимости
@@ -180,7 +181,7 @@ public class GameBootstrap : MonoBehaviour
                   $"бандитов={FindObjectsOfType<Bandit>().Length} (мертвых={deadBandits}, живых={SpawnDirector.AliveBandits()}), " +
                   $"волков={FindObjectsOfType<Wolf>().Length} (мертвых={deadWolves}, живых={SpawnDirector.AliveWolves()}), " +
                   $"роботов={Robot.AliveCount}, зарядов={Robot.BoltsFired}, станций={CraftingStation.All.Count}, " +
-                  $"стычек={SpawnDirector.ActiveSkirmishes()}, спутников={Companion.AliveCount}, пленных={Prisoners.AliveCount}, " +
+                  $"стычек={SpawnDirector.ActiveSkirmishes()}, спутников={Companion.AliveCount}, пленных={Prisoners.AliveCount}, зверей={FindObjectsOfType<WildBeast>().Length}, " +
                   $"арен={PoiManager.Count(PoiKind.Arena)}, фортов={PoiManager.Count(PoiKind.RuinFort)}, " +
                   $"святилищ={PoiManager.Count(PoiKind.Shrine)}, мостов={PoiManager.Count(PoiKind.TollBridge)}, " +
                   $"стоянок={PoiManager.Count(PoiKind.CaravanStop)}, оазисов={PoiManager.Count(PoiKind.Oasis)}, башен={PoiManager.Count(PoiKind.Watchtower)}, " +

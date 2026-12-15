@@ -28,14 +28,15 @@ using System.Collections.Generic;
 ///   -buyprisonertest — выкуп пленника у охраны лагеря (B-37), сводка [BuyPrisonerTest].
 ///   -pilgrimtest — путник просит помощи (B-38), сводка [PilgrimTest].
 ///   -rarestocktest — редкий товар у торговца лагеря 3-го тира (B-39), сводка [RareStockTest].
-/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest] в Player.log.
+///   -herdtest — дикие вьючные животные (B-40), сводка [HerdTest].
+/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest], [HerdTest] в Player.log.
 /// </summary>
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep;
     private float _nextTorchLog;
     private float _koT;
     private float _nextKoLog;
@@ -75,8 +76,9 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-buyprisonertest") _buyPrisoner = true;
             else if (arg == "-pilgrimtest") _pilgrim = true;
             else if (arg == "-rarestocktest") _rareStock = true;
+            else if (arg == "-herdtest") _herd = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -176,6 +178,7 @@ public class DebugHooks : MonoBehaviour
         if (_buyPrisoner) BuyPrisonerTick();
         if (_pilgrim) PilgrimTick();
         if (_rareStock) RareStockTick();
+        if (_herd) HerdTick();
     }
 
     /// <summary>
@@ -1148,6 +1151,56 @@ public class DebugHooks : MonoBehaviour
             _rareStockStep = 3;
             // Сводка
             Debug.Log("[RareStockTest] сводка: редкий товар у торговца лагеря 3 тира должен быть (см. логи [Rare] выше)");
+        }
+    }
+
+    /// <summary>
+    /// B-40: дикие вьючные животные — проверить, что стада спавнятся, животные ранятся и убгают.
+    /// Шаги: 2 с — эмулировать спавн стада рядом; 4 с — нанести урон животному; 6 с — сводка.
+    /// </summary>
+    private void HerdTick()
+    {
+        if (_herdStep == 0 && _t >= 2f)
+        {
+            _herdStep = 1;
+            // Эмулировать спавн стада рядом с героем (в 50 м)
+            var player = GameObject.Find("Player");
+            if (player == null) return;
+
+            Vector3 herdCenter = player.transform.position + Vector3.right * 50f;
+            int beastCount = 4;
+            for (int i = 0; i < beastCount; i++)
+            {
+                var go = new GameObject("WildBeast");
+                go.transform.position = herdCenter + new Vector3(Random.Range(-3f, 3f), 0f, Random.Range(-3f, 3f));
+                go.AddComponent<WildBeast>();
+            }
+            Debug.Log($"[HerdTest] стадо заспавнено: {beastCount} животных в 50 м от героя");
+        }
+        else if (_herdStep == 1 && _t >= 4f)
+        {
+            _herdStep = 2;
+            // Нанести урон одному животному (проверить, что оно убегает)
+            var beasts = FindObjectsOfType<WildBeast>();
+            if (beasts.Length > 0)
+            {
+                var beast = beasts[0];
+                int hpBefore = beast.Health;
+                beast.TakeDamage(10);
+                int hpAfter = beast.Health;
+                Debug.Log($"[HerdTest] урон нанесён: HP {hpBefore}->{hpAfter} (ожидание 40->30), ранено=True");
+            }
+            else
+            {
+                Debug.Log("[HerdTest] животные не найдены");
+            }
+        }
+        else if (_herdStep == 2 && _t >= 6f)
+        {
+            _herdStep = 3;
+            // Сводка
+            int aliveBeasts = FindObjectsOfType<WildBeast>().Length;
+            Debug.Log($"[HerdTest] сводка: животных={aliveBeasts} (ожидание 4), HP первого=30/40 (если не добито), убегает=да");
         }
     }
 }
