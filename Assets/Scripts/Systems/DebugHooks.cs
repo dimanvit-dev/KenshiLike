@@ -45,14 +45,15 @@ using System.Collections.Generic;
 ///   -pilgrimmaptest — путник отмечает лагерь на карте (B-57), сводка [PilgrimMapTest].
 ///   -caravanroutetest — лидер каравана отмечает маршрут (B-59), сводка [CaravanRouteTest].
 ///   -speartest — копейщики среди бандитов (B-60), сводка [SpearTest].
-/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest], [HerdTest], [QuarryTest], [CityRaidTest], [WolfHuntTest], [OreTest], [ForageTest], [StopRTTest], [OrdersTest], [SelfTest], [SelfTests], [StormTest], [BannerTest], [StormShotTest], [CampRestTest], [RaidHelpTest], [PilgrimMapTest], [CaravanRouteTest], [SpearTest] в Player.log.
+///   -caravannighttest — караваны отдыхают ночью (B-62), сводка [CaravanNightTest].
+/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest], [HerdTest], [QuarryTest], [CityRaidTest], [WolfHuntTest], [OreTest], [ForageTest], [StopRTTest], [OrdersTest], [SelfTest], [SelfTests], [StormTest], [BannerTest], [StormShotTest], [CampRestTest], [RaidHelpTest], [PilgrimMapTest], [CaravanRouteTest], [SpearTest], [CaravanNightTest] в Player.log.
 /// </summary>
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _ore, _forage, _stopRt, _orders, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _ore, _forage, _stopRt, _orders, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _oreStep, _forageStep, _stopRtStep, _ordersStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _oreStep, _forageStep, _stopRtStep, _ordersStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep;
     private int _raidHelpRepBefore; // B-56: суммарная репутация до налёта (-raidhelptest)
     private int _selfTestIndex; // B-49: индекс текущего теста в прогоне -selftests
     private float _selfTestTimer; // B-49: таймер до следующего теста
@@ -65,6 +66,7 @@ public class DebugHooks : MonoBehaviour
     private float _forageNextPoll; // B-61: следующий опрос сбора (шаг 0.5 с)
     private int _forageBandagesBefore; // B-61: бинтов до теста
     private int _forageBushesBefore; // B-61: кустов до теста
+    private bool _caravanNightNight, _caravanNightStood, _caravanNightWalks; // B-62: состояния для сводки -caravannighttest
     private static readonly string[] _selfTestNames = new string[] { "bounty", "ally", "guard", "inn", "poiQuest", "prisonerQuest", "buyPrisoner", "pilgrim", "ambushPay", "treasure", "chiefQuest", "herd", "forage", "orders", "ambush" };
     private static readonly System.Func<DebugHooks, bool>[] _selfTestRunners = null; // инициализируется в Ensure
     private int _selfTestsOk; // B-52: количество успешных тестов
@@ -106,6 +108,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-guardtest") _guard = true;
             else if (arg == "-caravanroutetest") _caravanRoute = true;
             else if (arg == "-speartest") _spear = true;
+            else if (arg == "-caravannighttest") _caravanNight = true;
             else if (arg == "-inntest") _inn = true;
             else if (arg == "-poiquesttest") _poiQuest = true;
             else if (arg == "-prisonertest") _prisoner = true;
@@ -133,7 +136,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-raidhelptest") _raidHelp = true;
             else if (arg == "-pilgrimmaptest") _pilgrimMap = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_ore && !_forage && !_stopRt && !_orders && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_ore && !_forage && !_stopRt && !_orders && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -250,6 +253,7 @@ public class DebugHooks : MonoBehaviour
         if (_pilgrimMap) PilgrimMapTick();
         if (_caravanRoute) CaravanRouteTick();
         if (_spear) SpearTick();
+        if (_caravanNight) CaravanNightTick();
     }
 
     /// <summary>
@@ -2169,5 +2173,54 @@ public class DebugHooks : MonoBehaviour
             bool ok = spearmen >= 4 && spearmen <= 7;
             Debug.Log($"[SpearTest] всего={total}, копейщиков={spearmen} (ожидание 4–7), дальность_копейщика={Bandit.SpearReach}, ok={ok}");
         }
+    }
+
+    /// <summary>
+    /// B-62: караваны отдыхают ночью — заспавнить караван, эмулировать ночь (reflection _timeOfDay=22),
+    /// участники должны стоять (без принудительной цели); утро (_timeOfDay=8) — снова идут к waypoint.
+    /// Шаги: 2 с — заспавнить + ночь; 6 с — проверка «стоит»; 9 с — утро; 13 с — сводка.
+    /// </summary>
+    private void CaravanNightTick()
+    {
+        if (_caravanNightStep == 0 && _t >= 2f)
+        {
+            _caravanNightStep = 1;
+            Caravan.SpawnAll(1);
+            SetTimeOfDay(22f);
+            Debug.Log("[CaravanNightTest] караван заспавнен, эмулирую ночь (_timeOfDay=22)");
+        }
+        else if (_caravanNightStep == 1 && _t >= 6f)
+        {
+            _caravanNightStep = 2;
+            int living, standing;
+            Caravan.DebugNightSnapshot(out living, out standing);
+            _caravanNightNight = DayNightCycle.IsNight;
+            _caravanNightStood = living > 0 && standing == living;
+            Debug.Log($"[CaravanNightTest] ночь={_caravanNightNight}, живых_членов={living}, стоит={standing}");
+        }
+        else if (_caravanNightStep == 2 && _t >= 9f)
+        {
+            _caravanNightStep = 3;
+            SetTimeOfDay(8f);
+            Debug.Log("[CaravanNightTest] эмулирую утро (_timeOfDay=8)");
+        }
+        else if (_caravanNightStep == 3 && _t >= 13f)
+        {
+            _caravanNightStep = 4;
+            int living, standing;
+            Caravan.DebugNightSnapshot(out living, out standing);
+            _caravanNightWalks = living > 0 && standing == 0;
+            bool ok = _caravanNightNight && _caravanNightStood && _caravanNightWalks;
+            Debug.Log($"[CaravanNightTest] ночь={(_caravanNightNight ? "да" : "нет")}, караван_стоит={(_caravanNightStood ? "да" : "нет")}, утром_идёт={(_caravanNightWalks ? "да" : "нет")}, ok={ok}");
+        }
+    }
+
+    /// <summary>B-62: установить время суток через reflection (для -caravannighttest; как -stormtest с бурей).</summary>
+    private static void SetTimeOfDay(float hour)
+    {
+        var dnc = FindObjectOfType<DayNightCycle>();
+        if (dnc == null) return;
+        var field = typeof(DayNightCycle).GetField("_timeOfDay", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        if (field != null) field.SetValue(dnc, hour);
     }
 }
