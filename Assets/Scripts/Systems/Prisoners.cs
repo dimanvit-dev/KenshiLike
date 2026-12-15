@@ -154,6 +154,7 @@ public class Prisoners : MonoBehaviour
             int gold = Random.Range(20, 41);
             Inventory.Add("золото", gold);
             Reputation.Add(Faction.Neutral, 3);
+            GameProgress.PrisonersFreed++; // B-34: счётчик для квестов prisoner
 
             ControlsHint.Notice($"Пленные освобождены: +{gold} золота, +3 репутации Нейтралов");
             GameAudio.PlayAt(transform.position, GameAudio.Hit, 0.6f, 1.0f);

@@ -98,14 +98,14 @@ public static class QuestDatabase
         return null;
     }
 
-    /// <summary>Добавляет новые квесты (руины, POI и главарей) в уже существующий quests.json (по id).</summary>
+    /// <summary>Добавляет новые квесты (руины, POI, главарей и пленников) в уже существующий quests.json (по id).</summary>
     private static void EnsureRuinsQuests()
     {
         bool changed = false;
         foreach (var def in Defaults())
         {
-            // Добавляем квесты руин, POI и главарей, если их ещё нет
-            if (def.id != "ruins_robots" && def.id != "ruins_boss" && def.id != "clear_watchtower" && def.id != "use_oasis" && def.id != "kill_chieftain") continue;
+            // Добавляем квесты руин, POI, главарей и пленников, если их ещё нет
+            if (def.id != "ruins_robots" && def.id != "ruins_boss" && def.id != "clear_watchtower" && def.id != "use_oasis" && def.id != "kill_chieftain" && def.id != "free_prisoners") continue;
             if (Find(def.id) != null) continue;
             _quests.Add(def);
             changed = true;
@@ -113,7 +113,7 @@ public static class QuestDatabase
         if (changed)
         {
             Save();
-            Debug.Log("[QuestDB] добавлены новые поручения (руины/POI/главари)");
+            Debug.Log("[QuestDB] добавлены новые поручения (руины/POI/главари/пленники)");
         }
     }
 
@@ -205,6 +205,14 @@ public static class QuestDatabase
             offerText = "Убей главаря лагеря 3-го тира — заплачу 200 золота и +6 репутации Нейтралов.",
             doneText = "Вожак пал? Пустошь дышит спокойнее. Вот плата.",
             task = "chief", target = 1, rewardGold = 200
+        },
+        new QuestDef
+        {
+            id = "free_prisoners", giver = "trader", title = "Цепи долой",
+            greeting = "В лагерях 2+ тира есть клетки с пленными. Освободи их — пустошь запомнит.",
+            offerText = "Освободи пленников из клетки в лагере (F у клетки) — заплачу 150 золота и +4 репутации Нейтралов.",
+            doneText = "Цепи долой? Вот плата и уважение пустоши.",
+            task = "prisoner", target = 1, rewardGold = 150
         },
     };
 }

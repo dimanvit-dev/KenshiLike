@@ -21,14 +21,15 @@ using System.Linq;
 ///   -prisonertest — освобождённый пленник в отряд (B-30), сводка [PrisonerTest].
 ///   -ambushtest  — бандитские засады на пустоши (B-32), сводка [AmbushTest].
 ///   -chiefquesttest — квесты на главарей лагерей (B-33), сводка [ChiefQuestTest].
-/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest] в Player.log.
+///   -prisonerquesttest — квесты на освобождение пленников (B-34), сводка [PrisonerQuestTest].
+/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest] в Player.log.
 /// </summary>
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep;
     private float _nextTorchLog;
     private float _koT;
     private float _nextKoLog;
@@ -62,8 +63,9 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-prisonertest") _prisoner = true;
             else if (arg == "-ambushtest") _ambush = true;
             else if (arg == "-chiefquesttest") _chiefQuest = true;
+            else if (arg == "-prisonerquesttest") _prisonerQuest = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -157,6 +159,7 @@ public class DebugHooks : MonoBehaviour
         if (_prisoner) PrisonerTick();
         if (_ambush) AmbushTick();
         if (_chiefQuest) ChiefQuestTick();
+        if (_prisonerQuest) PrisonerQuestTick();
     }
 
     /// <summary>
@@ -780,6 +783,44 @@ public class DebugHooks : MonoBehaviour
             {
                 QuestLog.TurnIn(chiefQuest);
                 Debug.Log($"[ChiefQuestTest] квест сдан: {chiefQuest.title}, награда {chiefQuest.rewardGold} золота");
+            }
+        }
+    }
+
+    /// <summary>
+    /// B-34: квесты на освобождение пленников — проверить, что счётчик PrisonersFreed растёт и квест сдаётся.
+    /// Шаги: 2 с — эмулировать освобождение пленников (увеличить счётчик), 5 с — сводка.
+    /// </summary>
+    private void PrisonerQuestTick()
+    {
+        if (_prisonerQuestStep == 0 && _t >= 2f)
+        {
+            _prisonerQuestStep = 1;
+            // Сначала взять квест (baseline = 0), потом увеличить счётчик
+            var prisonerQuest = QuestDatabase.All.FirstOrDefault(q => q.task == "prisoner");
+            if (prisonerQuest != null)
+            {
+                QuestLog.Accept(prisonerQuest);
+                Debug.Log($"[PrisonerQuestTest] квест взят: {prisonerQuest.title}, прогресс до={QuestLog.Progress(prisonerQuest)}");
+            }
+
+            // Теперь эмулировать освобождение пленников: увеличить счётчик
+            GameProgress.PrisonersFreed++;
+            Debug.Log($"[PrisonerQuestTest] эмуляция: PrisonersFreed={GameProgress.PrisonersFreed}");
+
+            // Проверить прогресс после увеличения
+            if (prisonerQuest != null)
+                Debug.Log($"[PrisonerQuestTest] квест: {prisonerQuest.title}, прогресс после={QuestLog.Progress(prisonerQuest)}");
+        }
+        else if (_prisonerQuestStep == 1 && _t >= 5f)
+        {
+            _prisonerQuestStep = 2;
+            // Сводка: проверить, что квест можно сдать
+            var prisonerQuest = QuestDatabase.All.FirstOrDefault(q => q.task == "prisoner");
+            if (prisonerQuest != null && QuestLog.IsComplete(prisonerQuest))
+            {
+                QuestLog.TurnIn(prisonerQuest);
+                Debug.Log($"[PrisonerQuestTest] квест сдан: {prisonerQuest.title}, награда {prisonerQuest.rewardGold} золота");
             }
         }
     }
