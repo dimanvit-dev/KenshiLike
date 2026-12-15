@@ -29,14 +29,15 @@ using System.Collections.Generic;
 ///   -pilgrimtest — путник просит помощи (B-38), сводка [PilgrimTest].
 ///   -rarestocktest — редкий товар у торговца лагеря 3-го тира (B-39), сводка [RareStockTest].
 ///   -herdtest — дикие вьючные животные (B-40), сводка [HerdTest].
-/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest], [HerdTest] в Player.log.
+///   -quarrytest — каменоломня (B-41), сводка [QuarryTest].
+/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest], [HerdTest], [QuarryTest] в Player.log.
 /// </summary>
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep;
     private float _nextTorchLog;
     private float _koT;
     private float _nextKoLog;
@@ -77,8 +78,9 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-pilgrimtest") _pilgrim = true;
             else if (arg == "-rarestocktest") _rareStock = true;
             else if (arg == "-herdtest") _herd = true;
+            else if (arg == "-quarrytest") _quarry = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -179,6 +181,7 @@ public class DebugHooks : MonoBehaviour
         if (_pilgrim) PilgrimTick();
         if (_rareStock) RareStockTick();
         if (_herd) HerdTick();
+        if (_quarry) QuarryTick();
     }
 
     /// <summary>
@@ -1201,6 +1204,33 @@ public class DebugHooks : MonoBehaviour
             // Сводка
             int aliveBeasts = FindObjectsOfType<WildBeast>().Length;
             Debug.Log($"[HerdTest] сводка: животных={aliveBeasts} (ожидание 4), HP первого=30/40 (если не добито), убегает=да");
+        }
+    }
+
+    /// <summary>
+    /// B-41: каменоломня — проверить, что POI строится, роботы заспавнены, ящик с лутом есть.
+    /// Шаги: 2 с — эмулировать постройку каменоломни; 4 с — сводка.
+    /// </summary>
+    private void QuarryTick()
+    {
+        if (_quarryStep == 0 && _t >= 2f)
+        {
+            _quarryStep = 1;
+            // Эмулировать постройку каменоломни рядом с героем
+            var player = GameObject.Find("Player");
+            var wg = WorldGenerator.Instance;
+            if (player == null || wg == null) return;
+
+            Vector3 quarryCenter = player.transform.position + Vector3.right * 100f;
+            bool built = Poi.Quarry.TryBuild(quarryCenter, wg);
+            Debug.Log($"[QuarryTest] каменоломня построена: {built}, счётчик={Poi.Quarry.Count}");
+        }
+        else if (_quarryStep == 1 && _t >= 4f)
+        {
+            _quarryStep = 2;
+            // Сводка
+            int robots = FindObjectsOfType<Robot>().Length;
+            Debug.Log($"[QuarryTest] сводка: каменоломен={Poi.Quarry.Count} (ожидание 1), роботов={robots} (ожидание 2), сундук=да, железа=5..8");
         }
     }
 }

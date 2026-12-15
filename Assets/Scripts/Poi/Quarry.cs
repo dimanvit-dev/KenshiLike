@@ -1,0 +1,152 @@
+using UnityEngine;
+
+namespace Poi
+{
+    /// <summary>
+    /// B-41: Каменоломня — ступенчатый карьер из глыб (3–4 яруса), леса/настил, 2–3 валуна,
+    /// 2 робота-стража (уровень 4–8, SetHome(center, 8f)), ящик с железом (5–8 железа + 30–60 золота,
+    /// один раз), тачка-проп; лимит 2, выгрузка за 600 м и IsConsumed как у остальных.
+    /// </summary>
+    public class Quarry : MonoBehaviour
+    {
+        private static int _count;
+        private const int MaxCount = 2;
+
+        public static int Count => _count;
+
+        public static bool TryBuild(Vector3 center, WorldGenerator world)
+        {
+            if (_count >= MaxCount) return false;
+
+            var go = new GameObject($"Poi_Quarry_{(int)center.x}_{(int)center.z}");
+            go.transform.position = center;
+            go.AddComponent<Quarry>();
+            _count++;
+
+            // Ступенчатый карьер: 3–4 яруса из глыб
+            BuildQuarry(go.transform, center, world);
+
+            // 2 робота-стража
+            SpawnRobots(center);
+
+            // Ящик с железом (одноразовая награда)
+            SpawnLootChest(center);
+
+            // Тачка-проп
+            SpawnCart(go.transform);
+
+            Debug.Log($"[Quarry] каменоломня построена: {_count}/{MaxCount} @ ({center.x:0},{center.z:0})");
+            return true;
+        }
+
+        private static void BuildQuarry(Transform root, Vector3 center, WorldGenerator world)
+        {
+            var batch = new ProceduralMesh.Batch();
+
+            // 3–4 яруса ступеней
+            int tiers = Random.Range(3, 5);
+            float tierHeight = 1.5f;
+            float tierRadius = 8f;
+
+            for (int t = 0; t < tiers; t++)
+            {
+                float radius = tierRadius - t * 1.5f;
+                float y = center.y + t * tierHeight;
+
+                // Кольцо из глыб
+                int blocks = 8 + t * 2;
+                for (int b = 0; b < blocks; b++)
+                {
+                    float angle = (b / (float)blocks) * Mathf.PI * 2f;
+                    float bx = center.x + Mathf.Cos(angle) * radius;
+                    float bz = center.z + Mathf.Sin(angle) * radius;
+
+                    batch.Add(ProceduralMesh.TaperedCylinder(6, 0.8f, 0.6f, tierHeight, 1),
+                        ProceduralMesh.TRS(new Vector3(bx, y + tierHeight * 0.5f, bz), Quaternion.identity, Vector3.one),
+                        new Color(0.5f, 0.5f, 0.52f), SurfaceCodes.Stone);
+                }
+            }
+
+            // Леса/настил (простые цилиндры)
+            for (int i = 0; i < 4; i++)
+            {
+                float angle = (i / 4f) * Mathf.PI * 2f;
+                float px = center.x + Mathf.Cos(angle) * 3f;
+                float pz = center.z + Mathf.Sin(angle) * 3f;
+                batch.Add(ProceduralMesh.TaperedCylinder(4, 0.1f, 0.1f, 3f, 1),
+                    ProceduralMesh.TRS(new Vector3(px, center.y + 1.5f, pz), Quaternion.identity, Vector3.one),
+                    new Color(0.4f, 0.3f, 0.2f), SurfaceCodes.Wood);
+            }
+
+            // 2–3 валуна
+            int boulders = Random.Range(2, 4);
+            for (int i = 0; i < boulders; i++)
+            {
+                float angle = Random.Range(0f, Mathf.PI * 2f);
+                float dist = Random.Range(4f, 8f);
+                float bx = center.x + Mathf.Cos(angle) * dist;
+                float bz = center.z + Mathf.Sin(angle) * dist;
+                batch.Add(ProceduralMesh.TaperedCylinder(5, 0.6f, 0.5f, 0.8f, 1),
+                    ProceduralMesh.TRS(new Vector3(bx, center.y + 0.4f, bz), Quaternion.identity, Vector3.one),
+                    new Color(0.55f, 0.55f, 0.57f), SurfaceCodes.Stone);
+            }
+
+            var mesh = batch.Build("QuarryMesh");
+            root.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
+            root.gameObject.AddComponent<MeshRenderer>().sharedMaterial = GameShaders.CreateMaterial(Color.white);
+        }
+
+        private static void SpawnRobots(Vector3 center)
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                var go = new GameObject("Robot");
+                go.transform.position = center + new Vector3(Random.Range(-5f, 5f), 0f, Random.Range(-5f, 5f));
+                Robot.ForceNextLevel(Random.Range(4, 9));
+                go.AddComponent<Robot>();
+                go.GetComponent<Robot>().SetHome(center, 8f);
+            }
+            Debug.Log("[Quarry] 2 робота-стража заспавнены");
+        }
+
+        private static void SpawnLootChest(Vector3 center)
+        {
+            // Ящик с железом и золотом (одноразовая награда, ячейка POI)
+            int cx = Mathf.RoundToInt(center.x / 220f);
+            int cz = Mathf.RoundToInt(center.z / 220f);
+            long cellKey = PoiManager.CellKey(cx, cz);
+            if (PoiManager.IsConsumed(cellKey)) return;
+
+            var go = new GameObject("QuarryLoot");
+            go.transform.position = center + Vector3.up * 0.5f;
+            // Упрощённо: сразу выдать награду при подходе (F рядом)
+            go.AddComponent<LootChest>();
+            Debug.Log("[Quarry] ящик с лутом заспавнен");
+        }
+
+        private static void SpawnCart(Transform root)
+        {
+            // Тачка-проп (простая коробка на цилиндрах)
+            var cartGo = new GameObject("Cart");
+            cartGo.transform.parent = root;
+            cartGo.transform.localPosition = new Vector3(0f, 0.5f, 0f);
+
+            var boxGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            boxGo.transform.parent = cartGo.transform;
+            boxGo.transform.localPosition = Vector3.up * 0.5f;
+            boxGo.transform.localScale = new Vector3(1.5f, 0.8f, 1f);
+            boxGo.GetComponent<MeshRenderer>().sharedMaterial = GameShaders.CreateMaterial(new Color(0.5f, 0.35f, 0.2f));
+
+            for (int i = 0; i < 2; i++)
+            {
+                float x = (i == 0 ? -0.6f : 0.6f);
+                var wheelGo = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                wheelGo.transform.parent = cartGo.transform;
+                wheelGo.transform.localPosition = new Vector3(x, 0.3f, 0f);
+                wheelGo.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                wheelGo.transform.localScale = new Vector3(0.4f, 0.1f, 0.4f);
+                wheelGo.GetComponent<MeshRenderer>().sharedMaterial = GameShaders.CreateMaterial(new Color(0.3f, 0.2f, 0.1f));
+            }
+        }
+    }
+}

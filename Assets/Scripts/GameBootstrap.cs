@@ -184,7 +184,7 @@ public class GameBootstrap : MonoBehaviour
                   $"стычек={SpawnDirector.ActiveSkirmishes()}, спутников={Companion.AliveCount}, пленных={Prisoners.AliveCount}, зверей={FindObjectsOfType<WildBeast>().Length}, " +
                   $"арен={PoiManager.Count(PoiKind.Arena)}, фортов={PoiManager.Count(PoiKind.RuinFort)}, " +
                   $"святилищ={PoiManager.Count(PoiKind.Shrine)}, мостов={PoiManager.Count(PoiKind.TollBridge)}, " +
-                  $"стоянок={PoiManager.Count(PoiKind.CaravanStop)}, оазисов={PoiManager.Count(PoiKind.Oasis)}, башен={PoiManager.Count(PoiKind.Watchtower)}, " +
+                  $"стоянок={PoiManager.Count(PoiKind.CaravanStop)}, оазисов={PoiManager.Count(PoiKind.Oasis)}, башен={PoiManager.Count(PoiKind.Watchtower)}, каменоломен={Poi.Quarry.Count}, " +
                   $"нокаут={(Knockout.IsDowned ? "да" : "нет")}, " +
                   $"скрытность={(Stealth.IsSneaking ? "да" : "нет")} (в_спину={Stealth.Backstabs}, визуал={Stealth.Visual:0.00}), " +
                   $"шейдер={(GameShaders.Diffuse != null ? "OK" : "NULL")}, персонаж_текстур={GameShaders.CharacterTextureCount}/6, земля_текстур={GameShaders.TerrainTextureCount}/5, земля_нормалей={GameShaders.TerrainNormalCount}/5, проп_текстур={GameShaders.PropTextureCount}/4, " +
