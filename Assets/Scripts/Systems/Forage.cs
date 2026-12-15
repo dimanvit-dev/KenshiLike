@@ -189,4 +189,20 @@ public class Forage : MonoBehaviour
         }
         return best;
     }
+
+    /// <summary>B-61: позиция ближайшего к кусту точки; false — кустов нет (для теста: телепорт героя к кусту).</summary>
+    public static bool DebugTryNearestBushPos(Vector3 from, out Vector3 pos)
+    {
+        pos = Vector3.zero;
+        if (_instance == null) return false;
+        float best = float.MaxValue;
+        bool found = false;
+        foreach (var bush in _bushes)
+        {
+            if (bush == null) continue;
+            float d = Vector3.Distance(from, bush.transform.position);
+            if (d < best) { best = d; pos = bush.transform.position; found = true; }
+        }
+        return found;
+    }
 }

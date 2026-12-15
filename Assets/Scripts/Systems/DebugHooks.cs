@@ -45,14 +45,15 @@ using System.Collections.Generic;
 ///   -pilgrimmaptest — путник отмечает лагерь на карте (B-57), сводка [PilgrimMapTest].
 ///   -caravanroutetest — лидер каравана отмечает маршрут (B-59), сводка [CaravanRouteTest].
 ///   -speartest — копейщики среди бандитов (B-60), сводка [SpearTest].
-/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest], [HerdTest], [QuarryTest], [CityRaidTest], [WolfHuntTest], [OreTest], [ForageTest], [StopRTTest], [OrdersTest], [SelfTest], [SelfTests], [StormTest], [BannerTest], [StormShotTest], [CampRestTest], [RaidHelpTest], [PilgrimMapTest], [CaravanRouteTest], [SpearTest] в Player.log.
+///   -caravannighttest — караваны отдыхают ночью (B-62), сводка [CaravanNightTest].
+/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest], [HerdTest], [QuarryTest], [CityRaidTest], [WolfHuntTest], [OreTest], [ForageTest], [StopRTTest], [OrdersTest], [SelfTest], [SelfTests], [StormTest], [BannerTest], [StormShotTest], [CampRestTest], [RaidHelpTest], [PilgrimMapTest], [CaravanRouteTest], [SpearTest], [CaravanNightTest] в Player.log.
 /// </summary>
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _ore, _forage, _stopRt, _orders, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _ore, _forage, _stopRt, _orders, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _oreStep, _forageStep, _stopRtStep, _ordersStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _oreStep, _forageStep, _stopRtStep, _ordersStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep;
     private int _raidHelpRepBefore; // B-56: суммарная репутация до налёта (-raidhelptest)
     private int _selfTestIndex; // B-49: индекс текущего теста в прогоне -selftests
     private float _selfTestTimer; // B-49: таймер до следующего теста
@@ -62,6 +63,10 @@ public class DebugHooks : MonoBehaviour
     private float _treasureT; // B-58: локальный таймер ожидания открытия клада
     private int _treasureGoldAfterBuy; // B-58: золото сразу после покупки карты (−40)
     private float _forageT; // B-58: локальный таймер теста сбора (как bounty)
+    private float _forageNextPoll; // B-61: следующий опрос сбора (шаг 0.5 с)
+    private int _forageBandagesBefore; // B-61: бинтов до теста
+    private int _forageBushesBefore; // B-61: кустов до теста
+    private bool _caravanNightNight, _caravanNightStood, _caravanNightWalks; // B-62: состояния для сводки -caravannighttest
     private static readonly string[] _selfTestNames = new string[] { "bounty", "ally", "guard", "inn", "poiQuest", "prisonerQuest", "buyPrisoner", "pilgrim", "ambushPay", "treasure", "chiefQuest", "herd", "forage", "orders", "ambush" };
     private static readonly System.Func<DebugHooks, bool>[] _selfTestRunners = null; // инициализируется в Ensure
     private int _selfTestsOk; // B-52: количество успешных тестов
@@ -69,7 +74,7 @@ public class DebugHooks : MonoBehaviour
     private static readonly List<string> _selfTestsFailed = new List<string>(); // B-52: список провалов
     private static readonly Dictionary<string, bool> _selfTestResults = new Dictionary<string, bool>(); // B-55: результаты тестов для агрегатора
     // B-55: снимки «до» для дельта-проверок (золото/репутация/бинты), чтобы финальный шаг сравнивал с базой
-    private int _ssGoldBefore, _ssRepBefore, _ssBandagesBefore;
+    private int _ssGoldBefore, _ssRepBefore;
     // B-55: максимум охотников за головами, замеченных за прогон -selftests (отряд спавнится и может
     // исчезнуть к финальному шагу — важен факт появления, а не состояние на финальном шаге)
     private static int _bountyMaxHunters;
@@ -103,6 +108,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-guardtest") _guard = true;
             else if (arg == "-caravanroutetest") _caravanRoute = true;
             else if (arg == "-speartest") _spear = true;
+            else if (arg == "-caravannighttest") _caravanNight = true;
             else if (arg == "-inntest") _inn = true;
             else if (arg == "-poiquesttest") _poiQuest = true;
             else if (arg == "-prisonertest") _prisoner = true;
@@ -130,7 +136,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-raidhelptest") _raidHelp = true;
             else if (arg == "-pilgrimmaptest") _pilgrimMap = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_ore && !_forage && !_stopRt && !_orders && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_ore && !_forage && !_stopRt && !_orders && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -247,6 +253,7 @@ public class DebugHooks : MonoBehaviour
         if (_pilgrimMap) PilgrimMapTick();
         if (_caravanRoute) CaravanRouteTick();
         if (_spear) SpearTick();
+        if (_caravanNight) CaravanNightTick();
     }
 
     /// <summary>
@@ -1542,8 +1549,10 @@ public class DebugHooks : MonoBehaviour
     }
 
     /// <summary>
-    /// B-45: травы пустоши — проверить, что кусты спавнятся, F собирает бинт, куст исчезает.
-    /// Шаги: 2 с — заспавнить кусты рядом с героем; 4 с — собрать; 6 с — сводка.
+    /// B-45/B-61: травы пустоши — проверить, что кусты спавнятся, сбор даёт бинт, куст исчезает.
+    /// B-61 (стабилизация): после спавна куста герой телепортируется к ближайшему кусту (MovePlayer,
+    /// ≤ 2 м), затем опрос сбора до 5 с (шаг 0.5 с); ok=True только если бинтов +1 и куст исчез.
+    /// Шаги: 2 с — заспавнить кусты + телепорт; до 5 с — опрос; сводка.
     /// </summary>
     private void ForageTick()
     {
@@ -1553,32 +1562,42 @@ public class DebugHooks : MonoBehaviour
         {
             _forageStep = 1;
             _forageT = 0f;
-            _ssBandagesBefore = Inventory.Get(Healing.BandageItem); // B-55: база бинтов до сбора
-            Forage.DebugSpawnNearHero(2, 1.5f); // кусты в 0-1.5 м от героя (в пределах 2 м для сбора)
-            Debug.Log($"[ForageTest] кусты заспавнены: {Forage.BushCount}");
-        }
-        else if (_forageStep == 1 && _forageT >= 1f)
-        {
-            _forageStep = 2;
-            _forageT = 0f;
-            int bandagesBefore = Inventory.Get(Healing.BandageItem);
-            bool harvested = Forage.DebugTryHarvest();
-            int bandagesAfter = Inventory.Get(Healing.BandageItem);
-            // B-55: диагностика — почему сбор не сработал (куст дальше 2 м? торговец ближе 3 м?)
+            _forageNextPoll = 0f;
+            _forageBandagesBefore = Inventory.Get(Healing.BandageItem);
+            Forage.DebugSpawnNearHero(2, 1.5f); // кусты в 0-1.5 м от героя
+            // B-61: база кустов — ПОСЛЕ спавна тестовых кустов (сбор должен убрать ровно один)
+            _forageBushesBefore = Forage.BushCount;
+
+            // B-61: телепорт героя к ближайшему кусту — сбор гарантированно в пределах 2 м
             var player = GameObject.Find("Player");
-            float bushDist = player != null ? Forage.DebugNearestBushDistance(player.transform.position) : -1f;
-            var trader = FindObjectOfType<Trader>();
-            float traderDist = (player != null && trader != null) ? Vector3.Distance(player.transform.position, trader.transform.position) : -1f;
-            Debug.Log($"[ForageTest] сбор: бинтов {bandagesBefore}->{bandagesAfter}, куст_исчез={(harvested ? "да" : "нет")}, " +
-                      $"ближайший_куст={bushDist:0.00} м, торговец={traderDist:0.00} м, геройY={(player != null ? player.transform.position.y : 0f):0.00}");
+            if (player != null && Forage.DebugTryNearestBushPos(player.transform.position, out Vector3 bushPos))
+                MovePlayer(bushPos);
+
+            Debug.Log($"[ForageTest] кусты заспавнены: всего {Forage.BushCount} (база для проверки исчезновения {_forageBushesBefore}), бинтов_до={_forageBandagesBefore}, герой у куста");
         }
-        else if (_forageStep == 2 && _forageT >= 1f)
+        else if (_forageStep == 1)
+        {
+            // B-61: ждём роста бинтов — опрос сбора до 5 с (шаг 0.5 с)
+            if (_forageT >= _forageNextPoll)
+            {
+                _forageNextPoll = _forageT + 0.5f;
+                Forage.DebugTryHarvest();
+            }
+            if (Inventory.Get(Healing.BandageItem) > _forageBandagesBefore || _forageT >= 5f)
+            {
+                _forageStep = 2;
+                _forageT = 0f;
+            }
+        }
+        else if (_forageStep == 2)
         {
             _forageStep = 3;
-            // B-55: сбор дал бинт (кол-во выросло над базой) — ok
-            bool ok = Inventory.Get(Healing.BandageItem) > _ssBandagesBefore;
-            ReportResult("forage", ok, $"бинтов_база={_ssBandagesBefore}, сейчас={Inventory.Get(Healing.BandageItem)}");
-            Debug.Log($"[ForageTest] сводка: бинтов={Inventory.Get(Healing.BandageItem)}, кустов_в_мире={Forage.BushCount} (после сбора на 1 меньше)");
+            int now = Inventory.Get(Healing.BandageItem);
+            bool bushGone = Forage.BushCount < _forageBushesBefore;
+            // B-61: ok только если бинтов +1 и куст исчез
+            bool ok = now >= _forageBandagesBefore + 1 && bushGone;
+            ReportResult("forage", ok, $"бинтов {_forageBandagesBefore}->{now}, куст_исчез={(bushGone ? "да" : "нет")}");
+            Debug.Log($"[ForageTest] бинтов {_forageBandagesBefore}->{now}, куст_исчез={(bushGone ? "да" : "нет")}, ok={ok}");
         }
     }
 
@@ -2154,5 +2173,54 @@ public class DebugHooks : MonoBehaviour
             bool ok = spearmen >= 4 && spearmen <= 7;
             Debug.Log($"[SpearTest] всего={total}, копейщиков={spearmen} (ожидание 4–7), дальность_копейщика={Bandit.SpearReach}, ok={ok}");
         }
+    }
+
+    /// <summary>
+    /// B-62: караваны отдыхают ночью — заспавнить караван, эмулировать ночь (reflection _timeOfDay=22),
+    /// участники должны стоять (без принудительной цели); утро (_timeOfDay=8) — снова идут к waypoint.
+    /// Шаги: 2 с — заспавнить + ночь; 6 с — проверка «стоит»; 9 с — утро; 13 с — сводка.
+    /// </summary>
+    private void CaravanNightTick()
+    {
+        if (_caravanNightStep == 0 && _t >= 2f)
+        {
+            _caravanNightStep = 1;
+            Caravan.SpawnAll(1);
+            SetTimeOfDay(22f);
+            Debug.Log("[CaravanNightTest] караван заспавнен, эмулирую ночь (_timeOfDay=22)");
+        }
+        else if (_caravanNightStep == 1 && _t >= 6f)
+        {
+            _caravanNightStep = 2;
+            int living, standing;
+            Caravan.DebugNightSnapshot(out living, out standing);
+            _caravanNightNight = DayNightCycle.IsNight;
+            _caravanNightStood = living > 0 && standing == living;
+            Debug.Log($"[CaravanNightTest] ночь={_caravanNightNight}, живых_членов={living}, стоит={standing}");
+        }
+        else if (_caravanNightStep == 2 && _t >= 9f)
+        {
+            _caravanNightStep = 3;
+            SetTimeOfDay(8f);
+            Debug.Log("[CaravanNightTest] эмулирую утро (_timeOfDay=8)");
+        }
+        else if (_caravanNightStep == 3 && _t >= 13f)
+        {
+            _caravanNightStep = 4;
+            int living, standing;
+            Caravan.DebugNightSnapshot(out living, out standing);
+            _caravanNightWalks = living > 0 && standing == 0;
+            bool ok = _caravanNightNight && _caravanNightStood && _caravanNightWalks;
+            Debug.Log($"[CaravanNightTest] ночь={(_caravanNightNight ? "да" : "нет")}, караван_стоит={(_caravanNightStood ? "да" : "нет")}, утром_идёт={(_caravanNightWalks ? "да" : "нет")}, ok={ok}");
+        }
+    }
+
+    /// <summary>B-62: установить время суток через reflection (для -caravannighttest; как -stormtest с бурей).</summary>
+    private static void SetTimeOfDay(float hour)
+    {
+        var dnc = FindObjectOfType<DayNightCycle>();
+        if (dnc == null) return;
+        var field = typeof(DayNightCycle).GetField("_timeOfDay", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        if (field != null) field.SetValue(dnc, hour);
     }
 }

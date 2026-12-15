@@ -13,6 +13,9 @@ public class Caravan : MonoBehaviour
         public readonly List<Bandit> members = new List<Bandit>();
         public readonly List<Vector3> route = new List<Vector3>();
         public int leg;
+        public bool nightRest;    // B-62: караван на ночном привале (участники стоят)
+        public float combatUntil; // B-62: время, до которого «идёт бой» (HP участника падал последние 10 с)
+        public readonly Dictionary<Bandit, float> lastHealth = new Dictionary<Bandit, float>(); // B-62: HP участников для детекта боя
     }
 
     private static readonly List<Group> _groups = new List<Group>();
@@ -104,6 +107,38 @@ public class Caravan : MonoBehaviour
             group.members.RemoveAll(m => m == null);
 
             if (group.members.Count == 0 || group.route.Count < 2) continue;
+
+            // B-62: ночной привал — ночью (20:00–06:00) караван встаёт, утром продолжает путь;
+            // бой (HP участника падал последние 10 с) не даёт началу привала
+            foreach (var m in group.members)
+            {
+                if (m == null || m.IsDead) continue;
+                float prevHp;
+                if (group.lastHealth.TryGetValue(m, out prevHp) && m.Health < prevHp - 0.01f)
+                    group.combatUntil = Time.time + 10f;
+                group.lastHealth[m] = m.Health;
+            }
+            bool rest = DayNightCycle.IsNight && Time.time >= group.combatUntil;
+
+            if (rest && !group.nightRest)
+            {
+                group.nightRest = true;
+                foreach (var m in group.members)
+                    if (m != null && !m.IsDead) m.SetForcedTarget(null);
+                Vector3 campPos = Vector3.zero;
+                int campCount = 0;
+                foreach (var m in group.members)
+                    if (m != null && !m.IsDead) { campPos += m.transform.position; campCount++; }
+                if (campCount > 0) campPos /= campCount;
+                Debug.Log($"[Caravan] ночлег: караван встал на привал ({campPos.x:0},{campPos.z:0})");
+            }
+            else if (!rest && group.nightRest)
+            {
+                group.nightRest = false;
+                Debug.Log("[Caravan] утро: караван продолжил путь");
+            }
+
+            if (group.nightRest) continue; // B-62: ночью караван стоит — к waypoint не ведём
 
             // Если половина группы у WAYPOINT-а — переходим на следующий этап маршрута
             Vector3 wp = group.route[group.leg % group.route.Count];
@@ -294,6 +329,20 @@ public class Caravan : MonoBehaviour
         string dir = Waypoint.Compass();
         ControlsHint.Notice($"Караван идёт: {dir}, {dist:0} м");
         Debug.Log($"[Caravan] маршрут отмечен: ({target.x:0},{target.z:0}), {dist:0} м");
+    }
+
+    /// <summary>B-62: диагностика для -caravannighttest — живые члены караванов и стоящие (без принудительной цели).</summary>
+    public static void DebugNightSnapshot(out int living, out int standing)
+    {
+        living = 0;
+        standing = 0;
+        foreach (var group in _groups)
+            foreach (var m in group.members)
+            {
+                if (m == null || m.IsDead) continue;
+                living++;
+                if (!m.HasForcedTarget) standing++;
+            }
     }
 
     /// <summary>B-14: смерть караванщика — выбросить груз, если игрок рядом (≤ 6 м), и +2 репутации Нейтралов, если игрок убил врага каравана.</summary>
