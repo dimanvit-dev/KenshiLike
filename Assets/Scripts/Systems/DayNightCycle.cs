@@ -41,6 +41,14 @@ public class DayNightCycle : MonoBehaviour
     public float TimeOfDay => _timeOfDay;
     public bool IsStorm => _stormActive;
 
+    /// <summary>B-50: буря сейчас (публичное свойство для обнаружения).</summary>
+    public static bool IsStormNow => Instance != null && Instance._stormActive;
+
+    /// <summary>B-50: множитель обнаружения в бурю (1 вне бури, 0.6 в бурю).</summary>
+    public static float StormMul => IsStormNow ? 0.6f : 1f;
+
+    private static DayNightCycle Instance;
+
     /// <summary>B-28: перенести время на 7:00 следующего дня (ночлег в постоялом дворе).</summary>
     public static void SkipToMorning()
     {
@@ -64,6 +72,8 @@ public class DayNightCycle : MonoBehaviour
 
     private void Start()
     {
+        Instance = this;
+
         // Скрытый флаг -night: начать ночью (скриншоты и самопроверки ночных систем)
         foreach (var arg in System.Environment.GetCommandLineArgs())
             if (arg == "-night") _timeOfDay = 22f;
@@ -162,7 +172,8 @@ public class DayNightCycle : MonoBehaviour
                 _stormActive = false;
                 _stormCooldownTimer = stormCooldown;
                 if (_dustParticles != null) _dustParticles.Stop();
-                ControlsHint.Notice("Пыльная буря закончилась");
+                ControlsHint.Notice("Буря утихла");
+                Debug.Log("[Storm] буря утихла: обнаружение ×1.0");
             }
         }
         else if (_stormCooldownTimer <= 0f && Random.value < stormChancePerMinute * (Time.deltaTime / 60f))
@@ -175,7 +186,8 @@ public class DayNightCycle : MonoBehaviour
     {
         _stormActive = true;
         _stormTimer = stormDuration;
-        ControlsHint.Notice("Началась пыльная буря!");
+        ControlsHint.Notice("Надвигается пыльная буря — видимость падает");
+        Debug.Log("[Storm] буря: обнаружение ×0.6");
         if (_dustParticles != null) _dustParticles.Play();
     }
 

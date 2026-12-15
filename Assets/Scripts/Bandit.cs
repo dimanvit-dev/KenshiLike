@@ -941,7 +941,8 @@ public class Bandit : MonoBehaviour
         }
 
         // M24 (Agent A): из скрытности героя замечают позже — спереди ~6 м, со спины ~3,6 м
-        float detect = Stealth.DetectRange(14f, transform);
+        // B-50: пыльная буря снижает обнаружение (×0.6)
+        float detect = Stealth.DetectRange(14f * DayNightCycle.StormMul, transform);
         bool inGrace = Time.time < _graceUntil;
         if (!inGrace && distToPlayer < detect) _state = State.Chase;
         else if (_state == State.Chase && (inGrace || distToPlayer > detect + 6f)) _state = State.Wander;
@@ -1026,6 +1027,14 @@ public class Bandit : MonoBehaviour
                 Debug.Log($"[Camp] главарь лагеря ({_home.x:0},{_home.z:0}) пал");
                 BanditCamp.OnChieftainDead(this);
                 GameProgress.ChieftainsKilled++; // B-33: счётчик для квестов chief
+
+                // B-51: знамя лагеря как трофей (1 шт. на главаря)
+                if (killedByPlayer)
+                {
+                    Inventory.Add("знамя лагеря", 1, false);
+                    ControlsHint.Notice("[Chieftain] знамя лагеря добыто");
+                    Debug.Log("[Chieftain] знамя лагеря добыто");
+                }
             }
 
             // B-17: у враждебного бандита остаётся труп с лутом (спутники и нейтралы лута не несут);
