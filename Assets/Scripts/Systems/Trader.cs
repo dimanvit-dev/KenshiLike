@@ -436,19 +436,38 @@ public class Trader : MonoBehaviour
     /// <summary>B-28: снять ночлег в постоялом дворе — 15 золота, полное лечение, снятие ран, сытость −10.</summary>
     private void StayAtInn()
     {
-        // Проверка: враги в 20 м от героя?
         var player = GameObject.Find("Player");
         if (player == null) { ControlsHint.Notice("Игрок не найден"); return; }
 
+        // Проверка: враги в 20 м от героя? (M26: только враждебные герою — бандиты с Hostile,
+        // волки и роботы; мирные бойцы фракций у своего торговца ночлегу не мешают)
         bool enemiesNear = false;
         foreach (var b in Bandit.All)
         {
-            if (b != null && !b.IsDead && b.CurrentFaction != Faction.Neutral &&
+            if (b != null && !b.IsDead && b.Hostile && !b.IsCompanion &&
                 Vector3.Distance(b.transform.position, player.transform.position) <= 20f)
             {
                 enemiesNear = true;
                 break;
             }
+        }
+        if (!enemiesNear)
+        {
+            foreach (var w in FindObjectsOfType<Wolf>())
+                if (w != null && !w.IsDead && Vector3.Distance(w.transform.position, player.transform.position) <= 20f)
+                {
+                    enemiesNear = true;
+                    break;
+                }
+        }
+        if (!enemiesNear)
+        {
+            foreach (var r in FindObjectsOfType<Robot>())
+                if (r != null && !r.IsDead && Vector3.Distance(r.transform.position, player.transform.position) <= 20f)
+                {
+                    enemiesNear = true;
+                    break;
+                }
         }
         if (enemiesNear)
         {
@@ -486,19 +505,15 @@ public class Trader : MonoBehaviour
         Wounds.CureAll();
         Debug.Log("[Inn] раны сняты");
 
-        // Сытость −10
-        var hunger = player.GetComponent<Hunger>();
-        if (hunger != null)
-        {
-            // Публичный метод изменения сытости не подтверждён — ограничиваемся лечением и ранами
-            Debug.Log("[Inn] сытость: публичный метод изменения не найден, пропущено");
-        }
+        // Сытость −10 (M26: Hunger.Restore — публичный статический метод)
+        Hunger.Restore(Hunger.Value - 10f);
+        Debug.Log($"[Inn] сытость: {Hunger.Value + 10f:0} -> {Hunger.Value:0}");
 
         // Перенос времени на утро
         DayNightCycle.SkipToMorning();
 
-        ControlsHint.Notice("Ночлег снят: раны исцелены, время — утро");
-        Debug.Log("[Inn] ночлег снят: 15 золота списано, лечение и снятие ран выполнены, время перенесено");
+        ControlsHint.Notice("Ночлег снят: раны исцелены, сытость −10, время — утро");
+        Debug.Log("[Inn] ночлег снят: 15 золота списано, лечение, снятие ран, сытость −10, время перенесено");
         _menuOpen = false;
     }
 
