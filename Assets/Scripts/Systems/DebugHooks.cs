@@ -62,6 +62,9 @@ public class DebugHooks : MonoBehaviour
     private float _treasureT; // B-58: локальный таймер ожидания открытия клада
     private int _treasureGoldAfterBuy; // B-58: золото сразу после покупки карты (−40)
     private float _forageT; // B-58: локальный таймер теста сбора (как bounty)
+    private float _forageNextPoll; // B-61: следующий опрос сбора (шаг 0.5 с)
+    private int _forageBandagesBefore; // B-61: бинтов до теста
+    private int _forageBushesBefore; // B-61: кустов до теста
     private static readonly string[] _selfTestNames = new string[] { "bounty", "ally", "guard", "inn", "poiQuest", "prisonerQuest", "buyPrisoner", "pilgrim", "ambushPay", "treasure", "chiefQuest", "herd", "forage", "orders", "ambush" };
     private static readonly System.Func<DebugHooks, bool>[] _selfTestRunners = null; // инициализируется в Ensure
     private int _selfTestsOk; // B-52: количество успешных тестов
@@ -69,7 +72,7 @@ public class DebugHooks : MonoBehaviour
     private static readonly List<string> _selfTestsFailed = new List<string>(); // B-52: список провалов
     private static readonly Dictionary<string, bool> _selfTestResults = new Dictionary<string, bool>(); // B-55: результаты тестов для агрегатора
     // B-55: снимки «до» для дельта-проверок (золото/репутация/бинты), чтобы финальный шаг сравнивал с базой
-    private int _ssGoldBefore, _ssRepBefore, _ssBandagesBefore;
+    private int _ssGoldBefore, _ssRepBefore;
     // B-55: максимум охотников за головами, замеченных за прогон -selftests (отряд спавнится и может
     // исчезнуть к финальному шагу — важен факт появления, а не состояние на финальном шаге)
     private static int _bountyMaxHunters;
@@ -1542,8 +1545,10 @@ public class DebugHooks : MonoBehaviour
     }
 
     /// <summary>
-    /// B-45: травы пустоши — проверить, что кусты спавнятся, F собирает бинт, куст исчезает.
-    /// Шаги: 2 с — заспавнить кусты рядом с героем; 4 с — собрать; 6 с — сводка.
+    /// B-45/B-61: травы пустоши — проверить, что кусты спавнятся, сбор даёт бинт, куст исчезает.
+    /// B-61 (стабилизация): после спавна куста герой телепортируется к ближайшему кусту (MovePlayer,
+    /// ≤ 2 м), затем опрос сбора до 5 с (шаг 0.5 с); ok=True только если бинтов +1 и куст исчез.
+    /// Шаги: 2 с — заспавнить кусты + телепорт; до 5 с — опрос; сводка.
     /// </summary>
     private void ForageTick()
     {
@@ -1553,32 +1558,42 @@ public class DebugHooks : MonoBehaviour
         {
             _forageStep = 1;
             _forageT = 0f;
-            _ssBandagesBefore = Inventory.Get(Healing.BandageItem); // B-55: база бинтов до сбора
-            Forage.DebugSpawnNearHero(2, 1.5f); // кусты в 0-1.5 м от героя (в пределах 2 м для сбора)
-            Debug.Log($"[ForageTest] кусты заспавнены: {Forage.BushCount}");
-        }
-        else if (_forageStep == 1 && _forageT >= 1f)
-        {
-            _forageStep = 2;
-            _forageT = 0f;
-            int bandagesBefore = Inventory.Get(Healing.BandageItem);
-            bool harvested = Forage.DebugTryHarvest();
-            int bandagesAfter = Inventory.Get(Healing.BandageItem);
-            // B-55: диагностика — почему сбор не сработал (куст дальше 2 м? торговец ближе 3 м?)
+            _forageNextPoll = 0f;
+            _forageBandagesBefore = Inventory.Get(Healing.BandageItem);
+            Forage.DebugSpawnNearHero(2, 1.5f); // кусты в 0-1.5 м от героя
+            // B-61: база кустов — ПОСЛЕ спавна тестовых кустов (сбор должен убрать ровно один)
+            _forageBushesBefore = Forage.BushCount;
+
+            // B-61: телепорт героя к ближайшему кусту — сбор гарантированно в пределах 2 м
             var player = GameObject.Find("Player");
-            float bushDist = player != null ? Forage.DebugNearestBushDistance(player.transform.position) : -1f;
-            var trader = FindObjectOfType<Trader>();
-            float traderDist = (player != null && trader != null) ? Vector3.Distance(player.transform.position, trader.transform.position) : -1f;
-            Debug.Log($"[ForageTest] сбор: бинтов {bandagesBefore}->{bandagesAfter}, куст_исчез={(harvested ? "да" : "нет")}, " +
-                      $"ближайший_куст={bushDist:0.00} м, торговец={traderDist:0.00} м, геройY={(player != null ? player.transform.position.y : 0f):0.00}");
+            if (player != null && Forage.DebugTryNearestBushPos(player.transform.position, out Vector3 bushPos))
+                MovePlayer(bushPos);
+
+            Debug.Log($"[ForageTest] кусты заспавнены: всего {Forage.BushCount} (база для проверки исчезновения {_forageBushesBefore}), бинтов_до={_forageBandagesBefore}, герой у куста");
         }
-        else if (_forageStep == 2 && _forageT >= 1f)
+        else if (_forageStep == 1)
+        {
+            // B-61: ждём роста бинтов — опрос сбора до 5 с (шаг 0.5 с)
+            if (_forageT >= _forageNextPoll)
+            {
+                _forageNextPoll = _forageT + 0.5f;
+                Forage.DebugTryHarvest();
+            }
+            if (Inventory.Get(Healing.BandageItem) > _forageBandagesBefore || _forageT >= 5f)
+            {
+                _forageStep = 2;
+                _forageT = 0f;
+            }
+        }
+        else if (_forageStep == 2)
         {
             _forageStep = 3;
-            // B-55: сбор дал бинт (кол-во выросло над базой) — ok
-            bool ok = Inventory.Get(Healing.BandageItem) > _ssBandagesBefore;
-            ReportResult("forage", ok, $"бинтов_база={_ssBandagesBefore}, сейчас={Inventory.Get(Healing.BandageItem)}");
-            Debug.Log($"[ForageTest] сводка: бинтов={Inventory.Get(Healing.BandageItem)}, кустов_в_мире={Forage.BushCount} (после сбора на 1 меньше)");
+            int now = Inventory.Get(Healing.BandageItem);
+            bool bushGone = Forage.BushCount < _forageBushesBefore;
+            // B-61: ok только если бинтов +1 и куст исчез
+            bool ok = now >= _forageBandagesBefore + 1 && bushGone;
+            ReportResult("forage", ok, $"бинтов {_forageBandagesBefore}->{now}, куст_исчез={(bushGone ? "да" : "нет")}");
+            Debug.Log($"[ForageTest] бинтов {_forageBandagesBefore}->{now}, куст_исчез={(bushGone ? "да" : "нет")}, ok={ok}");
         }
     }
 
