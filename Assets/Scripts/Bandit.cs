@@ -817,7 +817,9 @@ public class Bandit : MonoBehaviour
                         _shootCooldown -= dt;
                         if (_shootCooldown <= 0f)
                         {
-                            _shootCooldown = Random.Range(2.2f, 3f);
+                            // B-53: в бурю кулдаун ×1.5
+                            float baseCooldown = Random.Range(2.2f, 3f);
+                            _shootCooldown = baseCooldown * (DayNightCycle.StormMul < 1f ? 1.5f : 1f);
                             ShootArrow();
                         }
                     }
@@ -982,6 +984,16 @@ public class Bandit : MonoBehaviour
 
         // Стрела летит в игрока
         Vector3 dir = (_player.position - transform.position).normalized;
+
+        // B-53: в бурю разброс ±8–12° и кулдаун ×1.5
+        if (DayNightCycle.StormMul < 1f)
+        {
+            float spread = Random.Range(8f, 12f) * Mathf.Deg2Rad;
+            float yaw = Random.Range(-spread, spread);
+            dir = Quaternion.Euler(0f, yaw, 0f) * dir;
+            Debug.Log("[Storm] выстрел в бурю: разброс");
+        }
+
         Arrow.Fire(transform.position + Vector3.up * 1.5f, dir, gameObject);
     }
 
