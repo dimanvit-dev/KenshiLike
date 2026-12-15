@@ -126,6 +126,7 @@ public class Prisoners : MonoBehaviour
     private void FreePrisoners()
     {
         int freed = 0;
+        Bandit firstFreed = null; // B-30: первый освобождённый останется рядом с клеткой
         foreach (var prisoner in _prisoners)
         {
             if (prisoner == null || prisoner.IsDead) continue;
@@ -133,6 +134,14 @@ public class Prisoners : MonoBehaviour
             // Освобождённый уходит к ближайшему городу (или исчезает через 40 м/60 с)
             prisoner.SetHostile(false);
             prisoner.SetHome(Vector3.zero, 0f); // свободен, убран привязки к лагерю
+
+            // B-30: отметить первого освобождённого как бывшего пленника (бесплатный найм, уровень = тир + 1)
+            if (firstFreed == null)
+            {
+                firstFreed = prisoner;
+                prisoner.SetExPrisoner(true);
+                // Уровень = тир лагеря + 1 (тир хранится в лагере, но мы его не знаем здесь — упростим: уровень уже есть у Bandit)
+            }
             freed++;
         }
 
@@ -149,7 +158,14 @@ public class Prisoners : MonoBehaviour
             // Охрана лагеря становится враждебной (если в 12 м есть живые охранники)
             MakeGuardsHostile();
 
-            // Уничтожить клетку и пленных
+            // B-30: первый освобождённый остаётся рядом с клеткой (нейтральный союзник, можно нанять через G)
+            if (firstFreed != null)
+            {
+                firstFreed.transform.position = transform.position + Vector3.right * 2f;
+                Debug.Log($"[Prisoner] освобождённый пленник остался рядом с клеткой, уровень={firstFreed.Level}");
+            }
+
+            // Уничтожить клетку и остальных пленных
             Destroy(gameObject);
         }
     }

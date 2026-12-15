@@ -155,6 +155,7 @@ namespace Poi
             {
                 health.RefillHealth(); // Лечение до полного HP
                 Wounds.Clear();        // Снятие всех ран
+                GameProgress.OasisUsed++; // B-29: счётчик для квестов poi
                 ControlsHint.Notice("Оазис: раны исцелены");
                 Debug.Log("[Poi] оазис: лечение применено");
             }

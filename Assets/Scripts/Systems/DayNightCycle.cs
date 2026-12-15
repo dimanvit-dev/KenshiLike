@@ -41,6 +41,19 @@ public class DayNightCycle : MonoBehaviour
     public float TimeOfDay => _timeOfDay;
     public bool IsStorm => _stormActive;
 
+    /// <summary>B-28: перенести время на 7:00 следующего дня (ночлег в постоялом дворе).</summary>
+    public static void SkipToMorning()
+    {
+        var instance = FindObjectOfType<DayNightCycle>();
+        if (instance == null) return;
+        // Текущее время → 7:00 следующего дня: если сейчас ночь (>20 или <6), то +1 день до 7:00, иначе +1 день до 7:00
+        float current = instance._timeOfDay;
+        float target = 7f;
+        // Если сейчас после полудня — считаем, что «завтра» = +1 день; если до полудня — тоже +1 (ночлег всегда до утра)
+        instance._timeOfDay = target;
+        Debug.Log($"[Inn] время перенесено на {target:0.0}:00 (было {current:0.0})");
+    }
+
     /// <summary>B-5: ночь (20:00-06:00) — danger-time: ночью волки подходят к игроку.</summary>
     public static bool IsNight { get; private set; }
     public float StormIntensity => _stormActive ? 1f : 0f;

@@ -199,6 +199,7 @@ namespace Poi
                 {
                     _archersAlive = 0;
                     _cleared = true;
+                    GameProgress.WatchtowerCleared++; // B-29: счётчик для квестов poi
                     ControlsHint.Notice("Дозорная башня зачищена");
                     Debug.Log($"[Poi] башня зачищена ({Center.x:0},{Center.z:0})");
                     break;

@@ -44,7 +44,7 @@ public class QuestSystem : MonoBehaviour
         public string targetFaction = ""; // N-3: фракция для зачистки
     }
 
-    public enum QuestType { KillEnemies, CollectItems, Delivery }
+    public enum QuestType { KillEnemies, CollectItems, Delivery, POIService }
 
     private void Awake()
     {
@@ -104,6 +104,20 @@ public class QuestSystem : MonoBehaviour
             if (quest.completed || quest.type != QuestType.CollectItems) continue;
             if (!string.IsNullOrEmpty(quest.tag) && quest.tag != item) continue;
             quest.progress++;
+            if (quest.progress >= quest.target) CompleteQuest(quest);
+            else ControlsHint.Notice($"Квест: {quest.title} ({quest.progress}/{quest.target})");
+        }
+    }
+
+    /// <summary>B-29: игрок выполнил действие с POI (зачистил башню, воспользовался оазисом): продвигает квесты на POI.</summary>
+    public void NotifyPOICompleted(string poiKind)
+    {
+        foreach (var quest in _activeQuests)
+        {
+            if (quest.completed || quest.type != QuestType.POIService) continue;
+            if (!string.IsNullOrEmpty(quest.tag) && quest.tag != poiKind) continue;
+            quest.progress++;
+            Debug.Log($"[Quest] прогресс poi: {quest.title} ({quest.progress}/{quest.target}), тип={poiKind}");
             if (quest.progress >= quest.target) CompleteQuest(quest);
             else ControlsHint.Notice($"Квест: {quest.title} ({quest.progress}/{quest.target})");
         }

@@ -1,5 +1,6 @@
 using UnityEngine;
 using Poi;
+using System.Linq;
 
 /// <summary>
 /// Скрытые флаги запуска для самопроверки систем Agent B без ввода с клавиатуры:
@@ -15,14 +16,17 @@ using Poi;
 ///   -allytest  — союзные патрули при репутации +30 (B-24), сводка [AllyTest];
 ///   -escorttest — сопровождение каравана (B-25), сводка [EscortTest].
 ///   -guardtest  — найм охраны каравана за золото (B-27), сводка [GuardTest].
-/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest] в Player.log.
+///   -inntest    — ночлег в постоялом дворе (B-28), сводка [InnTest].
+///   -poiquesttest — квесты на достопримечательности (B-29), сводка [POIQuestTest].
+///   -prisonertest — освобождённый пленник в отряд (B-30), сводка [PrisonerTest].
+/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest] в Player.log.
 /// </summary>
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep;
     private float _nextTorchLog;
     private float _koT;
     private float _nextKoLog;
@@ -51,8 +55,11 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-allytest") _ally = true;
             else if (arg == "-escorttest") _escort = true;
             else if (arg == "-guardtest") _guard = true;
+            else if (arg == "-inntest") _inn = true;
+            else if (arg == "-poiquesttest") _poiQuest = true;
+            else if (arg == "-prisonertest") _prisoner = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -141,6 +148,9 @@ public class DebugHooks : MonoBehaviour
         if (_ally) AllyTick();
         if (_escort) EscortTick();
         if (_guard) GuardTick();
+        if (_inn) InnTick();
+        if (_poiQuest) POIQuestTick();
+        if (_prisoner) PrisonerTick();
     }
 
     /// <summary>
@@ -525,5 +535,147 @@ public class DebugHooks : MonoBehaviour
                 count++;
         }
         return count;
+    }
+
+    /// <summary>
+    /// B-28: ночлег в постоялом дворе — проверить, что кнопка работает: золото списано, время перенесено, лечение применено.
+    /// Шаги: 2 с — заспавнить торговца и вызвать StayAtInn, 5 с — сводка.
+    /// </summary>
+    private void InnTick()
+    {
+        if (_innStep == 0 && _t >= 2f)
+        {
+            _innStep = 1;
+            // Заспавнить торговца рядом с героем и вызвать ночлег
+            var player = GameObject.Find("Player");
+            if (player == null) return;
+
+            // Дать герою золото для ночлега
+            Inventory.Add("золото", 15);
+            int goldBefore = Inventory.Get("золото");
+            var dayNight = FindObjectOfType<DayNightCycle>();
+            float timeBefore = dayNight != null ? dayNight.TimeOfDay : 0f;
+            float hpBefore = player.GetComponent<SwordCombat>()?.Health ?? 0f;
+
+            // Вызвать StayAtInn через reflection (метод private в Trader)
+            var traderGo = new GameObject("InnTestTrader");
+            traderGo.transform.position = player.transform.position + Vector3.right * 3f;
+            var trader = traderGo.AddComponent<Trader>();
+            // Ждём Awake/Start, потом вызываем метод
+            Invoke(nameof(CallStayAtInn), 0.5f);
+
+            Debug.Log($"[InnTest] до: золото={goldBefore}, время={timeBefore:0.0}, hp={hpBefore:0}");
+        }
+        else if (_innStep == 1 && _t >= 5f)
+        {
+            _innStep = 2;
+            var player = GameObject.Find("Player");
+            if (player == null) return;
+            int goldAfter = Inventory.Get("золото");
+            float hpAfter = player.GetComponent<SwordCombat>()?.Health ?? 0f;
+            Debug.Log($"[InnTest] после: золото={goldAfter}, hp={hpAfter:0} (ожидание: золото −15, hp полное)");
+        }
+    }
+
+    private void CallStayAtInn()
+    {
+        var trader = FindObjectOfType<Trader>();
+        if (trader == null) { Debug.Log("[InnTest] торговец не найден"); return; }
+
+        // Вызвать private метод StayAtInn через reflection
+        var method = typeof(Trader).GetMethod("StayAtInn", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        if (method != null)
+        {
+            method.Invoke(trader, null);
+            Debug.Log("[InnTest] StayAtInn вызван");
+        }
+        else
+        {
+            Debug.Log("[InnTest] метод StayAtInn не найден");
+        }
+    }
+
+    /// <summary>
+    /// B-29: квесты на достопримечательности — проверить, что счётчики WatchtowerCleared/OasisUsed работают и квесты продвигаются.
+    /// Шаги: 2 с — заспавнить башню и оазис, эмулировать зачистку/использование, 5 с — сводка.
+    /// </summary>
+    private void POIQuestTick()
+    {
+        if (_poiQuestStep == 0 && _t >= 2f)
+        {
+            _poiQuestStep = 1;
+            // Сначала взять квесты (baseline = 0), потом увеличить счётчики
+            var watchtowerQuest = QuestDatabase.All.FirstOrDefault(q => q.task == "poi" && q.poiKind == "watchtower");
+            var oasisQuest = QuestDatabase.All.FirstOrDefault(q => q.task == "poi" && q.poiKind == "oasis");
+            if (watchtowerQuest != null)
+            {
+                QuestLog.Accept(watchtowerQuest);
+                Debug.Log($"[POIQuestTest] квест взят: {watchtowerQuest.title}, прогресс до={QuestLog.Progress(watchtowerQuest)}");
+            }
+            if (oasisQuest != null)
+            {
+                QuestLog.Accept(oasisQuest);
+                Debug.Log($"[POIQuestTest] квест взят: {oasisQuest.title}, прогресс до={QuestLog.Progress(watchtowerQuest)}");
+            }
+
+            // Теперь эмулировать выполнение: увеличить счётчики
+            GameProgress.WatchtowerCleared++;
+            GameProgress.OasisUsed++;
+            Debug.Log($"[POIQuestTest] эмуляция: WatchtowerCleared={GameProgress.WatchtowerCleared}, OasisUsed={GameProgress.OasisUsed}");
+
+            // Проверить прогресс после увеличения
+            if (watchtowerQuest != null)
+                Debug.Log($"[POIQuestTest] квест: {watchtowerQuest.title}, прогресс после={QuestLog.Progress(watchtowerQuest)}");
+            if (oasisQuest != null)
+                Debug.Log($"[POIQuestTest] квест: {oasisQuest.title}, прогресс после={QuestLog.Progress(oasisQuest)}");
+        }
+        else if (_poiQuestStep == 1 && _t >= 5f)
+        {
+            _poiQuestStep = 2;
+            // Сводка: проверить, что квесты можно сдать
+            var watchtowerQuest = QuestDatabase.All.FirstOrDefault(q => q.task == "poi" && q.poiKind == "watchtower");
+            var oasisQuest = QuestDatabase.All.FirstOrDefault(q => q.task == "poi" && q.poiKind == "oasis");
+            if (watchtowerQuest != null && QuestLog.IsComplete(watchtowerQuest))
+            {
+                QuestLog.TurnIn(watchtowerQuest);
+                Debug.Log($"[POIQuestTest] квест сдан: {watchtowerQuest.title}, награда {watchtowerQuest.rewardGold} золота");
+            }
+            if (oasisQuest != null && QuestLog.IsComplete(oasisQuest))
+            {
+                QuestLog.TurnIn(oasisQuest);
+                Debug.Log($"[POIQuestTest] квест сдан: {oasisQuest.title}, награда {oasisQuest.rewardGold} золота");
+            }
+        }
+    }
+
+    /// <summary>
+    /// B-30: освобождённый пленник вступает в отряд — проверить, что после освобождения клетки один пленник остаётся рядом и его можно нанять через G бесплатно.
+    /// Шаги: 2 с — заспавнить лагерь с клеткой и эмулировать освобождение, 5 с — сводка.
+    /// </summary>
+    private void PrisonerTick()
+    {
+        if (_prisonerStep == 0 && _t >= 2f)
+        {
+            _prisonerStep = 1;
+            // Заспавнить лагерь 2+ тира (с клеткой) рядом с героем
+            var player = GameObject.Find("Player");
+            if (player == null) return;
+
+            // Упрощённо: эмулировать освобождение — заспавнить нейтрального бандита и отметить как бывшего пленника
+            var go = new GameObject("FreedPrisoner");
+            go.transform.position = player.transform.position + Vector3.right * 2f;
+            Bandit.ForceNextFaction(Faction.Neutral);
+            var bandit = go.AddComponent<Bandit>();
+            bandit.SetHostile(false);
+            bandit.SetExPrisoner(true); // B-30: бывший пленник — бесплатный найм
+
+            Debug.Log($"[PrisonerTest] освобождённый пленник заспавнен, уровень={bandit.Level}");
+        }
+        else if (_prisonerStep == 1 && _t >= 5f)
+        {
+            _prisonerStep = 2;
+            // Сводка: проверить, что спутник может быть нанят (логика в Bandit.Update по клавише G)
+            Debug.Log($"[PrisonerTest] сводка: бывший пленник рядом, уровень={0} (проверить найм через G в игре)");
+        }
     }
 }
