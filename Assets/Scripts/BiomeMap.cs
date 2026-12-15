@@ -8,7 +8,7 @@ using UnityEngine;
 /// живут роботы, иначе новый биом можно было бы искать очень долго.
 /// Все параметры (высота, плотность растительности, палитра) — чистые функции координат.
 /// </summary>
-public enum Biome { Desert, Rocks, Jungle, Swamp, Ruins, Ash, Canyon, Salt }
+public enum Biome { Desert, Rocks, Jungle, Swamp, Ruins, Ash, Canyon, Salt, Valley }
 
 public static class BiomeMap
 {
@@ -36,9 +36,39 @@ public static class BiomeMap
     /// <summary>Радиус ядра соляных равнин.</summary>
     public const float SaltAnchorRadius = 60f;
 
+    /// <summary>M28: центр «Долины новичка» — стартовый обучающий биом вокруг точки появления (0,0).</summary>
+    public static readonly Vector2 ValleyAnchor = new Vector2(0f, 0f);
+
+    /// <summary>Радиус ядра долины: здесь всегда плодородный луг (он же безопасная зона).</summary>
+    public const float ValleyCoreRadius = 145f;
+
+    /// <summary>Внешний радиус рваной каймы долины (145–178 м).</summary>
+    public const float ValleyOuterRadius = 178f;
+
+    /// <summary>M28: безопасный радиус долины — внутри не появляются враги, лагеря и опасные POI.</summary>
+    public const float ValleySafeRadius = 145f;
+
+    /// <summary>M28: точка внутри безопасной зоны Долины новичка (pad — запас за границей)?</summary>
+    public static bool InStarterValley(float x, float z, float pad = 0f)
+    {
+        float r = ValleySafeRadius + pad;
+        return x * x + z * z < r * r;
+    }
+
     /// <summary>Биом в точке карты.</summary>
     public static Biome At(float x, float z)
     {
+        // M28: Долина новичка — стартовый обучающий биом с рваной каймой.
+        // Ядро (до 145 м, безопасная зона) всегда долина, дальше — рваная кайма по шуму до 178 м.
+        float dValley = Mathf.Sqrt(x * x + z * z);
+        if (dValley < ValleyCoreRadius) return Biome.Valley;
+        if (dValley < ValleyOuterRadius)
+        {
+            float fringeT = 1f - Mathf.Clamp01((dValley - ValleyCoreRadius) / (ValleyOuterRadius - ValleyCoreRadius));
+            float valleyNoise = Mathf.PerlinNoise(x * 0.021f + 131f, z * 0.021f + 57f);
+            if (valleyNoise + fringeT * 0.65f > 0.80f) return Biome.Valley;
+        }
+
         float jungle = JungleNoise(x, z);
         float rocks = RocksNoise(x, z);
         float swamp = SwampNoise(x, z);
@@ -122,6 +152,7 @@ public static class BiomeMap
             case Biome.Ash: return 0.9f;      // M26: пепельное плато приподнято
             case Biome.Canyon: return 1.8f;   // M27: красные каньоны — высокие месы
             case Biome.Salt: return -1.2f;    // M27: соляные равнины — плоская низина
+            case Biome.Valley: return 0f;      // M28: долина сглаживается в WorldGenerator.GetHeight
             default: return 0f;
         }
     }
@@ -138,6 +169,7 @@ public static class BiomeMap
             case Biome.Ash: return 0.40f;     // M26: пепельные гряды и барханы золы
             case Biome.Canyon: return 0.62f;  // M27: рваные красные месы
             case Biome.Salt: return 0.05f;    // M27: соль — почти идеальная плоскость
+            case Biome.Valley: return 0.08f;  // M28: долина — пологие волны луга
             default: return 0.22f;
         }
     }
@@ -153,6 +185,7 @@ public static class BiomeMap
             case Biome.Ash: return "Пепельные земли";
             case Biome.Canyon: return "Красные каньоны";
             case Biome.Salt: return "Соляные равнины";
+            case Biome.Valley: return "Долина новичка";
             default: return "Пустошь";
         }
     }
@@ -210,6 +243,13 @@ public static class BiomeMap
                     Color white = new Color(0.92f, 0.91f, 0.87f);
                     return Color.Lerp(crust, white, macro);
                 }
+            case Biome.Valley:
+                {
+                    // M28: сочный зелёный луг стартовой долины
+                    Color grassDark = new Color(0.20f, 0.34f, 0.14f);
+                    Color grassLight = new Color(0.42f, 0.56f, 0.24f);
+                    return Color.Lerp(grassDark, grassLight, macro);
+                }
             default:
                 {
                     Color dustA = new Color(0.52f, 0.42f, 0.27f);
@@ -231,6 +271,7 @@ public static class BiomeMap
             case Biome.Ash: return new Color(0.30f, 0.29f, 0.28f);     // M26: угольный базальт
             case Biome.Canyon: return new Color(0.50f, 0.22f, 0.16f);  // M27: красный песчаник
             case Biome.Salt: return new Color(0.80f, 0.79f, 0.76f);    // M27: светлый соляной камень
+            case Biome.Valley: return new Color(0.58f, 0.56f, 0.48f);  // M28: тёплый светлый камень долины
             default: return new Color(0.47f, 0.43f, 0.39f);
         }
     }
@@ -286,6 +327,13 @@ public static class BiomeMap
                     Color straw = new Color(0.82f, 0.78f, 0.62f);
                     return Color.Lerp(pale, straw, t);
                 }
+            case Biome.Valley:
+                {
+                    // M28: свежая зелень листвы долины
+                    Color deep = new Color(0.14f, 0.36f, 0.13f);
+                    Color bright = new Color(0.32f, 0.54f, 0.20f);
+                    return Color.Lerp(deep, bright, t);
+                }
             default:
                 {
                     Color straw = new Color(0.55f, 0.45f, 0.24f);
@@ -307,6 +355,7 @@ public static class BiomeMap
             case Biome.Ash: return 0.45f;     // M26: редкие обугленные деревья и кусты
             case Biome.Canyon: return 0.25f;  // M27: сухие каньоны почти без зелени
             case Biome.Salt: return 0.18f;    // M27: соль — голая равнина
+            case Biome.Valley: return 1.6f;   // M28: долина — цветущий луг
             default: return 1f;
         }
     }
@@ -323,6 +372,7 @@ public static class BiomeMap
             case Biome.Ash: return 1.7f;      // M26: много угольных валунов
             case Biome.Canyon: return 2.2f;   // M27: каньоны — камни и глыбы
             case Biome.Salt: return 0.5f;     // M27: соль — ровно, камней мало
+            case Biome.Valley: return 0.35f;  // M28: долина — редкие камни на лугу
             default: return 1f;
         }
     }

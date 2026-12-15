@@ -203,6 +203,9 @@ namespace Poi
             var world = WorldGenerator.Instance;
             if (world == null) return false;
 
+            // M28: в Долине новичка опасные POI не строятся — стартовая долина безопасна
+            if (BiomeMap.InStarterValley(center.x, center.z, 15f)) return false;
+
             if (world.WaterDepthAt(center.x, center.z) >= 0.2f) return false;
             if (world.GetSlope(center.x, center.z, 2f) > 0.5f) return false;
             // M27: не строить на косогоре — иначе половина постройки висит/уходит в склон

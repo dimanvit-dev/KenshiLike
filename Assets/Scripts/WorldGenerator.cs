@@ -324,6 +324,7 @@ public class WorldGenerator : MonoBehaviour
             if (biome == Biome.Ash) return Color.Lerp(c, BiomeMap.Foliage(Biome.Ash, 0.4f), 0.7f); // M26: обугленная листва
             if (biome == Biome.Canyon) return Color.Lerp(c, BiomeMap.Foliage(Biome.Canyon, 0.5f), 0.6f); // M27: рыжая листва
             if (biome == Biome.Salt) return Color.Lerp(c, BiomeMap.Foliage(Biome.Salt, 0.5f), 0.5f); // M27: бледная
+            if (biome == Biome.Valley) return Color.Lerp(c, BiomeMap.Foliage(Biome.Valley, 0.5f), 0.6f); // M28: свежая зелень долины
             return c;
         }
 
@@ -357,6 +358,7 @@ public class WorldGenerator : MonoBehaviour
         {
             float px = x0 + pad + (float)RR(rng, 0f, chunkSize - 2f * pad);
             float pz = z0 + pad + (float)RR(rng, 0f, chunkSize - 2f * pad);
+            if (TutorialCamp.InClearing(px, pz, 3f)) continue; // M28: не заслонять Школу новичка
             float ground = GetHeight(px, pz);
             if (GetSlope(px, pz, 1f) > 0.9f) continue;
 
@@ -392,6 +394,7 @@ public class WorldGenerator : MonoBehaviour
         {
             float ccx = x0 + (float)RR(rng, 4f, chunkSize - 4f);
             float ccz = z0 + (float)RR(rng, 4f, chunkSize - 4f);
+            if (TutorialCamp.InClearing(ccx, ccz, 5f)) continue; // M28: камни не мешают школе новичка
             int per = (int)RR(rng, 3, 7);
             for (int i = 0; i < per; i++)
             {
@@ -412,6 +415,7 @@ public class WorldGenerator : MonoBehaviour
         {
             float px = x0 + (float)RR(rng, 1f, chunkSize - 1f);
             float pz = z0 + (float)RR(rng, 1f, chunkSize - 1f);
+            if (TutorialCamp.InClearing(px, pz, 1f)) continue; // M28
             float ground = GetHeight(px, pz);
             if (GetSlope(px, pz, 1f) > 0.9f) continue;
 
@@ -440,7 +444,7 @@ public class WorldGenerator : MonoBehaviour
             batch.Add(_petal,
                 ProceduralMesh.TRS(new Vector3(px, ground + (float)RR(rng, 0.10f, 0.30f), pz),
                     Quaternion.Euler(0f, (float)RR(rng, 0f, 360f), 0f), Vector3.one * s),
-                FlowerPalette[rng.Next(FlowerPalette.Length)]);
+                (biome == Biome.Valley ? ValleyFlowerPalette : FlowerPalette)[rng.Next(FlowerPalette.Length)]);
         }
 
         // Валунные брёвна и пни
@@ -448,6 +452,7 @@ public class WorldGenerator : MonoBehaviour
         {
             float px = x0 + (float)RR(rng, 2f, chunkSize - 2f);
             float pz = z0 + (float)RR(rng, 2f, chunkSize - 2f);
+            if (TutorialCamp.InClearing(px, pz, 1f)) continue; // M28
             float ground = GetHeight(px, pz);
             Matrix4x4 m = ProceduralMesh.TRS(
                 new Vector3(px, ground + 0.14f, pz),
@@ -458,6 +463,7 @@ public class WorldGenerator : MonoBehaviour
         {
             float px = x0 + (float)RR(rng, 2f, chunkSize - 2f);
             float pz = z0 + (float)RR(rng, 2f, chunkSize - 2f);
+            if (TutorialCamp.InClearing(px, pz, 1f)) continue; // M28
             float ground = GetHeight(px, pz);
             Matrix4x4 m = ProceduralMesh.TRS(
                 new Vector3(px, ground - 0.05f, pz),
@@ -468,12 +474,16 @@ public class WorldGenerator : MonoBehaviour
 
         // Руины/POI (Agent B): детерминированы сидом чанка; тайники лута — в RuinLoot.
         // В биоме руин построек больше: город-призрак должен выглядеть как город.
-        int ruinSites = biome == Biome.Ruins ? 5 : 1;
-        double ruinChance = biome == Biome.Ruins ? 1.0 : 0.35;
-        for (int r = 0; r < ruinSites; r++)
+        // M28: в Долине новичка руин нет — стартовый луг чистый.
+        if (biome != Biome.Valley)
         {
-            var ruinSpots = RuinsScatter.AppendTo(batch, this, cx, cz, rng, chunkSize, ruinChance);
-            RuinLoot.Instance.RegisterSpots(cx, cz, ruinSpots);
+            int ruinSites = biome == Biome.Ruins ? 5 : 1;
+            double ruinChance = biome == Biome.Ruins ? 1.0 : 0.35;
+            for (int r = 0; r < ruinSites; r++)
+            {
+                var ruinSpots = RuinsScatter.AppendTo(batch, this, cx, cz, rng, chunkSize, ruinChance);
+                RuinLoot.Instance.RegisterSpots(cx, cz, ruinSpots);
+            }
         }
 
         // Биом руин: металлолом — ржавые балки, битые плиты, кучи щебня
@@ -684,6 +694,16 @@ public class WorldGenerator : MonoBehaviour
         new Color(0.45f, 0.42f, 0.25f),  // сухая олива
     };
 
+    // M28: цветы Долины новичка — яркий луг (мак, васильки, лютики, ромашки)
+    private static readonly Color[] ValleyFlowerPalette =
+    {
+        new Color(0.88f, 0.32f, 0.26f),
+        new Color(0.42f, 0.52f, 0.88f),
+        new Color(0.95f, 0.82f, 0.32f),
+        new Color(0.94f, 0.93f, 0.88f),
+        new Color(0.72f, 0.46f, 0.82f),
+    };
+
     // ---------------- рельеф (детерминированный, бесконечный) ----------------
 
     /// <summary>
@@ -733,6 +753,17 @@ public class WorldGenerator : MonoBehaviour
                      + 0.5f * (Mathf.PerlinNoise(x * 0.17f + 17f, z * 0.17f + 33f) - 0.5f);
         h += rugged * BiomeMap.Ruggedness(biome) * 4f;
 
+        // M28: Долина новичка — пологая чаша с мягкими волнами (чистая функция расстояния от старта).
+        // Сглаживаем плавно до 185 м, чтобы на границе долины не было обрывов.
+        float valleyDist = Mathf.Sqrt(x * x + z * z);
+        if (valleyDist < 185f)
+        {
+            float valleyW = 1f - Mathf.SmoothStep(95f, 185f, valleyDist);
+            float valleyWave = Mathf.PerlinNoise(x * 0.028f + 41f, z * 0.028f + 83f) * 1.1f
+                             + Mathf.Sin(x * 0.05f) * 0.15f;
+            h = Mathf.Lerp(h, 2.4f + valleyWave - 0.55f, valleyW);
+        }
+
         return h;
     }
 
@@ -781,7 +812,8 @@ public class WorldGenerator : MonoBehaviour
         // (дюны пустоши, трещины скал, мох джунглей, тина болота, плиты руин).
         // У пропсов альфа 1 — детализация выключена.
         float biomeCode = biome == Biome.Rocks ? 1f : biome == Biome.Jungle ? 2f
-                        : biome == Biome.Swamp ? 3f : biome == Biome.Ruins ? 4f : 0f;
+                        : biome == Biome.Swamp ? 3f : biome == Biome.Ruins ? 4f
+                        : biome == Biome.Valley ? 2f : 0f; // M28: долина — трава/мох
         return new Color(c.r * v, c.g * v, c.b * v, biomeCode / 5f);
     }
 

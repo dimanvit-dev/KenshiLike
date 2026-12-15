@@ -57,5 +57,10 @@ public class BiomeNotice : MonoBehaviour
             ControlsHint.Notice("Соляные равнины: белая корка соли, ни укрытий, ни воды");
             _cooldown = 60f;
         }
+        else if (now == Biome.Valley)
+        {
+            ControlsHint.Notice("Долина новичка: здесь безопасно — враги сюда не заходят. Школа новичка впереди, подсказки — слева (F4)");
+            _cooldown = 60f;
+        }
     }
 }

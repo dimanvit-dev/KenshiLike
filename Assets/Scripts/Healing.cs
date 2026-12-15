@@ -22,6 +22,9 @@ public class Healing : MonoBehaviour
     public bool IsChanneling => _channel >= 0f;
     public float ChannelProgress => IsChanneling ? Mathf.Clamp01(_channel / channelSeconds) : 0f;
 
+    /// <summary>M28: сколько перевязок завершено (шаг обучения «Перевязка»).</summary>
+    public static int BandagesUsed { get; private set; }
+
     private void Awake()
     {
         _combat = GetComponent<SwordCombat>();
@@ -66,6 +69,13 @@ public class Healing : MonoBehaviour
 
         if (_combat.Health >= _combat.MaxHealth - 0.5f && !Wounds.AnyWound)
         {
+            // M28: в обучении можно потренироваться перевязке и при полном здоровье (бинт расходуется)
+            if (Tutorial.Active && !Tutorial.Has(TutorialStep.Bandage))
+            {
+                _channel = 0f;
+                if (!silent) ControlsHint.Notice("Учебная перевязка...");
+                return true;
+            }
             if (!silent) ControlsHint.Notice("Вы не ранены");
             return false;
         }
@@ -86,6 +96,7 @@ public class Healing : MonoBehaviour
         _cooldown = cooldownSeconds;
         _combat.Heal(healAmount);
         Inventory.Remove(BandageItem, 1);
+        BandagesUsed++; // M28: шаг обучения «Перевязка»
         GameAudio.PlayAt(transform.position, GameAudio.Step, 0.55f, 0.55f); // шорох ткани
 
         // Повязка заодно фиксирует перебитые конечности — иначе рана ноги

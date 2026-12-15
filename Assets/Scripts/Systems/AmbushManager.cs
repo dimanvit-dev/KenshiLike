@@ -42,6 +42,14 @@ public class AmbushManager : MonoBehaviour
         var player = GameObject.Find("Player");
         if (player == null) return;
 
+        // M28: в Долине новичка засад нет; после выхода из неё — передышка
+        Vector3 here = player.transform.position;
+        if (BiomeMap.InStarterValley(here.x, here.z, 5f))
+        {
+            _nextAmbushTime = Time.time + Random.Range(90f, 150f);
+            return;
+        }
+
         // M27 (Agent A): засада — только когда герой идёт пешком (не стоит и не плывёт)
         var pc = player.GetComponent<PlayerController>();
         if (pc == null || pc.LastSpeed < 1.5f || PlayerController.Swimming) return;
@@ -99,6 +107,17 @@ public class AmbushManager : MonoBehaviour
                 }
             }
             behind = candidate;
+        }
+
+        // M28: засада не появляется в самой Долине новичка — при вызове выносим точку за её границу
+        if (BiomeMap.InStarterValley(behind.x, behind.z, 5f))
+        {
+            Vector2 dir = new Vector2(behind.x - heroPos.x, behind.z - heroPos.z);
+            if (dir.sqrMagnitude < 0.01f) dir = new Vector2(0f, 1f);
+            dir.Normalize();
+            float outR = BiomeMap.ValleySafeRadius + 18f;
+            float bx = dir.x * outR, bz = dir.y * outR;
+            behind = new Vector3(bx, wg != null ? wg.GetHeight(bx, bz) : 0f, bz);
         }
 
         int count = Random.Range(2, 5); // 2–4

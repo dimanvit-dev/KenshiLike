@@ -22,6 +22,9 @@ public class Hunger : MonoBehaviour
     public static float Value { get; private set; } = 90f;
     public static float Max => 100f;
 
+    /// <summary>M28: сколько пайков съедено (шаг обучения «Еда»).</summary>
+    public static int MealsEaten { get; private set; }
+
     /// <summary>Голоден: HP не заживает, шаг тяжелее.</summary>
     public static bool Hungry => Value < 30f;
 
@@ -112,6 +115,7 @@ public class Hunger : MonoBehaviour
         }
 
         Inventory.Remove(food, 1);
+        MealsEaten++; // M28: шаг обучения «Еда»
         Value = Mathf.Min(Max, Value + gain);
         if (_combat != null && heal > 0f) _combat.Heal(heal);
         _eatCd = eatCooldown;

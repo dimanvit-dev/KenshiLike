@@ -37,7 +37,8 @@ public class DialogueSystem : MonoBehaviour
         _npc = FindNearestNpc(3.6f, out bool trader);
         if (_npc == null) return;
 
-        _role = trader ? "trader" : "citizen";
+        // M28: наставник Школы новичка — особый диалог с прогрессом обучения
+        _role = _npc.GetComponent<TutorialMentor>() != null ? "mentor" : (trader ? "trader" : "citizen");
         QuestDatabase.EnsureLoaded();
         IsOpen = true;
     }
@@ -86,7 +87,7 @@ public class DialogueSystem : MonoBehaviour
 
         GUI.Box(panel, "", _dim);
         GUI.Label(new Rect(panel.x, panel.y + 8f, pw, 26f),
-            _role == "trader" ? "Торговец" : "Горожанин", _title);
+            _role == "mentor" ? "Наставник" : (_role == "trader" ? "Торговец" : "Горожанин"), _title);
 
         float y = panel.y + 40f;
         for (int i = 0; i < lines.Count; i++)
@@ -116,6 +117,40 @@ public class DialogueSystem : MonoBehaviour
     {
         var lines = new List<Line>();
         string greeting = null;
+
+        // M28: наставник Школы новичка — приветствие, текущие шаги обучения и прогресс
+        if (_role == "mentor")
+        {
+            lines.Add(new Line
+            {
+                Text = "Наставник: «Это Долина новичка — здесь враги не появляются. Освой азы, а потом иди за её границу».",
+                Dim = true
+            });
+            int shown = 0;
+            for (int i = 0; i < (int)TutorialStep.Count && shown < 4; i++)
+            {
+                var st = (TutorialStep)i;
+                if (Tutorial.Has(st)) continue;
+                lines.Add(new Line
+                {
+                    Text = $"• {Tutorial.Title(st)} — {Tutorial.Hint(st)}",
+                    Dim = false
+                });
+                shown++;
+            }
+            if (shown == 0)
+                lines.Add(new Line
+                {
+                    Text = "Ты прошёл все азы. Ступай за границу долины — там начнётся настоящая пустошь!",
+                    Dim = true
+                });
+            lines.Add(new Line
+            {
+                Text = $"Пройдено шагов обучения: {Tutorial.DoneCount}/{Tutorial.TotalSteps} (панель слева, F4 — скрыть)",
+                Dim = true
+            });
+            return lines;
+        }
 
         foreach (var def in QuestDatabase.All)
         {

@@ -11,6 +11,10 @@ public class Trader : MonoBehaviour
 {
     public enum TraderType { General, Weapon, Armor, Food }
 
+    // M28: счётчики для обучения в Долине новичка — покупки и продажи игрока
+    public static int Purchases { get; private set; }
+    public static int Sales { get; private set; }
+
     [SerializeField] private TraderType traderType = TraderType.General;
 
     /// <summary>Фракция торговца: её репутация влияет на цены (Reputation.PriceMultiplier).</summary>
@@ -847,12 +851,14 @@ public class Trader : MonoBehaviour
                 ControlsHint.Notice($"Куплено: {item.name} ×{count}");
         }
         _guardGoldPool += totalCost / 2;
+        Purchases++; // M28: шаг обучения «Торговля»
     }
 
     private void Sell(string item, int price)
     {
         if (!Inventory.Remove(item, 1)) return;
         Inventory.Add("золото", price);
+        Sales++; // M28: шаг обучения «Торговля»
     }
 
     /// <summary>Оценка цены предмета игрока для продажи: каталог Equipment, иначе эвристика по имени.</summary>
@@ -953,6 +959,7 @@ public class Trader : MonoBehaviour
         if (totalGold > 0)
         {
             Inventory.Add("золото", totalGold);
+            Sales++; // M28: шаг обучения «Торговля»
             ControlsHint.Notice($"Продано всё: +{totalGold} золота");
             GameAudio.PlayAt(transform.position, GameAudio.Hit, 0.5f, 1.0f);
         }

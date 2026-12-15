@@ -118,6 +118,10 @@ public class NightWatch : MonoBehaviour
         var wg = FindObjectOfType<WorldGenerator>();
         if (player == null || wg == null) return;
 
+        // M28: в Долине новичка ночные стаи не появляются
+        Vector3 pp = player.transform.position;
+        if (BiomeMap.InStarterValley(pp.x, pp.z, 10f)) return;
+
         int live = 0;
         foreach (var go in _nightWolves) if (go != null) live++;
         if (live >= 8) return;
@@ -129,6 +133,7 @@ public class NightWatch : MonoBehaviour
             float x = player.transform.position.x + Mathf.Cos(ang) * dist;
             float z = player.transform.position.z + Mathf.Sin(ang) * dist;
             if (wg.GetSlope(x, z, 1f) > 0.9f) continue;
+            if (BiomeMap.InStarterValley(x, z, 10f)) continue; // M28: в долине волков нет
 
             var go = new GameObject("NightWolf");
             go.transform.position = new Vector3(x, wg.GetHeight(x, z), z);

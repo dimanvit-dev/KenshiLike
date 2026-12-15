@@ -51,6 +51,12 @@ public class PlayerController : MonoBehaviour
     private Vector3 _dodgeDir;
     private static PlayerController _instance;
 
+    // M28: счётчики для обучения в Долине новичка (бег, прыжки, уклонения)
+    public static int Sprints { get; private set; }
+    public static int Jumps { get; private set; }
+    public static int Dodges { get; private set; }
+    private bool _wasSprinting;
+
     /// <summary>Неуязвимость на время уклонения (V).</summary>
     public static bool Invulnerable => _instance != null && _instance._dodgeTimer > 0f;
 
@@ -225,6 +231,7 @@ public class PlayerController : MonoBehaviour
             _dodgeDir = dir.normalized;
             _dodgeTimer = dodgeDuration;
             _dodgeCd = dodgeCooldown;
+            Dodges++; // M28: шаг обучения «Уклонение»
             GameAudio.PlayAt(transform.position, GameAudio.Swing, 0.35f, 1.35f);
             ThirdPersonCamera.Shake(0.05f);
         }
@@ -290,6 +297,17 @@ public class PlayerController : MonoBehaviour
             }
         }
 
+        // M28: бег для обучения (только обычный ввод, не автопилот)
+        if (!_external && moving && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)))
+        {
+            if (!_wasSprinting) Sprints++;
+            _wasSprinting = true;
+        }
+        else
+        {
+            _wasSprinting = false;
+        }
+
         if (moving && move.sqrMagnitude > 0.0001f)
         {
             LastMove = move;
@@ -345,7 +363,10 @@ public class PlayerController : MonoBehaviour
         // Гравитация и прыжок (из скрытности не прыгают — сначала выпрямиться)
         if (_controller.isGrounded)        {
             if (!mapOpen && !Stealth.IsSneaking && (Input.GetButtonDown("Jump") || _externalJump))
+            {
+                Jumps++; // M28: шаг обучения «Прыжок»
                 _verticalVelocity = Mathf.Sqrt(2f * -gravity * jumpHeight);
+            }
             else
                 _verticalVelocity = -2f; // прижимаем к земле
             _externalJump = false;

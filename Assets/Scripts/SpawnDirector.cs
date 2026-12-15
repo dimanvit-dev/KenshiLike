@@ -224,6 +224,7 @@ public class SpawnDirector : MonoBehaviour
             float y = _world.GetHeight(x, z);
             if (y < waterLevel + 0.9f) continue; // не спавним в прудах
             if (Cities.InAny(x, z, 12f)) continue; // города — безопасная зона
+            if (BiomeMap.InStarterValley(x, z, 30f)) continue; // M28: Долина новичка — безопасная зона
 
             pos = new Vector3(x, y, z);
             return true;

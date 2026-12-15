@@ -44,6 +44,7 @@ public class GameBootstrap : MonoBehaviour
 
         var player = SpawnPlayer();
         camGo.GetComponent<ThirdPersonCamera>().Target = player.transform;
+        TutorialCamp.Build(_world); // M28: Школа новичка в Долине новичка (недалеко от точки старта)
 
         SpawnWolves();
         SpawnBandits();
@@ -75,14 +76,23 @@ public class GameBootstrap : MonoBehaviour
 
         // Загружаем сохранение, если оно есть (F5/F9 — вручную).
         // С флагом -newgame (кнопка «Новая игра») прогресс гарантированно не грузится.
-        if (HasArg("-newgame"))
-        {
-            SaveSystem.Delete();
-            ControlsHint.Notice("Новая игра");
-        }
-        else if (SaveSystem.Load())
+        bool newGame = HasArg("-newgame");
+        if (newGame) SaveSystem.Delete();
+        bool loaded = !newGame && SaveSystem.Load();
+
+        if (loaded)
         {
             ControlsHint.Notice("Сохранение загружено (F5 — сохранить)");
+            Tutorial.OnGameStart(false); // M28: обучение продолжается с сохранённой маски
+        }
+        else
+        {
+            // M28: новая игра начинается в Долине новичка — набор новичка для обучения еде и торговле
+            Tutorial.OnGameStart(true);
+            Inventory.Add("золото", 80, false);
+            Inventory.Add(Hunger.Bread, 2, false);
+            Inventory.Add(Hunger.DriedMeat, 1, false);
+            ControlsHint.Notice("Новая игра: Долина новичка. В рюкзаке набор новичка — 80 золота, еда и бинты");
         }
 
         // Побеждённый Страж руин не возвращается после загрузки сохранения
@@ -96,6 +106,9 @@ public class GameBootstrap : MonoBehaviour
         }
 
         gameObject.AddComponent<ControlsHint>();
+
+        // M28: самопроверка Долины новичка, Школы новичка и обучения
+        if (HasArg("-tutorialtest")) gameObject.AddComponent<TutorialSelfTest>();
 
         InvokeRepeating(nameof(Diagnose), 1.5f, 15f);
         InvokeRepeating(nameof(AutoSave), 120f, 120f);
@@ -248,6 +261,7 @@ public class GameBootstrap : MonoBehaviour
         go.AddComponent<BiomeNotice>();  // предупреждения при входе в опасный биом
         go.AddComponent<DialogueSystem>(); // E — разговор с NPC и поручения
         go.AddComponent<QuestEditor>();    // F2 — редактор квестов и диалогов
+        go.AddComponent<Tutorial>();       // M28: пошаговое обучение в Долине новичка
 
         // Стартовый запас бинтов (сохранение ниже перезапишет инвентарь)
         Inventory.Add(Healing.BandageItem, 3, false);
@@ -269,15 +283,19 @@ public class GameBootstrap : MonoBehaviour
         int spawned = 0;
         for (int i = 0; i < wolfCount; i++)
         {
-            Vector3 pos = new Vector3(Random.Range(-half, half), 0f, Random.Range(-half, half));
-            // не спавним у точки появления игрока и на крутых склонах
+            // не спавним у точки появления игрока, в Долине новичка и на крутых склонах
+            Vector3 pos = Vector3.zero;
+            bool placed = false;
             for (int tries = 0; tries < 25; tries++)
             {
                 pos = new Vector3(Random.Range(-half, half), 0f, Random.Range(-half, half));
                 if (pos.magnitude < 25f) continue;
+                if (BiomeMap.InStarterValley(pos.x, pos.z)) continue; // M28: в Долине новичка волков нет
                 if (_world.GetSlope(pos.x, pos.z, 1f) > 0.8f) continue;
+                placed = true;
                 break;
             }
+            if (!placed) continue;
             pos.y = _world.GetHeight(pos.x, pos.z);
 
             var go = new GameObject("Wolf");
@@ -301,13 +319,17 @@ public class GameBootstrap : MonoBehaviour
             if (i < 3) Bandit.ForceNextLevel(1);
 
             Vector3 pos = Vector3.zero;
+            bool placed = false;
             for (int tries = 0; tries < 25; tries++)
             {
                 pos = new Vector3(Random.Range(-half, half), 0f, Random.Range(-half, half));
                 if (pos.magnitude < 18f) continue; // не у точки появления игрока
+                if (BiomeMap.InStarterValley(pos.x, pos.z)) continue; // M28: в Долине новичка бандитов нет
                 if (_world.GetSlope(pos.x, pos.z, 1f) > 0.8f) continue;
+                placed = true;
                 break;
             }
+            if (!placed) continue;
             pos.y = _world.GetHeight(pos.x, pos.z);
 
             var go = new GameObject("Bandit");
@@ -323,8 +345,8 @@ public class GameBootstrap : MonoBehaviour
 
     /// <summary>
     /// Бандитские лагеря: мир теперь бесконечный — лагеря раскинуты кольцом
-    /// вокруг точки появления (70-260 м). Вокруг каждого: 3-5 бандитов + торговец
-    /// с нейтральной охраной.
+    /// вокруг точки появления (M28: 190–320 м, за пределами безопасной Долины новичка).
+    /// Вокруг каждого: 3-5 бандитов + торговец с нейтральной охраной.
     /// </summary>
     private void SpawnCamps()
     {
@@ -344,11 +366,13 @@ public class GameBootstrap : MonoBehaviour
             bool found = false;
             for (int tries = 0; tries < 60 && !found; tries++)
             {
-                // Кольцевое распределение: расстояние 70-260 м в случайном направлении
-                float dist = Random.Range(70f, 260f);
+                // Кольцевое распределение: расстояние 190-320 м в случайном направлении
+                // (M28: за безопасной зоной Долины новичка — лагеря и патрули её не задевают)
+                float dist = Random.Range(190f, 320f);
                 float ang = Random.Range(0f, 360f) * Mathf.Deg2Rad;
                 float x = Mathf.Cos(ang) * dist;
                 float z = Mathf.Sin(ang) * dist;
+                if (BiomeMap.InStarterValley(x, z, 45f)) continue;             // M28: только вне долины
                 if (_world.GetSlope(x, z, 2f) > 0.55f) continue;              // не на крутом склоне
                 if (_world.HeightSpread(x, z, 8f) > 1.8f) continue;           // M27: и не на косогоре под лагерь
                 bool tooClose = false;

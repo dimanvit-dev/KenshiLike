@@ -56,6 +56,10 @@ public class SwordCombat : MonoBehaviour
     public static int EnemiesInRange;
     public static int EnemiesInCone;
 
+    // M28: счётчики для обучения в Долине новичка
+    public static int HeavyAttacks { get; private set; }
+    public static int BlockStarts { get; private set; }
+
     public float MaxHealth =>
         baseHealth
         + healthPerToughness * (Stats.Level(Stats.Kind.Toughness) - 1)
@@ -98,7 +102,7 @@ public class SwordCombat : MonoBehaviour
                      Health > 0f && Input.GetKey(KeyCode.C);
 
         // Окно идеального блока: 0.28 с с момента поднятия меча
-        if (IsBlocking && !_wasBlocking) _blockStart = Time.time;
+        if (IsBlocking && !_wasBlocking) { _blockStart = Time.time; BlockStarts++; }
         _wasBlocking = IsBlocking;
 
 
@@ -153,6 +157,7 @@ public class SwordCombat : MonoBehaviour
         }
 
         _heavy = heavy;
+        if (heavy) HeavyAttacks++; // M28: шаг обучения «Сильный удар»
         float duration = Mathf.Clamp(AttackCooldown * (heavy ? 1.35f : 1f), 0.32f, 0.95f);
         _cooldown = duration * (heavy ? 1.35f : 1f);
         _pendingHit = _samurai != null ? duration * Samurai.HitPhase : hitDelay * (heavy ? 1.35f : 1f);

@@ -81,6 +81,9 @@ public static class Cities
             float x = Mathf.Cos(ang) * dist;
             float z = Mathf.Sin(ang) * dist;
 
+            // M28: города не строятся в Долине новичка — она остаётся тихим стартовым биомом
+            if (BiomeMap.InStarterValley(x, z, 30f)) continue;
+
             // суммарный уклон по кольцу города — чем меньше, тем лучше площадка
             float slopeSum = 0f;
             bool water = false;

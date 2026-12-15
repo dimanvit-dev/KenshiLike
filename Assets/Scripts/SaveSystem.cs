@@ -39,6 +39,7 @@ public class SaveData
     public float playtime;        // время в игре, секунды
     public List<SaveEntry> wear = new List<SaveEntry>();   // износ снаряжения, проценты
     public List<string> companions = new List<string>();   // наёмники: "уровень|x|z"
+    public int tutorialMask;       // M28: пройденные шаги обучения в Долине новичка
 }
 
 /// <summary>
@@ -100,7 +101,8 @@ public static class SaveSystem
             wear = Equipment.WearSnapshot(),
             days = AdventureStats.Days,
             travelled = AdventureStats.Travelled,
-            playtime = AdventureStats.Playtime
+            playtime = AdventureStats.Playtime,
+            tutorialMask = Tutorial.Mask // M28: прогресс обучения
         };
         foreach (var kv in Inventory.Entries)
             data.items.Add(new SaveEntry { key = kv.Key, value = kv.Value });
@@ -153,6 +155,7 @@ public static class SaveSystem
             Equipment.Restore(data.weaponId, data.armorId, data.ownedWeapons, data.ownedArmors);
             Wounds.Load(data.wounds);
             Hunger.Restore(data.hunger);
+            Tutorial.LoadMask(data.tutorialMask); // M28: прогресс обучения
             Equipment.RestoreWear(data.wear);
 
             var p = GameObject.Find("Player");

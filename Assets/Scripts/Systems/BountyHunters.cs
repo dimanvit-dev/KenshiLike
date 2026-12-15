@@ -120,6 +120,16 @@ public class BountyHunters : MonoBehaviour
             float dist = Random.Range(40f, 60f);
             float x = playerPos.x + Mathf.Cos(angle) * dist;
             float z = playerPos.z + Mathf.Sin(angle) * dist;
+
+            // M28: в Долине новичка охотники (мстят только при репутации ≤ −25) появляются за её границей
+            if (BiomeMap.InStarterValley(x, z, 5f))
+            {
+                float d = Mathf.Sqrt(x * x + z * z);
+                if (d < 0.01f) { x = 0f; z = 1f; d = 1f; }
+                float outR = BiomeMap.ValleySafeRadius + 18f;
+                x = x / d * outR;
+                z = z / d * outR;
+            }
             if (wg.WaterDepthAt(x, z) >= 0.2f) continue;   // только суша
             if (wg.GetSlope(x, z, 1f) >= 0.5f) continue;    // не слишком круто
             bool nearCity = false;

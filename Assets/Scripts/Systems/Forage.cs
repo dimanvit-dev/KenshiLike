@@ -14,6 +14,9 @@ public class Forage : MonoBehaviour
     private static readonly List<GameObject> _bushes = new List<GameObject>();
     private float _nextSpawnTime;
 
+    /// <summary>M28: сколько кустов травы собрано (шаг обучения «Лечебная трава»).</summary>
+    public static int Harvested { get; private set; }
+
     public static void Ensure()
     {
         if (_instance != null) return;
@@ -143,6 +146,7 @@ public class Forage : MonoBehaviour
 
         // +1 бинт
         Inventory.Add(Healing.BandageItem, 1, false);
+        Harvested++; // M28: шаг обучения «Лечебная трава»
         ControlsHint.Notice("Собрана лечебная трава: +1 бинт");
         Debug.Log("[Forage] трава собрана: +1 бинт");
 

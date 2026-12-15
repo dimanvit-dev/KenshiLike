@@ -155,6 +155,9 @@ public class BigMapUI : MonoBehaviour
         // M27: ориентиры новых биомов
         Add(new Vector3(BiomeMap.CanyonAnchor.x, 0f, BiomeMap.CanyonAnchor.y), new Color(0.85f, 0.35f, 0.22f), 7f, "Красные каньоны");
         Add(new Vector3(BiomeMap.SaltAnchor.x, 0f, BiomeMap.SaltAnchor.y), new Color(0.95f, 0.93f, 0.86f), 7f, "Соляные равнины");
+        // M28: стартовая обучающая долина и школа новичка
+        Add(new Vector3(BiomeMap.ValleyAnchor.x, 0f, BiomeMap.ValleyAnchor.y), new Color(0.45f, 0.85f, 0.45f), 8f, "Долина новичка");
+        Add(new Vector3(TutorialCamp.CenterX, 0f, TutorialCamp.CenterZ), new Color(0.95f, 0.82f, 0.40f), 5f, "Школа новичка");
     }
 
     private void OnGUI()
