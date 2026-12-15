@@ -81,17 +81,19 @@ namespace Poi
                 batch.Add(plankMesh, railTrs, woodMat.color, SurfaceCodes.Wood);
             }
 
-            // Две опоры (цилиндры по бокам)
-            const float supportHeight = 2f;
+            // Две опоры (цилиндры по бокам) — от настила до земли под каждой опорой (M27)
             const float supportRadius = 0.2f;
             var supportMesh = ProceduralMesh.Prim(PrimitiveType.Cylinder);
             Vector3[] supportPositions = new Vector3[]
             {
-                center + new Vector3(-bridgeLength * 0.4f, -supportHeight * 0.5f, 0f),
-                center + new Vector3(bridgeLength * 0.4f, -supportHeight * 0.5f, 0f)
+                center + new Vector3(-bridgeLength * 0.4f, 0f, 0f),
+                center + new Vector3(bridgeLength * 0.4f, 0f, 0f)
             };
-            foreach (var suppPos in supportPositions)
+            foreach (var suppBase in supportPositions)
             {
+                float g = _world.GetHeight(suppBase.x, suppBase.z);
+                float supportHeight = Mathf.Max(0.6f, center.y - g + 0.4f);
+                Vector3 suppPos = new Vector3(suppBase.x, center.y - supportHeight * 0.5f, suppBase.z);
                 Matrix4x4 suppTrs = ProceduralMesh.TRS(suppPos, Quaternion.identity, new Vector3(supportRadius, supportHeight, supportRadius));
                 batch.Add(supportMesh, suppTrs, woodMat.color, SurfaceCodes.Wood);
             }

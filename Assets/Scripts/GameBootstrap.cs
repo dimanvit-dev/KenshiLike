@@ -350,12 +350,13 @@ public class GameBootstrap : MonoBehaviour
                 float x = Mathf.Cos(ang) * dist;
                 float z = Mathf.Sin(ang) * dist;
                 if (_world.GetSlope(x, z, 2f) > 0.55f) continue;              // не на крутом склоне
+                if (_world.HeightSpread(x, z, 8f) > 1.8f) continue;           // M27: и не на косогоре под лагерь
                 bool tooClose = false;
                 foreach (var c in centers)
                     if ((c - new Vector3(x, 0f, z)).magnitude < 60f) { tooClose = true; break; }
                 if (tooClose) continue;
 
-                center = new Vector3(x, _world.GetHeight(x, z), z);
+                center = new Vector3(x, _world.MinHeightAround(x, z, 8f), z); // M27: лагерь садится по нижнему краю фундамента
                 found = true;
             }
             if (!found) continue;

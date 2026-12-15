@@ -53,6 +53,9 @@ namespace Poi
         {
             if (_count >= MaxCount) return false;
 
+            // M27: карьер садится на землю (раньше center.y был 0)
+            center.y = world.MinHeightAround(center.x, center.z, 8f);
+
             var go = new GameObject($"Poi_Quarry_{(int)center.x}_{(int)center.z}");
             go.transform.position = center;
             go.AddComponent<Quarry>();

@@ -646,8 +646,8 @@ public class Samurai : MonoBehaviour
             // герою в спину, и клинок должен читаться сбоку от силуэта, а не пропадать за телом.
             Vector3 uIdle = new Vector3(0.22f, -1f, 0.05f);
             Vector3 fIdle = new Vector3(0.10f, -1f, -0.16f);
-            Vector3 uWind = new Vector3(0.86f, 0.34f, -0.16f);   // плечо вправо-вверх, чуть вперёд
-            Vector3 fWind = new Vector3(0.58f, 0.74f, -0.08f);   // клинок вверх-вправо, виден сзади
+            Vector3 uWind = new Vector3(0.30f, 0.35f, -0.88f);   // плечо вперёд-вверх (риг: вперёд = −Z)
+            Vector3 fWind = new Vector3(-0.10f, 0.72f, -0.68f);  // клинок поднят вперёд-вверх, перед героем
             Vector3 uCut = new Vector3(0.10f, -0.18f, -0.86f);   // рука выносится вперёд-вниз (риг развёрнут на 180°: вперёд = локальная −Z)
             Vector3 fCut = new Vector3(-0.56f, -0.46f, -0.56f);  // клинок рубит вниз-влево-вперёд
             Vector3 uFollow = new Vector3(-0.44f, -0.54f, -0.46f);

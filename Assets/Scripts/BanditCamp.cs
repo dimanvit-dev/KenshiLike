@@ -152,8 +152,9 @@ public class BanditCamp : MonoBehaviour
         // Позиция сундука: 4-8 м от центра лагеря, случайный угол (не у костра, чтобы не задеть наковальню)
         float ang = Random.Range(0f, 360f) * Mathf.Deg2Rad;
         float rad = 4f + tier * 0.5f;
-        Vector3 pos = new Vector3(center.x + Mathf.Cos(ang) * rad, world.GetHeight(center.x, center.z) + 0.3f,
+        Vector3 pos = new Vector3(center.x + Mathf.Cos(ang) * rad, 0f,
                                    center.z + Mathf.Sin(ang) * rad);
+        pos.y = world.GetHeight(pos.x, pos.z) + 0.3f; // M27: сундук — по земле под ним, а не по высоте центра лагеря
 
         var go = new GameObject("LootChest");
         go.transform.position = pos;

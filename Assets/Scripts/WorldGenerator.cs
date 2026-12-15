@@ -322,6 +322,8 @@ public class WorldGenerator : MonoBehaviour
             if (biome == Biome.Jungle) return Color.Lerp(c, BiomeMap.Foliage(Biome.Jungle, 0.55f), 0.65f);
             if (biome == Biome.Rocks) return Color.Lerp(c, BiomeMap.Foliage(Biome.Rocks, 0.5f), 0.45f);
             if (biome == Biome.Ash) return Color.Lerp(c, BiomeMap.Foliage(Biome.Ash, 0.4f), 0.7f); // M26: обугленная листва
+            if (biome == Biome.Canyon) return Color.Lerp(c, BiomeMap.Foliage(Biome.Canyon, 0.5f), 0.6f); // M27: рыжая листва
+            if (biome == Biome.Salt) return Color.Lerp(c, BiomeMap.Foliage(Biome.Salt, 0.5f), 0.5f); // M27: бледная
             return c;
         }
 
@@ -786,6 +788,35 @@ public class WorldGenerator : MonoBehaviour
     /// <summary>Биом в точке (для спавна, миникарты и диагностики).</summary>
     public Biome BiomeAt(float x, float z) => BiomeMap.At(x, z);
 
+    /// <summary>
+    /// M27: минимальная высота в радиусе — постройки сажаем на самый низкий угол фундамента,
+    /// иначе на склоне часть стен/столбов «висит» в воздухе.
+    /// </summary>
+    public float MinHeightAround(float x, float z, float radius)
+    {
+        float min = GetHeight(x, z);
+        for (int i = 0; i < 12; i++)
+        {
+            float a = i / 12f * Mathf.PI * 2f;
+            float h = GetHeight(x + Mathf.Cos(a) * radius, z + Mathf.Sin(a) * radius);
+            if (h < min) min = h;
+        }
+        return min;
+    }
+
+    /// <summary>M27: перепад высот в радиусе — фильтр «слишком косых» площадок для POI/лагерей.</summary>
+    public float HeightSpread(float x, float z, float radius)
+    {
+        float min = GetHeight(x, z), max = min;
+        for (int i = 0; i < 8; i++)
+        {
+            float a = i / 8f * Mathf.PI * 2f;
+            float h = GetHeight(x + Mathf.Cos(a) * radius, z + Mathf.Sin(a) * radius);
+            if (h < min) min = h;
+            if (h > max) max = h;
+        }
+        return max - min;
+    }
     /// <summary>Цвет поверхности для миникарты: быстро, без расчёта склона.</summary>
     public Color SurfaceColorAt(float x, float z)
     {

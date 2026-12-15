@@ -58,8 +58,9 @@ public class Prisoners : MonoBehaviour
         // Позиция клетки: 6-10 м от центра лагеря, случайный угол (не перекрывает наковальню/верстак)
         float ang = Random.Range(0f, 360f) * Mathf.Deg2Rad;
         float rad = 6f + tier * 0.5f;
-        Vector3 cagePos = new Vector3(center.x + Mathf.Cos(ang) * rad, world.GetHeight(center.x, center.z),
+        Vector3 cagePos = new Vector3(center.x + Mathf.Cos(ang) * rad, 0f,
                                        center.z + Mathf.Sin(ang) * rad);
+        cagePos.y = world.GetHeight(cagePos.x, cagePos.z); // M27: клетка — по земле, а не по высоте центра лагеря
 
         // 4 столба угла клетки
         float cageSize = 2f;

@@ -30,6 +30,9 @@ namespace Poi
         {
             if (_world == null) return;
 
+            // M27: башня садится на землю (раньше center.y был 0 — вышка висела в воздухе)
+            center.y = _world.MinHeightAround(center.x, center.z, 6f);
+
             // Построить геометрию башни
             BuildTowerGeometry(center, root);
 

@@ -8,7 +8,7 @@ using UnityEngine;
 /// живут роботы, иначе новый биом можно было бы искать очень долго.
 /// Все параметры (высота, плотность растительности, палитра) — чистые функции координат.
 /// </summary>
-public enum Biome { Desert, Rocks, Jungle, Swamp, Ruins, Ash }
+public enum Biome { Desert, Rocks, Jungle, Swamp, Ruins, Ash, Canyon, Salt }
 
 public static class BiomeMap
 {
@@ -23,6 +23,18 @@ public static class BiomeMap
 
     /// <summary>Радиус ядра пепельных земель: здесь всегда пепел, дальше — рваная кайма по шуму.</summary>
     public const float AshAnchorRadius = 64f;
+
+    /// <summary>M27: центр гарантированных «Красных каньонов» (юго-запад от старта).</summary>
+    public static readonly Vector2 CanyonAnchor = new Vector2(-260f, -60f);
+
+    /// <summary>Радиус ядра красных каньонов.</summary>
+    public const float CanyonAnchorRadius = 70f;
+
+    /// <summary>M27: центр гарантированных «Соляных равнин» (восток от старта).</summary>
+    public static readonly Vector2 SaltAnchor = new Vector2(250f, 70f);
+
+    /// <summary>Радиус ядра соляных равнин.</summary>
+    public const float SaltAnchorRadius = 60f;
 
     /// <summary>Биом в точке карты.</summary>
     public static Biome At(float x, float z)
@@ -39,14 +51,36 @@ public static class BiomeMap
         float fringe = 1f - Mathf.Clamp01((Vector2.Distance(new Vector2(x, z), RuinsAnchor) - RuinsAnchorRadius) / 40f);
         if (ruins + fringe * 0.45f > 0.60f) return Biome.Ruins;
 
-        // M26: Пепельные земли — ядро вокруг якоря с рваной каймой + редкие поля по шуму
+        // M26/M27: якоря гарантированных биомов — раньше глобальных полей
         float ash = AshNoise(x, z);
         float dAsh = Vector2.Distance(new Vector2(x, z), AshAnchor);
         if (dAsh < AshAnchorRadius) return Biome.Ash;
         float ashFringe = 1f - Mathf.Clamp01((dAsh - AshAnchorRadius) / 40f);
         float ashScore = ash + ashFringe * 0.40f;
-        if (ashScore > 0.62f && ashScore >= jungle && ashScore >= rocks && ash >= swamp) return Biome.Ash;
-        if (ash > 0.66f && ash >= jungle && ash >= rocks && ash >= swamp) return Biome.Ash;
+
+        float canyon = CanyonNoise(x, z);
+        float dCanyon = Vector2.Distance(new Vector2(x, z), CanyonAnchor);
+        if (dCanyon < CanyonAnchorRadius) return Biome.Canyon;
+        float canyonFringe = 1f - Mathf.Clamp01((dCanyon - CanyonAnchorRadius) / 40f);
+        float canyonScore = canyon + canyonFringe * 0.40f;
+
+        float salt = SaltNoise(x, z);
+        float dSalt = Vector2.Distance(new Vector2(x, z), SaltAnchor);
+        if (dSalt < SaltAnchorRadius) return Biome.Salt;
+        float saltFringe = 1f - Mathf.Clamp01((dSalt - SaltAnchorRadius) / 40f);
+        float saltScore = salt + saltFringe * 0.40f;
+
+        // Глобальные поля: побеждает самый сильный шум, и только выше порога
+        float best = Mathf.Max(ashScore, Mathf.Max(canyonScore, saltScore));
+        if (best > 0.62f)
+        {
+            if (best >= jungle && best >= rocks && best >= swamp)
+            {
+                if (best == ashScore) return Biome.Ash;
+                if (best == canyonScore) return Biome.Canyon;
+                return Biome.Salt;
+            }
+        }
 
         // Болото — самый «мокрый» биом: приоритет выше джунглей и скал
         if (swamp > 0.545f && swamp >= jungle && swamp >= rocks) return Biome.Swamp;
@@ -70,6 +104,12 @@ public static class BiomeMap
     private static float AshNoise(float x, float z) =>
         Mathf.PerlinNoise(x * 0.0029f + 907f, z * 0.0029f + 271f);
 
+    private static float CanyonNoise(float x, float z) =>
+        Mathf.PerlinNoise(x * 0.0033f + 331f, z * 0.0033f + 877f);
+
+    private static float SaltNoise(float x, float z) =>
+        Mathf.PerlinNoise(x * 0.0027f + 587f, z * 0.0027f + 129f);
+
     /// <summary>Смещение высоты: джунгли в низинах (там вода), скалы — приподнятый камень.</summary>
     public static float HeightBias(Biome b)
     {
@@ -80,6 +120,8 @@ public static class BiomeMap
             case Biome.Rocks: return 1.4f;
             case Biome.Ruins: return 0.35f;   // каменный фундамент города чуть приподнят
             case Biome.Ash: return 0.9f;      // M26: пепельное плато приподнято
+            case Biome.Canyon: return 1.8f;   // M27: красные каньоны — высокие месы
+            case Biome.Salt: return -1.2f;    // M27: соляные равнины — плоская низина
             default: return 0f;
         }
     }
@@ -94,6 +136,8 @@ public static class BiomeMap
             case Biome.Rocks: return 0.55f;
             case Biome.Ruins: return 0.28f;   // развалины: бугры щебня, но проходимо
             case Biome.Ash: return 0.40f;     // M26: пепельные гряды и барханы золы
+            case Biome.Canyon: return 0.62f;  // M27: рваные красные месы
+            case Biome.Salt: return 0.05f;    // M27: соль — почти идеальная плоскость
             default: return 0.22f;
         }
     }
@@ -107,6 +151,8 @@ public static class BiomeMap
             case Biome.Swamp: return "Болото";
             case Biome.Ruins: return "Заброшенные руины";
             case Biome.Ash: return "Пепельные земли";
+            case Biome.Canyon: return "Красные каньоны";
+            case Biome.Salt: return "Соляные равнины";
             default: return "Пустошь";
         }
     }
@@ -150,6 +196,20 @@ public static class BiomeMap
                     Color emberAsh = new Color(0.36f, 0.29f, 0.26f);
                     return Color.Lerp(cinder, emberAsh, macro);
                 }
+            case Biome.Canyon:
+                {
+                    // красная глина и ржавая охра каньонов
+                    Color rust = new Color(0.42f, 0.18f, 0.12f);
+                    Color ochre = new Color(0.66f, 0.34f, 0.22f);
+                    return Color.Lerp(rust, ochre, macro);
+                }
+            case Biome.Salt:
+                {
+                    // белая соляная корка с сероватыми трещинами
+                    Color crust = new Color(0.78f, 0.78f, 0.76f);
+                    Color white = new Color(0.92f, 0.91f, 0.87f);
+                    return Color.Lerp(crust, white, macro);
+                }
             default:
                 {
                     Color dustA = new Color(0.52f, 0.42f, 0.27f);
@@ -169,6 +229,8 @@ public static class BiomeMap
             case Biome.Swamp: return new Color(0.26f, 0.28f, 0.22f);
             case Biome.Ruins: return new Color(0.50f, 0.49f, 0.46f);   // бетон и плиты
             case Biome.Ash: return new Color(0.30f, 0.29f, 0.28f);     // M26: угольный базальт
+            case Biome.Canyon: return new Color(0.50f, 0.22f, 0.16f);  // M27: красный песчаник
+            case Biome.Salt: return new Color(0.80f, 0.79f, 0.76f);    // M27: светлый соляной камень
             default: return new Color(0.47f, 0.43f, 0.39f);
         }
     }
@@ -210,6 +272,20 @@ public static class BiomeMap
                     Color burnt = new Color(0.35f, 0.26f, 0.22f);
                     return Color.Lerp(soot, burnt, t);
                 }
+            case Biome.Canyon:
+                {
+                    // сухой можжевельник и ржавая листва каньонов
+                    Color dry = new Color(0.38f, 0.30f, 0.18f);
+                    Color sage = new Color(0.55f, 0.42f, 0.24f);
+                    return Color.Lerp(dry, sage, t);
+                }
+            case Biome.Salt:
+                {
+                    // бледная солончаковая трава
+                    Color pale = new Color(0.72f, 0.68f, 0.52f);
+                    Color straw = new Color(0.82f, 0.78f, 0.62f);
+                    return Color.Lerp(pale, straw, t);
+                }
             default:
                 {
                     Color straw = new Color(0.55f, 0.45f, 0.24f);
@@ -229,6 +305,8 @@ public static class BiomeMap
             case Biome.Ruins: return 0.3f;    // жизни почти нет: щебень и плиты
             case Biome.Rocks: return 0.35f;
             case Biome.Ash: return 0.45f;     // M26: редкие обугленные деревья и кусты
+            case Biome.Canyon: return 0.25f;  // M27: сухие каньоны почти без зелени
+            case Biome.Salt: return 0.18f;    // M27: соль — голая равнина
             default: return 1f;
         }
     }
@@ -243,6 +321,8 @@ public static class BiomeMap
             case Biome.Ruins: return 2.0f;    // обломки стен и плит
             case Biome.Rocks: return 2.4f;
             case Biome.Ash: return 1.7f;      // M26: много угольных валунов
+            case Biome.Canyon: return 2.2f;   // M27: каньоны — камни и глыбы
+            case Biome.Salt: return 0.5f;     // M27: соль — ровно, камней мало
             default: return 1f;
         }
     }

@@ -205,6 +205,11 @@ namespace Poi
 
             if (world.WaterDepthAt(center.x, center.z) >= 0.2f) return false;
             if (world.GetSlope(center.x, center.z, 2f) > 0.5f) return false;
+            // M27: не строить на косогоре — иначе половина постройки висит/уходит в склон
+            if (world.HeightSpread(center.x, center.z, 6f) > 1.6f) return false;
+
+            // M27: высота земли для всех POI (раньше center.y был 0 — каменоломня/башня/оазис висели)
+            center.y = world.GetHeight(center.x, center.z);
 
             // Дистанция от городов и лагерей
             foreach (var city in Cities.All)

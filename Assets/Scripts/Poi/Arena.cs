@@ -57,7 +57,7 @@ namespace Poi
 
         private static void BuildArenaGeometry(Vector3 center, Transform root)
         {
-            float groundY = _world.GetHeight(center.x, center.z);
+            float groundY = _world.MinHeightAround(center.x, center.z, 12f);
             center = new Vector3(center.x, groundY, center.z);
 
             var batch = new ProceduralMesh.Batch();

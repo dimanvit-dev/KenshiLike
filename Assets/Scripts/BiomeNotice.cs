@@ -47,5 +47,15 @@ public class BiomeNotice : MonoBehaviour
             ControlsHint.Notice("Пепельные земли: чёрная зола, угольные скалы и обугленные деревья");
             _cooldown = 60f;
         }
+        else if (now == Biome.Canyon)
+        {
+            ControlsHint.Notice("Красные каньоны: рваные месы, красная глина и сухие склоны");
+            _cooldown = 60f;
+        }
+        else if (now == Biome.Salt)
+        {
+            ControlsHint.Notice("Соляные равнины: белая корка соли, ни укрытий, ни воды");
+            _cooldown = 60f;
+        }
     }
 }

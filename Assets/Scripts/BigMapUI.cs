@@ -152,6 +152,9 @@ public class BigMapUI : MonoBehaviour
         Add(new Vector3(BiomeMap.RuinsAnchor.x, 0f, BiomeMap.RuinsAnchor.y), new Color(0.86f, 0.76f, 0.58f), 7f, "Руины");
         // M26: ориентир пепельных земель
         Add(new Vector3(BiomeMap.AshAnchor.x, 0f, BiomeMap.AshAnchor.y), new Color(0.92f, 0.55f, 0.35f), 7f, "Пепельные земли");
+        // M27: ориентиры новых биомов
+        Add(new Vector3(BiomeMap.CanyonAnchor.x, 0f, BiomeMap.CanyonAnchor.y), new Color(0.85f, 0.35f, 0.22f), 7f, "Красные каньоны");
+        Add(new Vector3(BiomeMap.SaltAnchor.x, 0f, BiomeMap.SaltAnchor.y), new Color(0.95f, 0.93f, 0.86f), 7f, "Соляные равнины");
     }
 
     private void OnGUI()

@@ -30,6 +30,9 @@ namespace Poi
         {
             if (_world == null) return;
 
+            // M27: оазис садится на землю (раньше центр был y=0)
+            center.y = _world.MinHeightAround(center.x, center.z, 4f);
+
             // Построить геометрию оазиса
             BuildOasisGeometry(center, root);
 
