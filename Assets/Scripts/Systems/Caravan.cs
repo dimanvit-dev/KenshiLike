@@ -16,10 +16,16 @@ public class Caravan : MonoBehaviour
         public bool nightRest;    // B-62: караван на ночном привале (участники стоят)
         public float combatUntil; // B-62: время, до которого «идёт бой» (HP участника падал последние 10 с)
         public readonly Dictionary<Bandit, float> lastHealth = new Dictionary<Bandit, float>(); // B-62: HP участников для детекта боя
+        public GameObject campfire;   // B-65: костёр на ночном привале (гаснет утром)
+        public Vector3 campfirePos;   // B-65: позиция костра (Torch.RegisterFire/UnregisterFire)
     }
 
     private static readonly List<Group> _groups = new List<Group>();
     private float _timer;
+
+    // B-65: материалы/сетка костра на привале (кэшируются статически — без утечек при частых привалах)
+    private static Material _campStoneMat, _campWoodMat, _campFlameMat;
+    private static Mesh _campFlameMesh;
 
     // B-14: отслеживание караванщиков для груза и репутации
     private static readonly Dictionary<Bandit, Group> _memberToGroup = new Dictionary<Bandit, Group>();
@@ -134,10 +140,24 @@ public class Caravan : MonoBehaviour
                     if (m != null && !m.IsDead) { campPos += m.transform.position; campCount++; }
                 if (campCount > 0) campPos /= campCount;
                 Debug.Log($"[Caravan] ночлег: караван встал на привал ({campPos.x:0},{campPos.z:0})");
+                // B-65: зажечь костёр на привале — волки к огню не подходят (Torch.RegisterFire)
+                if (group.campfire == null)
+                {
+                    group.campfire = SpawnCaravanCampfire(campPos);
+                    group.campfirePos = group.campfire.transform.position;
+                    Torch.RegisterFire(group.campfirePos);
+                }
             }
             else if (!rest && group.nightRest)
             {
                 group.nightRest = false;
+                // B-65: утром костёр гаснет — снимаем регистрацию огня (без утечек)
+                if (group.campfire != null)
+                {
+                    Torch.UnregisterFire(group.campfirePos);
+                    Destroy(group.campfire);
+                    group.campfire = null;
+                }
                 Debug.Log("[Caravan] утро: караван продолжил путь");
             }
 
@@ -436,6 +456,71 @@ public class Caravan : MonoBehaviour
                 if (m != null && !m.IsDead) { pos = m.transform.position; return true; }
         }
         return false;
+    }
+
+    /// <summary>
+    /// B-65: костёр на ночном привале каравана — камни в круг + брёвна + пламя + тёплый свет.
+    /// Ставится на высоте земли под точкой (WorldGenerator.GetHeight), отдельный объект «CaravanCampfire» (не в корне POI).
+    /// Материалы/сетка кэшируются статически — без утечек при частых привалах.
+    /// </summary>
+    private static GameObject SpawnCaravanCampfire(Vector3 pos)
+    {
+        if (_campStoneMat == null) _campStoneMat = GameShaders.CreateUnlitMaterial(new Color(0.42f, 0.40f, 0.38f));
+        if (_campWoodMat == null) _campWoodMat = GameShaders.CreateUnlitMaterial(new Color(0.36f, 0.26f, 0.16f));
+        if (_campFlameMat == null) _campFlameMat = GameShaders.CreateUnlitMaterial(new Color(1f, 0.55f, 0.12f));
+        if (_campFlameMesh == null) _campFlameMesh = ProceduralMesh.TaperedCylinder(6, 0.2f, 0.02f, 0.6f, 1);
+
+        float groundY = WorldGenerator.Instance != null
+            ? WorldGenerator.Instance.GetHeight(pos.x, pos.z) : pos.y;
+        var root = new GameObject("CaravanCampfire");
+        root.transform.position = new Vector3(pos.x, groundY, pos.z);
+
+        // Камни в круг (без коллайдера — не мешают игроку)
+        for (int i = 0; i < 6; i++)
+        {
+            float ang = i / 6f * Mathf.PI * 2f;
+            var stone = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            Destroy(stone.GetComponent<Collider>());
+            stone.transform.SetParent(root.transform, false);
+            stone.transform.localPosition = new Vector3(Mathf.Cos(ang) * 0.7f, 0.08f, Mathf.Sin(ang) * 0.7f);
+            stone.transform.localScale = Vector3.one * Random.Range(0.22f, 0.34f);
+            stone.GetComponent<MeshRenderer>().sharedMaterial = _campStoneMat;
+        }
+
+        // Брёвна: три перевалённых цилиндра
+        for (int i = 0; i < 3; i++)
+        {
+            var log = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            Destroy(log.GetComponent<Collider>());
+            log.transform.SetParent(root.transform, false);
+            log.transform.localPosition = Vector3.up * 0.15f;
+            log.transform.localRotation = Quaternion.Euler(90f, i * 60f, 0f);
+            log.transform.localScale = new Vector3(0.16f, 0.5f, 0.16f);
+            log.GetComponent<MeshRenderer>().sharedMaterial = _campWoodMat;
+        }
+
+        // Пламя: три неосвещаемых конуса
+        for (int i = 0; i < 3; i++)
+        {
+            var fl = new GameObject("Flame");
+            fl.transform.SetParent(root.transform, false);
+            fl.transform.localPosition = new Vector3(Random.Range(-0.12f, 0.12f), 0.15f, Random.Range(-0.12f, 0.12f));
+            fl.AddComponent<MeshFilter>().sharedMesh = _campFlameMesh;
+            fl.AddComponent<MeshRenderer>().sharedMaterial = _campFlameMat;
+        }
+
+        // Тёплый свет костра (один на группу)
+        var lightGo = new GameObject("FireLight");
+        lightGo.transform.SetParent(root.transform, false);
+        lightGo.transform.localPosition = Vector3.up * 0.5f;
+        var light = lightGo.AddComponent<Light>();
+        light.type = LightType.Point;
+        light.color = new Color(1f, 0.6f, 0.25f);
+        light.range = 7f;
+        light.intensity = 0.9f;
+        light.shadows = LightShadows.None;
+
+        return root;
     }
 
     /// <summary>B-14: смерть караванщика — выбросить груз, если игрок рядом (≤ 6 м), и +2 репутации Нейтралов, если игрок убил врага каравана.</summary>
