@@ -50,14 +50,15 @@ using System.Collections.Generic;
 ///   -caravanresttest — отдых у ночного привала каравана (B-64), сводка [CaravanRestTest].
 ///   -caravanfiretest — костёр на ночном привале каравана (B-65), сводка [CaravanFireTest].
 ///   -banditfleettest — раненый бандит убегает от героя (B-66), сводка [BanditFleetTest].
-/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest], [HerdTest], [QuarryTest], [CityRaidTest], [WolfHuntTest], [OreTest], [ForageTest], [StopRTTest], [OrdersTest], [SelfTest], [SelfTests], [StormTest], [BannerTest], [StormShotTest], [CampRestTest], [RaidHelpTest], [PilgrimMapTest], [CaravanRouteTest], [SpearTest], [CaravanNightTest], [CellOpenTest], [CaravanRestTest], [CaravanFireTest], [BanditFleetTest] в Player.log.
+///   -campfavortest — репутация с фракцией лагеря за его врагов (B-67), сводка [CampFavorTest].
+/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest], [HerdTest], [QuarryTest], [CityRaidTest], [WolfHuntTest], [OreTest], [ForageTest], [StopRTTest], [OrdersTest], [SelfTest], [SelfTests], [StormTest], [BannerTest], [StormShotTest], [CampRestTest], [RaidHelpTest], [PilgrimMapTest], [CaravanRouteTest], [SpearTest], [CaravanNightTest], [CellOpenTest], [CaravanRestTest], [CaravanFireTest], [BanditFleetTest], [CampFavorTest] в Player.log.
 /// </summary>
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _ore, _forage, _stopRt, _orders, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _ore, _forage, _stopRt, _orders, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _oreStep, _forageStep, _stopRtStep, _ordersStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _oreStep, _forageStep, _stopRtStep, _ordersStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep;
     private int _raidHelpRepBefore; // B-56: суммарная репутация до налёта (-raidhelptest)
     private int _selfTestIndex; // B-49: индекс текущего теста в прогоне -selftests
     private float _selfTestTimer; // B-49: таймер до следующего теста
@@ -74,6 +75,7 @@ public class DebugHooks : MonoBehaviour
     private bool _caravanFireAtNight, _caravanFireRegistered; // B-65: состояния для сводки -caravanfiretest
     private Bandit _banditFleetBandit; // B-66: бандит для сводки -banditfleettest
     private float _banditFleetD0;       // B-66: стартовая дистанция герой→бандит
+    private int _campFavorRepBefore;    // B-67: репутация Dustmen до убийства
     private int _cellOpenPrisonersBefore, _cellOpenGoldBefore, _cellOpenRepBefore; // B-63: база для -cellopentest
     private Bandit _cellOpenWitness; // B-63: нейтральный свидетель (проверка, что охрана не стала враждебной)
     private static readonly string[] _selfTestNames = new string[] { "bounty", "ally", "guard", "inn", "poiQuest", "prisonerQuest", "buyPrisoner", "pilgrim", "ambushPay", "treasure", "chiefQuest", "herd", "forage", "orders", "ambush" };
@@ -122,6 +124,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-caravanresttest") _caravanRest = true;
             else if (arg == "-caravanfiretest") _caravanFire = true;
             else if (arg == "-banditfleettest") _banditFleet = true;
+            else if (arg == "-campfavortest") _campFavor = true;
             else if (arg == "-inntest") _inn = true;
             else if (arg == "-poiquesttest") _poiQuest = true;
             else if (arg == "-prisonertest") _prisoner = true;
@@ -149,7 +152,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-raidhelptest") _raidHelp = true;
             else if (arg == "-pilgrimmaptest") _pilgrimMap = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_ore && !_forage && !_stopRt && !_orders && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_banditFleet) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_ore && !_forage && !_stopRt && !_orders && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_banditFleet && !_campFavor) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -271,6 +274,7 @@ public class DebugHooks : MonoBehaviour
         if (_caravanRest) CaravanRestTick();
         if (_caravanFire) CaravanFireTick();
         if (_banditFleet) BanditFleetTick();
+        if (_campFavor) CampFavorTick();
     }
 
     /// <summary>
@@ -2450,6 +2454,50 @@ public class DebugHooks : MonoBehaviour
             bool ok = hpOk && distOk && fleeOk;
             Debug.Log($"[BanditFleetTest] hp={hpPct:0}%, дистанция_выросла={(distOk ? "да" : "нет")} ({_banditFleetD0:0.0}->{d1:0.0} м), бежит={(fleeOk ? "да" : "нет")}, ok={ok}");
             if (bandit != null) Destroy(bandit.gameObject); // уборка — иначе после 12 с бандит атакует героя
+        }
+    }
+
+    /// <summary>
+    /// B-67: репутация с фракцией лагеря за его врагов — найти (или построить) лагерь Dustmen,
+    /// подвести героя в 35 м, заспавнить Шек-бандита в 15 м от лагеря и убить его (killedByPlayer=false —
+    /// OnBanditKilled не срабатывает, работает только репутация B-67 за голову врага): Dustmen 0 -> 1.
+    /// Шаги: 2 с — подготовка + убийство; 6 с — сводка.
+    /// </summary>
+    private void CampFavorTick()
+    {
+        if (_campFavorStep == 0 && _t >= 2f)
+        {
+            _campFavorStep = 1;
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[CampFavorTest] нет игрока — ok=False"); _campFavorStep = 9; return; }
+
+            // Лагерь Dustmen: взять существующий или построить (тир 1)
+            BanditCamp.CampInfo dustmen = null;
+            foreach (var c in BanditCamp.Camps) if (c.faction == Faction.Dustmen) { dustmen = c; break; }
+            if (dustmen == null)
+            {
+                BanditCamp.Build(player.transform.position + Vector3.right * 120f, WorldGenerator.Instance, 1, Faction.Dustmen);
+                foreach (var c in BanditCamp.Camps) if (c.faction == Faction.Dustmen) { dustmen = c; break; }
+            }
+            if (dustmen == null) { Debug.Log("[CampFavorTest] нет лагеря Dustmen — ok=False"); _campFavorStep = 9; return; }
+
+            // Герой — в 35 м от лагеря; Шек-бандит в 15 м от лагеря — убить отладочным уроном
+            MovePlayer(dustmen.center + Vector3.right * 10f);
+            _campFavorRepBefore = Reputation.Get(Faction.Dustmen);
+            var ego = new GameObject("CampFavorTest");
+            ego.transform.position = dustmen.center + Vector3.right * 15f;
+            Bandit.ForceNextFaction(Faction.Shek);
+            var shek = ego.AddComponent<Bandit>();
+            shek.SetHostile(true);
+            shek.TakeDamage(99999f, Vector3.zero, false);
+            Debug.Log($"[CampFavorTest] Шек-бандит убит в 15 м от лагеря Dustmen: репутация до={_campFavorRepBefore}");
+        }
+        else if (_campFavorStep == 1 && _t >= 6f)
+        {
+            _campFavorStep = 2;
+            int repAfter = Reputation.Get(Faction.Dustmen);
+            bool ok = repAfter == _campFavorRepBefore + 1;
+            Debug.Log($"[CampFavorTest] репутация Dustmen {_campFavorRepBefore}->{repAfter}, ok={ok}");
         }
     }
 }

@@ -1087,6 +1087,7 @@ public class Bandit : MonoBehaviour
             _state = State.Dead;
             IsDead = true;
             KillRegistry.Record("bandit", _spawnPos, Level);
+            CheckCampFavor(); // B-67: репутация с фракцией лагеря за голову её врага (герой в 35 м от лагеря)
 
             // B-20: смерть главаря 3-го тира ломает лагерь
             if (_isChieftain)
@@ -1187,6 +1188,36 @@ public class Bandit : MonoBehaviour
         IsDead = true;
         if (_isChieftain) BanditCamp.OnChieftainDead(this); // B-20: после загрузки сейва лагерь остаётся без главаря
         Destroy(gameObject);
+    }
+
+    // B-67: время последнего уведомления о благе лагеря (кулдаун 20 с); -999 — первое уведомление проходит всегда
+    private static float _lastCampFavorNotice = -999f;
+
+    /// <summary>
+    /// B-67: репутация с фракцией лагеря за голову её врага — когда бандит фракции X погибает,
+    /// а герой в 35 м от лагеря фракции Y, враждебной X (FactionRelations.AreHostile):
+    /// Reputation.Add(Y, +1) (не выше +25), уведомление «Фракция Y: +1 репутации за голову врага»
+    /// (не чаще раза в 20 с), лог [Rep]. За нейтралов/своих не даётся (AreHostile их исключает).
+    /// </summary>
+    private void CheckCampFavor()
+    {
+        var camps = BanditCamp.Camps;
+        if (camps == null || camps.Count == 0) return;
+        foreach (var camp in camps)
+        {
+            Faction y = camp.faction;
+            if (y == _faction) continue;                           // не за своих
+            if (!FactionRelations.AreHostile(_faction, y)) continue; // только враждебные (Нейтралы — никогда)
+            if (DistanceFlat(transform.position, camp.center) > 35f) continue;  // труп у лагеря (35 м)
+            if (Reputation.Get(y) >= 25) continue;                   // не выше +25
+            Reputation.Add(y, 1);
+            if (Time.time - _lastCampFavorNotice >= 20f)
+            {
+                _lastCampFavorNotice = Time.time;
+                ControlsHint.Notice($"Фракция {Factions.Russian(y)}: +1 репутации за голову врага");
+            }
+            Debug.Log($"[Rep] фракция {Factions.Id(y)}: +1 репутации за врага {Factions.Id(_faction)}");
+        }
     }
 
     /// <summary>Смерть: падение на бок; труп с лутом лежит минуту (B-17), затем тонет в земле и исчезает.</summary>
