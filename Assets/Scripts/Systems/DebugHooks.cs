@@ -49,14 +49,15 @@ using System.Collections.Generic;
 ///   -cellopentest — клетка открывается при зачистке лагеря (B-63), сводка [CellOpenTest].
 ///   -caravanresttest — отдых у ночного привала каравана (B-64), сводка [CaravanRestTest].
 ///   -caravanfiretest — костёр на ночном привале каравана (B-65), сводка [CaravanFireTest].
-/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest], [HerdTest], [QuarryTest], [CityRaidTest], [WolfHuntTest], [OreTest], [ForageTest], [StopRTTest], [OrdersTest], [SelfTest], [SelfTests], [StormTest], [BannerTest], [StormShotTest], [CampRestTest], [RaidHelpTest], [PilgrimMapTest], [CaravanRouteTest], [SpearTest], [CaravanNightTest], [CellOpenTest], [CaravanRestTest], [CaravanFireTest] в Player.log.
+///   -banditfleettest — раненый бандит убегает от героя (B-66), сводка [BanditFleetTest].
+/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest], [HerdTest], [QuarryTest], [CityRaidTest], [WolfHuntTest], [OreTest], [ForageTest], [StopRTTest], [OrdersTest], [SelfTest], [SelfTests], [StormTest], [BannerTest], [StormShotTest], [CampRestTest], [RaidHelpTest], [PilgrimMapTest], [CaravanRouteTest], [SpearTest], [CaravanNightTest], [CellOpenTest], [CaravanRestTest], [CaravanFireTest], [BanditFleetTest] в Player.log.
 /// </summary>
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _ore, _forage, _stopRt, _orders, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _ore, _forage, _stopRt, _orders, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _oreStep, _forageStep, _stopRtStep, _ordersStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _oreStep, _forageStep, _stopRtStep, _ordersStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep;
     private int _raidHelpRepBefore; // B-56: суммарная репутация до налёта (-raidhelptest)
     private int _selfTestIndex; // B-49: индекс текущего теста в прогоне -selftests
     private float _selfTestTimer; // B-49: таймер до следующего теста
@@ -71,6 +72,8 @@ public class DebugHooks : MonoBehaviour
     private int _forageBushesBefore; // B-61: кустов до теста
     private bool _caravanNightNight, _caravanNightStood, _caravanNightWalks; // B-62: состояния для сводки -caravannighttest
     private bool _caravanFireAtNight, _caravanFireRegistered; // B-65: состояния для сводки -caravanfiretest
+    private Bandit _banditFleetBandit; // B-66: бандит для сводки -banditfleettest
+    private float _banditFleetD0;       // B-66: стартовая дистанция герой→бандит
     private int _cellOpenPrisonersBefore, _cellOpenGoldBefore, _cellOpenRepBefore; // B-63: база для -cellopentest
     private Bandit _cellOpenWitness; // B-63: нейтральный свидетель (проверка, что охрана не стала враждебной)
     private static readonly string[] _selfTestNames = new string[] { "bounty", "ally", "guard", "inn", "poiQuest", "prisonerQuest", "buyPrisoner", "pilgrim", "ambushPay", "treasure", "chiefQuest", "herd", "forage", "orders", "ambush" };
@@ -118,6 +121,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-cellopentest") _cellOpen = true;
             else if (arg == "-caravanresttest") _caravanRest = true;
             else if (arg == "-caravanfiretest") _caravanFire = true;
+            else if (arg == "-banditfleettest") _banditFleet = true;
             else if (arg == "-inntest") _inn = true;
             else if (arg == "-poiquesttest") _poiQuest = true;
             else if (arg == "-prisonertest") _prisoner = true;
@@ -145,7 +149,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-raidhelptest") _raidHelp = true;
             else if (arg == "-pilgrimmaptest") _pilgrimMap = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_ore && !_forage && !_stopRt && !_orders && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_ore && !_forage && !_stopRt && !_orders && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_banditFleet) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -266,6 +270,7 @@ public class DebugHooks : MonoBehaviour
         if (_cellOpen) CellOpenTick();
         if (_caravanRest) CaravanRestTick();
         if (_caravanFire) CaravanFireTick();
+        if (_banditFleet) BanditFleetTick();
     }
 
     /// <summary>
@@ -2403,6 +2408,48 @@ public class DebugHooks : MonoBehaviour
             bool campfireGone = GameObject.Find("CaravanCampfire") == null;
             bool ok = _caravanFireAtNight && _caravanFireRegistered && campfireGone;
             Debug.Log($"[CaravanFireTest] ночью_костёр={(_caravanFireAtNight ? 1 : 0)}, огонь_зарегистрирован={(_caravanFireRegistered ? "да" : "нет")}, утром_костёр={(campfireGone ? 0 : 1)}, ok={ok}");
+        }
+    }
+
+    /// <summary>B-66: горизонтальное расстояние между двумя точками.</summary>
+    private static float FlatDist(Vector3 a, Vector3 b) { Vector3 d = a - b; d.y = 0f; return d.magnitude; }
+
+    /// <summary>
+    /// B-66: раненый бандит убегает от героя — заспавнить враждебного бандита в 5 м от героя, ранить до 12% HP:
+    /// бандит должен 12 с убегать (дистанция до героя растёт, не бьёт). Шаги: 2 с — заспавнить + ранить; 10 с — сводка.
+    /// </summary>
+    private void BanditFleetTick()
+    {
+        if (_banditFleetStep == 0 && _t >= 2f)
+        {
+            _banditFleetStep = 1;
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[BanditFleetTest] нет игрока — ok=False"); _banditFleetStep = 9; return; }
+            var ego = new GameObject("BanditFleetTest");
+            ego.transform.position = player.transform.position + Vector3.right * 5f;
+            Bandit.ForceNextFaction(Faction.Dustmen);
+            var bandit = ego.AddComponent<Bandit>();
+            bandit.SetHostile(true);
+            _banditFleetBandit = bandit;
+            // Ранить до 12% HP (TakeDamage без умножения): урон = 88% от максимума
+            bandit.TakeDamage(bandit.HealthMax * 0.88f, Vector3.zero);
+            _banditFleetD0 = FlatDist(player.transform.position, bandit.transform.position);
+            Debug.Log($"[BanditFleetTest] бандит заспавнен, ранен: hp={bandit.Health / bandit.HealthMax * 100f:0}%, d0={_banditFleetD0:0.0} м");
+        }
+        else if (_banditFleetStep == 1 && _t >= 10f)
+        {
+            _banditFleetStep = 2;
+            var player = GameObject.Find("Player");
+            var bandit = _banditFleetBandit;
+            bool alive = bandit != null && !bandit.IsDead;
+            float hpPct = bandit != null && bandit.HealthMax > 0f ? bandit.Health / bandit.HealthMax * 100f : 0f;
+            float d1 = bandit != null && player != null ? FlatDist(player.transform.position, bandit.transform.position) : 0f;
+            bool hpOk = hpPct >= 11f && hpPct <= 13f;         // 12%
+            bool distOk = alive && d1 > _banditFleetD0 + 1f;  // дистанция выросла
+            bool fleeOk = bandit != null && bandit.IsFleeing;  // бежит
+            bool ok = hpOk && distOk && fleeOk;
+            Debug.Log($"[BanditFleetTest] hp={hpPct:0}%, дистанция_выросла={(distOk ? "да" : "нет")} ({_banditFleetD0:0.0}->{d1:0.0} м), бежит={(fleeOk ? "да" : "нет")}, ok={ok}");
+            if (bandit != null) Destroy(bandit.gameObject); // уборка — иначе после 12 с бандит атакует героя
         }
     }
 }

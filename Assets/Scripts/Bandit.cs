@@ -134,6 +134,8 @@ public class Bandit : MonoBehaviour
 
     private float _health;
     private float _attackCooldown;
+    private float _fleeUntil;         // B-66: время, до которого раненый бандит убегает от героя
+    private float _fleeCooldownUntil; // B-66: время, до которого новый побег запрещён (кулдаун 30 с после побега)
     private float _wanderTimer;
     private Vector3 _wanderTarget;
     private float _legPhase;
@@ -231,6 +233,9 @@ public class Bandit : MonoBehaviour
 
     /// <summary>B-3/B-19: занят ли бандит принудительной точкой (караван, пост у костра).</summary>
     public bool HasForcedTarget => _forcedTarget.HasValue;
+
+    /// <summary>B-66: убегает ли раненый бандит (побег 12 с при HP &lt; 18%); для -banditfleettest.</summary>
+    public bool IsFleeing => Time.time < _fleeUntil;
 
     /// <summary>B-16: ведёт ли бандит отряд налёта (RaidManager).</summary>
     public bool IsRaider => _raid != null;
@@ -682,6 +687,18 @@ public class Bandit : MonoBehaviour
 
         float distToPlayer = _player != null ? DistanceFlat(transform.position, _player.position) : 999f;
 
+        // B-66: раненый бандит убегает из боя — HP < 18% (не главарь/босс), герой в 10 м, кулдаун 30 с:
+        // 12 с убегает от героя (к точке в 18 м от него), не бьёт; потом возвращается к обычному поведению
+        bool fleeing = false;
+        if (!_isBoss && !_isChieftain && _healthMax > 0f && _health > 0f &&
+            _health < 0.18f * _healthMax && distToPlayer <= 10f && Time.time >= _fleeCooldownUntil)
+        {
+            _fleeUntil = Time.time + 12f;
+            _fleeCooldownUntil = _fleeUntil + 30f;
+            Debug.Log($"[Bandit] раненый бежит: hp={_health:0}/{_healthMax:0}, ур.{Level}");
+        }
+        fleeing = Time.time < _fleeUntil;
+
         // B-21: интерес к герою теряется, когда он упал (нокаут/смерть) — цель сбрасывается в
         // AcquireTarget, а после подъёма 12 с фора (как роботы, M19-2)
         if (Knockout.IsDowned || ControlsHint.IsGameOver) _wasDowned = true;
@@ -738,7 +755,21 @@ public class Bandit : MonoBehaviour
         Vector3 moveDir = Vector3.zero;
         float speed = 0f;
 
-        if (_state == State.Wander)
+        // B-66: раненый убегает — бежит от героя (к точке в 18 м от него), не бьёт и не стреляет
+        if (fleeing && _player != null)
+        {
+            Vector3 away = transform.position - _player.position;
+            away.y = 0f;
+            if (away.sqrMagnitude < 0.0001f) away = new Vector3(1f, 0f, 0f);
+            Vector3 toFlee = _player.position + away.normalized * 18f - transform.position;
+            toFlee.y = 0f;
+            if (toFlee.magnitude > 0.7f)
+            {
+                moveDir = toFlee.normalized;
+                speed = Mathf.Min(4.2f, 2.8f + 0.14f * Level);
+            }
+        }
+        else if (_state == State.Wander)
         {
             if (_forcedTarget.HasValue || _raid != null)
                 _wanderTimer = 2f; // караван/налёт: цель не перекручивать
@@ -910,7 +941,7 @@ public class Bandit : MonoBehaviour
         // во время погони бандит смотрит на свою цель (чужак или игрок)
         float targetYaw = _yaw;
         Transform chaseTarget = _targetBandit != null ? _targetBandit.transform : _player;
-        if (_state == State.Chase && chaseTarget != null)
+        if (!fleeing && _state == State.Chase && chaseTarget != null)
         {
             Vector3 toT = chaseTarget.position - transform.position;
             targetYaw = Mathf.Atan2(toT.x, toT.z) * Mathf.Rad2Deg;
