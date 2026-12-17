@@ -51,14 +51,16 @@ using System.Collections.Generic;
 ///   -caravanfiretest — костёр на ночном привале каравана (B-65), сводка [CaravanFireTest].
 ///   -banditfleettest — раненый бандит убегает от героя (B-66), сводка [BanditFleetTest].
 ///   -campfavortest — репутация с фракцией лагеря за его врагов (B-67), сводка [CampFavorTest].
+///   -healertest — странствующий лекарь лечит за 25 золота (B-68), сводка [HealerTest].
+///   -peddlertest — странствующий торговец с ослом (B-69), сводка [PedlarTest].
 /// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest], [HerdTest], [QuarryTest], [CityRaidTest], [WolfHuntTest], [OreTest], [ForageTest], [StopRTTest], [OrdersTest], [SelfTest], [SelfTests], [StormTest], [BannerTest], [StormShotTest], [CampRestTest], [RaidHelpTest], [PilgrimMapTest], [CaravanRouteTest], [SpearTest], [CaravanNightTest], [CellOpenTest], [CaravanRestTest], [CaravanFireTest], [BanditFleetTest], [CampFavorTest] в Player.log.
 /// </summary>
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _ore, _forage, _stopRt, _orders, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _ore, _forage, _stopRt, _orders, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _heal, _pedlar;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _oreStep, _forageStep, _stopRtStep, _ordersStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _oreStep, _forageStep, _stopRtStep, _ordersStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _healStep, _pedlarStep;
     private int _raidHelpRepBefore; // B-56: суммарная репутация до налёта (-raidhelptest)
     private int _selfTestIndex; // B-49: индекс текущего теста в прогоне -selftests
     private float _selfTestTimer; // B-49: таймер до следующего теста
@@ -76,6 +78,8 @@ public class DebugHooks : MonoBehaviour
     private Bandit _banditFleetBandit; // B-66: бандит для сводки -banditfleettest
     private float _banditFleetD0;       // B-66: стартовая дистанция герой→бандит
     private int _campFavorRepBefore;    // B-67: репутация Dustmen до убийства
+    private int _healGoldStart, _healGoldBefore, _healHpBefore; // B-68: золото/HP для -healertest
+    private bool _pedlarTraderOk, _pedlarDonkeyOk, _pedlarMenuOk; // B-69: итоги -peddlertest
     private int _cellOpenPrisonersBefore, _cellOpenGoldBefore, _cellOpenRepBefore; // B-63: база для -cellopentest
     private Bandit _cellOpenWitness; // B-63: нейтральный свидетель (проверка, что охрана не стала враждебной)
     private static readonly string[] _selfTestNames = new string[] { "bounty", "ally", "guard", "inn", "poiQuest", "prisonerQuest", "buyPrisoner", "pilgrim", "ambushPay", "treasure", "chiefQuest", "herd", "forage", "orders", "ambush" };
@@ -125,6 +129,8 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-caravanfiretest") _caravanFire = true;
             else if (arg == "-banditfleettest") _banditFleet = true;
             else if (arg == "-campfavortest") _campFavor = true;
+            else if (arg == "-healertest") _heal = true;
+            else if (arg == "-peddlertest") _pedlar = true;
             else if (arg == "-inntest") _inn = true;
             else if (arg == "-poiquesttest") _poiQuest = true;
             else if (arg == "-prisonertest") _prisoner = true;
@@ -152,7 +158,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-raidhelptest") _raidHelp = true;
             else if (arg == "-pilgrimmaptest") _pilgrimMap = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_ore && !_forage && !_stopRt && !_orders && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_banditFleet && !_campFavor) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_ore && !_forage && !_stopRt && !_orders && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_banditFleet && !_campFavor && !_heal && !_pedlar) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -275,6 +281,8 @@ public class DebugHooks : MonoBehaviour
         if (_caravanFire) CaravanFireTick();
         if (_banditFleet) BanditFleetTick();
         if (_campFavor) CampFavorTick();
+        if (_heal) HealTick();
+        if (_pedlar) PedlarTick();
     }
 
     /// <summary>
@@ -2498,6 +2506,84 @@ public class DebugHooks : MonoBehaviour
             int repAfter = Reputation.Get(Faction.Dustmen);
             bool ok = repAfter == _campFavorRepBefore + 1;
             Debug.Log($"[CampFavorTest] репутация Dustmen {_campFavorRepBefore}->{repAfter}, ok={ok}");
+        }
+    }
+
+    /// <summary>
+    /// B-68: странствующий лекарь — заспавнить в 2.5 м от героя, ранить (30 урона), оплатить лечение
+    /// (золото −25, HP полное, раны сняты), затем ранить снова без золота — отказ без траты и без лечения.
+    /// </summary>
+    private void HealTick()
+    {
+        if (_healStep == 0 && _t >= 2f)
+        {
+            _healStep = 1;
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[HealerTest] нет игрока — ok=False"); _healStep = 9; return; }
+            var mgr = FindObjectOfType<WanderingHealer>();
+            if (mgr == null) { WanderingHealer.Ensure(); mgr = FindObjectOfType<WanderingHealer>(); }
+            bool spawned = mgr != null && mgr.DebugSpawnNearHero(2.5f);
+            var combat = player.GetComponent<SwordCombat>();
+            if (!spawned || combat == null) { Debug.Log("[HealerTest] лекарь не появился — ok=False"); _healStep = 9; return; }
+
+            _healGoldStart = Inventory.Get("золото");
+            Inventory.Add("золото", 100);
+            combat.TakeDamage(30f, null);
+            _healHpBefore = Mathf.RoundToInt(combat.Health);
+            _healGoldBefore = Inventory.Get("золото");
+            bool treated = WanderingHealer.TryTreat(player.transform.position);
+            int goldAfter = Inventory.Get("золото");
+            float hpAfter = combat.Health;
+            bool treatOk = treated && goldAfter == _healGoldBefore - 25 && hpAfter >= combat.MaxHealth - 0.5f && !Wounds.AnyWound;
+
+            // Отказ без золота: снова раним, обнуляем золото — лекарь не лечит и не берёт денег
+            combat.TakeDamage(30f, null);
+            float hpWounded = combat.Health;
+            int goldNow = Inventory.Get("золото");
+            if (goldNow > 0) Inventory.Remove("золото", goldNow);
+            bool refused = !WanderingHealer.TryTreat(player.transform.position);
+            bool refuseOk = refused && Inventory.Get("золото") == 0 && combat.Health <= hpWounded + 0.01f;
+
+            Debug.Log($"[HealerTest] золото {_healGoldBefore}->{goldAfter} (−25), hp {_healHpBefore}->{hpAfter:0} (полное), раны={(Wounds.AnyWound ? 1 : 0)}, отказ_без_золота={(refuseOk ? "да" : "нет")}, ok={treatOk && refuseOk}");
+
+            // Прибрать за тестом: вернуть золото/здоровье героя и убрать лекаря
+            if (Inventory.Get("золото") == 0) Inventory.Add("золото", _healGoldStart, false);
+            combat.RefillHealth();
+            Wounds.CureAll();
+            if (mgr != null) mgr.DebugDespawn();
+        }
+    }
+
+    /// <summary>B-69: коробейник с ослом — заспавнить в 2.5 м от героя, проверить Trader, осла и открытие меню.</summary>
+    private void PedlarTick()
+    {
+        if (_pedlarStep == 0 && _t >= 2f)
+        {
+            _pedlarStep = 1;
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[PedlarTest] нет игрока — ok=False"); _pedlarStep = 9; return; }
+            var mgr = FindObjectOfType<WanderingPedlar>();
+            if (mgr == null) { WanderingPedlar.Ensure(); mgr = FindObjectOfType<WanderingPedlar>(); }
+            if (mgr != null) mgr.DebugSpawnNearHero(2.5f);
+
+            var pedlar = GameObject.Find("WanderingPedlar");
+            var trader = pedlar != null ? pedlar.GetComponent<Trader>() : null;
+            _pedlarTraderOk = trader != null;
+            _pedlarDonkeyOk = GameObject.Find("PedlarDonkey") != null;
+            _pedlarMenuOk = false;
+            if (trader != null)
+            {
+                var f = typeof(Trader).GetField("_menuOpen", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                if (f != null)
+                {
+                    f.SetValue(trader, true);
+                    _pedlarMenuOk = (bool)f.GetValue(trader);
+                    f.SetValue(trader, false);
+                }
+            }
+            bool ok = _pedlarTraderOk && _pedlarDonkeyOk && _pedlarMenuOk;
+            Debug.Log($"[PedlarTest] коробейник={(_pedlarTraderOk ? "да" : "нет")}, осёл={(_pedlarDonkeyOk ? "да" : "нет")}, меню={(_pedlarMenuOk ? "да" : "нет")}, ok={ok}");
+            if (mgr != null) mgr.DebugDespawn();
         }
     }
 }
