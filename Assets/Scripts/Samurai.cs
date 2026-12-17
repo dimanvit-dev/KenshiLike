@@ -46,6 +46,7 @@ public class Samurai : MonoBehaviour
     private float _attackT = -1f;                 // время с начала удара (-1 = не бьёт)
     private int _lastStepIdx;                      // индекс шага для звука подошв
     private float _attackDuration = 0.55f;         // задаётся SwordCombat под скорость оружия
+    private bool _heavyAttack;                     // M29: сильный удар (X) — отдельная, более тяжёлая дуга
     private float _comboDir = 1f;                  // сторона диагонали в комбо
     private Transform _sword;                      // клинок (для диагностики направления удара)
     private string _weaponVisualId;                // модель какого оружия сейчас в руке
@@ -137,9 +138,10 @@ public class Samurai : MonoBehaviour
     /// замаха: она задаётся скоростью оружия, поэтому попадание всегда приходится
     /// на проход лезвия, а не на начало анимации.
     /// </summary>
-    public void TriggerAttack(float duration = 0.55f)
+    public void TriggerAttack(float duration = 0.55f, bool heavy = false)
     {
         _attackDuration = Mathf.Clamp(duration, 0.30f, 0.90f);
+        _heavyAttack = heavy;       // M29: сильный удар — замах выше, корпус и бёдра разворачиваются сильнее
         _attackT = 0f; // быстрый повторный удар перехватывает замах, а не ждёт конца
         _comboDir = -_comboDir; // следующий удар — по другой диагонали
         _swingLogged = false;
@@ -646,12 +648,19 @@ public class Samurai : MonoBehaviour
             // герою в спину, и клинок должен читаться сбоку от силуэта, а не пропадать за телом.
             Vector3 uIdle = new Vector3(0.22f, -1f, 0.05f);
             Vector3 fIdle = new Vector3(0.10f, -1f, -0.16f);
-            Vector3 uWind = new Vector3(0.30f, 0.35f, -0.88f);   // плечо вперёд-вверх (риг: вперёд = −Z)
-            Vector3 fWind = new Vector3(-0.10f, 0.72f, -0.68f);  // клинок поднят вперёд-вверх, перед героем
-            Vector3 uCut = new Vector3(0.10f, -0.18f, -0.86f);   // рука выносится вперёд-вниз (риг развёрнут на 180°: вперёд = локальная −Z)
-            Vector3 fCut = new Vector3(-0.56f, -0.46f, -0.56f);  // клинок рубит вниз-влево-вперёд
-            Vector3 uFollow = new Vector3(-0.44f, -0.54f, -0.46f);
-            Vector3 fFollow = new Vector3(-0.66f, -0.54f, -0.24f);
+            // M29: сильный удар — отдельная, более тяжёлая дуга: замах выше над головой,
+            // рубящий проход круче вниз, проводка глубже; обычный удар без изменений.
+            Vector3 uWind = _heavyAttack ? new Vector3(0.10f, 0.55f, -0.82f) : new Vector3(0.30f, 0.35f, -0.88f);   // плечо вперёд-вверх (риг: вперёд = −Z)
+            Vector3 fWind = _heavyAttack ? new Vector3(-0.22f, 0.82f, -0.52f) : new Vector3(-0.10f, 0.72f, -0.68f); // клинок поднят вперёд-вверх, перед героем
+            Vector3 uCut = _heavyAttack ? new Vector3(0.04f, -0.52f, -0.84f) : new Vector3(0.10f, -0.18f, -0.86f);   // рука выносится вперёд-вниз (риг развёрнут на 180°: вперёд = локальная −Z)
+            Vector3 fCut = _heavyAttack ? new Vector3(-0.22f, -0.74f, -0.64f) : new Vector3(-0.56f, -0.46f, -0.56f); // клинок рубит вниз-влево-вперёд
+            Vector3 uFollow = _heavyAttack ? new Vector3(-0.22f, -0.72f, -0.62f) : new Vector3(-0.44f, -0.54f, -0.46f);
+            Vector3 fFollow = _heavyAttack ? new Vector3(-0.40f, -0.76f, -0.48f) : new Vector3(-0.66f, -0.54f, -0.24f);
+
+            float yawW = _heavyAttack ? 16f : 10f, yawC = _heavyAttack ? -26f : -18f, yawF = _heavyAttack ? -30f : -22f;
+            float leanW = _heavyAttack ? -10f : -5f, leanC = _heavyAttack ? 19f : 12f, leanF = _heavyAttack ? 13f : 8f;
+            float shiftW = _heavyAttack ? -0.07f : -0.05f, shiftC = _heavyAttack ? 0.12f : 0.08f, shiftF = _heavyAttack ? 0.09f : 0.06f;
+            float sideW = _heavyAttack ? 6f : 4f, sideC = _heavyAttack ? -8f : -6f, sideF = _heavyAttack ? -10f : -8f;
 
             Vector3 upper, fore;
             float torsoYaw, hipsYaw, lean, hipShift, sideLean;
@@ -661,11 +670,11 @@ public class Samurai : MonoBehaviour
                 float u = EaseOutCubic(t / WindupEnd);
                 upper = Vector3.Slerp(uIdle, uWind, u);
                 fore = Vector3.Slerp(fIdle, fWind, u);
-                torsoYaw = Mathf.Lerp(0f, 10f, u);
-                hipsYaw = Mathf.Lerp(0f, 4f, u);
-                lean = Mathf.Lerp(0f, -5f, u);
-                hipShift = Mathf.Lerp(0f, -0.05f, u);
-                sideLean = Mathf.Lerp(0f, 4f, u);
+                torsoYaw = Mathf.Lerp(0f, yawW, u);
+                hipsYaw = Mathf.Lerp(0f, yawW * 0.4f, u);
+                lean = Mathf.Lerp(0f, leanW, u);
+                hipShift = Mathf.Lerp(0f, shiftW, u);
+                sideLean = Mathf.Lerp(0f, sideW, u);
             }
             else if (t < CutEnd)
             {
@@ -674,33 +683,33 @@ public class Samurai : MonoBehaviour
                 float hips = EaseOutQuad(Mathf.Clamp01(u * 1.6f));
                 upper = Vector3.Slerp(uWind, uCut, swing);
                 fore = Vector3.Slerp(fWind, fCut, swing);
-                torsoYaw = Mathf.Lerp(10f, -18f, Mathf.Clamp01(u * 1.15f));
-                hipsYaw = Mathf.Lerp(4f, -8f, hips);
-                lean = Mathf.Lerp(-5f, 12f, swing);
-                hipShift = Mathf.Lerp(-0.05f, 0.08f, hips);
-                sideLean = Mathf.Lerp(4f, -6f, hips);
+                torsoYaw = Mathf.Lerp(yawW, yawC, Mathf.Clamp01(u * 1.15f));
+                hipsYaw = Mathf.Lerp(yawW * 0.4f, yawC * 0.45f, hips);
+                lean = Mathf.Lerp(leanW, leanC, swing);
+                hipShift = Mathf.Lerp(shiftW, shiftC, hips);
+                sideLean = Mathf.Lerp(sideW, sideC, hips);
             }
             else if (t < FollowEnd)
             {
                 float u = EaseOutQuad((t - CutEnd) / (FollowEnd - CutEnd));
                 upper = Vector3.Slerp(uCut, uFollow, u);
                 fore = Vector3.Slerp(fCut, fFollow, u);
-                torsoYaw = Mathf.Lerp(-18f, -22f, u);
-                hipsYaw = Mathf.Lerp(-8f, -10f, u);
-                lean = Mathf.Lerp(12f, 8f, u);
-                hipShift = Mathf.Lerp(0.08f, 0.06f, u);
-                sideLean = Mathf.Lerp(-6f, -8f, u);
+                torsoYaw = Mathf.Lerp(yawC, yawF, u);
+                hipsYaw = Mathf.Lerp(yawC * 0.45f, yawF * 0.45f, u);
+                lean = Mathf.Lerp(leanC, leanF, u);
+                hipShift = Mathf.Lerp(shiftC, shiftF, u);
+                sideLean = Mathf.Lerp(sideC, sideF, u);
             }
             else
             {
                 float u = EaseInOutSine((t - FollowEnd) / (1f - FollowEnd));
                 upper = Vector3.Slerp(uFollow, uIdle, u);
                 fore = Vector3.Slerp(fFollow, fIdle, u);
-                torsoYaw = Mathf.Lerp(-22f, 0f, u);
-                hipsYaw = Mathf.Lerp(-10f, 0f, u);
-                lean = Mathf.Lerp(8f, 0f, u);
-                hipShift = Mathf.Lerp(0.06f, 0f, u);
-                sideLean = Mathf.Lerp(-8f, 0f, u);
+                torsoYaw = Mathf.Lerp(yawF, 0f, u);
+                hipsYaw = Mathf.Lerp(yawF * 0.45f, 0f, u);
+                lean = Mathf.Lerp(leanF, 0f, u);
+                hipShift = Mathf.Lerp(shiftF, 0f, u);
+                sideLean = Mathf.Lerp(sideF, 0f, u);
             }
 
             // Комбо: каждый следующий удар — по другой диагонали
@@ -724,14 +733,15 @@ public class Samurai : MonoBehaviour
             _hips.localRotation = Quaternion.Euler(0f, hipsYaw, 0f);
             _head.localRotation = Quaternion.Euler(-torsoYaw * 0.10f + lean * 0.25f, -torsoYaw * 0.45f, 0f);
 
-            // Стойка: колени чуть сгибаются, бёдра просаживаются в фазе разреза
+            // Стойка: колени чуть сгибаются, бёдра просаживаются в фазе разреза (сильный удар — глубже)
             float stance = Mathf.Sin(t * Mathf.PI);
-            _kneeL.localRotation = Quaternion.Euler(bendL + 10f * stance, 0f, 0f);
-            _kneeR.localRotation = Quaternion.Euler(bendR + 14f * stance, 0f, 0f);
+            float stanceKnee = _heavyAttack ? 1.5f : 1f;
+            _kneeL.localRotation = Quaternion.Euler(bendL + 10f * stance * stanceKnee, 0f, 0f);
+            _kneeR.localRotation = Quaternion.Euler(bendR + 14f * stance * stanceKnee, 0f, 0f);
 
             Vector3 hipsPos = _hips.localPosition;
             hipsPos.z = hipShift;
-            hipsPos.y -= stance * 0.035f;
+            hipsPos.y -= stance * (_heavyAttack ? 0.06f : 0.035f);
             _hips.localPosition = hipsPos;
 
             // Диагностика направления удара: куда смотрит клинок относительно «вперёд»
@@ -745,7 +755,8 @@ public class Samurai : MonoBehaviour
                 Vector3 rigLocal = _hips.InverseTransformPoint(tip);
                 Debug.Log($"[Rig] удар: клинок впереди = {dot:0.00}, " +
                           $"upper=({upper.x:0.00},{upper.y:0.00},{upper.z:0.00}), " +
-                          $"tipRig=({rigLocal.x:0.00},{rigLocal.y:0.00},{rigLocal.z:0.00}), t={t:0.00}");
+                          $"tipRig=({rigLocal.x:0.00},{rigLocal.y:0.00},{rigLocal.z:0.00}), t={t:0.00}" +
+                          (_heavyAttack ? " (сильный)" : ""));
             }
         }
 

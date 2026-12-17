@@ -40,6 +40,7 @@ public class SwordCombat : MonoBehaviour
     private float _pendingHit = -1f;
     private bool _hitApplied;
     private bool _heavy;
+    private float _swingCutAt = -1f;   // M29: время свиста рубящего прохода
     private float _swimNoticeAt = -10f;
     private Knockout _knockout;
 
@@ -88,6 +89,17 @@ public class SwordCombat : MonoBehaviour
     private void Update()
     {
         _cooldown -= Time.deltaTime;
+
+        // M29: свист клинка на рубящем проходе (замах 0.28 → проход): сильный удар — ниже и тяжелее
+        if (_swingCutAt > 0f && Time.time >= _swingCutAt)
+        {
+            _swingCutAt = -1f;
+            Vector3 cutPos = transform.position + transform.forward * 0.8f + Vector3.up;
+            if (_heavy)
+                GameAudio.PlayAt(cutPos, GameAudio.SwingHeavy, 0.78f, 0.82f);
+            else
+                GameAudio.PlayAt(cutPos, GameAudio.Swing, 0.50f, Random.Range(1.0f, 1.12f));
+        }
 
         // Без сознания герой не действует: ни блока, ни ударов, ни реген
         if (Knockout.IsDowned)
@@ -164,9 +176,11 @@ public class SwordCombat : MonoBehaviour
         _hitApplied = false;
         _ignoreFacing = ignoreFacing;
 
-        if (_samurai != null) _samurai.TriggerAttack(duration);
+        if (_samurai != null) _samurai.TriggerAttack(duration, heavy);
+        // M29: тихий вдох замаха; основной свист — на рубящем проходе (см. Update), у сильного удара свой клип
+        _swingCutAt = Time.time + duration * 0.28f;
         GameAudio.PlayAt(transform.position + Vector3.up, GameAudio.Swing,
-                         heavy ? 0.70f : 0.45f, heavy ? 0.80f : Random.Range(0.92f, 1.08f));
+                         heavy ? 0.30f : 0.22f, heavy ? 0.78f : Random.Range(1.15f, 1.25f));
         return true;
     }
 
@@ -205,10 +219,14 @@ public class SwordCombat : MonoBehaviour
             // M24: удар в спину из скрытности — усиленный урон
             float wolfDealt = Stealth.IsBackstab(transform, wolf.transform)
                 ? Stealth.RegisterBackstab(damage, wolf.transform) : damage;
+            bool wolfAlive = !wolf.IsDead;
             wolf.TakeDamage(wolfDealt, transform.position);
             HitsLanded++;
             Equipment.WearWeapon(0.0035f);
-            GameAudio.PlayAt(wolf.transform.position + Vector3.up * 0.6f, GameAudio.Hit, 0.5f, Random.Range(0.9f, 1.1f));
+            // M29: удар по плоти — глухой шлепок; добитый волк — визг
+            GameAudio.PlayAt(wolf.transform.position + Vector3.up * 0.6f, GameAudio.FleshHit, 0.62f, Random.Range(0.92f, 1.08f));
+            if (wolfAlive && wolf.IsDead)
+                GameAudio.PlayAt(wolf.transform.position + Vector3.up * 0.7f, GameAudio.WolfYelp, 0.65f, Random.Range(0.9f, 1.1f));
             DamagePopup.Show(wolf.transform.position + Vector3.up * 0.8f, wolfDealt, wolfDealt > damage);
             ThirdPersonCamera.Shake(0.05f);
 
@@ -256,7 +274,11 @@ public class SwordCombat : MonoBehaviour
             Equipment.WearWeapon(0.0035f);
             DamagePopup.Show(bandit.transform.position + Vector3.up * 1.4f, dealt, crit || backstab);
             ThirdPersonCamera.Shake(crit ? 0.12f : 0.06f);
-            GameAudio.PlayAt(bandit.transform.position + Vector3.up * 1.0f, GameAudio.Hit, 0.5f, Random.Range(0.9f, 1.1f));
+            // M29: лязг брони + глухой удар по телу; смерть — предсмертный выдох
+            GameAudio.PlayAt(bandit.transform.position + Vector3.up * 1.0f, GameAudio.Hit, 0.45f, Random.Range(0.95f, 1.1f));
+            GameAudio.PlayAt(bandit.transform.position + Vector3.up * 0.9f, GameAudio.FleshHit, 0.38f, Random.Range(0.95f, 1.05f));
+            if (wasAlive && bandit.IsDead)
+                GameAudio.PlayAt(bandit.transform.position + Vector3.up * 1.1f, GameAudio.Death, 0.72f, Random.Range(0.9f, 1.05f));
 
             Stats.AddXp(Stats.Kind.SwordSkill, xpSwordHit);
             Stats.AddXp(Stats.Kind.Strength, xpStrengthHit);
@@ -295,12 +317,17 @@ public class SwordCombat : MonoBehaviour
             bool backstab = Stealth.IsBackstab(transform, robot.transform);
             if (backstab) dealt = Stealth.RegisterBackstab(dealt, robot.transform);
 
+            bool robotAlive = !robot.IsDead;
             robot.TakeDamage(dealt, transform.position, true);
             HitsLanded++;
             Equipment.WearWeapon(0.0035f);
             DamagePopup.Show(robot.transform.position + Vector3.up * 1.5f, dealt, crit || backstab);
             ThirdPersonCamera.Shake(crit ? 0.12f : 0.06f);
+            // M29: металлический лязг + короткий разряд робота
             GameAudio.PlayAt(robot.transform.position + Vector3.up * 1.0f, GameAudio.Hit, 0.5f, 0.75f);
+            GameAudio.PlayAt(robot.transform.position + Vector3.up * 1.1f, GameAudio.RobotZap, 0.45f, Random.Range(0.95f, 1.08f));
+            if (robotAlive && robot.IsDead)
+                GameAudio.PlayAt(robot.transform.position + Vector3.up, GameAudio.RobotZap, 0.55f, 0.65f);
 
             Stats.AddXp(Stats.Kind.SwordSkill, xpSwordHit);
             Stats.AddXp(Stats.Kind.Strength, xpStrengthHit);
@@ -399,7 +426,8 @@ public class SwordCombat : MonoBehaviour
             }
             ControlsHint.Notice("Парирование!");
             ThirdPersonCamera.Shake(0.20f);
-            GameAudio.PlayAt(transform.position + Vector3.up, GameAudio.Hit, 0.75f, 1.7f);
+            // M29: парирование — собственный высокий звон (а не удар молотом)
+            GameAudio.PlayAt(transform.position + Vector3.up, GameAudio.Parry, 0.85f, Random.Range(0.97f, 1.05f));
             BloodFX.Burst(transform.position + transform.forward * 0.7f + Vector3.up * 1.1f,
                           new Color(1f, 0.85f, 0.45f), 10, 2.2f);
         }
@@ -412,6 +440,7 @@ public class SwordCombat : MonoBehaviour
         else
         {
             GameAudio.PlayAt(transform.position + Vector3.up, GameAudio.Thud, 0.45f, 1.15f);
+            GameAudio.PlayAt(transform.position + Vector3.up, GameAudio.FleshHit, 0.45f, 1.0f); // M29: плоть + глухой удар
             ThirdPersonCamera.Shake(0.10f);
 
             // Пропущенный тяжёлый удар может перебить руку или ногу (Kenshi)

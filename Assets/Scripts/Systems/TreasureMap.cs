@@ -68,8 +68,11 @@ public class TreasureMap : MonoBehaviour
         var player = GameObject.Find("Player");
         if (player == null) return;
 
-        // Открытие: подход (2 м) или F один раз
-        float dist = Vector3.Distance(player.transform.position, _treasurePos);
+        // Открытие: подход (2 м) или F один раз.
+        // M29: дистанция по горизонтали — клад на склоне открывается, даже если рельеф выше/ниже героя.
+        float dxT = player.transform.position.x - _treasurePos.x;
+        float dzT = player.transform.position.z - _treasurePos.z;
+        float dist = Mathf.Sqrt(dxT * dxT + dzT * dzT);
         bool opened = false;
 
         if (dist <= 2f)

@@ -14,12 +14,13 @@ public class Ambience : MonoBehaviour
     [SerializeField] private float windVolume = 0.30f;
     [SerializeField] private float droneVolume = 0.14f;
     [SerializeField] private float battleVolume = 0.30f;
+    [SerializeField] private float nightVolume = 0.12f;  // M29: ночной слой (сверчки/стрекот)
 
     [Header("Тревога")]
     [SerializeField] private float threatRadius = 26f;   // с этой дистанции начинается бой
     [SerializeField] private float threatSmoothing = 1.5f;
 
-    private AudioSource _wind, _drone, _battle;
+    private AudioSource _wind, _drone, _battle, _night;
     private float _scanTimer;
     private float _threat;
     private DayNightCycle _dayNight;
@@ -32,6 +33,7 @@ public class Ambience : MonoBehaviour
         _wind = CreateLoop("AmbienceWind", MakeWindClip(8f), windVolume);
         _drone = CreateLoop("AmbienceDrone", MakeDroneClip(8f), droneVolume);
         _battle = CreateLoop("AmbienceBattle", MakeBattleClip(2f), 0f);
+        _night = CreateLoop("AmbienceNight", MakeNightClip(6f), 0f); // M29: ночной слой появляется с темнотой
     }
 
     private AudioSource CreateLoop(string name, AudioClip clip, float volume)
@@ -64,6 +66,8 @@ public class Ambience : MonoBehaviour
         if (_dayNight == null) _dayNight = FindObjectOfType<DayNightCycle>();
         float storm = _dayNight != null && _dayNight.IsStorm ? 1f : 0f;
         if (_wind != null) _wind.volume = Mathf.Lerp(_wind.volume, windVolume * (1f + storm * 1.4f), 0.2f);
+        // M29: ночью просыпается стрекот сверчков, днём стихает
+        if (_night != null) _night.volume = Mathf.Lerp(_night.volume, DayNightCycle.IsNight ? nightVolume : 0f, 0.15f);
     }
 
     private static float NearestHostileDistance()
@@ -156,6 +160,34 @@ public class Ambience : MonoBehaviour
         if (dt < 0f || dt > 0.25f) return 0f;
         float env = Mathf.Exp(-dt * 22f);
         return (Mathf.Sin(2f * Mathf.PI * 48f * dt) * 0.8f + (Random.value * 2f - 1f) * 0.15f) * env;
+    }
+
+    /// <summary>M29: ночной слой — стрекот сверчков и тихий ночной ветер (локальный System.Random, детерминированно).</summary>
+    private static AudioClip MakeNightClip(float seconds)
+    {
+        int len = Mathf.CeilToInt(seconds * Rate);
+        var data = new float[len];
+        var rng = new System.Random(9091);
+        float lp = 0f;
+
+        for (int i = 0; i < len; i++)
+        {
+            float t = i / (float)Rate;
+            float noise = (float)(rng.NextDouble() * 2.0 - 1.0);
+            lp += (noise - lp) * 0.03f;
+            float chirpPhase = t % 1.1f;
+            float chirp = 0f;
+            if (chirpPhase < 0.36f)
+            {
+                float pulse = Mathf.Sin(2f * Mathf.PI * 28f * chirpPhase);
+                if (pulse > 0.3f)
+                    chirp = Mathf.Sin(2f * Mathf.PI * 4300f * t) * 0.12f * (0.5f + 0.5f * (chirpPhase / 0.36f));
+            }
+            data[i] = Mathf.Clamp(lp * 0.5f + chirp, -1f, 1f) * 0.55f;
+        }
+
+        CrossfadeLoop(data, Rate / 2);
+        return MakeClip("AmbienceNightClip", data);
     }
 
     /// <summary>Кроссфейд хвоста в начало: петля без щелчка.</summary>
