@@ -45,6 +45,9 @@ public class Robot : MonoBehaviour
     public static void ForceNextKind(RobotKind kind) { _forcedKind = kind; }
     public static void ForceNextBoss() { _forcedBoss = true; }
 
+    // B-70: кулдаун звука RobotZap при получении урона (чтобы не спамить)
+    private static float _lastZapSound = -999f;
+
     private enum State { Wander, Chase, Dead }
 
     private static readonly Dictionary<Color, Material> _materials = new Dictionary<Color, Material>();
@@ -565,6 +568,7 @@ public class Robot : MonoBehaviour
             _playerCombat.TakeDamage(_damage, gameObject);
         ThirdPersonCamera.Shake(0.07f);
         GameAudio.PlayAt(transform.position + Vector3.up, GameAudio.Hit, 0.5f, 0.7f);
+        GameAudio.PlayAt(transform.position + Vector3.up, GameAudio.RobotZap, 0.45f, Random.Range(0.85f, 1.0f)); // B-70: звук энергетического удара
     }
 
     /// <summary>Выстрел энергозарядом из визора: чуть слабее удара клинком.</summary>
@@ -656,6 +660,13 @@ public class Robot : MonoBehaviour
     {
         if (_state == State.Dead) return;
         _health -= amount;
+
+        // B-70: звук энергетического повреждения, кулдаун 0.15 с
+        if (Time.time - _lastZapSound >= 0.15f)
+        {
+            _lastZapSound = Time.time;
+            GameAudio.PlayAt(transform.position + Vector3.up, GameAudio.RobotZap, 0.35f, Random.Range(1.0f, 1.15f));
+        }
 
         if (fromPos != Vector3.zero)
         {

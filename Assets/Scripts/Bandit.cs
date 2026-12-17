@@ -70,6 +70,9 @@ public class Bandit : MonoBehaviour
     /// <summary>B-60: дальность удара копейщика по игроку (м).</summary>
     public const float SpearReach = 2.8f;
 
+    // B-70: кулдаун звука FleshHit при получении урона (чтобы не спамить при множественных попаданиях)
+    private static float _lastFleshHitSound = -999f;
+
     // B-30: бывший пленник — можно нанять бесплатно, уровень = тир лагеря + 1
     private bool _exPrisoner;
     public bool ExPrisoner => _exPrisoner;
@@ -851,6 +854,9 @@ public class Bandit : MonoBehaviour
                         {
                             _attackCooldown = _isSpearman ? 1.2f * 1.35f : 1.2f; // B-60: копейщик — задержка ×1.35
                             _swingT = 0f;
+                            GameAudio.PlayAt(transform.position + Vector3.up, GameAudio.Swing, 
+                                _isChieftain ? 0.4f : (_isSpearman ? 0.30f : 0.32f), 
+                                _isSpearman ? 0.85f : Random.Range(0.9f, 1.05f)); // B-70: звук замаха
                             HitPlayer();
                         }
                     }
@@ -891,6 +897,9 @@ public class Bandit : MonoBehaviour
                     {
                         _attackCooldown = _isSpearman ? 1.2f * 1.35f : 1.2f; // B-60: копейщик — задержка ×1.35
                         _swingT = 0f;
+                        GameAudio.PlayAt(transform.position + Vector3.up, GameAudio.Swing, 
+                            _isChieftain ? 0.4f : (_isSpearman ? 0.30f : 0.32f), 
+                            _isSpearman ? 0.85f : Random.Range(0.9f, 1.05f)); // B-70: звук замаха
                         if (_targetBandit != null)
                         {
                             // междоусобица: урон фракционеру, прогресс игрока не растёт
@@ -1049,6 +1058,7 @@ public class Bandit : MonoBehaviour
             Debug.Log("[Storm] выстрел в бурю: разброс");
         }
 
+        GameAudio.PlayAt(transform.position + Vector3.up * 1.5f, GameAudio.BowShot, 0.5f, Random.Range(0.95f, 1.05f)); // B-70: звук выстрела
         Arrow.Fire(transform.position + Vector3.up * 1.5f, dir, gameObject);
     }
 
@@ -1069,6 +1079,13 @@ public class Bandit : MonoBehaviour
         if (_state == State.Dead) return;
         _health -= amount;
 
+        // B-70: звук получения урона (FleshHit), кулдаун 0.15 с чтобы не спамить
+        if (Time.time - _lastFleshHitSound >= 0.15f)
+        {
+            _lastFleshHitSound = Time.time;
+            GameAudio.PlayAt(transform.position + Vector3.up, GameAudio.FleshHit, 0.30f, Random.Range(0.95f, 1.05f));
+        }
+
         // отброс от атакующего + короткое оглушение
         if (fromPos != Vector3.zero)
         {
@@ -1084,6 +1101,7 @@ public class Bandit : MonoBehaviour
 
         if (_health <= 0f)
         {
+            GameAudio.PlayAt(transform.position + Vector3.up, GameAudio.Death, 0.65f, Random.Range(0.9f, 1.05f)); // B-70: звук смерти
             _state = State.Dead;
             IsDead = true;
             KillRegistry.Record("bandit", _spawnPos, Level);
