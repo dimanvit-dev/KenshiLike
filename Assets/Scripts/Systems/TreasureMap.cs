@@ -110,6 +110,7 @@ public class TreasureMap : MonoBehaviour
 
         ControlsHint.Notice($"Клад найден: +{gold} золота");
         Debug.Log($"[Treasure] клад открыт: +{gold} золота");
+        WorldSoundsManager.PlayLootCoin(transform.position); // B-71: звон монет
 
         _treasureHidden = false;
         Waypoint.Clear();

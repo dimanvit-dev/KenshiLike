@@ -59,6 +59,7 @@ public class GameBootstrap : MonoBehaviour
         WildHerd.Ensure(); // B-40: дикие вьючные животные
         CityRaidManager.Ensure(); // B-42: налёты на города
         Forage.Ensure(); // B-45: травы пустоши (сбор бинтов)
+        WorldSounds.Ensure(); // B-71: звуки мира (костры, наковальни, добыча, стрелы)
         WanderingHealer.Ensure(); // B-68: странствующий лекарь (случайное событие)
         WanderingPedlar.Ensure(); // B-69: странствующий торговец-коробейник с ослом
         var treasureGo = new GameObject("TreasureMap"); treasureGo.AddComponent<TreasureMap>(); // B-36: карта сокровищ
