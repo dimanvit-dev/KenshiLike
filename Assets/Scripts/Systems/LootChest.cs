@@ -43,6 +43,7 @@ public class LootChest : MonoBehaviour
 
         ControlsHint.Notice($"Сундук открыт: +{gold} золота");
         GameAudio.PlayAt(transform.position, GameAudio.Hit, 0.6f, 1.2f);
+        WorldSoundsManager.PlayLootCoin(transform.position); // B-71: звон монет
 
         // Визуальный эффект: сундук "открывается" — уменьшаем и 사라емся
         StartCoroutine(FadeOut());

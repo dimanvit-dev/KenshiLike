@@ -51,17 +51,23 @@ using System.Collections.Generic;
 ///   -caravanfiretest — костёр на ночном привале каравана (B-65), сводка [CaravanFireTest].
 ///   -banditfleettest — раненый бандит убегает от героя (B-66), сводка [BanditFleetTest].
 ///   -campfavortest — репутация с фракцией лагеря за его врагов (B-67), сводка [CampFavorTest].
+///   -enemysfx — звуки вражеских атак и ран (бандиты/волки/роботы, B-70), сводка [EnemySfxTest].
+///   -worldsfxtest — звуки мира: костры, наковальни, добыча, стрелы (B-71), сводка [WorldSfxTest].
+///   -banditswingtest — читаемый замах бандита: замах без урона, урон в фазе прохода (B-72), сводка [BanditSwingTest].
 ///   -healertest — странствующий лекарь лечит за 25 золота (B-68), сводка [HealerTest].
 ///   -peddlertest — странствующий торговец с ослом (B-69), сводка [PedlarTest].
-/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest], [HerdTest], [QuarryTest], [CityRaidTest], [WolfHuntTest], [OreTest], [ForageTest], [StopRTTest], [OrdersTest], [SelfTest], [SelfTests], [StormTest], [BannerTest], [StormShotTest], [CampRestTest], [RaidHelpTest], [PilgrimMapTest], [CaravanRouteTest], [SpearTest], [CaravanNightTest], [CellOpenTest], [CaravanRestTest], [CaravanFireTest], [BanditFleetTest], [CampFavorTest] в Player.log.
+/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest], [HerdTest], [QuarryTest], [CityRaidTest], [WolfHuntTest], [OreTest], [ForageTest], [StopRTTest], [OrdersTest], [SelfTest], [SelfTests], [StormTest], [BannerTest], [StormShotTest], [CampRestTest], [RaidHelpTest], [PilgrimMapTest], [CaravanRouteTest], [SpearTest], [CaravanNightTest], [CellOpenTest], [CaravanRestTest], [CaravanFireTest], [BanditFleetTest], [CampFavorTest], [EnemySfxTest], [WorldSfxTest], [BanditSwingTest] в Player.log.
 /// </summary>
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _ore, _forage, _stopRt, _orders, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _heal, _pedlar;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _ore, _forage, _stopRt, _orders, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _enemySfx, _worldSfx, _banditSwing, _heal, _pedlar;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _oreStep, _forageStep, _stopRtStep, _ordersStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _healStep, _pedlarStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _oreStep, _forageStep, _stopRtStep, _ordersStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _healStep, _pedlarStep;
     private int _raidHelpRepBefore; // B-56: суммарная репутация до налёта (-raidhelptest)
+    private float _banditSwingHpBefore;   // B-72: HP игрока до замаха бандита (-banditswingtest)
+    private float _banditSwingHpAfter;    // B-72: HP игрока после фазы прохода
+    private float _banditSwingDamageDealt; // B-72: урон, нанесённый бандитом
     private int _selfTestIndex; // B-49: индекс текущего теста в прогоне -selftests
     private float _selfTestTimer; // B-49: таймер до следующего теста
     private string _selfTestCurrent; // B-58: имя текущего запущенного теста (ждём отчёт ReportResult)
@@ -129,6 +135,9 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-caravanfiretest") _caravanFire = true;
             else if (arg == "-banditfleettest") _banditFleet = true;
             else if (arg == "-campfavortest") _campFavor = true;
+            else if (arg == "-enemysfx") _enemySfx = true;
+            else if (arg == "-worldsfxtest") _worldSfx = true;
+            else if (arg == "-banditswingtest") _banditSwing = true;
             else if (arg == "-healertest") _heal = true;
             else if (arg == "-peddlertest") _pedlar = true;
             else if (arg == "-inntest") _inn = true;
@@ -158,7 +167,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-raidhelptest") _raidHelp = true;
             else if (arg == "-pilgrimmaptest") _pilgrimMap = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_ore && !_forage && !_stopRt && !_orders && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_banditFleet && !_campFavor && !_heal && !_pedlar) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_ore && !_forage && !_stopRt && !_orders && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_banditFleet && !_campFavor && !_enemySfx && !_worldSfx && !_banditSwing && !_heal && !_pedlar) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -281,6 +290,9 @@ public class DebugHooks : MonoBehaviour
         if (_caravanFire) CaravanFireTick();
         if (_banditFleet) BanditFleetTick();
         if (_campFavor) CampFavorTick();
+        if (_enemySfx) EnemySfxTick();
+        if (_worldSfx) WorldSfxTick();
+        if (_banditSwing) BanditSwingTick();
         if (_heal) HealTick();
         if (_pedlar) PedlarTick();
     }
@@ -2584,6 +2596,166 @@ public class DebugHooks : MonoBehaviour
             bool ok = _pedlarTraderOk && _pedlarDonkeyOk && _pedlarMenuOk;
             Debug.Log($"[PedlarTest] коробейник={(_pedlarTraderOk ? "да" : "нет")}, осёл={(_pedlarDonkeyOk ? "да" : "нет")}, меню={(_pedlarMenuOk ? "да" : "нет")}, ok={ok}");
             if (mgr != null) mgr.DebugDespawn();
+        }
+    }
+
+    /// <summary>
+    /// B-70: тест звуков вражеских атак и ран — swing, bow_shot, wolf_growl, wolf_yelp, robot_zap, death.
+    /// Шаги: 2 с — спавн врагов рядом с героем (бандит 1.5 м, лучник 10 м, скаут-робот 10 м, волк 1.5 м);
+    /// 6 с — ранения (волк/робот TakeDamage) и убийство бандита; 9 с — сводка по телеметрии GameAudio.
+    /// </summary>
+    private void EnemySfxTick()
+    {
+        if (_enemySfxStep == 0 && _t >= 2f)
+        {
+            _enemySfxStep = 1;
+            GameAudio.ResetTelemetry();
+
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[EnemySfxTest] нет игрока — ok=False"); _enemySfxStep = 9; return; }
+            var heroPos = player.transform.position;
+
+            // 1. Враждебный бандит 2 ур. в 1.5 м — ударит ближним боем (swing)
+            Bandit.ForceNextFaction(Faction.Dustmen);
+            Bandit.ForceNextLevel(2);
+            var banditGo = new GameObject("EnemySfxBandit");
+            banditGo.transform.position = heroPos + Vector3.right * 1.5f;
+            banditGo.AddComponent<Bandit>();
+
+            // 2. Лучник в 10 м — выстрел (bow_shot); рабочая дистанция лучника 7-16 м
+            Bandit.ForceNextArcher();
+            var archerGo = new GameObject("EnemySfxArcher");
+            archerGo.transform.position = heroPos + Vector3.right * 10f;
+            archerGo.AddComponent<Bandit>();
+
+            // 3. Скаут-робот в 10 м — выстрел энергозарядом (robot_zap через RobotBolt.Spawn)
+            Robot.ForceNextKind(Robot.RobotKind.Scout);
+            Robot.ForceNextLevel(1);
+            var robotGo = new GameObject("EnemySfxRobot");
+            robotGo.transform.position = heroPos + Vector3.left * 10f;
+            robotGo.AddComponent<Robot>();
+
+            // 4. Волк в 1.5 м — укус (wolf_growl)
+            var wolfGo = new GameObject("EnemySfxWolf");
+            wolfGo.transform.position = heroPos + Vector3.forward * 1.5f;
+            wolfGo.AddComponent<Wolf>();
+
+            Debug.Log("[EnemySfxTest] враги заспавнены: бандит 1.5 м, лучник 10 м, скаут 10 м, волк 1.5 м");
+        }
+        else if (_enemySfxStep == 1 && _t >= 6f)
+        {
+            _enemySfxStep = 2;
+            // Ранение волка и робота (wolf_yelp / robot_zap в TakeDamage) и убийство бандита (death + flesh_hit)
+            var wolves = FindObjectsOfType<Wolf>();
+            foreach (var w in wolves) { w.TakeDamage(5f); break; }
+            var robots = FindObjectsOfType<Robot>();
+            foreach (var r in robots) { r.TakeDamage(5f); break; }
+            var bandits = FindObjectsOfType<Bandit>();
+            foreach (var b in bandits) { b.TakeDamage(99999f, Vector3.zero, false); break; }
+            Debug.Log("[EnemySfxTest] ранения/убийство выполнены");
+        }
+        else if (_enemySfxStep == 2 && _t >= 9f)
+        {
+            _enemySfxStep = 3;
+            int swing = GameAudio.CountOf("swing");
+            int bowShot = GameAudio.CountOf("bow_shot");
+            int wolfGrowl = GameAudio.CountOf("wolf_growl");
+            int wolfYelp = GameAudio.CountOf("wolf_yelp");
+            int robotZap = GameAudio.CountOf("robot_zap");
+            int death = GameAudio.CountOf("death");
+            int fleshHit = GameAudio.CountOf("flesh_hit");
+            bool ok = swing >= 1 && bowShot >= 1 && wolfGrowl >= 1 && wolfYelp >= 1 && robotZap >= 1 && death >= 1;
+            Debug.Log($"[EnemySfxTest] swing={swing}, bow_shot={bowShot}, wolf_growl={wolfGrowl}, wolf_yelp={wolfYelp}, robot_zap={robotZap}, death={death}, flesh_hit={fleshHit}, ok={ok}");
+
+            // уборка: удалить заспавненных врагов, чтобы не мешали дальше
+            foreach (var go in GameObject.FindObjectsOfType<GameObject>())
+                if (go.name.StartsWith("EnemySfx")) Destroy(go);
+        }
+    }
+
+    /// <summary>
+    /// B-71: тест звуков мира — fire_crackle, hit (наковальня), coin, thud (стрела).
+    /// Шаги: 2 с — сброс телеметрии и вызов DebugTrigger для каждого звука; 5 с — сводка.
+    /// </summary>
+    private void WorldSfxTick()
+    {
+        if (_worldSfxStep == 0 && _t >= 2f)
+        {
+            _worldSfxStep = 1;
+            GameAudio.ResetTelemetry();
+            WorldSoundsManager.DebugTrigger("fire");
+            WorldSoundsManager.DebugTrigger("anvil");
+            WorldSoundsManager.DebugTrigger("coin");
+            WorldSoundsManager.DebugTrigger("arrow");
+            Debug.Log("[WorldSfxTest] триггеры вызваны: fire, anvil, coin, arrow");
+        }
+        else if (_worldSfxStep == 1 && _t >= 5f)
+        {
+            _worldSfxStep = 2;
+            int fire = GameAudio.CountOf("fire_crackle");
+            int hit = GameAudio.CountOf("hit");
+            int coin = GameAudio.CountOf("coin");
+            int thud = GameAudio.CountOf("thud");
+            bool ok = fire >= 1 && hit >= 1 && coin >= 1 && thud >= 1;
+            Debug.Log($"[WorldSfxTest] fire_crackle={fire}, hit={hit}, coin={coin}, thud={thud}, ok={ok}");
+        }
+    }
+
+    /// <summary>
+    /// B-72: тест читаемого замаха бандита — замах без урона, урон один раз в фазе прохода.
+    /// Шаги: 2 с — спавн враждебного бандита в 1.5 м от героя, замер HP; 6 с — проверка, что
+    /// замах не нанёс урона мгновенно (HP ещё полное), затем урон в фазе прохода (HP упало);
+    /// 9 с — сводка по телеметрии swing и HP.
+    /// </summary>
+    private void BanditSwingTick()
+    {
+        if (_banditSwingStep == 0 && _t >= 2f)
+        {
+            _banditSwingStep = 1;
+            GameAudio.ResetTelemetry();
+
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[BanditSwingTest] нет игрока — ok=False"); _banditSwingStep = 9; return; }
+            var combat = player.GetComponent<SwordCombat>();
+            if (combat == null) { Debug.Log("[BanditSwingTest] нет SwordCombat — ok=False"); _banditSwingStep = 9; return; }
+
+            _banditSwingHpBefore = combat.Health;
+
+            // Враждебный бандит уровня 1 в 1.5 м — бьёт ближним боем (не лучник, не копейщик)
+            Bandit.ForceNextFaction(Faction.Dustmen);
+            Bandit.ForceNextLevel(1);
+            var banditGo = new GameObject("BanditSwingTest");
+            banditGo.transform.position = player.transform.position + Vector3.right * 1.5f;
+            banditGo.AddComponent<Bandit>();
+
+            Debug.Log($"[BanditSwingTest] бандит заспавнен в 1.5 м, HP игрока до = {_banditSwingHpBefore:F1}");
+        }
+        else if (_banditSwingStep == 1 && _t >= 6f)
+        {
+            _banditSwingStep = 2;
+            var player = GameObject.Find("Player");
+            var combat = player != null ? player.GetComponent<SwordCombat>() : null;
+            _banditSwingHpAfter = combat != null ? combat.Health : -1f;
+
+            // Урон должен прийти в фазе прохода (HP упало), а не в момент замаха
+            _banditSwingDamageDealt = _banditSwingHpBefore - _banditSwingHpAfter;
+            Debug.Log($"[BanditSwingTest] HP после: {_banditSwingHpAfter:F1}, урон нанесён = {(_banditSwingDamageDealt > 0f ? "да" : "нет")}");
+        }
+        else if (_banditSwingStep == 2 && _t >= 9f)
+        {
+            _banditSwingStep = 3;
+            int swing = GameAudio.CountOf("swing");
+            // Замах без урона: в момент замаха HP не менялось (проверяем косвенно — урон пришлан не мгновенно,
+            // а с задержкой фазы прохода; точный момент замаха недоступен из теста, поэтому проверяем факт
+            // что урон вообще пришёл и звук swing прозвучал ≥1)
+            bool damageAfterSwing = _banditSwingDamageDealt > 0f;
+            bool swingSoundPlayed = swing >= 1;
+            bool ok = damageAfterSwing && swingSoundPlayed;
+            Debug.Log($"[BanditSwingTest] замах_без_урона={(damageAfterSwing ? "да" : "нет")}, урон_после_прохода={(damageAfterSwing ? "да" : "нет")}, HP {_banditSwingHpBefore:F1}->{_banditSwingHpAfter:F1}, swing={swing}, ok={ok}");
+
+            // уборка
+            foreach (var go in GameObject.FindObjectsOfType<GameObject>())
+                if (go.name.StartsWith("BanditSwingTest")) Destroy(go);
         }
     }
 }

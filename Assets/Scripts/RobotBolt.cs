@@ -20,6 +20,8 @@ public class RobotBolt : MonoBehaviour
     /// <summary>Выстрел: origin — точка вылета, dir — направление, world — для проверки земли.</summary>
     public static void Spawn(Vector3 origin, Vector3 dir, float damage, WorldGenerator world)
     {
+        GameAudio.PlayAt(origin, GameAudio.RobotZap, 0.35f, Random.Range(1.3f, 1.5f)); // B-70: звук выстрела энергозаряда
+        
         var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
         go.name = "RobotBolt";
         Object.Destroy(go.GetComponent<Collider>());

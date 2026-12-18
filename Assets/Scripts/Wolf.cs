@@ -17,6 +17,10 @@ public class Wolf : MonoBehaviour
     public static int FireRepels;
     private static float _lastFireLog;
 
+    // B-70: кулдауны звуков (чтобы не спамить при множественных действиях)
+    private static float _lastGrowlSound = -999f;
+    private static float _lastYelpSound = -999f;
+
     private enum State { Wander, Chase, Dead }
 
     private static readonly List<Wolf> _all = new List<Wolf>();
@@ -516,6 +520,13 @@ public class Wolf : MonoBehaviour
 
     private void Bite()
     {
+        // B-70: звук рычания при укусе, кулдаун 0.5 с
+        if (Time.time - _lastGrowlSound >= 0.5f)
+        {
+            _lastGrowlSound = Time.time;
+            GameAudio.PlayAt(transform.position + Vector3.up * 0.6f, GameAudio.WolfGrowl, 0.5f, Random.Range(0.9f, 1.1f));
+        }
+        
         if (_playerCombat == null && _player != null)
             _playerCombat = _player.GetComponent<SwordCombat>();
         if (_playerCombat != null)
@@ -532,6 +543,13 @@ public class Wolf : MonoBehaviour
         if (_state == State.Dead) return;
         _health -= amount;
 
+        // B-70: звук воя при получении урона, кулдаун 0.5 с
+        if (Time.time - _lastYelpSound >= 0.5f)
+        {
+            _lastYelpSound = Time.time;
+            GameAudio.PlayAt(transform.position + Vector3.up * 0.7f, GameAudio.WolfYelp, 0.55f, Random.Range(0.95f, 1.1f));
+        }
+
         if (fromPos != Vector3.zero)
         {
             Vector3 kb = transform.position - fromPos;
@@ -546,6 +564,7 @@ public class Wolf : MonoBehaviour
 
         if (_health <= 0f)
         {
+            GameAudio.PlayAt(transform.position + Vector3.up * 0.7f, GameAudio.WolfYelp, 0.5f, 0.85f); // B-70: звук смерти волка
             _state = State.Dead;
             KillCount++;
             int levelBefore = GameProgress.PlayerLevel;

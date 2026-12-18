@@ -70,6 +70,9 @@ public class Bandit : MonoBehaviour
     /// <summary>B-60: дальность удара копейщика по игроку (м).</summary>
     public const float SpearReach = 2.8f;
 
+    // B-70: кулдаун звука FleshHit при получении урона (чтобы не спамить при множественных попаданиях)
+    private static float _lastFleshHitSound = -999f;
+
     // B-30: бывший пленник — можно нанять бесплатно, уровень = тир лагеря + 1
     private bool _exPrisoner;
     public bool ExPrisoner => _exPrisoner;
@@ -143,6 +146,12 @@ public class Bandit : MonoBehaviour
     private float _deathT = -1f;
     private CorpseLoot _corpse;   // B-17: труп с лутом (null — тело исчезает, как раньше)
     private float _swingT = -1f;
+    // B-72: фазы замаха — замах (подъём руки) → проход (удар) → возврат.
+    // _swingPending: удар ещё не нанесён (ждёт фазы прохода); _swingTargetBandit: цель замаха (null — игрок).
+    private bool _swingPending;
+    private Bandit _swingTargetBandit;
+    private float _swingDur = 0.45f;      // длительность замаха (0.45 обычный / 0.55 копейщик/главарь)
+    private float _swingHitAt = 0.18f;   // момент перехода в фазу прохода (0.18 / 0.24)
     private float _stagger;
     private string _weaponName;
     private float _weaponMul = 1f;   // множитель урона от оружия
@@ -684,6 +693,7 @@ public class Bandit : MonoBehaviour
 
         _attackCooldown -= Time.deltaTime;
         float dt = Time.deltaTime;
+        ProcessSwing(); // B-72: фазы замаха — урон в фазе прохода, а не мгновенно
 
         float distToPlayer = _player != null ? DistanceFlat(transform.position, _player.position) : 999f;
 
@@ -850,8 +860,7 @@ public class Bandit : MonoBehaviour
                         if (dist > reach && _attackCooldown <= 0f)
                         {
                             _attackCooldown = _isSpearman ? 1.2f * 1.35f : 1.2f; // B-60: копейщик — задержка ×1.35
-                            _swingT = 0f;
-                            HitPlayer();
+                            StartSwing(null); // B-72: замах — урон придёт в фазе прохода
                         }
                     }
                     else if (dist > 16f)
@@ -890,17 +899,7 @@ public class Bandit : MonoBehaviour
                     else if (_attackCooldown <= 0f)
                     {
                         _attackCooldown = _isSpearman ? 1.2f * 1.35f : 1.2f; // B-60: копейщик — задержка ×1.35
-                        _swingT = 0f;
-                        if (_targetBandit != null)
-                        {
-                            // междоусобица: урон фракционеру, прогресс игрока не растёт
-                            _targetBandit.TakeDamage((6f + 2f * Level) * PowerMul, transform.position);
-                            if (_targetBandit.IsDead) _targetBandit = null;
-                        }
-                        else
-                        {
-                            HitPlayer();
-                        }
+                        StartSwing(_targetBandit); // B-72: замах — урон придёт в фазе прохода
                     }
                 }
             }
@@ -1005,6 +1004,93 @@ public class Bandit : MonoBehaviour
         else if (_state == State.Chase && (inGrace || distToPlayer > detect + 6f)) _state = State.Wander;
     }
 
+    // ==================== B-72: фазы замаха (замах → проход → возврат) ====================
+
+    /// <summary>
+    /// B-72: начать замах — только анимация и звук, урон НЕ наносится (придёт в фазе прохода).
+    /// targetBandit — цель (null — игрок). У копейщика/главаря длительность и момент прохода больше.
+    /// </summary>
+    private void StartSwing(Bandit targetBandit)
+    {
+        _swingT = 0f;
+        _swingPending = true;
+        _swingTargetBandit = targetBandit;
+        bool heavy = _isSpearman || _isChieftain;
+        _swingDur = heavy ? 0.55f : 0.45f;
+        _swingHitAt = heavy ? 0.24f : 0.18f;
+        // тихий свист замаха (B-70 звук уже был — теперь только на замахе, проход даст отдельный звук)
+        GameAudio.PlayAt(transform.position + Vector3.up, GameAudio.Swing,
+            _isChieftain ? 0.30f : (_isSpearman ? 0.24f : 0.26f),
+            _isSpearman ? 0.85f : Random.Range(0.9f, 1.05f));
+    }
+
+    /// <summary>
+    /// B-72: обработать фазы замаха — в момент прохода (_swingT >= _swingHitAt) нанести урон один раз,
+    /// если цель ещё в радиусе; сбросить замах без урона если бандит оглушён, убегает (B-66), мёртв или цель ушла.
+    /// Вызывается каждый кадр из Update (до движения/анимации).
+    /// </summary>
+    private void ProcessSwing()
+    {
+        if (_swingT < 0f) return; // замах не идёт
+        _swingT += Time.deltaTime;
+
+        if (_swingPending)
+        {
+            // сброс без урона: оглушение, побег (B-66), смерть
+            bool cancel = _stagger > 0f || IsFleeing || _state == State.Dead || _health <= 0f;
+            // цель ушла/умерла — тоже сброс
+            if (!cancel)
+            {
+                if (_swingTargetBandit != null)
+                {
+                    if (_swingTargetBandit.IsDead) cancel = true;
+                    else if (DistanceFlat(transform.position, _swingTargetBandit.transform.position) > 1.8f) cancel = true;
+                }
+                else
+                {
+                    // радиус отмены: reach + 0.3 (обычный 1.6+0.3=1.9; копейщик бьёт с 2.8 м)
+                    float cancelDist = _isSpearman ? SpearReach + 0.3f : 1.9f;
+                    if (_player == null) cancel = true;
+                    else if (DistanceFlat(transform.position, _player.position) > cancelDist) cancel = true;
+                }
+            }
+
+            if (cancel)
+            {
+                _swingPending = false;
+                _swingTargetBandit = null;
+                _swingT = -1f; // замах сброшен без урона
+                return;
+            }
+
+            // фаза прохода: урон один раз
+            if (_swingT >= _swingHitAt)
+            {
+                _swingPending = false;
+                Bandit victim = _swingTargetBandit;
+                _swingTargetBandit = null;
+                if (victim != null)
+                {
+                    // междоусобица: урон фракционеру (цель замаха, запомнена в StartSwing)
+                    victim.TakeDamage((6f + 2f * Level) * PowerMul, transform.position);
+                    if (victim == _targetBandit && victim.IsDead) _targetBandit = null;
+                }
+                else
+                {
+                    HitPlayer();
+                }
+                // звук прохода: Swing (0.35-0.45), для главаря SwingHeavy
+                if (_isChieftain)
+                    GameAudio.PlayAt(transform.position + Vector3.up, GameAudio.SwingHeavy, 0.45f, 0.9f);
+                else
+                    GameAudio.PlayAt(transform.position + Vector3.up, GameAudio.Swing, 0.40f, Random.Range(0.95f, 1.05f));
+            }
+        }
+
+        // замах завершён — сброс (анимация в Animate дорисует возврат)
+        if (_swingT >= _swingDur) _swingT = -1f;
+    }
+
     private void HitPlayer()
     {
         if (_playerCombat == null && _player != null)
@@ -1049,6 +1135,7 @@ public class Bandit : MonoBehaviour
             Debug.Log("[Storm] выстрел в бурю: разброс");
         }
 
+        GameAudio.PlayAt(transform.position + Vector3.up * 1.5f, GameAudio.BowShot, 0.5f, Random.Range(0.95f, 1.05f)); // B-70: звук выстрела
         Arrow.Fire(transform.position + Vector3.up * 1.5f, dir, gameObject);
     }
 
@@ -1069,6 +1156,13 @@ public class Bandit : MonoBehaviour
         if (_state == State.Dead) return;
         _health -= amount;
 
+        // B-70: звук получения урона (FleshHit), кулдаун 0.15 с чтобы не спамить
+        if (Time.time - _lastFleshHitSound >= 0.15f)
+        {
+            _lastFleshHitSound = Time.time;
+            GameAudio.PlayAt(transform.position + Vector3.up, GameAudio.FleshHit, 0.30f, Random.Range(0.95f, 1.05f));
+        }
+
         // отброс от атакующего + короткое оглушение
         if (fromPos != Vector3.zero)
         {
@@ -1084,6 +1178,7 @@ public class Bandit : MonoBehaviour
 
         if (_health <= 0f)
         {
+            GameAudio.PlayAt(transform.position + Vector3.up, GameAudio.Death, 0.65f, Random.Range(0.9f, 1.05f)); // B-70: звук смерти
             _state = State.Dead;
             IsDead = true;
             KillRegistry.Record("bandit", _spawnPos, Level);
@@ -1169,14 +1264,29 @@ public class Bandit : MonoBehaviour
 
         if (_swingT >= 0f)
         {
-            _swingT += dt;
-            float t = _swingT / 0.4f;
-            if (t >= 1f) { _swingT = -1f; }
-            else if (_armPivots[0] != null)
+            // B-72: фазы замаха — замах (назад-вверх) → проход (вперёд-вниз) → возврат.
+            // _swingT инкрементируется в ProcessSwing (осн. путь) или в UpdateCompanion (спутник);
+            // здесь только анимация. Отдельного пивота корпуса нет — наклон прохода аппроксимируется
+            // через X-rotation правого плеча (сложение поворотов вокруг одной оси).
+            float t = Mathf.Clamp01(_swingT / _swingDur);
+            float hitT = _swingHitAt / _swingDur; // момент прохода в нормализованных долях
+            float armX, roll;
+            if (t < hitT)
             {
-                // дубина идёт вверх-вперёд и возвращается
-                _armPivots[0].localRotation = Quaternion.Euler(-Mathf.Sin(t * Mathf.PI) * 110f, 0f, 0f);
+                // замах: рука отводится назад-вверх (+35°..+50°, крен -15°)
+                float w = t / hitT; // 0..1 внутри замаха
+                armX = Mathf.Lerp(35f, 50f, w);
+                roll = -15f;
             }
+            else
+            {
+                // проход: резко вперёд-вниз (-120°..0°), затем возврат к стойке; наклон вперёд +10°..0°
+                float w = (t - hitT) / (1f - hitT); // 0..1 внутри прохода+возврата
+                armX = Mathf.Lerp(-120f, 0f, w) + Mathf.Lerp(10f, 0f, w);
+                roll = 0f;
+            }
+            if (_armPivots[0] != null)
+                _armPivots[0].localRotation = Quaternion.Euler(armX, 0f, roll);
         }
     }
 
@@ -1375,6 +1485,14 @@ public class Bandit : MonoBehaviour
             transform.position = new Vector3(cx, _world.GetHeight(cx, cz), cz);
         }
         transform.rotation = Quaternion.Euler(0f, _yaw, 0f);
+
+        // B-72: затухание таймера замаха у спутника (урон мгновенный — только анимация;
+        // ProcessSwing у спутника не вызывается, Update завершается раньше)
+        if (_swingT >= 0f)
+        {
+            _swingT += dt;
+            if (_swingT >= _swingDur) _swingT = -1f;
+        }
 
         Animate(speed, dt);
     }

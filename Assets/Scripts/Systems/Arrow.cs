@@ -108,6 +108,7 @@ public class Arrow : MonoBehaviour
                     float damage = 6f + 1.2f * GetArcherLevel(_source);
                     _playerCombat.TakeDamage(damage, _source);
                 }
+                WorldSoundsManager.PlayArrowHit(transform.position); // B-71: глухой удар стрелы
                 Destroy(gameObject);
                 return;
             }
