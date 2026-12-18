@@ -181,6 +181,9 @@ public class Bandit : MonoBehaviour
     private static bool _wasDowned;
     private static float _graceUntil;
 
+    // B-73: тревога лагеря — время последнего оповещения (кулдаун 5 с на бандита), защита от спама
+    private float _lastAlarmAlert = -999f;
+
     // B-12: спутник — следует за игроком, бьёт его врагов, не атакует игрока
     private bool _isCompanion;
     private bool _waitOrder; // B-48: приказ «ждать здесь» / «следовать»
@@ -1183,6 +1186,7 @@ public class Bandit : MonoBehaviour
             IsDead = true;
             KillRegistry.Record("bandit", _spawnPos, Level);
             CheckCampFavor(); // B-67: репутация с фракцией лагеря за голову её врага (герой в 35 м от лагеря)
+            if (killedByPlayer) CampAlarm(transform.position); // B-73: тревога лагеря — оповестить соседей той же фракции
 
             // B-20: смерть главаря 3-го тира ломает лагерь
             if (_isChieftain)
@@ -1328,6 +1332,73 @@ public class Bandit : MonoBehaviour
             }
             Debug.Log($"[Rep] фракция {Factions.Id(y)}: +1 репутации за врага {Factions.Id(_faction)}");
         }
+    }
+
+    /// <summary>
+    /// B-73: тревога лагеря — при смерти бойца от руки игрока оповестить всех живых враждебных
+    /// бандитов той же фракции в 25 м от пострадавшего (кроме убгающих B-66 и уже в драке с чужаком):
+    /// перевести их в погоню за игроком (Hostile=true, State.Chase, _targetBandit=null), вне зависимости
+    /// от скрытности/дистанции обнаружения (M24). Кулдаун 5 с на бандита. Нейтралы и чужие фракции — нет.
+    /// </summary>
+    private void CampAlarm(Vector3 victimPos)
+    {
+        if (Time.time - _lastAlarmAlert < 5f) return; // кулдаун 5 с на этого бандита
+
+        // B-73: свой лагерь — BanditCamp.Camps той же фракции в 35 м от жертвы
+        // либо лагерь, чей центр в 20 м от Home пострадавшего
+        Vector3 campCenter = new Vector3(0f, 0f, 99999f);
+        bool campFound = false;
+        var camps = BanditCamp.Camps;
+        if (camps != null)
+        {
+            foreach (var camp in camps)
+            {
+                if (camp.faction != _faction) continue;
+                if (DistanceFlat(victimPos, camp.center) <= 35f || DistanceFlat(_home, camp.center) <= 20f)
+                {
+                    campCenter = camp.center;
+                    campFound = true;
+                    break;
+                }
+            }
+        }
+        if (!campFound) return; // своего лагеря рядом нет — тревога не поднимается
+
+        // Б-73: если герой в 35 м от лагеря — оповестить соседей (иначе тревога не поднимается)
+        if (_player != null && DistanceFlat(_player.position, campCenter) > 35f) return;
+
+        _lastAlarmAlert = Time.time;
+
+        int alerted = 0;
+        foreach (var other in _all)
+        {
+            if (other == null || other == this) continue;
+            if (other.IsDead) continue;
+            if (other.IsFleeing) continue;              // B-66: раненый убегает — не оповещаем
+            if (other.FightingBandit) continue;         // уже в драке с чужаком — не сбиваем его ветку
+            if (other._faction != _faction) continue;   // только своя фракция
+            if (!other.Hostile) continue;              // нейтралов не оповещаем
+            if (DistanceFlat(other.transform.position, victimPos) > 25f) continue; // в 25 м от пострадавшего
+
+            other.AlertToPlayer();
+            alerted++;
+        }
+
+        if (alerted > 0)
+            Debug.Log($"[Camp] тревога у лагеря ({victimPos.x:0},{victimPos.z:0}): оповещено {alerted} бойцов");
+    }
+
+    /// <summary>
+    /// B-73: оповещена тревога — бандит переходит в погоню за игроком без проверки дистанции
+    /// обнаружения (M24) и скрытности: Hostile=true, State.Chase, _targetBandit=null, форы нет.
+    /// </summary>
+    public void AlertToPlayer()
+    {
+        if (IsDead) return;
+        Hostile = true;
+        _targetBandit = null;
+        _state = State.Chase;
+        _graceUntil = 0f; // тревога снимает форы B-21 — бандит сразу в погоне
     }
 
     /// <summary>Смерть: падение на бок; труп с лутом лежит минуту (B-17), затем тонет в земле и исчезает.</summary>

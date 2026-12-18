@@ -63,9 +63,9 @@ using System.Collections.Generic;
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _ore, _forage, _stopRt, _orders, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _ore, _forage, _stopRt, _orders, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _oreStep, _forageStep, _stopRtStep, _ordersStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _oreStep, _forageStep, _stopRtStep, _ordersStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep;
     private int _raidHelpRepBefore; // B-56: суммарная репутация до налёта (-raidhelptest)
     private float _banditSwingHpBefore;   // B-72: HP игрока до замаха бандита (-banditswingtest)
     private float _banditSwingHpAfter;    // B-72: HP игрока после фазы прохода
@@ -137,6 +137,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-caravanfiretest") _caravanFire = true;
             else if (arg == "-banditfleettest") _banditFleet = true;
             else if (arg == "-campfavortest") _campFavor = true;
+            else if (arg == "-campalarmtest") _campAlarm = true;
             else if (arg == "-enemysfx") _enemySfx = true;
             else if (arg == "-worldsfxtest") _worldSfx = true;
             else if (arg == "-banditswingtest") _banditSwing = true;
@@ -171,7 +172,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-raidhelptest") _raidHelp = true;
             else if (arg == "-pilgrimmaptest") _pilgrimMap = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_ore && !_forage && !_stopRt && !_orders && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_banditFleet && !_campFavor && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_ore && !_forage && !_stopRt && !_orders && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -294,6 +295,7 @@ public class DebugHooks : MonoBehaviour
         if (_caravanFire) CaravanFireTick();
         if (_banditFleet) BanditFleetTick();
         if (_campFavor) CampFavorTick();
+        if (_campAlarm) CampAlarmTick();
         if (_enemySfx) EnemySfxTick();
         if (_worldSfx) WorldSfxTick();
         if (_banditSwing) BanditSwingTick();
@@ -2525,6 +2527,74 @@ public class DebugHooks : MonoBehaviour
             bool ok = repAfter == _campFavorRepBefore + 1;
             Debug.Log($"[CampFavorTest] репутация Dustmen {_campFavorRepBefore}->{repAfter}, ok={ok}");
         }
+    }
+
+    // B-73: состояние теста тревоги лагеря (-campalarmtest)
+    private Bandit _campAlarmVictim;
+    private Bandit _campAlarmNeighbor1, _campAlarmNeighbor2;
+
+    /// <summary>
+    /// B-73: тревога лагеря — убийство бойца у лагеря поднимает соседей той же фракции в 25 м
+    /// на погоню за игроком. Шаги: 2 с — лагерь Dustmen, герой в 10 м, 3 враждебных Dustmen
+    /// (жертва + 2 соседа в 8–12 м), убийство жертвы; 4 с — проверка, что соседи в погоне.
+    /// </summary>
+    private void CampAlarmTick()
+    {
+        if (_campAlarmStep == 0 && _t >= 2f)
+        {
+            _campAlarmStep = 1;
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[CampAlarmTest] нет игрока — ok=False"); _campAlarmStep = 9; return; }
+            var wg = WorldGenerator.Instance;
+            if (wg == null) { Debug.Log("[CampAlarmTest] нет мира — ok=False"); _campAlarmStep = 9; return; }
+
+            // Лагерь Dustmen: взять существующий или построить (тир 1)
+            BanditCamp.CampInfo dustmen = null;
+            foreach (var c in BanditCamp.Camps) if (c.faction == Faction.Dustmen) { dustmen = c; break; }
+            if (dustmen == null)
+            {
+                BanditCamp.Build(player.transform.position + Vector3.right * 120f, wg, 1, Faction.Dustmen);
+                foreach (var c in BanditCamp.Camps) if (c.faction == Faction.Dustmen) { dustmen = c; break; }
+            }
+            if (dustmen == null) { Debug.Log("[CampAlarmTest] нет лагеря Dustmen — ok=False"); _campAlarmStep = 9; return; }
+
+            // Герой — в 10 м от лагеря
+            MovePlayer(dustmen.center + Vector3.right * 10f);
+
+            // Жертва + 2 соседа той же фракции (Dustmen), враждебные игроку; соседи в 8–12 м от жертвы
+            Vector3 victimPos = dustmen.center + Vector3.right * 14f;
+            _campAlarmVictim = SpawnCampAlarmBandit("CampAlarmVictim", Faction.Dustmen, victimPos, wg);
+            _campAlarmNeighbor1 = SpawnCampAlarmBandit("CampAlarmNeighbor1", Faction.Dustmen, victimPos + Vector3.right * 8f, wg);
+            _campAlarmNeighbor2 = SpawnCampAlarmBandit("CampAlarmNeighbor2", Faction.Dustmen, victimPos + Vector3.forward * 10f, wg);
+            if (_campAlarmVictim == null || _campAlarmNeighbor1 == null || _campAlarmNeighbor2 == null)
+            {
+                Debug.Log("[CampAlarmTest] бандиты не заспавнились — ok=False"); _campAlarmStep = 9; return;
+            }
+
+            // Убийство жертвы от руки игрока → тревога
+            _campAlarmVictim.TakeDamage(99999f, player.transform.position, true);
+            Debug.Log($"[CampAlarmTest] жертва убита у лагеря ({dustmen.center.x:0},{dustmen.center.z:0}), герой в 10 м");
+        }
+        else if (_campAlarmStep == 1 && _t >= 4f)
+        {
+            _campAlarmStep = 2;
+            bool n1 = _campAlarmNeighbor1 != null && !_campAlarmNeighbor1.IsDead && _campAlarmNeighbor1.IsChasingPlayer;
+            bool n2 = _campAlarmNeighbor2 != null && !_campAlarmNeighbor2.IsDead && _campAlarmNeighbor2.IsChasingPlayer;
+            int alerted = (n1 ? 1 : 0) + (n2 ? 1 : 0);
+            bool ok = n1 && n2;
+            Debug.Log($"[CampAlarmTest] оповещено={alerted}/2, ok={ok}");
+        }
+    }
+
+    /// <summary>B-73: заспавнить враждебного бандита указанной фракции в точке (высота земли).</summary>
+    private Bandit SpawnCampAlarmBandit(string name, Faction f, Vector3 pos, WorldGenerator wg)
+    {
+        var go = new GameObject(name);
+        go.transform.position = new Vector3(pos.x, wg.GetHeight(pos.x, pos.z), pos.z);
+        Bandit.ForceNextFaction(f);
+        var b = go.AddComponent<Bandit>();
+        b.SetHostile(true);
+        return b;
     }
 
     /// <summary>
