@@ -273,10 +273,13 @@ public static class GameShaders
         }
     }
 
-    /// <summary>Материал воды.</summary>
+    /// <summary>Материал воды (B-84: сине-бирюзовая палитра задаётся явно, не зависит от дефолта шейдера).</summary>
     public static Material CreateWaterMaterial()
     {
-        return new Material(Water);
+        var mat = new Material(Water);
+        mat.SetColor("_Color", new Color(0.10f, 0.42f, 0.56f, 0.68f));
+        mat.SetColor("_GlossColor", new Color(0.72f, 0.94f, 1.00f, 1.0f));
+        return mat;
     }
 
     /// <summary>Мягкие тени от облаков (процедурный fbm-шум, прозрачный).</summary>

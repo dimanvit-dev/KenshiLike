@@ -55,16 +55,17 @@ using System.Collections.Generic;
 ///   -worldsfxtest — звуки мира: костры, наковальни, добыча, стрелы (B-71), сводка [WorldSfxTest].
 ///   -banditswingtest — читаемый замах бандита: замах без урона, урон в фазе прохода (B-72), сводка [BanditSwingTest].
 ///   -heroswingtest — взмах героя: клинок впереди на всех фазах (B-83), сводка [HeroSwingTest].
+///   -watervisibilitytest — видимость воды: сине-бирюзовая палитра, скриншот water_visible.png (B-84), сводка [WaterTest].
 ///   -healertest — странствующий лекарь лечит за 25 золота (B-68), сводка [HealerTest].
 ///   -peddlertest — странствующий торговец с ослом (B-69), сводка [PedlarTest].
-/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest], [HerdTest], [QuarryTest], [CityRaidTest], [WolfHuntTest], [OreTest], [ForageTest], [StopRTTest], [OrdersTest], [SelfTest], [SelfTests], [StormTest], [BannerTest], [StormShotTest], [CampRestTest], [RaidHelpTest], [PilgrimMapTest], [CaravanRouteTest], [SpearTest], [CaravanNightTest], [CellOpenTest], [CaravanRestTest], [CaravanFireTest], [BanditFleetTest], [CampFavorTest], [EnemySfxTest], [WorldSfxTest], [BanditSwingTest], [HeroSwingTest] в Player.log.
+/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest], [HerdTest], [QuarryTest], [CityRaidTest], [WolfHuntTest], [OreTest], [ForageTest], [StopRTTest], [OrdersTest], [SelfTest], [SelfTests], [StormTest], [BannerTest], [StormShotTest], [CampRestTest], [RaidHelpTest], [PilgrimMapTest], [CaravanRouteTest], [SpearTest], [CaravanNightTest], [CellOpenTest], [CaravanRestTest], [CaravanFireTest], [BanditFleetTest], [CampFavorTest], [EnemySfxTest], [WorldSfxTest], [BanditSwingTest], [HeroSwingTest], [WaterTest] в Player.log.
 /// </summary>
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _ore, _forage, _stopRt, _orders, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _heal, _pedlar;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _ore, _forage, _stopRt, _orders, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _oreStep, _forageStep, _stopRtStep, _ordersStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _healStep, _pedlarStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _oreStep, _forageStep, _stopRtStep, _ordersStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep;
     private int _raidHelpRepBefore; // B-56: суммарная репутация до налёта (-raidhelptest)
     private float _banditSwingHpBefore;   // B-72: HP игрока до замаха бандита (-banditswingtest)
     private float _banditSwingHpAfter;    // B-72: HP игрока после фазы прохода
@@ -140,6 +141,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-worldsfxtest") _worldSfx = true;
             else if (arg == "-banditswingtest") _banditSwing = true;
             else if (arg == "-heroswingtest") { _heroSwing = true; Samurai.SwingCaptureFrames = true; }
+            else if (arg == "-watervisibilitytest") _waterVis = true;
             else if (arg == "-healertest") _heal = true;
             else if (arg == "-peddlertest") _pedlar = true;
             else if (arg == "-inntest") _inn = true;
@@ -169,7 +171,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-raidhelptest") _raidHelp = true;
             else if (arg == "-pilgrimmaptest") _pilgrimMap = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_ore && !_forage && !_stopRt && !_orders && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_banditFleet && !_campFavor && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_heal && !_pedlar) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_ore && !_forage && !_stopRt && !_orders && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_banditFleet && !_campFavor && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -296,6 +298,7 @@ public class DebugHooks : MonoBehaviour
         if (_worldSfx) WorldSfxTick();
         if (_banditSwing) BanditSwingTick();
         if (_heroSwing) HeroSwingTick();
+        if (_waterVis) WaterVisTick();
         if (_heal) HealTick();
         if (_pedlar) PedlarTick();
     }
@@ -2854,5 +2857,115 @@ public class DebugHooks : MonoBehaviour
         if (!ok)
             Debug.Log($"[HeroSwingTest] {label}: ФАЗЫ НЕ ВПЕРЕДИ — замах={dots[0]:0.00}, удар={dots[1]:0.00}, проводка={dots[2]:0.00}, возврат={dots[3]:0.00}");
         return ok;
+    }
+
+    // B-84: состояние теста видимости воды (-watervisibilitytest)
+    private bool _waterVisMaterialOk, _waterVisObjectOk, _waterVisColorOk, _waterVisShaderOk;
+    private float _waterVisDepth;
+    private Vector3 _waterVisPoint;
+    private bool _waterVisPointFound;
+
+    /// <summary>
+    /// B-84: тест видимости воды — материал сине-бирюзовый (blue > red + 0.08, альфа 0.55–0.80),
+    /// шейдер KenshiLike/Water (не Diffuse), объект Water с MeshRenderer; сканированием мира
+    /// найдена точка с WaterDepthAt > 0.6, герой телепортирован туда, скриншот water_visible.png.
+    /// Шаги: 2 с — проверки материала/объекта/поиск точки; 6 с — скриншот и сводка.
+    /// </summary>
+    private void WaterVisTick()
+    {
+        var player = GameObject.Find("Player");
+        if (player == null) return;
+
+        if (_waterVisStep == 0 && _t >= 2f)
+        {
+            _waterVisStep = 1;
+
+            // 1) Материал воды: палитра и шейдер
+            var mat = GameShaders.CreateWaterMaterial();
+            Color c = mat.color; // _Color
+            string shaderName = mat.shader != null ? mat.shader.name : "null";
+            _waterVisColorOk = c.b > c.r + 0.08f && c.a >= 0.55f && c.a <= 0.80f;
+            _waterVisShaderOk = mat.shader != null && mat.shader.name == "KenshiLike/Water";
+            Object.DestroyImmediate(mat); // тестовый экземпляр не нужен — освобождаем
+
+            // 2) Объект Water с включённым MeshRenderer
+            var water = GameObject.Find("Water");
+            _waterVisObjectOk = water != null && water.GetComponent<MeshRenderer>() != null
+                                && water.GetComponent<MeshRenderer>().enabled;
+
+            // 3) Точка с водой: сканирование расширенной области (мир 240×240, но низины/болото могут
+            //    выходить за ±120 — сканируем ±300 с шагом 4 м). Берём самую глубокую точку,
+            //    БЛИЖАЙШУЮ к спавну, чтобы водоём попал в кадр.
+            var wg = WorldGenerator.Instance;
+            if (wg != null)
+            {
+                float bestDepth = 0f;
+                float bestDist = float.MaxValue;
+                int wet = 0;
+                for (float x = -300f; x <= 300f; x += 4f)
+                    for (float z = -300f; z <= 300f; z += 4f)
+                    {
+                        float d = wg.WaterDepthAt(x, z);
+                        if (d > 0.05f) wet++;
+                        if (d > 0.6f)
+                        {
+                            float dist = x * x + z * z; // квадрат дистанции от спавна (0,0)
+                            if (dist < bestDist) { bestDist = dist; bestDepth = d; _waterVisPoint = new Vector3(x, 0f, z); }
+                        }
+                    }
+                _waterVisDepth = bestDepth;
+                _waterVisPointFound = bestDepth > 0.6f;
+                Debug.Log($"[WaterTest] скан мира ±300: глубина_у_спавна={bestDepth:0.00}, точка={_waterVisPoint}, мокрых_ячеек={wet}");
+                if (_waterVisPointFound) MovePlayer(_waterVisPoint);
+            }
+
+            Debug.Log($"[WaterTest] цвет=({c.r:0.00},{c.g:0.00},{c.b:0.00},{c.a:0.00}), " +
+                      $"шейдер={shaderName}, " +
+                      $"объект_Water={(_waterVisObjectOk ? "да" : "нет")}, " +
+                      $"вода_найдена={(_waterVisPointFound ? "да" : "нет")} (глубина={_waterVisDepth:0.00})");
+        }
+        else if (_waterVisStep == 1 && _t >= 6f)
+        {
+            _waterVisStep = 2;
+
+            // Скриншот: герой стоит/плавает у водоёма, камера догнала
+            var camFinal = Camera.main;
+            if (camFinal != null)
+            {
+                var cp = camFinal.transform.position;
+                Debug.Log($"[WaterTest] камера перед скриншотом: ({cp.x:0.0},{cp.y:0.0},{cp.z:0.0}), герой=({player.transform.position.x:0.0},{player.transform.position.y:0.0},{player.transform.position.z:0.0})");
+            }
+            CaptureWaterFrame("E:/kenshi/unity-npc/Build/Screenshots/water_visible.png");
+
+            bool ok = _waterVisColorOk && _waterVisShaderOk && _waterVisObjectOk && _waterVisPointFound;
+            var ppFinal = player != null ? player.transform.position : Vector3.zero;
+            float depthFinal = WorldGenerator.Instance != null ? WorldGenerator.Instance.WaterDepthAt(ppFinal.x, ppFinal.z) : -1f;
+            Debug.Log($"[WaterTest] цвет=(OK/FAIL по критерию blue>red+0.08, альфа 0.55–0.80: {(_waterVisColorOk ? "да" : "нет")}), " +
+                      $"шейдер=KenshiLike/Water: {(_waterVisShaderOk ? "да" : "нет")}, " +
+                      $"объект_Water={(_waterVisObjectOk ? "да" : "нет")}, " +
+                      $"вода_найдена={(_waterVisPointFound ? "да" : "нет")} (глубина={_waterVisDepth:0.00}), " +
+                      $"герой=({ppFinal.x:0.0},{ppFinal.y:0.0},{ppFinal.z:0.0}), глубина_под_героем={depthFinal:0.00}, " +
+                      $"скриншот=water_visible.png, ok={ok}");
+        }
+    }
+
+    // B-84: съёмка кадра теста воды (ScreenCapture в Unity 6000.6 вынесен в отдельный модуль — рефлексия)
+    private static System.Reflection.MethodInfo _waterCaptureMethod;
+    private static bool _waterCaptureResolved;
+    private static void CaptureWaterFrame(string path)
+    {
+        try
+        {
+            if (!_waterCaptureResolved)
+            {
+                _waterCaptureResolved = true;
+                var asm = System.Reflection.Assembly.Load("UnityEngine.ScreenCaptureModule");
+                var t = asm?.GetType("UnityEngine.ScreenCapture");
+                _waterCaptureMethod = t?.GetMethod("CaptureScreenshot", new System.Type[] { typeof(string) });
+                if (_waterCaptureMethod == null) Debug.LogWarning("[WaterTest] ScreenCaptureModule недоступен, скриншот не снят");
+            }
+            _waterCaptureMethod?.Invoke(null, new object[] { path });
+        }
+        catch { /* съёмка кадров — вспомогательная диагностика, не роняет игру */ }
     }
 }

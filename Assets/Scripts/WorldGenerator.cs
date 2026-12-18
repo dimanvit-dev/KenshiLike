@@ -165,7 +165,8 @@ public class WorldGenerator : MonoBehaviour
             float step = 1200f / 96f;
             float wx = Mathf.Round(_player.position.x / step) * step;
             float wz = Mathf.Round(_player.position.z / step) * step;
-            _water.position = new Vector3(wx, _waterLevel, wz);
+            // B-84: плоскость приподнята на 0.03 над уровнем воды — нет z-fight с берегом
+            _water.position = new Vector3(wx, _waterLevel + 0.03f, wz);
         }
     }
 
@@ -857,7 +858,12 @@ public class WorldGenerator : MonoBehaviour
         float macro = Mathf.PerlinNoise(x * 0.02f + 311f, z * 0.02f + 77f);
         Color c = BiomeMap.Ground(biome, macro);
 
-        if (h < WaterLevel) return new Color(0.24f, 0.30f, 0.30f); // вода
+        if (h < WaterLevel)
+        {
+            // B-84: выразительная сине-бирюзовая вода на картах M/N, глубже — темнее
+            float depth = Mathf.Clamp01((WaterLevel - h) / 3f);
+            return new Color(0.14f, 0.40f, 0.52f) * Mathf.Lerp(1.0f, 0.55f, depth);
+        }
 
         float shade = Mathf.Lerp(0.80f, 1.15f, Mathf.Clamp01((h + 4f) / 22f));
         return c * shade;
