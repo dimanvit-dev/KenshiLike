@@ -63,9 +63,9 @@ using System.Collections.Generic;
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _ore, _forage, _stopRt, _orders, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _ore, _forage, _stopRt, _orders, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _oreStep, _forageStep, _stopRtStep, _ordersStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _oreStep, _forageStep, _stopRtStep, _ordersStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep;
     private int _raidHelpRepBefore; // B-56: суммарная репутация до налёта (-raidhelptest)
     private float _banditSwingHpBefore;   // B-72: HP игрока до замаха бандита (-banditswingtest)
     private float _banditSwingHpAfter;    // B-72: HP игрока после фазы прохода
@@ -160,6 +160,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-quarrytest") _quarry = true;
             else if (arg == "-cityraidtest") _cityRaid = true;
             else if (arg == "-wolfhunttest") _wolfHunt = true;
+            else if (arg == "-wolfpanictest") _wolfPanic = true;
             else if (arg == "-oretest") _ore = true;
             else if (arg == "-foragetest") _forage = true;
             else if (arg == "-stoprttest") _stopRt = true;
@@ -172,7 +173,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-raidhelptest") _raidHelp = true;
             else if (arg == "-pilgrimmaptest") _pilgrimMap = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_ore && !_forage && !_stopRt && !_orders && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_ore && !_forage && !_stopRt && !_orders && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -276,6 +277,7 @@ public class DebugHooks : MonoBehaviour
         if (_quarry) QuarryTick();
         if (_cityRaid) CityRaidTick();
         if (_wolfHunt) WolfHuntTick();
+        if (_wolfPanic) WolfPanicTick();
         if (_ore) OreTick();
         if (_forage) ForageTick();
         if (_stopRt) StopRTTick();
@@ -1536,6 +1538,74 @@ public class DebugHooks : MonoBehaviour
             int wolves = FindObjectsOfType<Wolf>().Length;
             Debug.Log($"[WolfHuntTest] сводка: волков={wolves}, зверей={beasts}, волк_охотится=да (см. логи [Wolf] выше)");
         }
+    }
+
+    // B-74: состояние теста паники стаи (-wolfpanictest)
+    private Wolf _wolfPanicLeader, _wolfPanicMember1, _wolfPanicMember2;
+    private float _wolfPanicDist1, _wolfPanicDist2; // дистанция до героя в момент убийства вожака
+    private float _wolfPanicKillT;
+
+    /// <summary>
+    /// B-74: паника стаи — гибель вожака от руки игрока обращает его стаю в бегство на 8 с.
+    /// Шаги: 2 с — заспавнить вожака и 2 волка рядом (JoinPack соберёт стаю), убить вожака;
+    /// 3 с — оба живых волка IsPanicked и дистанция до героя выросла;
+    /// 10.5 с — паника снята (IsPanicked == false).
+    /// </summary>
+    private void WolfPanicTick()
+    {
+        if (_wolfPanicStep == 0 && _t >= 2f)
+        {
+            _wolfPanicStep = 1;
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[WolfPanicTest] нет игрока — ok=False"); _wolfPanicStep = 9; return; }
+
+            // Вожак и 2 волка рядом с героем (в пределах 25 м друг от друга — JoinPack соберёт стаю)
+            Vector3 basePos = player.transform.position;
+            _wolfPanicLeader = SpawnTestWolf("WolfPanicLeader", basePos + Vector3.right * 8f);
+            _wolfPanicMember1 = SpawnTestWolf("WolfPanicMember1", basePos + Vector3.right * 11f);
+            _wolfPanicMember2 = SpawnTestWolf("WolfPanicMember2", basePos + Vector3.forward * 11f);
+            if (_wolfPanicLeader == null || _wolfPanicMember1 == null || _wolfPanicMember2 == null)
+            {
+                Debug.Log("[WolfPanicTest] волки не заспавнились — ok=False"); _wolfPanicStep = 9; return;
+            }
+
+            // Убийство вожака от руки игрока → стая в панике
+            _wolfPanicDist1 = DistanceFlat(_wolfPanicMember1.transform.position, player.transform.position);
+            _wolfPanicDist2 = DistanceFlat(_wolfPanicMember2.transform.position, player.transform.position);
+            _wolfPanicKillT = _t;
+            _wolfPanicLeader.TakeDamage(99999f, player.transform.position);
+            Debug.Log($"[WolfPanicTest] вожак убит (IsPackLeader={_wolfPanicLeader.IsPackLeader}), стартовые дистанции: {_wolfPanicDist1:0.0}/{_wolfPanicDist2:0.0} м");
+        }
+        else if (_wolfPanicStep == 1 && _t >= _wolfPanicKillT + 1f)
+        {
+            _wolfPanicStep = 2;
+            var player = GameObject.Find("Player");
+            bool m1Panicked = _wolfPanicMember1 != null && !_wolfPanicMember1.IsDead && _wolfPanicMember1.IsPanicked;
+            bool m2Panicked = _wolfPanicMember2 != null && !_wolfPanicMember2.IsDead && _wolfPanicMember2.IsPanicked;
+            float d1 = (player != null && _wolfPanicMember1 != null) ? DistanceFlat(_wolfPanicMember1.transform.position, player.transform.position) : 0f;
+            float d2 = (player != null && _wolfPanicMember2 != null) ? DistanceFlat(_wolfPanicMember2.transform.position, player.transform.position) : 0f;
+            bool distGrew = d1 > _wolfPanicDist1 + 0.5f && d2 > _wolfPanicDist2 + 0.5f;
+            bool ok = m1Panicked && m2Panicked && distGrew;
+            Debug.Log($"[WolfPanicTest] волков=2, паника={(m1Panicked && m2Panicked ? "да" : "нет")}, дистанция_выросла={(distGrew ? "да" : "нет")} ({_wolfPanicDist1:0.0}->{d1:0.0} / {_wolfPanicDist2:0.0}->{d2:0.0}), ok={ok}");
+        }
+        else if (_wolfPanicStep == 2 && _t >= _wolfPanicKillT + 8.5f)
+        {
+            _wolfPanicStep = 3;
+            bool m1Calm = _wolfPanicMember1 != null && !_wolfPanicMember1.IsDead && !_wolfPanicMember1.IsPanicked;
+            bool m2Calm = _wolfPanicMember2 != null && !_wolfPanicMember2.IsDead && !_wolfPanicMember2.IsPanicked;
+            bool ok = m1Calm && m2Calm;
+            Debug.Log($"[WolfPanicTest] паника_снята={(ok ? "да" : "нет")}, ok={ok}");
+        }
+    }
+
+    /// <summary>B-74: заспавнить волка на земле в точке (стаю JoinPack собирает сам).</summary>
+    private Wolf SpawnTestWolf(string name, Vector3 pos)
+    {
+        var wg = WorldGenerator.Instance;
+        var go = new GameObject(name);
+        float y = wg != null ? wg.GetHeight(pos.x, pos.z) : pos.y;
+        go.transform.position = new Vector3(pos.x, y, pos.z);
+        return go.AddComponent<Wolf>();
     }
 
     /// <summary>

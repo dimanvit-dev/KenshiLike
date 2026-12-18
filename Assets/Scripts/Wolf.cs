@@ -66,6 +66,9 @@ public class Wolf : MonoBehaviour
     private float _fleeTimer;
     private Vector3 _fleeTarget;
 
+    // B-74: паника стаи — если вожак убит от руки игрока, стая на 8 с убегает от героя
+    private float _panicUntil; // Time.time, до которого волк в панике
+
     // B-19: страх перед огнём — ближайший костёр/факел и удержание у границы круга огня
     private Vector3 _firePos;
     private float _fireDist = float.MaxValue;
@@ -85,6 +88,9 @@ public class Wolf : MonoBehaviour
 
     /// <summary>B-13: является ли волк вожаком стаи.</summary>
     public bool IsPackLeader => _isPackLeader;
+
+    /// <summary>B-74: волк в панике (вожак убит — стая убегает от героя, агро сброшено).</summary>
+    public bool IsPanicked => Time.time < _panicUntil;
 
     /// <summary>Детерминированный индекс спавна (D-04: сохранение состояния мира).</summary>
     public int SpawnIndex { get; private set; }
@@ -303,7 +309,7 @@ public class Wolf : MonoBehaviour
         if (_howlTimer <= 0f)
         {
             _howlTimer = Random.Range(7f, 22f);
-            if (distToPlayer < 80f)
+            if (distToPlayer < 80f && !IsPanicked) // B-74: в панике не воют
             {
                 if (_isPackLeader && _pack.Count >= 2)
                     Howl(); // вожак созывает стаю
@@ -325,7 +331,24 @@ public class Wolf : MonoBehaviour
             }
         }
 
-        if (_state == State.Wander && _fleeTimer <= 0f)
+        // B-74: паника — вожак убит, стая убегает от героя (скорость побега, не кусает, не воет,
+        // агро сброшено). Паника — приоритетная ветка движения: перекрывает блуждание/погоню.
+        if (IsPanicked)
+        {
+            _state = State.Wander; // агро сброшено — волк не преследует
+            _beastTarget = null;   // не гонится за дичью в панике
+            if (_player != null)
+            {
+                Vector3 away = transform.position - _player.position;
+                away.y = 0f;
+                if (away.sqrMagnitude > 0.001f)
+                {
+                    moveDir = away.normalized;
+                    speed = 3.5f; // бежит со скоростью побега
+                }
+            }
+        }
+        else if (_state == State.Wander && _fleeTimer <= 0f)
         {
             // B-43: если есть цель-зверь — идти к нему, иначе блуждать
             if (_beastTarget != null && !_beastTarget.IsDead)
@@ -579,7 +602,30 @@ public class Wolf : MonoBehaviour
             _deathT = 0f;
             BloodFX.Burst(transform.position + Vector3.up * 0.6f, new Color(0.45f, 0.07f, 0.05f), 16, 3f);
             _corpse = CorpseLoot.Attach(gameObject, CorpseLoot.Kind.Wolf); // B-17: с волка — сушёное мясо
+
+            // B-74: гибель вожака обращает его стаю в панику на 8 с
+            if (_isPackLeader) PackPanic(transform.position);
         }
+    }
+
+    /// <summary>
+    /// B-74: паника стаи — гибель вожака от руки игрока. Все живые участники его стаи
+    /// (_pack, не мёртвые, в 30 м от погибшего, кроме самого погибшего) на 8 секунд убегают
+    /// от героя (скорость побега, не кусают, не воют, агро сброшено); после паники возвращаются
+    /// к обычному поведению. Лог [Wolf] вожак пал — стая бежит (N волков).
+    /// </summary>
+    private void PackPanic(Vector3 leaderPos)
+    {
+        int panicked = 0;
+        foreach (var member in _pack)
+        {
+            if (member == null || member == this || member.IsDead) continue;
+            if (DistanceFlat(member.transform.position, leaderPos) > 30f) continue;
+            member._panicUntil = Time.time + 8f;
+            panicked++;
+        }
+        if (panicked > 0)
+            Debug.Log($"[Wolf] вожак пал — стая бежит ({panicked} волков)");
     }
 
     /// <summary>Смерть: падение на бок; труп с лутом лежит минуту (B-17), затем тонет в земле и исчезает.</summary>
