@@ -421,42 +421,34 @@ Agent A и т. п.) — только по записи в этом файле: �
 | B-81 | **Ночные стаи волков не появляются у городов и стоянок**: в `NightWatch.Tick` при герое в городе (`Cities.InAny(hero, 5f)`) или в 30 м от караванной стоянки (`Poi.PoiManager.All` Kind=CaravanStop / `RestAtFire`) не спавнить ночных волков; точки спавна не ближе 35 м к городу и 25 м к лагерю; существующие ночные волки доживают до рассвета как раньше; лимиты ≤8 живых и 2 за тик сохранить; B-5/`-selftests` не ломать | `Systems/NightWatch.cs`, `Systems/DebugHooks.cs` | `-nightwolfsafetest`: ночью в городе волков 0, вне города спавн работает; `[NightWolfSafeTest] ... ok=True`; `-selftests` 15/15; 0 исключений (флаг удалить) | TODO |
 | B-82 | **Стрелы втыкаются в землю и остаются на 8 с**: в `Systems/Arrow.cs` при попадании в землю стрела останавливается, втыкается и видна 8 с (затем исчезает), при попадании в игрока крепится/остаётся на 4 с; публичный `Arrow.StuckCount`, лимит воткнутых 12 (старые первыми), лимит в воздухе 12 сохранить; вторичного урона нет; B-8 (урон/блок/уклонение), B-70/B-71 не ломать; `SwordCombat.cs`/`Samurai.cs` не трогать | `Systems/Arrow.cs`, `Systems/DebugHooks.cs` | `-arrowsticktest`: `Arrow.Fire(pos, Vector3.down, null)` → через 1 с `StuckCount=1`, через 8.5 с `0`, ok=True; `-selftests` 15/15; 0 исключений (флаг удалить) | TODO |
 | B-83 | **ПРИОРИТЕТНО — исправить взмах героя: клинок уходит за спину вместо движения перед собой**: в `Samurai.Animate`/`SetSwordArm`/`TriggerAttack` (при необходимости `_sword`/`BuildArm`) добиться, чтобы вся дуга замах → рубящий проход → проводка → возврат для обычного, сильного (X) и обоих направлений комбо (`_comboDir ±1`) проходила **перед героем**: кончик клинка (`_sword.TransformPoint(0,0.7,0)`) относительно `transform.forward` — замах (`t=0.28`) `dot > 0.15`, удар (`t=HitPhase`) `dot ≥ 0.90`, проводка (`t=0.55`) `dot > 0.15`, возврат (`t=0.80`) `dot > 0.15`; риг развёрнут (`visual.Y=180°`, вперёд в торсе = −Z). Добавить замеры `[Rig]` на фазах замаха/удара/проводки/возврата. **Явное разрешение:** «беру Samurai.cs — исправление взмаха героя» (и `SwordCombat.cs`, если нужно) в теле коммита. `HitPhase=0.47`, урон/конус, длительности фаз, звуки M29, обучение M28 и B-72 не ломать | `Samurai.cs`, при необходимости `SwordCombat.cs`, `Systems/DebugHooks.cs` или `GameBootstrap.cs` (временный тест) | `-heroswingtest`: `[HeroSwingTest] обычный: замах=X, удар=Y, проводка=Z, возврат=W; сильный: ...; все_впереди=да, ok=True`; кадры взмаха в `Build/Screenshots`; `-selftests` 15/15; `-tutorialtest` ok=True; 0 исключений (флаг удалить) | TODO |
+| B-84 | **ПРИОРИТЕТНО — вода не различима: сделать воду заметной**: `Water.shader` — сине-бирюзовая палитра (`blue > red`, alpha 0.60–0.78), рябь/волны, солнечный блик/Fresnel, вода читается издалека и ночью; `GameShaders.CreateWaterMaterial` — явный цвет и рабочий шейдер `KenshiLike/Water`; при необходимости `WorldGenerator.BuildWater`/`_waterLevel` (подъём на 0.02–0.04, z-fight) и `SurfaceColorAt` — водоёмы на картах сине-бирюзовые; плавание/глубина (1.1 м), `-selftests`/`-tutorialtest`, M28/B-19/B-70/B-71 не ломать; явное разрешение на файлы A со строками «беру Water.shader/GameShaders.cs/WorldGenerator.cs — видимость воды» в теле коммита | `Assets/Resources/Shaders/Water.shader`, `GameShaders.cs`, `WorldGenerator.cs`, при необходимости `PlayerController.cs` (диагностика) | `-watervisibilitytest`: `цвет=(r,g,b,a)` (b>r+0.08, alpha 0.55–0.80), `шейдер=KenshiLike/Water`, вода найдена (`WaterDepthAt>0.6`), `ok=True`; скриншот `Build/Screenshots/water_visible.png`; `-selftests` 15/15; `-tutorialtest` ok=True; 0 исключений (флаг удалить) | TODO |
 
-Подробный промт для локальной модели — **`AGENT_B_PROMPT.md`** (в корне репозитория). Задачи B-16..B-69 сданы и слиты в `main`; актуальная очередь — **B-70..B-83** (звуки, взмах меча, бой и поведение NPC; B-83 — приоритетное исправление взмаха героя). Регламент проверок на паузе (задачи B выполняются после ручного запуска/возобновления автоматизации).
+Подробный промт для локальной модели — **`AGENT_B_PROMPT.md`** (в корне репозитория). Задачи B-16..B-72 сданы и слиты в `main`; актуальная очередь — **B-73..B-84** (бой, поведение NPC, взмах героя и видимость воды; B-83/B-84 — приоритетные). Регламент проверок на паузе (задачи B выполняются после ручного запуска/возобновления автоматизации).
 
 Готовое сообщение для передачи Agent B:
 
 ```text
 Ты — Agent B (локальная модель) в проекте KenshiLike. Работай в E:\kenshi\unity-npc,
 ветка feature/npc. Сначала целиком прочитай E:\kenshi\unity-npc\AGENT_B_PROMPT.md —
-там контекст, правила, задачи B-70..B-83, критерии приёмки и команды сборки/проверки.
-Синхронизируйся с origin/main (git fetch origin && git merge --ff-only origin/main) — там M29:
-новые клипы GameAudio (SwingHeavy, FleshHit, Parry, Death, WolfYelp, WolfGrowl, BowShot, RobotZap, Coin, Fire),
-пространственный PlayAt и телеметрия ResetTelemetry/CountOf/LastClipName.
-B-22..B-69 сданы и слиты; сохрани правки Agent A при приёмке (Trader.StayAtInn,
+там контекст, правила, задачи B-73..B-84, критерии приёмки и команды сборки/проверки.
+Синхронизируйся с origin/main (git fetch origin && git merge --ff-only origin/main) — там M29
+и принятые B-70..B-72 (звуки, звуки мира, замах бандита).
+B-22..B-72 сданы и слиты; сохрани правки Agent A при приёмке (Trader.StayAtInn,
 AmbushManager, BanditCamp.TryRestAtCampfire, Prisoners — клетка по высоте земли, M29 в GameAudio/Samurai/SwordCombat,
-TreasureMap — горизонтальная дистанция клада).
+TreasureMap — горизонтальная дистанция клада, WorldSounds).
 Agent C отключён: файлы Assets/Scripts/Poi/*.cs твоя зона.
-Порядок задач:
-B-70 звуки вражеских атак и ран (бандиты/волки/роботы, -enemysfx),
-B-71 звуки мира (костры, наковальни, добыча, стрелы; Systems/WorldSounds.cs, -worldsfxtest),
-B-72 читаемый замах бандита (замах → проход → возврат, -banditswingtest),
-B-73 тревога лагеря при нападении на его бойца (-campalarmtest),
-B-74 паника стаи после гибели вожака (-wolfpanictest),
-B-75 кровотечение тяжелораненых врагов (BloodFX, -bleedtest),
-B-76 фланговый обход героя бандитами (-flanktest),
-B-77 дикие животные дают отпор обидчику (Systems/WildHerd.cs, -herddefendtest),
-B-78 спутники восстанавливают здоровье вне боя (-companionhealtest),
-B-79 караванная стоянка: ночлег у костра до утра (-stopresttest),
-B-80 городская стража с факелами ночью (-citytorchtest),
-B-81 ночные стаи волков не спавнятся у городов и стоянок (-nightwolfsafetest),
-B-82 стрелы втыкаются в землю и остаются на 8 с (-arrowsticktest),
-B-83 ПРИОРИТЕТНО: исправить взмах героя — клинок уходит за спину, а должен двигаться перед собой
-(-heroswingtest; явное разрешение на Samurai.cs со строкой «беру Samurai.cs — исправление взмаха героя»
-в теле коммита; при необходимости SwordCombat.cs).
+Порядок задач: B-73 тревога лагеря при нападении (-campalarmtest), B-74 паника стаи без вожака (-wolfpanictest),
+B-75 кровотечение тяжелораненых (BloodFX, -bleedtest), B-76 фланги бандитов (-flanktest),
+B-77 отпор диких животных (Systems/WildHerd.cs, -herddefendtest), B-78 спутники лечатся вне боя (-companionhealtest),
+B-79 ночлег у костра караванной стоянки (-stopresttest), B-80 городская стража с факелами ночью (-citytorchtest),
+B-81 ночные волки не спавнятся у городов/стоянок (-nightwolfsafetest), B-82 стрелы остаются воткнутыми 8 с (-arrowsticktest),
+B-83 ПРИОРИТЕТНО: исправить взмах героя — клинок за спиной, а должен быть перед собой (-heroswingtest;
+явное разрешение на Samurai.cs со строкой «беру Samurai.cs — исправление взмаха героя» в теле коммита),
+B-84 ПРИОРИТЕТНО: вода не различима — сделать воду заметной (Water.shader/GameShaders/WorldGenerator,
+-watervisibilitytest; со строками «беру Water.shader/GameShaders.cs/WorldGenerator.cs — видимость воды» в теле коммита).
 Свои файлы: Bandit.cs, Wolf.cs, Robot.cs, RobotBolt.cs, Factions.cs, BanditCamp.cs, BloodFX.cs, Systems/*, Poi/*.
-Файлы Agent A не трогай без строки «беру <файл> — <зачем>» в теле коммита. Samurai.cs и
-SwordCombat.cs — только по задаче B-83. В Bandit.cs/Wolf.cs сохрани хук Stealth.DetectRange (M24).
+Файлы Agent A не трогай без строки «беру <файл> — <зачем>» в теле коммита. Samurai.cs/SwordCombat.cs — только B-83.
+В Bandit.cs/Wolf.cs сохрани хук Stealth.DetectRange (M24).
 Сборка — Tools\build.ps1 -Project E:\kenshi\unity-npc -Out ...\KenshiLikeB.exe, проверка —
 Tools\smoke.ps1 -Exe ...\KenshiLikeB.exe. Скриншоты — в Build\Screenshots. Один коммит на
 задачу, затем обнови TASKS.md/README.md, запушь feature/npc и пришли отчёт по шаблону
