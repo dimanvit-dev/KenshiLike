@@ -54,16 +54,17 @@ using System.Collections.Generic;
 ///   -enemysfx — звуки вражеских атак и ран (бандиты/волки/роботы, B-70), сводка [EnemySfxTest].
 ///   -worldsfxtest — звуки мира: костры, наковальни, добыча, стрелы (B-71), сводка [WorldSfxTest].
 ///   -banditswingtest — читаемый замах бандита: замах без урона, урон в фазе прохода (B-72), сводка [BanditSwingTest].
+///   -heroswingtest — взмах героя: клинок впереди на всех фазах (B-83), сводка [HeroSwingTest].
 ///   -healertest — странствующий лекарь лечит за 25 золота (B-68), сводка [HealerTest].
 ///   -peddlertest — странствующий торговец с ослом (B-69), сводка [PedlarTest].
-/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest], [HerdTest], [QuarryTest], [CityRaidTest], [WolfHuntTest], [OreTest], [ForageTest], [StopRTTest], [OrdersTest], [SelfTest], [SelfTests], [StormTest], [BannerTest], [StormShotTest], [CampRestTest], [RaidHelpTest], [PilgrimMapTest], [CaravanRouteTest], [SpearTest], [CaravanNightTest], [CellOpenTest], [CaravanRestTest], [CaravanFireTest], [BanditFleetTest], [CampFavorTest], [EnemySfxTest], [WorldSfxTest], [BanditSwingTest] в Player.log.
+/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest], [HerdTest], [QuarryTest], [CityRaidTest], [WolfHuntTest], [OreTest], [ForageTest], [StopRTTest], [OrdersTest], [SelfTest], [SelfTests], [StormTest], [BannerTest], [StormShotTest], [CampRestTest], [RaidHelpTest], [PilgrimMapTest], [CaravanRouteTest], [SpearTest], [CaravanNightTest], [CellOpenTest], [CaravanRestTest], [CaravanFireTest], [BanditFleetTest], [CampFavorTest], [EnemySfxTest], [WorldSfxTest], [BanditSwingTest], [HeroSwingTest] в Player.log.
 /// </summary>
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _ore, _forage, _stopRt, _orders, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _enemySfx, _worldSfx, _banditSwing, _heal, _pedlar;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _ore, _forage, _stopRt, _orders, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _heal, _pedlar;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _oreStep, _forageStep, _stopRtStep, _ordersStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _healStep, _pedlarStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _oreStep, _forageStep, _stopRtStep, _ordersStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _healStep, _pedlarStep;
     private int _raidHelpRepBefore; // B-56: суммарная репутация до налёта (-raidhelptest)
     private float _banditSwingHpBefore;   // B-72: HP игрока до замаха бандита (-banditswingtest)
     private float _banditSwingHpAfter;    // B-72: HP игрока после фазы прохода
@@ -138,6 +139,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-enemysfx") _enemySfx = true;
             else if (arg == "-worldsfxtest") _worldSfx = true;
             else if (arg == "-banditswingtest") _banditSwing = true;
+            else if (arg == "-heroswingtest") { _heroSwing = true; Samurai.SwingCaptureFrames = true; }
             else if (arg == "-healertest") _heal = true;
             else if (arg == "-peddlertest") _pedlar = true;
             else if (arg == "-inntest") _inn = true;
@@ -167,7 +169,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-raidhelptest") _raidHelp = true;
             else if (arg == "-pilgrimmaptest") _pilgrimMap = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_ore && !_forage && !_stopRt && !_orders && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_banditFleet && !_campFavor && !_enemySfx && !_worldSfx && !_banditSwing && !_heal && !_pedlar) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_ore && !_forage && !_stopRt && !_orders && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_banditFleet && !_campFavor && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_heal && !_pedlar) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -293,6 +295,7 @@ public class DebugHooks : MonoBehaviour
         if (_enemySfx) EnemySfxTick();
         if (_worldSfx) WorldSfxTick();
         if (_banditSwing) BanditSwingTick();
+        if (_heroSwing) HeroSwingTick();
         if (_heal) HealTick();
         if (_pedlar) PedlarTick();
     }
@@ -2757,5 +2760,99 @@ public class DebugHooks : MonoBehaviour
             foreach (var go in GameObject.FindObjectsOfType<GameObject>())
                 if (go.name.StartsWith("BanditSwingTest")) Destroy(go);
         }
+    }
+
+    // B-83: состояние теста взмаха героя (-heroswingtest)
+    private float[] _heroSwingDotsNormal = new float[4];   // dot по фазам обычного удара
+    private float[] _heroSwingDotsHeavy = new float[4];    // dot по фазам сильного удара
+    private float[] _heroSwingDotsComboA = new float[4];   // dot по фазам 1-го удара комбо
+    private float[] _heroSwingDotsComboB = new float[4];   // dot по фазам 2-го удара комбо
+    private float _heroSwingAttackAt = -1f;                // время начала текущего замера удара
+    private int _heroSwingAttackKind;                       // 0=обычный, 1=сильный, 2=комбоA, 3=комбоB
+    private float[] _heroSwingCurrentDots;                  // ссылка на массив замеров текущего удара
+
+    /// <summary>
+    /// B-83: тест взмаха героя — клинок впереди на всех фазах (замах/удар/проводка/возврат).
+    /// Шаги: 2 с — обычный удар; 4 с — сильный; 6 с — комбо (два удара подряд, обе стороны).
+    /// Критерий: для каждого удара замах>0.15, удар>=0.90, проводка>0.15, возврат>0.15.
+    /// </summary>
+    private void HeroSwingTick()
+    {
+        var player = GameObject.Find("Player");
+        if (player == null) return;
+        var combat = player.GetComponent<SwordCombat>();
+        if (combat == null) return;
+        var samurai = player.GetComponent<Samurai>();
+        if (samurai == null) return;
+
+        // Шаг 0: обычный удар в 2 с
+        if (_heroSwingStep == 0 && _t >= 2f)
+        {
+            _heroSwingStep = 1;
+            _heroSwingAttackKind = 0;
+            _heroSwingCurrentDots = _heroSwingDotsNormal;
+            _heroSwingAttackAt = _t;
+            combat.TryAttack(false, false);
+            Debug.Log("[HeroSwingTest] запущен обычный удар");
+        }
+        // Шаг 1: сильный удар в 4 с (обычный завершился — фиксируем его замеры)
+        else if (_heroSwingStep == 1 && _t >= 4f)
+        {
+            System.Array.Copy(Samurai.SwingPhaseDots, _heroSwingDotsNormal, 4);
+            _heroSwingStep = 2;
+            _heroSwingAttackKind = 1;
+            _heroSwingCurrentDots = _heroSwingDotsHeavy;
+            _heroSwingAttackAt = _t;
+            combat.TryAttack(false, true);
+            Debug.Log("[HeroSwingTest] запущен сильный удар");
+        }
+        // Шаг 2: комбо — первый удар в 6 с (сильный завершился — фиксируем замеры)
+        else if (_heroSwingStep == 2 && _t >= 6f)
+        {
+            System.Array.Copy(Samurai.SwingPhaseDots, _heroSwingDotsHeavy, 4);
+            _heroSwingStep = 3;
+            _heroSwingAttackKind = 2;
+            _heroSwingCurrentDots = _heroSwingDotsComboA;
+            _heroSwingAttackAt = _t;
+            combat.TryAttack(false, false);
+            Debug.Log("[HeroSwingTest] запущено комбо: удар 1");
+        }
+        else if (_heroSwingStep == 3 && _t >= 7f)
+        {
+            System.Array.Copy(Samurai.SwingPhaseDots, _heroSwingDotsComboA, 4);
+            _heroSwingStep = 4;
+            _heroSwingAttackKind = 3;
+            _heroSwingCurrentDots = _heroSwingDotsComboB;
+            _heroSwingAttackAt = _t;
+            combat.TryAttack(false, false);
+            Debug.Log("[HeroSwingTest] запущено комбо: удар 2");
+        }
+        // Шаг 4: сводка в 9 с (комбо-удар 2 завершился — фиксируем замеры)
+        else if (_heroSwingStep == 4 && _t >= 9f)
+        {
+            _heroSwingStep = 5;
+            System.Array.Copy(Samurai.SwingPhaseDots, _heroSwingDotsComboB, 4);
+
+            bool okNormal = CheckSwingDots(_heroSwingDotsNormal, "обычный");
+            bool okHeavy = CheckSwingDots(_heroSwingDotsHeavy, "сильный");
+            bool okComboA = CheckSwingDots(_heroSwingDotsComboA, "комбоA");
+            bool okComboB = CheckSwingDots(_heroSwingDotsComboB, "комбоB");
+            bool allOk = okNormal && okHeavy && okComboA && okComboB;
+
+            Debug.Log($"[HeroSwingTest] обычный: замах={_heroSwingDotsNormal[0]:0.00}, удар={_heroSwingDotsNormal[1]:0.00}, проводка={_heroSwingDotsNormal[2]:0.00}, возврат={_heroSwingDotsNormal[3]:0.00}; " +
+                      $"сильный: замах={_heroSwingDotsHeavy[0]:0.00}, удар={_heroSwingDotsHeavy[1]:0.00}, проводка={_heroSwingDotsHeavy[2]:0.00}, возврат={_heroSwingDotsHeavy[3]:0.00}; " +
+                      $"комбоA: замах={_heroSwingDotsComboA[0]:0.00}, удар={_heroSwingDotsComboA[1]:0.00}, проводка={_heroSwingDotsComboA[2]:0.00}, возврат={_heroSwingDotsComboA[3]:0.00}; " +
+                      $"комбоB: замах={_heroSwingDotsComboB[0]:0.00}, удар={_heroSwingDotsComboB[1]:0.00}, проводка={_heroSwingDotsComboB[2]:0.00}, возврат={_heroSwingDotsComboB[3]:0.00}; " +
+                      $"все_впереди={(allOk ? "да" : "нет")}, ok={allOk}");
+        }
+    }
+
+    private bool CheckSwingDots(float[] dots, string label)
+    {
+        // Критерий: замах>0.15, удар>=0.90, проводка>0.15, возврат>0.15
+        bool ok = dots[0] > 0.15f && dots[1] >= 0.90f && dots[2] > 0.15f && dots[3] > 0.15f;
+        if (!ok)
+            Debug.Log($"[HeroSwingTest] {label}: ФАЗЫ НЕ ВПЕРЕДИ — замах={dots[0]:0.00}, удар={dots[1]:0.00}, проводка={dots[2]:0.00}, возврат={dots[3]:0.00}");
+        return ok;
     }
 }

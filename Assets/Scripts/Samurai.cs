@@ -53,6 +53,41 @@ public class Samurai : MonoBehaviour
     private SwordCombat _combat;                   // для стойки блока
     private bool _blocking;
     private bool _swingLogged;                     // лог один раз на удар
+    // B-83: замеры фаз замаха (однократно на удар): замах/удар/проводка/возврат
+    private bool[] _swingPhaseLogged = new bool[4]; // 0=замах(0.28), 1=удар(0.47), 2=проводка(0.55), 3=возврат(0.80)
+
+    /// <summary>
+    /// B-83: dot-замеры кончика клинка относительно «вперёд» героя по фазам последнего удара.
+    /// Индекс: 0=замах(t=0.28), 1=удар(t=HitPhase=0.47), 2=проводка(t=0.55), 3=возврат(t=0.80).
+    /// -1 = фаза ещё не достигнута. Сбрасывается в TriggerAttack. Используется тестом -heroswingtest.
+    /// </summary>
+    public static readonly float[] SwingPhaseDots = new float[] { -1f, -1f, -1f, -1f };
+
+    /// <summary>B-83: тест -heroswingtest включает съёмку кадров взмаха (замах/удар) в Build/Screenshots.</summary>
+    public static bool SwingCaptureFrames;
+    private static int _swingCaptureSeq;
+    private static System.Reflection.MethodInfo _swingCaptureMethod;
+    private static bool _swingCaptureMethodResolved;
+    private static void CaptureSwingFrame(string tag)
+    {
+        if (!SwingCaptureFrames) return;
+        try
+        {
+            string path = "E:/kenshi/unity-npc/Build/Screenshots/heroswing_" + tag + "_" + _swingCaptureSeq++.ToString("00") + ".png";
+            if (!_swingCaptureMethodResolved)
+            {
+                _swingCaptureMethodResolved = true;
+                // Unity 6000.6: ScreenCapture перенесён в UnityEngine.ScreenCaptureModule,
+                // на который Assembly-CSharp не ссылается — вызываем через рефлексию.
+                var asm = System.Reflection.Assembly.Load("UnityEngine.ScreenCaptureModule");
+                var t = asm?.GetType("UnityEngine.ScreenCapture");
+                _swingCaptureMethod = t?.GetMethod("CaptureScreenshot", new System.Type[] { typeof(string) });
+                if (_swingCaptureMethod == null) Debug.LogWarning("[B-83] ScreenCaptureModule недоступен, кадры взмаха не снимаются");
+            }
+            _swingCaptureMethod?.Invoke(null, new object[] { path });
+        }
+        catch { /* съёмка кадров — вспомогательная диагностика, не роняет игру */ }
+    }
 
     // Одежда и броня
     private Transform _chestPlate1, _chestPlate2, _sodeL, _sodeR, _shikoro, _hakama;
@@ -145,6 +180,7 @@ public class Samurai : MonoBehaviour
         _attackT = 0f; // быстрый повторный удар перехватывает замах, а не ждёт конца
         _comboDir = -_comboDir; // следующий удар — по другой диагонали
         _swingLogged = false;
+        for (int i = 0; i < 4; i++) { _swingPhaseLogged[i] = false; SwingPhaseDots[i] = -1f; } // B-83: сброс замеров фаз
     }
 
     private GameObject Empty(string name, Transform parent, Vector3 pos)
@@ -652,12 +688,12 @@ public class Samurai : MonoBehaviour
             // рубящий проход круче вниз, проводка глубже; обычный удар без изменений.
             Vector3 uWind = _heavyAttack ? new Vector3(0.10f, 0.55f, -0.82f) : new Vector3(0.30f, 0.35f, -0.88f);   // плечо вперёд-вверх (риг: вперёд = −Z)
             Vector3 fWind = _heavyAttack ? new Vector3(-0.22f, 0.82f, -0.52f) : new Vector3(-0.10f, 0.72f, -0.68f); // клинок поднят вперёд-вверх, перед героем
-            Vector3 uCut = _heavyAttack ? new Vector3(0.04f, -0.52f, -0.84f) : new Vector3(0.10f, -0.18f, -0.86f);   // рука выносится вперёд-вниз (риг развёрнут на 180°: вперёд = локальная −Z)
-            Vector3 fCut = _heavyAttack ? new Vector3(-0.22f, -0.74f, -0.64f) : new Vector3(-0.56f, -0.46f, -0.56f); // клинок рубит вниз-влево-вперёд
+            Vector3 uCut = _heavyAttack ? new Vector3(0.06f, -0.34f, -0.94f) : new Vector3(0.10f, -0.18f, -0.86f);   // рука выносится вперёд-вниз (риг развёрнут на 180°: вперёд = локальная −Z); B-83: сильный — меньше вниз, больше вперёд (удар >= 0.90)
+            Vector3 fCut = _heavyAttack ? new Vector3(-0.34f, -0.56f, -0.76f) : new Vector3(-0.56f, -0.46f, -0.56f); // клинок рубит вниз-влево-вперёд; B-83: сильный — больше вперёд (удар >= 0.90)
             Vector3 uFollow = _heavyAttack ? new Vector3(-0.22f, -0.72f, -0.62f) : new Vector3(-0.44f, -0.54f, -0.46f);
             Vector3 fFollow = _heavyAttack ? new Vector3(-0.40f, -0.76f, -0.48f) : new Vector3(-0.66f, -0.54f, -0.24f);
 
-            float yawW = _heavyAttack ? 16f : 10f, yawC = _heavyAttack ? -26f : -18f, yawF = _heavyAttack ? -30f : -22f;
+            float yawW = _heavyAttack ? 16f : 10f, yawC = -18f, yawF = _heavyAttack ? -30f : -22f; // B-83: yawC на рубящем проходе общий (-18) — клинок впереди (удар >= 0.90); у сильного замах/проводка разворачиваются сильнее
             float leanW = _heavyAttack ? -10f : -5f, leanC = _heavyAttack ? 19f : 12f, leanF = _heavyAttack ? 13f : 8f;
             float shiftW = _heavyAttack ? -0.07f : -0.05f, shiftC = _heavyAttack ? 0.12f : 0.08f, shiftF = _heavyAttack ? 0.09f : 0.06f;
             float sideW = _heavyAttack ? 6f : 4f, sideC = _heavyAttack ? -8f : -6f, sideF = _heavyAttack ? -10f : -8f;
@@ -757,6 +793,31 @@ public class Samurai : MonoBehaviour
                           $"upper=({upper.x:0.00},{upper.y:0.00},{upper.z:0.00}), " +
                           $"tipRig=({rigLocal.x:0.00},{rigLocal.y:0.00},{rigLocal.z:0.00}), t={t:0.00}" +
                           (_heavyAttack ? " (сильный)" : ""));
+            }
+
+            // B-83: замеры фаз — кончик клинка впереди героя на всех фазах (замах/удар/проводка/возврат)
+            if (_sword != null)
+            {
+                Vector3 tip = _sword.TransformPoint(new Vector3(0f, 0.7f, 0f));
+                Vector3 flat = tip - transform.position;
+                flat.y = 0f;
+                float dot = flat.sqrMagnitude > 0.0001f ? Vector3.Dot(flat.normalized, transform.forward) : 0f;
+                // Фазы: 0=замах(t>=0.28), 1=удар(t>=HitPhase), 2=проводка(t>=0.55), 3=возврат(t>=0.80)
+                float[] phaseAt = { 0.28f, HitPhase, 0.55f, 0.80f };
+                for (int i = 0; i < 4; i++)
+                {
+                    if (!_swingPhaseLogged[i] && t >= phaseAt[i])
+                    {
+                        _swingPhaseLogged[i] = true;
+                        SwingPhaseDots[i] = dot;
+                        Debug.Log($"[Rig] фаза {i} (t={t:0.00}): dot={dot:0.00}, " +
+                                  $"tip=({tip.x:0.00},{tip.y:0.00},{tip.z:0.00})" +
+                                  (_heavyAttack ? " (сильный)" : ""));
+                        // B-83: кадры взмаха (замах/удар) для Build/Screenshots — только под тестом
+                        if (i == 0) CaptureSwingFrame(_heavyAttack ? "heavy_zamah" : "zamah");
+                        else if (i == 1) CaptureSwingFrame(_heavyAttack ? "heavy_udar" : "udar");
+                    }
+                }
             }
         }
 
