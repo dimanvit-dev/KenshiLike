@@ -686,7 +686,7 @@ public class Robot : MonoBehaviour
             if (killedByPlayer)
             {
                 GameProgress.RobotsKilled++;
-                GameProgress.OnRobotKilled();
+                GameProgress.OnRobotKilled(Level, _isBoss); // M30: опыт по уровню (Страж руин ×2)
                 Inventory.Add("железо", Random.Range(2, 5), false);
                 Inventory.Add("золото", Random.Range(2, 9), false);
 

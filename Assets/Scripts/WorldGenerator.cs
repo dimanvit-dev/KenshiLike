@@ -34,6 +34,16 @@ public class WorldGenerator : MonoBehaviour
     /// <summary>Размер "родной" зоны 240 м — для спавна волков/бандитов/лагерей.</summary>
     public const float worldSize = 240f;
     public float WorldSize => worldSize;
+    /// <summary>M31: пруд в Долине новичка — видимая вода и плавание рядом со стартом.</summary>
+    public const float ValleyPondX = 42f;
+    public const float ValleyPondZ = -30f;
+    public const float ValleyPondRadius = 38f;
+    public static bool InValleyPond(float x, float z, float pad = 0f)
+    {
+        float dx = x - ValleyPondX, dz = z - ValleyPondZ;
+        float r = ValleyPondRadius + pad;
+        return dx * dx + dz * dz < r * r;
+    }
     /// <summary>Сид мира (для детерминированных городов и прочих систем).</summary>
     public int Seed => seed;
 
@@ -359,6 +369,7 @@ public class WorldGenerator : MonoBehaviour
             float px = x0 + pad + (float)RR(rng, 0f, chunkSize - 2f * pad);
             float pz = z0 + pad + (float)RR(rng, 0f, chunkSize - 2f * pad);
             if (TutorialCamp.InClearing(px, pz, 3f)) continue; // M28: не заслонять Школу новичка
+            if (InValleyPond(px, pz, -12f)) continue; // M31: пруд Долины новичка остаётся чистым
             float ground = GetHeight(px, pz);
             if (GetSlope(px, pz, 1f) > 0.9f) continue;
 
@@ -395,6 +406,7 @@ public class WorldGenerator : MonoBehaviour
             float ccx = x0 + (float)RR(rng, 4f, chunkSize - 4f);
             float ccz = z0 + (float)RR(rng, 4f, chunkSize - 4f);
             if (TutorialCamp.InClearing(ccx, ccz, 5f)) continue; // M28: камни не мешают школе новичка
+            if (InValleyPond(ccx, ccz, -12f)) continue; // M31: камни не торчат из пруда
             int per = (int)RR(rng, 3, 7);
             for (int i = 0; i < per; i++)
             {
@@ -416,6 +428,7 @@ public class WorldGenerator : MonoBehaviour
             float px = x0 + (float)RR(rng, 1f, chunkSize - 1f);
             float pz = z0 + (float)RR(rng, 1f, chunkSize - 1f);
             if (TutorialCamp.InClearing(px, pz, 1f)) continue; // M28
+            if (InValleyPond(px, pz, -12f)) continue; // M31: кусты не в пруду
             float ground = GetHeight(px, pz);
             if (GetSlope(px, pz, 1f) > 0.9f) continue;
 
@@ -453,6 +466,7 @@ public class WorldGenerator : MonoBehaviour
             float px = x0 + (float)RR(rng, 2f, chunkSize - 2f);
             float pz = z0 + (float)RR(rng, 2f, chunkSize - 2f);
             if (TutorialCamp.InClearing(px, pz, 1f)) continue; // M28
+            if (InValleyPond(px, pz, -12f)) continue; // M31
             float ground = GetHeight(px, pz);
             Matrix4x4 m = ProceduralMesh.TRS(
                 new Vector3(px, ground + 0.14f, pz),
@@ -464,6 +478,7 @@ public class WorldGenerator : MonoBehaviour
             float px = x0 + (float)RR(rng, 2f, chunkSize - 2f);
             float pz = z0 + (float)RR(rng, 2f, chunkSize - 2f);
             if (TutorialCamp.InClearing(px, pz, 1f)) continue; // M28
+            if (InValleyPond(px, pz, -12f)) continue; // M31
             float ground = GetHeight(px, pz);
             Matrix4x4 m = ProceduralMesh.TRS(
                 new Vector3(px, ground - 0.05f, pz),
@@ -727,14 +742,14 @@ public class WorldGenerator : MonoBehaviour
 
         // Эродированные плато/мезы: террасы с пологими подъёмниками (мир проходим)
         float plateau = Mathf.PerlinNoise(x * 0.008f + 500f, z * 0.008f + 900f);
-        plateau = Mathf.SmoothStep(0.50f, 0.72f, plateau);
+        plateau = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.50f, 0.72f, plateau));
         if (plateau > 0.01f)
         {
             float stepSize = 2.2f;
             float fr = h / stepSize;
             float fl = Mathf.Floor(fr);
             float ft = fr - fl;
-            float riser = Mathf.SmoothStep(0.25f, 0.75f, ft);
+            float riser = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.25f, 0.75f, ft));
             float terraced = (fl + riser) * stepSize + stepSize * 0.5f;
             h = Mathf.Lerp(h, terraced, plateau * 0.85f);
         }
@@ -742,7 +757,7 @@ public class WorldGenerator : MonoBehaviour
         // Сухие русла (вади): пологие стенки, спуск/подъём возможен
         float wadiNoise = Mathf.PerlinNoise(x * 0.014f + 777f, z * 0.014f + 333f);
         float wadi = 1f - Mathf.Abs(wadiNoise * 2f - 1f);
-        wadi = Mathf.SmoothStep(0.62f, 0.97f, wadi);
+        wadi = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.62f, 0.97f, wadi));
         h -= wadi * 2.4f;
 
         // Биомы: джунгли — низины с водой, скалы — приподнятый рваный камень
@@ -758,10 +773,20 @@ public class WorldGenerator : MonoBehaviour
         float valleyDist = Mathf.Sqrt(x * x + z * z);
         if (valleyDist < 185f)
         {
-            float valleyW = 1f - Mathf.SmoothStep(95f, 185f, valleyDist);
+            float valleyW = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(95f, 185f, valleyDist));
             float valleyWave = Mathf.PerlinNoise(x * 0.028f + 41f, z * 0.028f + 83f) * 1.1f
                              + Mathf.Sin(x * 0.05f) * 0.15f;
             h = Mathf.Lerp(h, 2.4f + valleyWave - 0.55f, valleyW);
+
+            // M31: чаша пруда в Долине новичка (дно ниже уровня воды — можно плавать)
+            float pdx = x - ValleyPondX, pdz = z - ValleyPondZ;
+            float pd = Mathf.Sqrt(pdx * pdx + pdz * pdz);
+            if (pd < ValleyPondRadius)
+            {
+                float pk = Mathf.Clamp01(1f - pd / ValleyPondRadius);
+                float bowl = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(pk * 1.45f));
+                h -= bowl * 11.5f * valleyW;
+            }
         }
 
         return h;
@@ -857,22 +882,25 @@ public class WorldGenerator : MonoBehaviour
         float macro = Mathf.PerlinNoise(x * 0.02f + 311f, z * 0.02f + 77f);
         Color c = BiomeMap.Ground(biome, macro);
 
-        if (h < WaterLevel) return new Color(0.24f, 0.30f, 0.30f); // вода
+        if (h < WaterLevel) return new Color(0.10f, 0.42f, 0.60f); // M31: вода заметно сине-бирюзовая на картах
 
         float shade = Mathf.Lerp(0.80f, 1.15f, Mathf.Clamp01((h + 4f) / 22f));
         return c * shade;
     }
 
-    /// <summary>5-й перцентиль высот стартовой зоны: уровень воды для прудов.</summary>
+    /// <summary>M31: 5-й перцентиль высот по большой области мира — единый уровень океана/озёр.</summary>
     private float ComputeWaterLevel()
     {
         const int samples = 64;
+        const float scanHalf = 600f;
         var heights = new List<float>(samples * samples);
         for (int z = 0; z < samples; z++)
             for (int x = 0; x < samples; x++)
             {
-                float wx = -worldSize * 0.5f + worldSize * x / (samples - 1f);
-                float wz = -worldSize * 0.5f + worldSize * z / (samples - 1f);
+                float wx = -scanHalf + 2f * scanHalf * x / (samples - 1f);
+                float wz = -scanHalf + 2f * scanHalf * z / (samples - 1f);
+                // M31: пруд Долины новичка не должен занижать глобальный уровень воды
+                if (InValleyPond(wx, wz, 6f)) continue;
                 heights.Add(GetHeight(wx, wz));
             }
         heights.Sort();

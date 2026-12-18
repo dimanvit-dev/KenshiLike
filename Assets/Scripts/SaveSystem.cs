@@ -11,9 +11,10 @@ public class SaveData
 {
     public int version = 2;   // 2: статы, экипировка, рюкзак; 1 — старые сейвы без них
     public int playerLevel;
+    public int playerXp;          // M30: текущие очки опыта в уровне (классическая прокачка)
     public int banditsKilled;
     public int wolfKills;
-    public int wolfProgress;
+    public int wolfProgress;      // устаревшее (до M30, оставлено для чтения старых сейвов)
     public int robotsKilled;      // всего уничтожено роботов руин
     public bool bossKilled;       // Страж руин уже побеждён
     public List<SaveEntry> items = new List<SaveEntry>();
@@ -86,9 +87,9 @@ public static class SaveSystem
         var data = new SaveData
         {
             playerLevel = GameProgress.PlayerLevel,
+            playerXp = GameProgress.Xp,
             banditsKilled = GameProgress.BanditsKilled,
             wolfKills = Wolf.KillCount,
-            wolfProgress = GameProgress.WolfProgress,
             robotsKilled = GameProgress.RobotsKilled,
             bossKilled = GameProgress.BossKilled,
             items = new List<SaveEntry>(),
@@ -138,9 +139,11 @@ public static class SaveSystem
             if (data == null) return false;
 
             GameProgress.PlayerLevel = data.playerLevel;
+            if (GameProgress.PlayerLevel < 1) GameProgress.PlayerLevel = 1;
+            GameProgress.Xp = data.playerXp; // M30: очки опыта (старые сейвы — 0)
+            if (GameProgress.Xp < 0) GameProgress.Xp = 0;
             GameProgress.BanditsKilled = data.banditsKilled;
             Wolf.KillCount = data.wolfKills;
-            GameProgress.WolfProgress = data.wolfProgress;
             GameProgress.RobotsKilled = data.robotsKilled;
             GameProgress.BossKilled = data.bossKilled;
             Inventory.Load(data.items);

@@ -1214,7 +1214,7 @@ public class Bandit : MonoBehaviour
                 Reputation.OnBanditKilled(_faction, !Hostile);
                 if (Hostile)
                 {
-                    GameProgress.OnBanditKilled();
+                    GameProgress.OnBanditKilled(Level, _isChieftain || _isBoss); // M30: опыт по уровню (главарь/босс ×1.5)
                     QuestSystem.Instance.NotifyEnemyKilled(Level, Factions.Id(_faction)); // N-3: зачистка по фракции
                     if (_isBoss && !_isChieftain) // N-1; B-20: лут главаря 3-го тира лежит в трупе (CorpseLoot)
                     {

@@ -83,7 +83,7 @@ public class AdventureStats : MonoBehaviour
         Row(ref y, panel, "Страж руин", GameProgress.BossKilled ? "побеждён" : "ещё нет");
         y += 6f;
 
-        Row(ref y, panel, "Уровень", GameProgress.PlayerLevel.ToString());
+        Row(ref y, panel, "Уровень", $"{GameProgress.PlayerLevel} (опыт {GameProgress.Xp}/{GameProgress.XpForNext})");
         Row(ref y, panel, "Здоровье", $"{Mathf.CeilToInt(GetHealth())} / {Mathf.CeilToInt(GetMaxHealth())}");
         Row(ref y, panel, "Сытость", $"{Hunger.Value:0} / 100");
         Row(ref y, panel, "Раны", Wounds.AnyWound ? Wounds.StatusText : "нет");

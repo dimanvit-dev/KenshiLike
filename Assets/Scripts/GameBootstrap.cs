@@ -25,6 +25,7 @@ public class GameBootstrap : MonoBehaviour
         // Новая игра: снаряжение и статы по умолчанию; сохранение ниже их перезапишет
         Equipment.EnsureDefaults();
         Stats.ResetForNewGame();
+        GameProgress.ResetForNewGame(); // M30: классический опыт — сброс уровня/очков
 
         SetupLighting();
 
@@ -112,6 +113,9 @@ public class GameBootstrap : MonoBehaviour
 
         // M28: самопроверка Долины новичка, Школы новичка и обучения
         if (HasArg("-tutorialtest")) gameObject.AddComponent<TutorialSelfTest>();
+        // M31: самопроверки взмаха героя и видимости воды
+        if (HasArg("-heroswingtest")) gameObject.AddComponent<HeroSwingTest>();
+        if (HasArg("-watervisibilitytest")) gameObject.AddComponent<WaterVisibilityTest>();
 
         InvokeRepeating(nameof(Diagnose), 1.5f, 15f);
         InvokeRepeating(nameof(AutoSave), 120f, 120f);
@@ -179,7 +183,7 @@ public class GameBootstrap : MonoBehaviour
               $"задержка {playerCombat.AttackCooldown:0.00}), броня={Equipment.Armor.Name}, " +
               $"сила={Stats.Level(Stats.Kind.Strength)}, ловкость={Stats.Level(Stats.Kind.Dexterity)}, " +
               $"стойкость={Stats.Level(Stats.Kind.Toughness)}, меч={Stats.Level(Stats.Kind.SwordSkill)}, " +
-              $"бинтов={Inventory.Get(Healing.BandageItem)}, уровень={GameProgress.PlayerLevel}, убито={GameProgress.BanditsKilled}, " +
+              $"бинтов={Inventory.Get(Healing.BandageItem)}, уровень={GameProgress.PlayerLevel}, опыт={GameProgress.Xp}/{GameProgress.XpForNext}, убито={GameProgress.BanditsKilled}, " +
               $"волков убито={Wolf.KillCount}, попаданий={SwordCombat.HitsLanded}, парирований={playerCombat.Parries}, " +
               $"ударов={SwordCombat.Attacks} (в дистанции {SwordCombat.EnemiesInRange}, в конусе {SwordCombat.EnemiesInCone}), " +
               $"тревога={Ambience.ThreatLevel:0.00}, " +
@@ -293,7 +297,7 @@ public class GameBootstrap : MonoBehaviour
             {
                 pos = new Vector3(Random.Range(-half, half), 0f, Random.Range(-half, half));
                 if (pos.magnitude < 25f) continue;
-                if (BiomeMap.InStarterValley(pos.x, pos.z)) continue; // M28: в Долине новичка волков нет
+                if (BiomeMap.InStarterValley(pos.x, pos.z, 30f)) continue; // M28/M31: в Долине новичка и у её границы волков нет
                 if (_world.GetSlope(pos.x, pos.z, 1f) > 0.8f) continue;
                 placed = true;
                 break;
@@ -327,7 +331,7 @@ public class GameBootstrap : MonoBehaviour
             {
                 pos = new Vector3(Random.Range(-half, half), 0f, Random.Range(-half, half));
                 if (pos.magnitude < 18f) continue; // не у точки появления игрока
-                if (BiomeMap.InStarterValley(pos.x, pos.z)) continue; // M28: в Долине новичка бандитов нет
+                if (BiomeMap.InStarterValley(pos.x, pos.z, 30f)) continue; // M28/M31: в Долине новичка и у её границы бандитов нет
                 if (_world.GetSlope(pos.x, pos.z, 1f) > 0.8f) continue;
                 placed = true;
                 break;

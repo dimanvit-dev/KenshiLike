@@ -349,15 +349,21 @@ public class SwordCombat : MonoBehaviour
         }
     }
 
+    /// <summary>M30: классический подъём уровня — лечение на +15 HP за уровень и уведомление (вызывает GameProgress.AddXp).</summary>
+    public void NotifyLevelUp(int levels)
+    {
+        levels = Mathf.Max(1, levels);
+        Health = Mathf.Min(MaxHealth, Health + 15f * levels);
+        ControlsHint.Notice($"Уровень {GameProgress.PlayerLevel}: +{15 * levels} HP, урон {AttackDamage:0} (опыт {GameProgress.Xp}/{GameProgress.XpForNext})");
+        Debug.Log($"[Level] игрок {GameProgress.PlayerLevel} ур.: +{15 * levels} HP, урон {AttackDamage:0}, опыт {GameProgress.Xp}/{GameProgress.XpForNext}");
+    }
+
     /// <summary>Убийство бандита: опыт меча и добыча снаряжения по его уровню.</summary>
     private void OnBanditKilled(Bandit bandit)
     {
         Stats.AddXp(Stats.Kind.SwordSkill, xpSwordKill);
 
-        // Уровень игрока уже вырос в GameProgress — даём телесный отклик и лечение
-        Health = Mathf.Min(MaxHealth, Health + 15f);
-        ControlsHint.Notice($"Уровень {GameProgress.PlayerLevel}: +15 HP, урон {AttackDamage:0}");
-
+        // M30: уровень и лечение от подъёма уровня теперь централизованы в GameProgress.AddXp → NotifyLevelUp
         string weaponId, armorId;
         Equipment.RollLoot(bandit.Level, out weaponId, out armorId);
 

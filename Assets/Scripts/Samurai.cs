@@ -145,6 +145,31 @@ public class Samurai : MonoBehaviour
         _attackT = 0f; // быстрый повторный удар перехватывает замах, а не ждёт конца
         _comboDir = -_comboDir; // следующий удар — по другой диагонали
         _swingLogged = false;
+        _windLogged = false;
+        _followLogged = false;
+        _returnLogged = false;
+        SwingWindupDot = 0f;
+        SwingHitDot = 0f;
+        SwingFollowDot = 0f;
+        SwingReturnDot = 0f;
+    }
+
+    // M31: замеры направления клинка по фазам удара (для -heroswingtest и отладки).
+    public float SwingWindupDot { get; private set; }
+    public float SwingHitDot { get; private set; }
+    public float SwingFollowDot { get; private set; }
+    public float SwingReturnDot { get; private set; }
+    public bool Attacking => _attackT >= 0f;
+    public int ComboDirection => _comboDir > 0f ? 1 : -1;
+    private bool _windLogged, _followLogged, _returnLogged;
+
+    private float SwordForwardDot()
+    {
+        if (_sword == null) return 0f;
+        Vector3 tip = _sword.TransformPoint(new Vector3(0f, 0.7f, 0f));
+        Vector3 flat = tip - transform.position;
+        flat.y = 0f;
+        return flat.sqrMagnitude > 0.0001f ? Vector3.Dot(flat.normalized, transform.forward) : 0f;
     }
 
     private GameObject Empty(string name, Transform parent, Vector3 pos)
@@ -166,10 +191,11 @@ public class Samurai : MonoBehaviour
 
     private void Build()
     {
-        // РИГ построен лицом к -Z, а transform.forward — +Z: разворачиваем весь визуал,
-        // иначе герой идёт спиной вперёд (это же подтвердил замер клинка в [Rig]).
+        // M31: риг собран лицом к +Z (как transform.forward: маэдате/нагрудник на +Z, плащ на -Z).
+        // Раньше visual разворачивали на 180° — герой оказывался лицом к камере и двигался спиной вперёд,
+        // а взмах уходил за его спину (жалоба «меч махает за спину»). Теперь визуал совпадает с forward.
         var visual = Empty("Visual", transform, Vector3.zero);
-        visual.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+        visual.transform.localRotation = Quaternion.identity;
 
         var hipsGo = Empty("Hips", visual.transform, new Vector3(0f, HipY, 0f));
         _hips = hipsGo.transform;
@@ -646,18 +672,19 @@ public class Samurai : MonoBehaviour
 
             // Замах уводим В СТОРОНУ (вправо-вверх), а не перед лицом: игрок смотрит
             // герою в спину, и клинок должен читаться сбоку от силуэта, а не пропадать за телом.
-            Vector3 uIdle = new Vector3(0.22f, -1f, 0.05f);
-            Vector3 fIdle = new Vector3(0.10f, -1f, -0.16f);
+            // M31: локальные оси визуала теперь совпадают с героем: +Z = вперёд, +X = вправо (правая рука с мечом).
+            Vector3 uIdle = new Vector3(0.22f, -1f, -0.02f);
+            Vector3 fIdle = new Vector3(0.08f, -1f, 0.14f);
             // M29: сильный удар — отдельная, более тяжёлая дуга: замах выше над головой,
             // рубящий проход круче вниз, проводка глубже; обычный удар без изменений.
-            Vector3 uWind = _heavyAttack ? new Vector3(0.10f, 0.55f, -0.82f) : new Vector3(0.30f, 0.35f, -0.88f);   // плечо вперёд-вверх (риг: вперёд = −Z)
-            Vector3 fWind = _heavyAttack ? new Vector3(-0.22f, 0.82f, -0.52f) : new Vector3(-0.10f, 0.72f, -0.68f); // клинок поднят вперёд-вверх, перед героем
-            Vector3 uCut = _heavyAttack ? new Vector3(0.04f, -0.52f, -0.84f) : new Vector3(0.10f, -0.18f, -0.86f);   // рука выносится вперёд-вниз (риг развёрнут на 180°: вперёд = локальная −Z)
-            Vector3 fCut = _heavyAttack ? new Vector3(-0.22f, -0.74f, -0.64f) : new Vector3(-0.56f, -0.46f, -0.56f); // клинок рубит вниз-влево-вперёд
-            Vector3 uFollow = _heavyAttack ? new Vector3(-0.22f, -0.72f, -0.62f) : new Vector3(-0.44f, -0.54f, -0.46f);
-            Vector3 fFollow = _heavyAttack ? new Vector3(-0.40f, -0.76f, -0.48f) : new Vector3(-0.66f, -0.54f, -0.24f);
+            Vector3 uWind = _heavyAttack ? new Vector3(0.10f, 0.50f, 0.86f) : new Vector3(0.30f, 0.35f, 0.88f);   // плечо вперёд-вверх
+            Vector3 fWind = _heavyAttack ? new Vector3(-0.12f, 0.78f, 0.68f) : new Vector3(-0.10f, 0.72f, 0.68f); // клинок поднят вперёд-вверх, перед героем
+            Vector3 uCut = _heavyAttack ? new Vector3(0.04f, -0.45f, 0.86f) : new Vector3(0.08f, -0.20f, 0.92f);   // рука выносится вперёд-вниз
+            Vector3 fCut = _heavyAttack ? new Vector3(-0.06f, -0.56f, 0.92f) : new Vector3(-0.12f, -0.36f, 0.93f); // клинок рубит вниз-влево-вперёд, оставаясь впереди
+            Vector3 uFollow = _heavyAttack ? new Vector3(-0.22f, -0.65f, 0.72f) : new Vector3(-0.32f, -0.48f, 0.74f);
+            Vector3 fFollow = _heavyAttack ? new Vector3(-0.26f, -0.64f, 0.74f) : new Vector3(-0.42f, -0.48f, 0.78f);
 
-            float yawW = _heavyAttack ? 16f : 10f, yawC = _heavyAttack ? -26f : -18f, yawF = _heavyAttack ? -30f : -22f;
+            float yawW = _heavyAttack ? 8f : 5f, yawC = _heavyAttack ? -4f : -1f, yawF = _heavyAttack ? -10f : -6f;
             float leanW = _heavyAttack ? -10f : -5f, leanC = _heavyAttack ? 19f : 12f, leanF = _heavyAttack ? 13f : 8f;
             float shiftW = _heavyAttack ? -0.07f : -0.05f, shiftC = _heavyAttack ? 0.12f : 0.08f, shiftF = _heavyAttack ? 0.09f : 0.06f;
             float sideW = _heavyAttack ? 6f : 4f, sideC = _heavyAttack ? -8f : -6f, sideF = _heavyAttack ? -10f : -8f;
@@ -744,19 +771,41 @@ public class Samurai : MonoBehaviour
             hipsPos.y -= stance * (_heavyAttack ? 0.06f : 0.035f);
             _hips.localPosition = hipsPos;
 
-            // Диагностика направления удара: куда смотрит клинок относительно «вперёд»
-            if (!_swingLogged && t >= HitPhase && _sword != null)
+            // M31: замеры направления клинка по фазам: замах, удар, проводка, возврат.
+            if (_sword != null)
             {
-                _swingLogged = true;
-                Vector3 tip = _sword.TransformPoint(new Vector3(0f, 0.7f, 0f));
-                Vector3 flat = tip - transform.position;
-                flat.y = 0f;
-                float dot = flat.sqrMagnitude > 0.0001f ? Vector3.Dot(flat.normalized, transform.forward) : 0f;
-                Vector3 rigLocal = _hips.InverseTransformPoint(tip);
-                Debug.Log($"[Rig] удар: клинок впереди = {dot:0.00}, " +
-                          $"upper=({upper.x:0.00},{upper.y:0.00},{upper.z:0.00}), " +
-                          $"tipRig=({rigLocal.x:0.00},{rigLocal.y:0.00},{rigLocal.z:0.00}), t={t:0.00}" +
-                          (_heavyAttack ? " (сильный)" : ""));
+                float fdot = SwordForwardDot();
+
+                if (!_windLogged && t >= WindupEnd)
+                {
+                    _windLogged = true;
+                    SwingWindupDot = fdot;
+                }
+
+                // Диагностика направления удара: куда смотрит клинок относительно «вперёд»
+                if (!_swingLogged && t >= HitPhase)
+                {
+                    _swingLogged = true;
+                    SwingHitDot = fdot;
+                    Vector3 tip = _sword.TransformPoint(new Vector3(0f, 0.7f, 0f));
+                    Vector3 rigLocal = _hips.InverseTransformPoint(tip);
+                    Debug.Log($"[Rig] удар: клинок впереди = {fdot:0.00}, " +
+                              $"upper=({upper.x:0.00},{upper.y:0.00},{upper.z:0.00}), " +
+                              $"tipRig=({rigLocal.x:0.00},{rigLocal.y:0.00},{rigLocal.z:0.00}), t={t:0.00}" +
+                              (_heavyAttack ? " (сильный)" : ""));
+                }
+
+                if (!_followLogged && t >= 0.55f)
+                {
+                    _followLogged = true;
+                    SwingFollowDot = fdot;
+                }
+
+                if (!_returnLogged && t >= 0.80f)
+                {
+                    _returnLogged = true;
+                    SwingReturnDot = fdot;
+                }
             }
         }
 

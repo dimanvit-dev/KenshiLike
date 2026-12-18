@@ -96,6 +96,8 @@ public static class GrassScatter
             if (patch < 0.30f) continue;
 
             float ground = world.GetHeight(x, z);
+            // M31: трава не растёт под водой (чистый пруд/озёра)
+            if (ground < world.WaterLevel + 0.06f) continue;
             float slope = world.GetSlope(x, z, 0.5f);
             if (slope > 0.75f) continue; // на крутых склонах не растёт
 

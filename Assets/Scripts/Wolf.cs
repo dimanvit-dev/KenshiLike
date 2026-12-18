@@ -567,10 +567,7 @@ public class Wolf : MonoBehaviour
             GameAudio.PlayAt(transform.position + Vector3.up * 0.7f, GameAudio.WolfYelp, 0.5f, 0.85f); // B-70: звук смерти волка
             _state = State.Dead;
             KillCount++;
-            int levelBefore = GameProgress.PlayerLevel;
-            GameProgress.OnWolfKilled();
-            if (GameProgress.PlayerLevel > levelBefore)
-                ControlsHint.Notice($"Уровень {GameProgress.PlayerLevel}! Волков до следующего: {GameProgress.WolvesLeft}");
+            GameProgress.OnWolfKilled(IsPackLeader); // M30: 20 опыта (вожак стаи — 30); уведомление о уровне — в GameProgress
             KillRegistry.Record("wolf", _spawnPos, 1);
             QuestSystem.Instance.NotifyEnemyKilled(1, "wolf");
             GameAudio.PlayAt(transform.position, GameAudio.Thud, 0.8f, 1f);

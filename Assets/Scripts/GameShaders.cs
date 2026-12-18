@@ -273,10 +273,14 @@ public static class GameShaders
         }
     }
 
-    /// <summary>Материал воды.</summary>
+    /// <summary>Материал воды (M31: явная сине-бирюзовая палитра; рисуется после мира).</summary>
     public static Material CreateWaterMaterial()
     {
-        return new Material(Water);
+        var mat = new Material(Water);
+        mat.SetColor("_Color", new Color(0.10f, 0.42f, 0.58f, 0.74f));
+        mat.SetColor("_ShallowColor", new Color(0.22f, 0.66f, 0.76f, 1f));
+        mat.renderQueue = 3010;
+        return mat;
     }
 
     /// <summary>Мягкие тени от облаков (процедурный fbm-шум, прозрачный).</summary>
