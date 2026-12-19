@@ -47,6 +47,64 @@ public class Trader : MonoBehaviour
         }
     }
 
+    // T-002: региональные цены — множитель региона (0.7–1.3), зависит от позиции торговца
+    private float _regionPriceMul = 1f;
+    // T-002: дефицит ресурсов — глобальный словарь (ресурс → множитель роста цены)
+    private static readonly Dictionary<string, float> _scarcity = new Dictionary<string, float>();
+    private static float _lastScarcityTick;
+
+    /// <summary>
+    /// T-002: вычислить региональный множитель цен по позиции торговца.
+    /// Регионы — квадранты карты: каждый имеет свой базовый множитель (0.85–1.15).
+    /// </summary>
+    private void ComputeRegionPriceMul()
+    {
+        var pos = transform.position;
+        // Квадранты: X<0/Z<0 — «северо-запад» и т.д. Множители детерминированы от координат
+        float mul = 1f;
+        // Простая формула: детерминированный шум от координат (0.85–1.15)
+        float nx = Mathf.PerlinNoise(pos.x * 0.001f, pos.z * 0.001f); // 0–1
+        mul = Mathf.Lerp(0.85f, 1.15f, nx);
+        _regionPriceMul = mul;
+    }
+
+    /// <summary>
+    /// T-002: получить множитель дефицита для ресурса (1.0 — нет дефицита).
+    /// </summary>
+    public static float GetScarcity(string resourceName)
+    {
+        float mul;
+        return _scarcity.TryGetValue(resourceName, out mul) ? mul : 1f;
+    }
+
+    /// <summary>
+    /// T-002: установить дефицит ресурса (вызывается после налёта/бури).
+    /// </summary>
+    public static void SetScarcity(string resourceName, float multiplier)
+    {
+        _scarcity[resourceName] = multiplier;
+        Debug.Log($"[T-002] дефицит: {resourceName} ×{multiplier:0.00}");
+    }
+
+    /// <summary>
+    /// T-002: обновить дефицит (затухание со временем). Вызывается раз в минуту.
+    /// </summary>
+    private static void TickScarcity()
+    {
+        if (Time.time - _lastScarcityTick < 60f) return;
+        _lastScarcityTick = Time.time;
+
+        // Затухание: каждый множитель дефицита стремится к 1.0 (скорость 0.05/мин)
+        var keys = new List<string>(_scarcity.Keys);
+        foreach (var key in keys)
+        {
+            float mul = _scarcity[key];
+            mul = Mathf.Lerp(mul, 1f, 0.05f);
+            if (Mathf.Abs(mul - 1f) < 0.01f) _scarcity.Remove(key);
+            else _scarcity[key] = mul;
+        }
+    }
+
     private class TraderItem
     {
         public string id;      // id каталога Equipment (weapon/armor) или "" для расходников
@@ -86,6 +144,9 @@ public class Trader : MonoBehaviour
         _restockTimer = Random.Range(180f, 300f);
         // Аудит B-3: охрана спавнится лениво (при первом открытии меню),
         // караваны (Mobile) охрану не получают вовсе.
+
+        // T-002: региональный множитель цен (зависит от позиции)
+        ComputeRegionPriceMul();
 
         // Золотой маркер над головой: торговца видно издалека (Agent A)
         if (GetComponent<TraderMarker>() == null) gameObject.AddComponent<TraderMarker>();
@@ -190,6 +251,9 @@ public class Trader : MonoBehaviour
 
     private void Update()
     {
+        // T-002: затухание дефицита ресурсов (раз в минуту)
+        TickScarcity();
+
         // N-4: ресток товаров
         _restockTimer -= Time.deltaTime;
         if (_restockTimer <= 0f)
@@ -294,8 +358,15 @@ public class Trader : MonoBehaviour
 
         float repMul = Reputation.PriceMultiplier(TraderFaction);
         bool haggling = _haggleMul != 1f;
+        // T-002: показать региональный множитель и дефицит в заголовке
+        string scarcityText = "";
+        foreach (var item in _inventory)
+        {
+            float sc = GetScarcity(item.name);
+            if (sc > 1.01f) { scarcityText = $" (дефицит ×{sc:0.00})"; break; }
+        }
         GUI.Label(new Rect(panel.x, panel.y + 8f, pw, 28f),
-            $"Торговец ({TypeName}, {Factions.Russian(TraderFaction)})   |   Золото: {Inventory.Get("золото")}   |   Репутация: {Reputation.Get(TraderFaction)} (цены {Mathf.RoundToInt(repMul * _haggleMul * 100f)}%)", titleStyle);
+            $"Торговец ({TypeName}, {Factions.Russian(TraderFaction)})   |   Золото: {Inventory.Get("золото")}   |   Репутация: {Reputation.Get(TraderFaction)} (цены {Mathf.RoundToInt(repMul * _regionPriceMul * _haggleMul * 100f)}%){scarcityText}", titleStyle);
 
         float y = panel.y + 44f;
         DrawHaggleRow(new Rect(panel.x + 16f, y, pw - 32f, 32f), labelStyle, btnStyle); // B-18
@@ -660,16 +731,18 @@ public class Trader : MonoBehaviour
 
     // ---------------- B-18: торг у торговца ----------------
 
-    /// <summary>Цена покупки без торга: цена × репутация.</summary>
+    /// <summary>Цена покупки без торга: цена × репутация × регион × дефицит.</summary>
     private int BasePrice(TraderItem item)
     {
-        return Mathf.Max(1, Mathf.RoundToInt(item.price * Reputation.PriceMultiplier(TraderFaction)));
+        float scarcity = GetScarcity(item.name);
+        return Mathf.Max(1, Mathf.RoundToInt(item.price * Reputation.PriceMultiplier(TraderFaction) * _regionPriceMul * scarcity));
     }
 
-    /// <summary>Цена покупки с репутацией и результатом торга; по ней же списывается золото.</summary>
+    /// <summary>Цена покупки с репутацией, регионом, дефицитом и результатом торга; по ней же списывается золото.</summary>
     private int PriceOf(TraderItem item)
     {
-        return Mathf.Max(1, Mathf.RoundToInt(item.price * Reputation.PriceMultiplier(TraderFaction) * _haggleMul));
+        float scarcity = GetScarcity(item.name);
+        return Mathf.Max(1, Mathf.RoundToInt(item.price * Reputation.PriceMultiplier(TraderFaction) * _regionPriceMul * scarcity * _haggleMul));
     }
 
     /// <summary>Торг доступен: в этом визите ещё не было попытки и прошла пауза 60 с.</summary>

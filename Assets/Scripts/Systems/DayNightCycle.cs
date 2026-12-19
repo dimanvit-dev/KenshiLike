@@ -191,6 +191,16 @@ public class DayNightCycle : MonoBehaviour
         _stormTimer = stormDuration;
         ControlsHint.Notice("Надвигается пыльная буря — видимость падает");
         Debug.Log("[Storm] буря: обнаружение ×0.6");
+
+        // T-002: буря повышает дефицит ресурсов в регионе (торговля между регионами выгоднее)
+        string[] scarceRes = { "железо", "ткань", "верёвка" };
+        foreach (var res in scarceRes)
+        {
+            float cur = Trader.GetScarcity(res);
+            Trader.SetScarcity(res, Mathf.Min(cur * 1.2f, 3f));
+        }
+        Debug.Log("[T-002] буря: дефицит ресурсов повышен");
+
         if (_dustParticles != null) _dustParticles.Play();
     }
 
