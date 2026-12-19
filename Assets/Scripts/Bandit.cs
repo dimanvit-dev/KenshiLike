@@ -1527,6 +1527,10 @@ public class Bandit : MonoBehaviour
         _attackCooldown -= Time.deltaTime;
         float dt = Time.deltaTime;
 
+        // B-85: спутник-лекарь — тяжело раненый вне боя герой перевязывается бинтом
+        // (глобальный кулдаун 8 с; условия внутри TryAidHero)
+        Companion.TryAidHero();
+
         // B-78: спутник вне боя залечивает раны — +2 HP/с до максимума, если 5 с не получал
         // урона (в бою/сразу после урона не лечит: _lastDamageTime обновляется в TakeDamage).
         // Update спутника уходит сюда ранним возвратом (B-12), поэтому реген живёт здесь,

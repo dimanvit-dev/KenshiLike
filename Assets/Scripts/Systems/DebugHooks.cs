@@ -63,9 +63,9 @@ using System.Collections.Generic;
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _stopRest, _orders, _companionHeal, _cityTorch, _nightWolfSafe, _arrowStick, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _stopRest, _orders, _companionHeal, _cityTorch, _nightWolfSafe, _arrowStick, _companionAid, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _stopRestStep, _ordersStep, _companionHealStep, _cityTorchStep, _nightWolfSafeStep, _arrowStickStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _stopRestStep, _ordersStep, _companionHealStep, _cityTorchStep, _nightWolfSafeStep, _arrowStickStep, _companionAidStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep;
     private int _raidHelpRepBefore; // B-56: суммарная репутация до налёта (-raidhelptest)
     private float _banditSwingHpBefore;   // B-72: HP игрока до замаха бандита (-banditswingtest)
     private float _banditSwingHpAfter;    // B-72: HP игрока после фазы прохода
@@ -169,6 +169,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-citytorchtest") _cityTorch = true;
             else if (arg == "-nightwolfsafetest") _nightWolfSafe = true;
             else if (arg == "-arrowsticktest") _arrowStick = true;
+            else if (arg == "-companionaidtest") _companionAid = true;
             else if (arg == "-oretest") _ore = true;
             else if (arg == "-foragetest") _forage = true;
             else if (arg == "-stoprttest") _stopRt = true;
@@ -181,7 +182,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-raidhelptest") _raidHelp = true;
             else if (arg == "-pilgrimmaptest") _pilgrimMap = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_stopRest && !_orders && !_companionHeal && !_cityTorch && !_nightWolfSafe && !_arrowStick && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_stopRest && !_orders && !_companionHeal && !_cityTorch && !_nightWolfSafe && !_arrowStick && !_companionAid && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -294,6 +295,7 @@ public class DebugHooks : MonoBehaviour
         if (_cityTorch) CityTorchTick();
         if (_nightWolfSafe) NightWolfSafeTick();
         if (_arrowStick) ArrowStickTick();
+        if (_companionAid) CompanionAidTick();
         if (_ore) OreTick();
         if (_forage) ForageTick();
         if (_stopRt) StopRTTick();
@@ -2080,6 +2082,97 @@ public class DebugHooks : MonoBehaviour
             _arrowStickAt85 = Arrow.StuckCount;
             bool ok = _arrowStickAt1s == 1 && _arrowStickAt85 == 0;
             Debug.Log($"[ArrowStickTest] воткнуто_через_1с={_arrowStickAt1s}, через_8.5с={_arrowStickAt85}, ok={ok}");
+        }
+    }
+
+    // B-85: состояние теста спутника-лекаря (-companionaidtest)
+    private Bandit _companionAidBandit;
+    private float _aidHp0, _aidHpAfterHeal;
+    private int _aidBandBase, _aidBandAfterHeal, _aidBandCooldown, _aidBandEnemy;
+    private bool _aidHealOk, _aidCooldownOk, _aidEnemyOk;
+
+    /// <summary>
+    /// B-85: спутник-лекарь перевязывает тяжело раненого героя вне боя. Шаги: 2 с —
+    /// заспавнить спутника в 3 м, +2 бинта, ранить героя до ~30%; 4.5 с — лечение состоялось
+    /// (+40 HP, бинт −1), сразу повторно ранить; 6.5 с — кулдаун (второй бинт не потрачен);
+    /// 8.5 с — враждебный враг в 10 м + ранение; 10.5 с — при враге лечения нет; сводка.
+    /// </summary>
+    private void CompanionAidTick()
+    {
+        if (_companionAidStep == 0 && _t >= 2f)
+        {
+            _companionAidStep = 1;
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[CompanionAidTest] нет игрока — ok=False"); return; }
+            var combat = player.GetComponent<SwordCombat>();
+            if (combat == null) { Debug.Log("[CompanionAidTest] нет SwordCombat — ok=False"); return; }
+
+            // Спутник: нейтральный бандит 1 ур. в 3 м от героя
+            Bandit.ForceNextFaction(Faction.Neutral);
+            Bandit.ForceNextLevel(1);
+            var go = new GameObject("CompanionAidTest");
+            go.transform.position = player.transform.position + Vector3.right * 3f;
+            var wg = WorldGenerator.Instance;
+            if (wg != null)
+            {
+                float y = wg.GetHeight(go.transform.position.x, go.transform.position.z);
+                go.transform.position = new Vector3(go.transform.position.x, y, go.transform.position.z);
+            }
+            _companionAidBandit = go.AddComponent<Bandit>();
+            _companionAidBandit.SetHostile(false);
+            _companionAidBandit.SetCompanion(true); // внутри: Companion.Add + SetHostile(false)
+
+            // +2 бинта, ранить героя до ~30% (< 40% — условие лечения)
+            _aidBandBase = Inventory.Get(Healing.BandageItem);
+            Inventory.Add(Healing.BandageItem, 2, false);
+            combat.TakeDamage(combat.MaxHealth * 0.7f);
+            _aidHp0 = combat.Health;
+            Debug.Log($"[CompanionAidTest] настроено: hp={_aidHp0:0} (<40% от {combat.MaxHealth:0}), бинтов {_aidBandBase}->{Inventory.Get(Healing.BandageItem)}, спутник в 3 м");
+        }
+        else if (_companionAidStep == 1 && _t >= 4.5f)
+        {
+            _companionAidStep = 2;
+            var player = GameObject.Find("Player");
+            var combat = player != null ? player.GetComponent<SwordCombat>() : null;
+            _aidHpAfterHeal = combat != null ? combat.Health : -1f;
+            _aidBandAfterHeal = Inventory.Get(Healing.BandageItem);
+            // Лечение состоялось: +40 HP (до полного), бинт потрачен (−1)
+            _aidHealOk = _aidHpAfterHeal >= _aidHp0 + 35f && _aidBandAfterHeal == _aidBandBase + 2 - 1;
+            // Сразу повторно ранить — второй бинт в течение 8 с не тратится (кулдаун)
+            if (combat != null) combat.TakeDamage(combat.MaxHealth * 0.7f);
+            Debug.Log($"[CompanionAidTest][diag] лечение: hp {_aidHp0:0}->{_aidHpAfterHeal:0}, бинтов {_aidBandBase + 2}->{_aidBandAfterHeal}");
+        }
+        else if (_companionAidStep == 2 && _t >= 6.5f)
+        {
+            _companionAidStep = 3;
+            // Кулдаун 8 с: второй бинт не потрачен (лечение было при t≈2, кулдаун до t≈10)
+            _aidBandCooldown = Inventory.Get(Healing.BandageItem);
+            _aidCooldownOk = _aidBandCooldown == _aidBandAfterHeal;
+            Debug.Log($"[CompanionAidTest][diag] кулдаун: бинтов={_aidBandCooldown} (ожидание {_aidBandAfterHeal})");
+        }
+        else if (_companionAidStep == 3 && _t >= 8.5f)
+        {
+            _companionAidStep = 4;
+            // Враждебный враг в 10 м + ранение героя — лечения нет
+            var player = GameObject.Find("Player");
+            if (player == null) return;
+            var ego = new GameObject("CompanionAidEnemy");
+            ego.transform.position = player.transform.position + Vector3.right * 10f;
+            Bandit.ForceNextFaction(Faction.Dustmen);
+            var enemy = ego.AddComponent<Bandit>();
+            enemy.SetHostile(true);
+            var combat = player.GetComponent<SwordCombat>();
+            if (combat != null) combat.TakeDamage(combat.MaxHealth * 0.7f);
+            Debug.Log("[CompanionAidTest][diag] враг в 10 м, герой ранен — лечения не будет");
+        }
+        else if (_companionAidStep == 4 && _t >= 10.5f)
+        {
+            _companionAidStep = 5;
+            // Кулдаун уже истёк (t≈10), но враг в 15 м блокирует лечение — бинты не потрачены
+            _aidBandEnemy = Inventory.Get(Healing.BandageItem);
+            _aidEnemyOk = _aidBandEnemy == _aidBandAfterHeal;
+            bool ok = _aidHealOk && _aidCooldownOk && _aidEnemyOk;
+            Debug.Log($"[CompanionAidTest] hp {_aidHp0:0}->{_aidHpAfterHeal:0}, бинтов {_aidBandBase + 2}->{_aidBandAfterHeal}, кулдаун={(_aidCooldownOk ? "да" : "нет")}, при_враге_нет={(_aidEnemyOk ? "да" : "нет")}, ok={ok}");
         }
     }
 
