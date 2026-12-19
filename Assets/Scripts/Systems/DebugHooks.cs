@@ -63,9 +63,9 @@ using System.Collections.Generic;
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _stopRest, _orders, _companionHeal, _cityTorch, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _stopRest, _orders, _companionHeal, _cityTorch, _nightWolfSafe, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _stopRestStep, _ordersStep, _companionHealStep, _cityTorchStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _stopRestStep, _ordersStep, _companionHealStep, _cityTorchStep, _nightWolfSafeStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep;
     private int _raidHelpRepBefore; // B-56: суммарная репутация до налёта (-raidhelptest)
     private float _banditSwingHpBefore;   // B-72: HP игрока до замаха бандита (-banditswingtest)
     private float _banditSwingHpAfter;    // B-72: HP игрока после фазы прохода
@@ -167,6 +167,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-companionhealtest") _companionHeal = true;
             else if (arg == "-stopresttest") _stopRest = true;
             else if (arg == "-citytorchtest") _cityTorch = true;
+            else if (arg == "-nightwolfsafetest") _nightWolfSafe = true;
             else if (arg == "-oretest") _ore = true;
             else if (arg == "-foragetest") _forage = true;
             else if (arg == "-stoprttest") _stopRt = true;
@@ -179,7 +180,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-raidhelptest") _raidHelp = true;
             else if (arg == "-pilgrimmaptest") _pilgrimMap = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_stopRest && !_orders && !_companionHeal && !_cityTorch && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_stopRest && !_orders && !_companionHeal && !_cityTorch && !_nightWolfSafe && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -290,6 +291,7 @@ public class DebugHooks : MonoBehaviour
         if (_companionHeal) CompanionHealTick();
         if (_stopRest) StopRestTick();
         if (_cityTorch) CityTorchTick();
+        if (_nightWolfSafe) NightWolfSafeTick();
         if (_ore) OreTick();
         if (_forage) ForageTick();
         if (_stopRt) StopRTTick();
@@ -1978,6 +1980,70 @@ public class DebugHooks : MonoBehaviour
                 if (g != null && !g.IsDead && g.HasTorch) n++;
         }
         return n;
+    }
+
+    // B-81: состояние теста безопасности ночных волков (-nightwolfsafetest)
+    private int _nightWolfSafeInCity, _nightWolfSafeOutside;
+    private Vector3 _nightWolfHeroStart;
+
+    /// <summary>
+    /// B-81: ночные стаи не спавнятся у городов и стоянок. Шаги: 2 с — эмулировать ночь,
+    /// герой в центр первого города, 3 принудительных тика спавна → 0 волков; 4 с — герой в
+    /// безопасной точке вне города (не в долине, &gt;35 м от городов, ровная), 3 тика → волки есть; сводка.
+    /// </summary>
+    private void NightWolfSafeTick()
+    {
+        if (_nightWolfSafeStep == 0 && _t >= 2f)
+        {
+            _nightWolfSafeStep = 1;
+            SetTimeOfDay(22f);
+            var player = GameObject.Find("Player");
+            if (player == null) return;
+            _nightWolfHeroStart = player.transform.position;
+
+            // Герой — внутри первого города: спавна быть не должно
+            if (Cities.All.Count > 0) MovePlayer(Cities.All[0].Center + Vector3.up * 0.1f);
+            for (int i = 0; i < 3; i++) NightWatch.DebugForceTick();
+            _nightWolfSafeInCity = NightWatch.NightWolfCount;
+            Debug.Log($"[NightWolfSafeTest][diag] в_городе: волков={_nightWolfSafeInCity} (ожидание 0)");
+        }
+        else if (_nightWolfSafeStep == 1 && _t >= 4f)
+        {
+            _nightWolfSafeStep = 2;
+            var player = GameObject.Find("Player");
+            var wg = WorldGenerator.Instance;
+            if (player == null || wg == null) return;
+
+            // Безопасная точка вне города: не в долине, >35 м от городов (запас до radius+80), ровная
+            Vector3 safe = _nightWolfHeroStart;
+            for (float dist = 150f; dist <= 500f; dist += 50f)
+            {
+                bool found = false;
+                for (int k = 0; k < 8 && !found; k++)
+                {
+                    float ang = k * 45f * Mathf.Deg2Rad;
+                    float x = _nightWolfHeroStart.x + Mathf.Cos(ang) * dist;
+                    float z = _nightWolfHeroStart.z + Mathf.Sin(ang) * dist;
+                    if (BiomeMap.InStarterValley(x, z, 10f)) continue;
+                    if (Cities.InAny(x, z, 80f)) continue;
+                    if (wg.GetSlope(x, z, 1f) > 0.9f) continue;
+                    safe = new Vector3(x, wg.GetHeight(x, z), z);
+                    found = true;
+                }
+                if (found) break;
+            }
+
+            MovePlayer(safe);
+            for (int i = 0; i < 3; i++) NightWatch.DebugForceTick();
+            _nightWolfSafeOutside = NightWatch.NightWolfCount;
+            Debug.Log($"[NightWolfSafeTest][diag] вне_города: волков={_nightWolfSafeOutside} (ожидание >0)");
+        }
+        else if (_nightWolfSafeStep == 2 && _t >= 6f)
+        {
+            _nightWolfSafeStep = 3;
+            bool ok = _nightWolfSafeInCity == 0 && _nightWolfSafeOutside > 0;
+            Debug.Log($"[NightWolfSafeTest] в_городе_волков={_nightWolfSafeInCity}, вне_города_волков={_nightWolfSafeOutside}, ok={ok}");
+        }
     }
 
     /// <summary>

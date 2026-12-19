@@ -144,6 +144,11 @@ public class NightWatch : MonoBehaviour
         Vector3 pp = player.transform.position;
         if (BiomeMap.InStarterValley(pp.x, pp.z, 10f)) return;
 
+        // B-81: герой внутри города или в 30 м от караванной стоянки — ночные волки не спавнятся
+        // (уже существующие волки дожидаются рассвета как раньше)
+        if (Cities.InAny(pp.x, pp.z, 5f)) return;
+        if (NearCaravanStop(pp, 30f)) return;
+
         int live = 0;
         foreach (var go in _nightWolves) if (go != null) live++;
         if (live >= 8) return;
@@ -156,6 +161,9 @@ public class NightWatch : MonoBehaviour
             float z = player.transform.position.z + Mathf.Sin(ang) * dist;
             if (wg.GetSlope(x, z, 1f) > 0.9f) continue;
             if (BiomeMap.InStarterValley(x, z, 10f)) continue; // M28: в долине волков нет
+            // B-81: точки спавна не ближе 35 м к городу и 25 м к лагерю бандитов
+            if (Cities.InAny(x, z, 35f)) continue;
+            if (NearCampFlat(x, z, 25f)) continue;
 
             var go = new GameObject("NightWolf");
             go.transform.position = new Vector3(x, wg.GetHeight(x, z), z);
@@ -165,5 +173,34 @@ public class NightWatch : MonoBehaviour
         }
         if (_spawnedTotal % 6 == 0)
             Debug.Log($"[Night] ночных волков подходит: {_spawnedTotal} всего");
+    }
+
+    /// <summary>B-81: принудительный тик спавна для самопроверки (-nightwolfsafetest).</summary>
+    public static void DebugForceTick() { if (_instance != null) _instance.Tick(); }
+
+    /// <summary>B-81: сколько ночных волков заспавнено сейчас (диагностика -nightwolfsafetest).</summary>
+    public static int NightWolfCount => _instance != null ? _instance._nightWolves.Count : 0;
+
+    /// <summary>B-81: точка в радиусе караванной стоянки (горизонтально)? POI Kind=CaravanStop.</summary>
+    private static bool NearCaravanStop(Vector3 pos, float radius)
+    {
+        foreach (var info in Poi.PoiManager.All)
+        {
+            if (info.Kind != Poi.PoiKind.CaravanStop) continue;
+            float dx = pos.x - info.Pos.x, dz = pos.z - info.Pos.z;
+            if (dx * dx + dz * dz <= radius * radius) return true;
+        }
+        return false;
+    }
+
+    /// <summary>B-81: точка ближе radius м (горизонтально) к какому-либо лагерю бандитов?</summary>
+    private static bool NearCampFlat(float x, float z, float radius)
+    {
+        foreach (var camp in BanditCamp.Camps)
+        {
+            float dx = x - camp.center.x, dz = z - camp.center.z;
+            if (dx * dx + dz * dz <= radius * radius) return true;
+        }
+        return false;
     }
 }
