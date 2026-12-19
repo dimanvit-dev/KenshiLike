@@ -277,12 +277,13 @@ public class Bandit : MonoBehaviour
 
     public bool HasTorch => _torch != null;
 
-    /// <summary>B-19: зажечь (потушить) факел; свет включается бюджетом Torch.BudgetTick.</summary>
+    /// <summary>B-19: зажечь (потушить) факел; свет включается бюджетом Torch.BudgetTick.
+    /// B-80: при гашении ссылка сбрасывается — HasTorch становится false (утро у стражи городов).</summary>
     public void SetTorch(bool on)
     {
         if (!on)
         {
-            if (_torch != null) _torch.SetLit(false);
+            if (_torch != null) { _torch.SetLit(false); _torch = null; }
             return;
         }
         if (_torch == null) _torch = Torch.Attach(this);

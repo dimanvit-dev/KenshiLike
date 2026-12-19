@@ -76,13 +76,35 @@ public class NightWatch : MonoBehaviour
         int withTorch = 0;
         foreach (var b in PatrolManager.AllMembers())
             if (b != null && !b.IsDead && b.HasTorch) withTorch++;
-        Debug.Log($"[Night] факелы зажжены: патрульных с факелами {withTorch}, у костров стоят {_fireGuards.Count}");
+
+        // B-80: городская стража несёт факелы (тот же бюджет света, что у патрульных — B-19)
+        int cityWithTorch = 0;
+        foreach (var watch in CityWatch._all)
+        {
+            if (watch == null) continue;
+            foreach (var g in watch.Guards)
+            {
+                if (g == null || g.IsDead) continue;
+                g.SetTorch(true);
+                if (g.HasTorch) cityWithTorch++;
+            }
+        }
+        Debug.Log($"[Night] факелы зажжены: патрульных с факелами {withTorch}, у костров стоят {_fireGuards.Count}, стражи городов с факелами {cityWithTorch}");
     }
 
     /// <summary>Рассвет: факелы гаснут (свет выключен), охрана возвращается к обычной жизни.</summary>
     private void DayBreaks()
     {
         Torch.ExtinguishAll();
+
+        // B-80: факелы стражи городов гасятся (SetTorch(false) сбрасывает ссылку — HasTorch=false)
+        foreach (var watch in CityWatch._all)
+        {
+            if (watch == null) continue;
+            foreach (var g in watch.Guards)
+                if (g != null && !g.IsDead) g.SetTorch(false);
+        }
+
         foreach (var b in _fireGuards)
             if (b != null && !b.IsDead)
                 b.SetForcedTarget(null);
