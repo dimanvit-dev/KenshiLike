@@ -1533,6 +1533,10 @@ public class Bandit : MonoBehaviour
 
         if (alerted > 0)
             Debug.Log($"[Camp] тревога у лагеря ({victimPos.x:0},{victimPos.z:0}): оповещено {alerted} бойцов");
+
+        // T-007: союзные подкрепления при штурме лагеря — фракции с репутацией ≥ 25,
+        // враждебные фракции лагеря, шлют помощь герою
+        AlliedReinforcements.NotifySiege(_faction, _player != null ? _player.position : victimPos);
     }
 
     /// <summary>
