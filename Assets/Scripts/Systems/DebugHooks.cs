@@ -63,9 +63,9 @@ using System.Collections.Generic;
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _orders, _companionHeal, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _stopRest, _orders, _companionHeal, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _ordersStep, _companionHealStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _stopRestStep, _ordersStep, _companionHealStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep;
     private int _raidHelpRepBefore; // B-56: суммарная репутация до налёта (-raidhelptest)
     private float _banditSwingHpBefore;   // B-72: HP игрока до замаха бандита (-banditswingtest)
     private float _banditSwingHpAfter;    // B-72: HP игрока после фазы прохода
@@ -165,6 +165,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-flanktest") _flank = true;
             else if (arg == "-herddefendtest") _herdDefend = true;
             else if (arg == "-companionhealtest") _companionHeal = true;
+            else if (arg == "-stopresttest") _stopRest = true;
             else if (arg == "-oretest") _ore = true;
             else if (arg == "-foragetest") _forage = true;
             else if (arg == "-stoprttest") _stopRt = true;
@@ -177,7 +178,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-raidhelptest") _raidHelp = true;
             else if (arg == "-pilgrimmaptest") _pilgrimMap = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_orders && !_companionHeal && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_stopRest && !_orders && !_companionHeal && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -286,6 +287,7 @@ public class DebugHooks : MonoBehaviour
         if (_flank) FlankTick();
         if (_herdDefend) HerdDefendTick();
         if (_companionHeal) CompanionHealTick();
+        if (_stopRest) StopRestTick();
         if (_ore) OreTick();
         if (_forage) ForageTick();
         if (_stopRt) StopRTTick();
@@ -1856,6 +1858,76 @@ public class DebugHooks : MonoBehaviour
             bool approachingMax = _chpLater < _chp0 + 0.01f; // ещё не полное (лечится, а не мгновенно)
             bool ok = _chpDelayOk && grew && approachingMax;
             Debug.Log($"[CompanionHealTest] hp {_chp0:0}->{(_chp0 - 40f):0} (до), hp {_chpLater:0} (через 6 с), задержка={(_chpDelayOk ? "да" : "нет")}, ok={ok}");
+        }
+    }
+
+    // B-79: состояние теста ночлега у костра стоянки (-stopresttest)
+    private bool _stopRestRefuseOk, _stopRestTimeOk, _stopRestHungerOk, _stopRestHpOk;
+
+    /// <summary>
+    /// B-79: караванная стоянка — ночлег у костра до утра. Шаги: 2 с — построить стоянку
+    /// рядом с героем, телепорт героя к костру, эмулировать ночь (_timeOfDay=22); 6 с — отказ
+    /// при враждебном враге в 10 м (false, время не меняется), затем отдых: время 22→7,
+    /// hp полное, сытость 90→70; сводка.
+    /// </summary>
+    private void StopRestTick()
+    {
+        if (_stopRestStep == 0 && _t >= 2f)
+        {
+            _stopRestStep = 1;
+            var player = GameObject.Find("Player");
+            var wg = WorldGenerator.Instance;
+            if (player == null || wg == null) return;
+
+            // Построить караванную стоянку рядом с героем (как -stoprttest) и телепортировать героя к костру
+            Vector3 stopCenter = player.transform.position + Vector3.right * 30f;
+            long cellKey = PoiManager.CellKey(Mathf.RoundToInt(stopCenter.x / 220f), Mathf.RoundToInt(stopCenter.z / 220f));
+            var rootGo = new GameObject($"Poi_CaravanStop_SRT_{(int)stopCenter.x}_{(int)stopCenter.z}");
+            rootGo.transform.position = stopCenter;
+            Poi.CaravanStop.BuildAt(stopCenter, cellKey, rootGo.transform);
+            MovePlayer(stopCenter); // герой в 0 м от костра (< 3 м)
+            SetTimeOfDay(22f);
+            Debug.Log("[StopRestTest] караванная стоянка построена, эмулирую ночь (_timeOfDay=22)");
+        }
+        else if (_stopRestStep == 1 && _t >= 6f)
+        {
+            _stopRestStep = 2;
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[StopRestTest] нет игрока — ok=False"); return; }
+
+            // Отказ: враждебный враг в 10 м → TryRestAtFire возвращает false, время не меняется
+            var ego = new GameObject("StopRestEnemy");
+            ego.transform.position = player.transform.position + Vector3.right * 10f;
+            Bandit.ForceNextFaction(Faction.Dustmen);
+            var enemy = ego.AddComponent<Bandit>();
+            enemy.SetHostile(true);
+            var dnc = FindObjectOfType<DayNightCycle>();
+            float tRefuse = dnc != null ? dnc.TimeOfDay : 0f;
+            _stopRestRefuseOk = !Poi.CaravanStop.TryRestAtFire(player.transform.position); // ждём false (отказ)
+            float tAfterRefuse = dnc != null ? dnc.TimeOfDay : 0f;
+            _stopRestRefuseOk = _stopRestRefuseOk && Mathf.Abs(tAfterRefuse - tRefuse) < 0.01f;
+            enemy.TakeDamage(99999f, Vector3.zero, true); // убить — иначе мешает отдыху
+
+            // Отдых: врагов нет → до утра (время→7, hp→полное, сытость −20)
+            var combat = player.GetComponent<SwordCombat>();
+            float hpMax = combat != null ? combat.MaxHealth : 0f;
+            if (combat != null) combat.TakeDamage(combat.MaxHealth * 0.6f); // ранить героя (гасится бронёй)
+            float hpBefore = combat != null ? combat.Health : 0f;
+            Hunger.Restore(90f);
+            float hungerBefore = Hunger.Value;
+            float timeBefore = dnc != null ? dnc.TimeOfDay : 0f;
+
+            bool restOk = Poi.CaravanStop.TryRestAtFire(player.transform.position);
+            float timeAfter = dnc != null ? dnc.TimeOfDay : 0f;
+            float hpAfter = combat != null ? combat.Health : 0f;
+            float hungerAfter = Hunger.Value;
+
+            _stopRestTimeOk = timeBefore >= 20f && timeAfter >= 6f && timeAfter <= 8f; // 22 → 7
+            _stopRestHungerOk = hungerBefore >= 89f && hungerAfter <= hungerBefore - 19f; // 90 → 70
+            _stopRestHpOk = hpMax <= 0f || hpAfter >= hpMax - 0.5f; // после отдыха полное
+            bool ok = _stopRestRefuseOk && restOk && _stopRestTimeOk && _stopRestHungerOk && _stopRestHpOk;
+
+            Debug.Log($"[StopRestTest] время {timeBefore:0.0}->{timeAfter:0.0}, hp {hpBefore:0}->{hpAfter:0}, сытость {hungerBefore:0}->{hungerAfter:0}, отказ_при_враге={(_stopRestRefuseOk ? "да" : "нет")}, отдых={restOk}, ok={ok}");
         }
     }
 

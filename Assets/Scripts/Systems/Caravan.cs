@@ -424,8 +424,9 @@ public class Caravan : MonoBehaviour
         return true;
     }
 
-    /// <summary>B-64: есть ли враждебный враг в радиусе метрах (враждебные бандиты, живые волки, живые роботы)?</summary>
-    private static bool HostileEnemyNear(Vector3 pos, float radius)
+    /// <summary>B-64: есть ли враждебный враг в радиусе метрах (враждебные бандиты, живые волки, живые роботы)?
+    /// Публичный — переиспользуется в B-79 (отказ отдыха у костра караванной стоянки при врагах).</summary>
+    public static bool HostileEnemyNear(Vector3 pos, float radius)
     {
         foreach (var b in Bandit.All)
         {

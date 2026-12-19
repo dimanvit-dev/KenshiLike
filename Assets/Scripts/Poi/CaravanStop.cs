@@ -190,6 +190,53 @@ namespace Poi
 
             Debug.Log("[Poi] торговец на караванной стоянке заспавнен");
         }
+
+        /// <summary>
+        /// B-79: ночлег у костра караванной стоянки — F в 3 м от костра: отдых до утра
+        /// (SkipToMorning, полное лечение, раны сняты, сытость −20). Отказ при враждебном враге
+        /// в 20 м и у трупа (F у трупа принадлежит обыску — конвенция B-17).
+        /// Возвращает true, если отдых состоялся.
+        /// </summary>
+        public static bool TryRestAtFire(Vector3 heroPos)
+        {
+            // Есть костёр стоянки в 3 м от героя (горизонтально, как B-77 — уклон не мешает)?
+            bool hasFire = false;
+            foreach (var f in FindObjectsOfType<RestAtFire>())
+            {
+                if (f == null) continue;
+                Vector3 flat = f.transform.position - heroPos; flat.y = 0f;
+                if (flat.magnitude <= 3f) { hasFire = true; break; }
+            }
+            if (!hasFire) return false; // героя рядом нет — F принадлежит другому обработчику
+
+            // F у трупа принадлежит обыску (B-17: конвенция, как у каравана B-64)
+            if (CorpseLoot.LootableWithin(heroPos, CorpseLoot.LootRadius)) return false;
+
+            // Отказ: враждебный враг в 20 м (бандит/волк/робот)
+            if (Caravan.HostileEnemyNear(heroPos, 20f))
+            {
+                ControlsHint.Notice("Рядом враги — не до сна");
+                return false;
+            }
+
+            // Отдых до утра (как привал каравана B-64)
+            var dnc = FindObjectOfType<DayNightCycle>();
+            float timeBefore = dnc != null ? dnc.TimeOfDay : 0f;
+            var player = GameObject.Find("Player");
+            var combat = player != null ? player.GetComponent<SwordCombat>() : null;
+            float hpBefore = combat != null ? combat.Health : 0f;
+            float hungerBefore = Hunger.Value;
+
+            DayNightCycle.SkipToMorning();
+            if (combat != null) combat.RefillHealth();
+            Wounds.CureAll();
+            Hunger.Restore(Hunger.Value - 20f);
+
+            ControlsHint.Notice("Вы отдохнули у костра стоянки: утро, лечение, сытость −20");
+            float hpAfter = combat != null ? combat.Health : 0f;
+            Debug.Log($"[StopRest] отдых у костра стоянки: время {timeBefore:0.0}->7.0, hp {hpBefore:0}->{hpAfter:0}, сытость {hungerBefore:0}->{Hunger.Value:0}");
+            return true;
+        }
     }
 
     /// <summary>Отдых у костра: стоя в 2.5 м от костра 5 секунд — HP восстанавливается в 2 раза быстрее.</summary>
@@ -216,6 +263,16 @@ namespace Poi
             }
 
             float dist = Vector3.Distance(transform.position, _player.position);
+
+            // B-79: F в 3 м от костра — ночлег до утра (приоритет трупа B-17 и отказ при
+            // врагах внутри TryRestAtFire); горизонтальная дистанция (уклон не мешает);
+            // авто-лечение 2 HP/с ниже не тронуто
+            Vector3 toFire = transform.position - _player.position; toFire.y = 0f;
+            if (toFire.magnitude <= 3f && Input.GetKeyDown(KeyCode.F))
+            {
+                CaravanStop.TryRestAtFire(_player.position);
+            }
+
             if (dist < 2.5f)
             {
                 _restTimer += Time.deltaTime;
