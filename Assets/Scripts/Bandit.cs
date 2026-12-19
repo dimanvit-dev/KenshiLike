@@ -942,7 +942,7 @@ public class Bandit : MonoBehaviour
                             if (fdir.sqrMagnitude > 0.0001f) dir = fdir.normalized;
                         }
                     }
-                    if (dir.sqrMagnitude > 0.0001f)
+                    if (dist > reach)
                     {
                         moveDir = dir;
                         speed = Mathf.Min(4.2f, 2.8f + 0.14f * Level);
