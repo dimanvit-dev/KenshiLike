@@ -919,9 +919,30 @@ public class Bandit : MonoBehaviour
                 else
                 {
                     // Обычная логика: чужак-фракционер или игрок в ближнем бою
-                    if (dist > reach)
+                    Vector3 dir = toT.normalized;
+                    // B-76: обход с фланга — если игрока гонят 2+ бандита (в 12 м), идти не
+                    // прямо на героя, а к точке подхода сбоку: перпендикуляр вправо/влево на
+                    // 1.4–1.8 м; сторона детерминированно по порядку среди преследователей
+                    // (_bleedId: чётные — влево, нечётные — вправо). Вблизи (dist <= reach + 0.2)
+                    // и в одиночном преследовании — обычная атака, как раньше.
+                    if (_targetBandit == null && _player != null && _stagger <= 0f && dist > reach + 0.2f)
                     {
-                        moveDir = toT.normalized;
+                        int rank = FlankRank();
+                        if (rank >= 0 && toT.sqrMagnitude > 0.0001f)
+                        {
+                            Vector3 toH = toT.normalized;
+                            Vector3 perp = Vector3.Cross(Vector3.up, toH);
+                            float offset = 1.4f + 0.1f * (_bleedId % 5); // 1.4–1.8 м
+                            int side = (rank % 2 == 0) ? 1 : -1;
+                            Vector3 approach = _player.position + perp * side * offset;
+                            Vector3 fdir = approach - transform.position;
+                            fdir.y = 0f;
+                            if (fdir.sqrMagnitude > 0.0001f) dir = fdir.normalized;
+                        }
+                    }
+                    if (dir.sqrMagnitude > 0.0001f)
+                    {
+                        moveDir = dir;
                         speed = Mathf.Min(4.2f, 2.8f + 0.14f * Level);
                     }
                     else if (_attackCooldown <= 0f)
@@ -1030,6 +1051,25 @@ public class Bandit : MonoBehaviour
         bool inGrace = Time.time < _graceUntil;
         if (!inGrace && distToPlayer < detect) _state = State.Chase;
         else if (_state == State.Chase && (inGrace || distToPlayer > detect + 6f)) _state = State.Wander;
+    }
+
+    /// <summary>
+    /// B-76: порядок этого бандита среди других преследователей игрока в 12 м — сколько из
+    /// них имеют меньший _bleedId (детерминированная сторона фланга: чётные ранги — влево,
+    /// нечётные — вправо). -1 — других преследователя рядом нет (одиночная погоня, фланг не нужен).
+    /// </summary>
+    private int FlankRank()
+    {
+        if (!IsChasingPlayer) return -1;
+        int others = 0, smaller = 0;
+        foreach (var other in _all)
+        {
+            if (other == this || other.IsDead || !other.Hostile || !other.IsChasingPlayer) continue;
+            if (DistanceFlat(transform.position, other.transform.position) > 12f) continue;
+            others++;
+            if (other._bleedId < _bleedId) smaller++;
+        }
+        return others == 0 ? -1 : smaller;
     }
 
     // ==================== B-72: фазы замаха (замах → проход → возврат) ====================

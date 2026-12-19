@@ -63,9 +63,9 @@ using System.Collections.Generic;
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _ore, _forage, _stopRt, _orders, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _ore, _forage, _stopRt, _orders, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _oreStep, _forageStep, _stopRtStep, _ordersStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _oreStep, _forageStep, _stopRtStep, _ordersStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep;
     private int _raidHelpRepBefore; // B-56: суммарная репутация до налёта (-raidhelptest)
     private float _banditSwingHpBefore;   // B-72: HP игрока до замаха бандита (-banditswingtest)
     private float _banditSwingHpAfter;    // B-72: HP игрока после фазы прохода
@@ -162,6 +162,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-wolfhunttest") _wolfHunt = true;
             else if (arg == "-wolfpanictest") _wolfPanic = true;
             else if (arg == "-bleedtest") _bleed = true;
+            else if (arg == "-flanktest") _flank = true;
             else if (arg == "-oretest") _ore = true;
             else if (arg == "-foragetest") _forage = true;
             else if (arg == "-stoprttest") _stopRt = true;
@@ -174,7 +175,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-raidhelptest") _raidHelp = true;
             else if (arg == "-pilgrimmaptest") _pilgrimMap = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_ore && !_forage && !_stopRt && !_orders && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_orders && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -280,6 +281,7 @@ public class DebugHooks : MonoBehaviour
         if (_wolfHunt) WolfHuntTick();
         if (_wolfPanic) WolfPanicTick();
         if (_bleed) BleedTick();
+        if (_flank) FlankTick();
         if (_ore) OreTick();
         if (_forage) ForageTick();
         if (_stopRt) StopRTTick();
@@ -1666,16 +1668,77 @@ public class DebugHooks : MonoBehaviour
     }
 
     /// <summary>B-75: заспавнить бандита 1 ур. указанной фракции на земле в точке.</summary>
-    private Bandit SpawnBleedBandit(string name, Faction f, Vector3 pos, WorldGenerator wg)
+    private Bandit SpawnBleedBandit(string name, Faction f, Vector3 pos, WorldGenerator wg, int level = 1)
     {
         var go = new GameObject(name);
         float y = wg != null ? wg.GetHeight(pos.x, pos.z) : pos.y;
         go.transform.position = new Vector3(pos.x, y, pos.z);
         Bandit.ForceNextFaction(f);
-        Bandit.ForceNextLevel(1);
+        Bandit.ForceNextLevel(level);
         var b = go.AddComponent<Bandit>();
         b.SetHostile(true);
         return b;
+    }
+
+    // B-76: состояние теста флангов (-flanktest)
+    private Bandit _flankA, _flankB;
+    private bool _flankMeasured;
+    private float _flankAngle, _flankSpread;
+
+    /// <summary>
+    /// B-76: бандиты обходят героя с флангов. Шаги: 2 с — два бандита 2 ур. в одной точке
+    /// в 6 м к северу от героя; во время погони ловим кадр, когда оба в 2–4 м от героя
+    /// (угол между направлениями от героя и боковой разнос); 4.5 с — сводка.
+    /// </summary>
+    private void FlankTick()
+    {
+        if (_flankStep == 0 && _t >= 2f)
+        {
+            _flankStep = 1;
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[FlankTest] нет игрока — ok=False"); _flankStep = 9; return; }
+            var wg = WorldGenerator.Instance;
+            if (wg == null) { Debug.Log("[FlankTest] нет мира — ok=False"); _flankStep = 9; return; }
+
+            // Два бандита 2 ур. Dustmen в одной точке в 6 м к северу от героя
+            Vector3 spawn = player.transform.position + Vector3.forward * 6f;
+            _flankA = SpawnBleedBandit("FlankA", Faction.Dustmen, spawn, wg, 2);
+            _flankB = SpawnBleedBandit("FlankB", Faction.Dustmen, spawn, wg, 2);
+            if (_flankA == null || _flankB == null)
+            {
+                Debug.Log("[FlankTest] бандиты не заспавнились — ok=False"); _flankStep = 9; return;
+            }
+            Debug.Log($"[FlankTest] настроено: бандитов=2, уровень=2, старт={spawn.x:0},{spawn.z:0}");
+        }
+        else if (_flankStep == 1)
+        {
+            // Ловим первый кадр, когда оба бандита живы и в 2–4 м от героя
+            if (!_flankMeasured && _flankA != null && _flankB != null && !_flankA.IsDead && !_flankB.IsDead)
+            {
+                var pl = GameObject.Find("Player");
+                if (pl != null)
+                {
+                    Vector3 hp = pl.transform.position;
+                    float dA = DistanceFlat(_flankA.transform.position, hp);
+                    float dB = DistanceFlat(_flankB.transform.position, hp);
+                    if (dA >= 2f && dA <= 4f && dB >= 2f && dB <= 4f)
+                    {
+                        _flankMeasured = true;
+                        Vector3 vA = _flankA.transform.position - hp; vA.y = 0f;
+                        Vector3 vB = _flankB.transform.position - hp; vB.y = 0f;
+                        float dot = Vector3.Dot(vA.normalized, vB.normalized);
+                        _flankAngle = Mathf.Acos(Mathf.Clamp(dot, -1f, 1f)) * Mathf.Rad2Deg;
+                        _flankSpread = DistanceFlat(_flankA.transform.position, _flankB.transform.position);
+                    }
+                }
+            }
+            if (_t >= 4.5f)
+            {
+                _flankStep = 3;
+                bool ok = _flankMeasured && (_flankAngle >= 20f || _flankSpread >= 1.0f);
+                Debug.Log($"[FlankTest] бандитов=2, угол={(_flankMeasured ? _flankAngle.ToString("0") : "—")}, разнос={(_flankMeasured ? _flankSpread.ToString("0.0") : "—")} м, ok={ok}");
+            }
+        }
     }
 
     /// <summary>
