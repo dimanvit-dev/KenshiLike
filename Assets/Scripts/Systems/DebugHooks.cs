@@ -63,9 +63,9 @@ using System.Collections.Generic;
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _stopRest, _orders, _companionHeal, _cityTorch, _nightWolfSafe, _arrowStick, _companionAid, _lootLevel, _herdAlarm, _neutralCrime, _caravanWatch, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar, _caravanSchedule, _regionPrice, _tournament, _companionPay, _heroConvoy, _surrender, _allySiege, _siege, _factionJournal, _banditRole, _shieldForm, _scarTest, _moralePanic, _contracts, _namedMerc, _bodyWound, _nightAmbush, _squadRole, _storyTeller;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _stopRest, _orders, _companionHeal, _cityTorch, _nightWolfSafe, _arrowStick, _companionAid, _lootLevel, _herdAlarm, _neutralCrime, _caravanWatch, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar, _caravanSchedule, _regionPrice, _tournament, _companionPay, _heroConvoy, _surrender, _allySiege, _siege, _factionJournal, _banditRole, _shieldForm, _scarTest, _moralePanic, _contracts, _namedMerc, _bodyWound, _nightAmbush, _squadRole, _storyTeller, _moodCrisis;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _stopRestStep, _ordersStep, _companionHealStep, _cityTorchStep, _nightWolfSafeStep, _arrowStickStep, _companionAidStep, _lootLevelStep, _herdAlarmStep, _neutralCrimeStep, _caravanWatchStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep, _caravanScheduleStep, _regionPriceStep, _tournamentStep, _companionPayStep, _heroConvoyStep, _surrenderStep, _allySiegeStep, _siegeStep, _factionJournalStep, _banditRoleStep, _shieldFormStep, _scarTestStep, _moralePanicStep, _contractsStep, _namedMercStep, _bodyWoundStep, _nightAmbushStep, _squadRoleStep, _storyTellerStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _stopRestStep, _ordersStep, _companionHealStep, _cityTorchStep, _nightWolfSafeStep, _arrowStickStep, _companionAidStep, _lootLevelStep, _herdAlarmStep, _neutralCrimeStep, _caravanWatchStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep, _caravanScheduleStep, _regionPriceStep, _tournamentStep, _companionPayStep, _heroConvoyStep, _surrenderStep, _allySiegeStep, _siegeStep, _factionJournalStep, _banditRoleStep, _shieldFormStep, _scarTestStep, _moralePanicStep, _contractsStep, _namedMercStep, _bodyWoundStep, _nightAmbushStep, _squadRoleStep, _storyTellerStep, _moodCrisisStep;
     private int _raidHelpRepBefore; // B-56: суммарная репутация до налёта (-raidhelptest)
     private float _banditSwingHpBefore;   // B-72: HP игрока до замаха бандита (-banditswingtest)
     private float _banditSwingHpAfter;    // B-72: HP игрока после фазы прохода
@@ -145,6 +145,10 @@ public class DebugHooks : MonoBehaviour
     private bool _stTensionGrew;             // T-019: напряжение выросло (пик ≥ 2)
     private bool _stForecastOk;              // T-019: прогноз рассказчика непустой
     private bool _stMoodOk;                  // T-019: настроение валидно (Передышка/Спокойно/Напряжение)
+    private bool _mcMoodSetOk;               // T-020: DebugSetMood меняет настроение
+    private bool _mcCrisisOk;                // T-020: при низком настроении срыв occurs (паника/ярость/отчаяние)
+    private bool _mcStatusOk;                // T-020: StatusText непустой при срыве
+    private bool _mcRecoveryOk;              // T-020: настроение восстанавливается после лечения (опционально)
     private int _campFavorRepBefore;    // B-67: репутация Dustmen до убийства
     private int _healGoldStart, _healGoldBefore, _healHpBefore; // B-68: золото/HP для -healertest
     private bool _pedlarTraderOk, _pedlarDonkeyOk, _pedlarMenuOk; // B-69: итоги -peddlertest
@@ -214,6 +218,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-nightambushtest") _nightAmbush = true;
             else if (arg == "-squadrolestest") _squadRole = true;
             else if (arg == "-storytellertest") _storyTeller = true;
+            else if (arg == "-moodcrisistest") _moodCrisis = true;
             else if (arg == "-banditfleettest") _banditFleet = true;
             else if (arg == "-campfavortest") _campFavor = true;
             else if (arg == "-campalarmtest") _campAlarm = true;
@@ -263,7 +268,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-raidhelptest") _raidHelp = true;
             else if (arg == "-pilgrimmaptest") _pilgrimMap = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_stopRest && !_orders && !_companionHeal && !_cityTorch && !_nightWolfSafe && !_arrowStick && !_companionAid && !_lootLevel && !_herdAlarm && !_neutralCrime && !_caravanWatch && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_caravanSchedule && !_regionPrice && !_tournament && !_companionPay && !_heroConvoy && !_surrender && !_allySiege && !_siege && !_factionJournal && !_banditRole && !_shieldForm && !_scarTest && !_moralePanic && !_contracts && !_namedMerc && !_bodyWound && !_nightAmbush && !_squadRole && !_storyTeller && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_stopRest && !_orders && !_companionHeal && !_cityTorch && !_nightWolfSafe && !_arrowStick && !_companionAid && !_lootLevel && !_herdAlarm && !_neutralCrime && !_caravanWatch && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_caravanSchedule && !_regionPrice && !_tournament && !_companionPay && !_heroConvoy && !_surrender && !_allySiege && !_siege && !_factionJournal && !_banditRole && !_shieldForm && !_scarTest && !_moralePanic && !_contracts && !_namedMerc && !_bodyWound && !_nightAmbush && !_squadRole && !_storyTeller && !_moodCrisis && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -417,6 +422,7 @@ public class DebugHooks : MonoBehaviour
         if (_nightAmbush) NightAmbushTick();
         if (_squadRole) SquadRoleTick();
         if (_storyTeller) StoryTellerTick();
+        if (_moodCrisis) MoodCrisisTick();
         if (_banditFleet) BanditFleetTick();
         if (_campFavor) CampFavorTick();
         if (_campAlarm) CampAlarmTick();
@@ -5353,6 +5359,40 @@ public class DebugHooks : MonoBehaviour
             _storyTellerStep = 3;
             bool ok = _stEventGrew && _stTensionGrew && _stForecastOk && _stMoodOk;
             Debug.Log($"[StoryTellerTest] сводка: лента_выросла={_stEventGrew}, напряжение={_stTensionGrew}, прогноз={_stForecastOk}, настроение={_stMoodOk}, ok={ok}");
+        }
+    }
+
+    /// <summary>
+    /// T-020: тест настроения и срывов — DebugSetMood меняет настроение; при низком (< 20)
+    /// срыв occurs (паника/ярость/отчаяние), StatusText непустой. Шаги: 2 с — установить низкое
+    /// настроение; 8 с — проверка срыва (срывы проверяются раз в 5 с); 10 с — сводка.
+    /// </summary>
+    private void MoodCrisisTick()
+    {
+        if (_moodCrisisStep == 0 && _t >= 2f)
+        {
+            _moodCrisisStep = 1;
+            Debug.Log("[MoodCrisisTest] запуск теста настроения и срывов");
+
+            // Установим очень низкое настроение (5) — все три срыва должны сработать
+            HeroMood.DebugSetMood(5f);
+            _mcMoodSetOk = Mathf.Approximately(HeroMood.Mood, 5f);
+            Debug.Log($"[MoodCrisisTest] настроение установлено: {HeroMood.Mood:0} (ожидание 5), ok={_mcMoodSetOk}");
+        }
+        else if (_moodCrisisStep == 1 && _t >= 8f)
+        {
+            _moodCrisisStep = 2;
+            // Срывы проверяются раз в 5 с — к 8 с Time.time >= 5, срыв должен сработать
+            // При mood=5: паника (< 20), ярость (< 10), отчаяние (< 5) — все три
+            _mcCrisisOk = HeroMood.IsPanicking || HeroMood.IsFurious || HeroMood.IsDespairing;
+            _mcStatusOk = HeroMood.StatusText.Length > 0;
+            Debug.Log($"[MoodCrisisTest] срыв: паника={HeroMood.IsPanicking}, ярость={HeroMood.IsFurious}, отчаяние={HeroMood.IsDespairing}, статус='{HeroMood.StatusText}', ok={_mcCrisisOk && _mcStatusOk}");
+        }
+        else if (_moodCrisisStep == 2 && _t >= 10f)
+        {
+            _moodCrisisStep = 3;
+            bool ok = _mcMoodSetOk && _mcCrisisOk && _mcStatusOk;
+            Debug.Log($"[MoodCrisisTest] сводка: настроение_установлено={_mcMoodSetOk}, срыв={_mcCrisisOk}, статус_непустой={_mcStatusOk}, ok={ok}");
         }
     }
 }

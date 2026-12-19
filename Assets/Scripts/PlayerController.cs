@@ -132,7 +132,7 @@ public class PlayerController : MonoBehaviour
     {
         var armor = Equipment.Armor;
         float armorMul = armor != null ? Mathf.Clamp(armor.MoveMul, 0.7f, 1.1f) : 1f;
-        return armorMul * Wounds.MoveMultiplier * Hunger.MoveMultiplier;
+        return armorMul * Wounds.MoveMultiplier * Hunger.MoveMultiplier * HeroMood.MoveMultiplier; // T-020: отчаяние ×0.7
     }
 
     /// <summary>Брод замедляет: по щиколотку почти нет, по пояс — вдвое (Kenshi без плавания).</summary>

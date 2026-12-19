@@ -42,6 +42,7 @@ public class SwordCombat : MonoBehaviour
     private bool _heavy;
     private float _swingCutAt = -1f;   // M29: время свиста рубящего прохода
     private float _swimNoticeAt = -10f;
+    private float _panicNoticeAt = -10f; // T-020: время последнего уведомления о панике
     private Knockout _knockout;
 
     public float Health { get; private set; }
@@ -157,6 +158,17 @@ public class SwordCombat : MonoBehaviour
     {
         if (_cooldown > 0f) return false;
 
+        // T-020: паника — герой отказывается драться (удары блокируются)
+        if (HeroMood.IsPanicking)
+        {
+            if (Time.time - _panicNoticeAt > 1.5f)
+            {
+                _panicNoticeAt = Time.time;
+                ControlsHint.Notice("Герой в панике — не может драться!");
+            }
+            return false;
+        }
+
         // В глубокой воде мечом не размахнуться (Kenshi: сначала выбирайся на берег)
         if (PlayerController.Swimming)
         {
@@ -199,7 +211,7 @@ public class SwordCombat : MonoBehaviour
         Vector3 origin = transform.position + Vector3.up * 0.9f;
         Vector3 forward = Quaternion.Euler(0f, transform.eulerAngles.y, 0f) * Vector3.forward;
 
-        float damage = AttackDamage * (_heavy ? 1.8f : 1f);
+        float damage = AttackDamage * (_heavy ? 1.8f : 1f) * HeroMood.DamageMultiplier; // T-020: ярость ×1.3
         float range = AttackRange + (_heavy ? 0.95f : 0.65f);   // сильный удар шире
 
         foreach (var wolf in FindObjectsOfType<Wolf>())
