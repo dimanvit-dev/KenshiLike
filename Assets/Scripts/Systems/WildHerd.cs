@@ -20,9 +20,16 @@ public class WildBeast : MonoBehaviour
     private float _fleeTimer;
     private Vector3 _fleeDirection;
     private bool _hasRetaliated; // B-77: ответный бодок уже сыгран (первый урон за жизнь)
+    private int _herdId = -1;    // B-87: id стада (−1 — одиночный зверь)
     private static int _killCount; // для опыта как за волка
 
     public static int KillCount => _killCount;
+
+    /// <summary>B-87: id стада (−1 — одиночный зверь).</summary>
+    public int HerdId => _herdId;
+
+    /// <summary>B-87: задать принадлежность к стаду (при спавне).</summary>
+    public void SetHerdId(int id) { _herdId = id; }
 
     private void Awake()
     {
@@ -110,12 +117,62 @@ public class WildBeast : MonoBehaviour
         _fleeDirection = Random.onUnitSphere;
         _fleeDirection.y = 0f;
 
+        // B-87: паника стада — удар по одному зверю поднимает всех соседей того же
+        // стада в 15 м (повторный удар по уже бегущему лого не плодит)
+        if (_herdId >= 0)
+        {
+            int panicked = PanicHerdNeighbours();
+            if (panicked > 0)
+                Debug.Log($"[Herd] стадо всполошилось: {panicked} зверей");
+        }
+
         if (IsDead)
         {
             _killCount++;
             DropLoot();
             Destroy(gameObject);
         }
+    }
+
+    /// <summary>B-87: паника — убегать от точки from (5 с, 4.5 м/с).</summary>
+    private void PanicFlee(Vector3 from)
+    {
+        Vector3 dir = transform.position - from;
+        dir.y = 0f;
+        if (dir.sqrMagnitude < 0.0001f) dir = Random.onUnitSphere;
+        dir.Normalize();
+        _fleeTimer = 5f;
+        _fleeDirection = dir;
+    }
+
+    /// <summary>
+    /// B-87: все живые звери того же стада в 15 м от ударенного (не считая себя)
+    /// переходят в бегство на 5 с; направление — от героя (если он рядом, ≤ 15 м),
+    /// иначе от атакованного зверя. Возвращает число НОВЫХ беглецов (для лога:
+    /// повторный удар по уже бегущему не плодит логов).
+    /// </summary>
+    private int PanicHerdNeighbours()
+    {
+        int count = 0;
+        // Точка «от кого бегут»: герой, если он рядом (≤ 15 м от ударенного)
+        Vector3 from = transform.position;
+        var player = GameObject.Find("Player");
+        if (player != null)
+        {
+            Vector3 d = player.transform.position - transform.position;
+            d.y = 0f;
+            if (d.magnitude <= 15f) from = player.transform.position;
+        }
+        foreach (var b in FindObjectsOfType<WildBeast>())
+        {
+            if (b == null || b == this || b.IsDead || b._herdId != _herdId) continue;
+            Vector3 dd = b.transform.position - transform.position;
+            dd.y = 0f;
+            if (dd.magnitude > 15f) continue;
+            if (!b.IsFleeing) count++;
+            b.PanicFlee(from);
+        }
+        return count;
     }
 
     /// <summary>B-77: герой в 2.5 м от зверя (по горизонтали)?</summary>
@@ -169,6 +226,7 @@ public class WildBeast : MonoBehaviour
 public class WildHerd : MonoBehaviour
 {
     private static WildHerd _instance;
+    private static int _herdIdSeq; // B-87: счётчик id стад
     private List<Vector3> _herdCenters = new List<Vector3>();
     private float _nextHerdTime;
 
@@ -190,6 +248,31 @@ public class WildHerd : MonoBehaviour
         var go = new GameObject("DebugBeast");
         go.transform.position = new Vector3(pos.x, y, pos.z);
         return go.AddComponent<WildBeast>();
+    }
+
+    /// <summary>
+    /// B-87: заспавнить стадо из count зверей вокруг героя (по кругу, 3 м),
+    /// все с одним id стада — для самопроверки -herdalarmtest.
+    /// </summary>
+    public static List<WildBeast> DebugSpawnHerdNearHero(int count)
+    {
+        var player = GameObject.Find("Player");
+        if (player == null) return null;
+        var wg = WorldGenerator.Instance;
+        int herdId = ++_herdIdSeq;
+        var list = new List<WildBeast>(count);
+        for (int i = 0; i < count; i++)
+        {
+            float angle = i * (2f * Mathf.PI / count);
+            Vector3 pos = player.transform.position + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * 3f;
+            float y = wg != null ? wg.GetHeight(pos.x, pos.z) : pos.y;
+            var go = new GameObject("DebugHerdBeast");
+            go.transform.position = new Vector3(pos.x, y, pos.z);
+            var beast = go.AddComponent<WildBeast>();
+            beast.SetHerdId(herdId);
+            list.Add(beast);
+        }
+        return list;
     }
 
     private void Awake()
@@ -239,11 +322,13 @@ public class WildHerd : MonoBehaviour
 
             // 3–5 животных в стаде
             int beastCount = Random.Range(3, 6);
+            int herdId = ++_herdIdSeq; // B-87: id стада — для паники при ударе
             for (int b = 0; b < beastCount; b++)
             {
                 var go = new GameObject("WildBeast");
                 go.transform.position = herdCenter + new Vector3(Random.Range(-5f, 5f), 0f, Random.Range(-5f, 5f));
-                go.AddComponent<WildBeast>();
+                var beast = go.AddComponent<WildBeast>();
+                beast.SetHerdId(herdId);
             }
 
             _herdCenters.Add(herdCenter);

@@ -63,9 +63,9 @@ using System.Collections.Generic;
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _stopRest, _orders, _companionHeal, _cityTorch, _nightWolfSafe, _arrowStick, _companionAid, _lootLevel, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _stopRest, _orders, _companionHeal, _cityTorch, _nightWolfSafe, _arrowStick, _companionAid, _lootLevel, _herdAlarm, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _stopRestStep, _ordersStep, _companionHealStep, _cityTorchStep, _nightWolfSafeStep, _arrowStickStep, _companionAidStep, _lootLevelStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _stopRestStep, _ordersStep, _companionHealStep, _cityTorchStep, _nightWolfSafeStep, _arrowStickStep, _companionAidStep, _lootLevelStep, _herdAlarmStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep;
     private int _raidHelpRepBefore; // B-56: суммарная репутация до налёта (-raidhelptest)
     private float _banditSwingHpBefore;   // B-72: HP игрока до замаха бандита (-banditswingtest)
     private float _banditSwingHpAfter;    // B-72: HP игрока после фазы прохода
@@ -171,6 +171,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-arrowsticktest") _arrowStick = true;
             else if (arg == "-companionaidtest") _companionAid = true;
             else if (arg == "-lootleveltest") _lootLevel = true;
+            else if (arg == "-herdalarmtest") _herdAlarm = true;
             else if (arg == "-oretest") _ore = true;
             else if (arg == "-foragetest") _forage = true;
             else if (arg == "-stoprttest") _stopRt = true;
@@ -183,7 +184,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-raidhelptest") _raidHelp = true;
             else if (arg == "-pilgrimmaptest") _pilgrimMap = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_stopRest && !_orders && !_companionHeal && !_cityTorch && !_nightWolfSafe && !_arrowStick && !_companionAid && !_lootLevel && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_stopRest && !_orders && !_companionHeal && !_cityTorch && !_nightWolfSafe && !_arrowStick && !_companionAid && !_lootLevel && !_herdAlarm && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -298,6 +299,7 @@ public class DebugHooks : MonoBehaviour
         if (_arrowStick) ArrowStickTick();
         if (_companionAid) CompanionAidTick();
         if (_lootLevel) LootLevelTick();
+        if (_herdAlarm) HerdAlarmTick();
         if (_ore) OreTick();
         if (_forage) ForageTick();
         if (_stopRt) StopRTTick();
@@ -2255,6 +2257,63 @@ public class DebugHooks : MonoBehaviour
             bool chanceOk = _lootLevelChance10 > _lootLevelChance1;
             bool ok = gold1Ok && gold10Ok && chanceOk;
             Debug.Log($"[LootLevelTest] lvl1_золото={_lootLevelGold1} (5..{_lootLevelMaxGold1}), lvl10_золото={_lootLevelGold10} (5..{_lootLevelMaxGold10}), шанс {_lootLevelChance1:0.00}/{_lootLevelChance10:0.00}, ok={ok}");
+        }
+    }
+
+    // B-87: состояние теста паники стада (-herdalarmtest)
+    private List<WildBeast> _herdAlarmBeasts;
+    private List<Vector3> _herdAlarmStartPos;
+    private float _herdAlarmHitAt;
+    private int _herdAlarmFled, _herdAlarmMoved;
+    private bool _herdAlarmFleeEnded;
+
+    /// <summary>
+    /// B-87: паника стада — удар по одному зверю поднимает всех соседей. Шаги: 2 с —
+    /// заспавнить стадо из 3 зверей вокруг героя, ударить одного TakeDamage(5); 3.5 с —
+    /// у остальных IsFleeing и смещение > 1 м; 9 с — бегство завершено; сводка.
+    /// </summary>
+    private void HerdAlarmTick()
+    {
+        if (_herdAlarmStep == 0 && _t >= 2f)
+        {
+            _herdAlarmStep = 1;
+            _herdAlarmBeasts = WildHerd.DebugSpawnHerdNearHero(3);
+            if (_herdAlarmBeasts == null || _herdAlarmBeasts.Count != 3)
+            {
+                Debug.Log("[HerdAlarmTest] не удалось заспавнить стадо — ok=False");
+                return;
+            }
+            _herdAlarmStartPos = new List<Vector3>();
+            foreach (var b in _herdAlarmBeasts)
+                _herdAlarmStartPos.Add(b.transform.position);
+            _herdAlarmHitAt = _t;
+            _herdAlarmBeasts[0].TakeDamage(5); // удар по одному зверю (не смертельный: 40 HP)
+            Debug.Log("[HerdAlarmTest] стадо 3 зверя заспавнено, удар TakeDamage(5) по одному");
+        }
+        else if (_herdAlarmStep == 1 && _t >= 3.5f)
+        {
+            _herdAlarmStep = 2;
+            // Остальные (1 и 2) в бегстве и сместились > 1 м
+            _herdAlarmFled = 0;
+            _herdAlarmMoved = 0;
+            for (int i = 1; i < _herdAlarmBeasts.Count; i++)
+            {
+                var b = _herdAlarmBeasts[i];
+                if (b == null) continue;
+                if (b.IsFleeing) _herdAlarmFled++;
+                if (Vector3.Distance(b.transform.position, _herdAlarmStartPos[i]) > 1f) _herdAlarmMoved++;
+            }
+            Debug.Log($"[HerdAlarmTest][diag] через 1.5 с: убежали={_herdAlarmFled}, сместились={_herdAlarmMoved}");
+        }
+        else if (_herdAlarmStep == 2 && _t >= 9f)
+        {
+            _herdAlarmStep = 3;
+            // Бегство завершено: никто из стада не в бегстве
+            _herdAlarmFleeEnded = true;
+            foreach (var b in _herdAlarmBeasts)
+                if (b != null && b.IsFleeing) { _herdAlarmFleeEnded = false; break; }
+            bool ok = _herdAlarmFled == 2 && _herdAlarmMoved == 2 && _herdAlarmFleeEnded;
+            Debug.Log($"[HerdAlarmTest] зверей=3, убежали={_herdAlarmFled}, дистанция_выросла={(_herdAlarmMoved == 2 ? "да" : "нет")}, бег_завершён={(_herdAlarmFleeEnded ? "да" : "нет")}, ok={ok}");
         }
     }
 
