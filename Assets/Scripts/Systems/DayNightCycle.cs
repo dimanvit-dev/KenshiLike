@@ -67,6 +67,9 @@ public class DayNightCycle : MonoBehaviour
 
     /// <summary>T-001: счётчик игровых суток (инкремент при полночи; 1 — первый день).</summary>
     public static int DayCount { get; private set; } = 1;
+
+    /// <summary>T-004: принудительно сменить сутки (для тестов жалованья спутников).</summary>
+    public static void ForceNewDay() { DayCount++; }
     public float StormIntensity => _stormActive ? 1f : 0f;
 
     /// <summary>Солнце задаётся явно из GameBootstrap (D-03: FindObjectOfType<Light>

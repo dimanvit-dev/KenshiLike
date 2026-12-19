@@ -260,6 +260,9 @@ public class Bandit : MonoBehaviour
     /// <summary>T-003: метка турнира — если true, при смерти игроку даётся награда турнира.</summary>
     public bool TournamentTag { get; set; }
 
+    /// <summary>T-004: включить/выключить подавленность (мораль спутника &lt; 50 — боевые качества ×0.8).</summary>
+    public void SetDemoralized(bool on) { _demoralized = on; }
+
     /// <summary>B-16: ведёт ли бандит отряд налёта (RaidManager).</summary>
     public bool IsRaider => _raid != null;
 

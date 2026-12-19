@@ -63,9 +63,9 @@ using System.Collections.Generic;
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _stopRest, _orders, _companionHeal, _cityTorch, _nightWolfSafe, _arrowStick, _companionAid, _lootLevel, _herdAlarm, _neutralCrime, _caravanWatch, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar, _caravanSchedule, _regionPrice, _tournament;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _stopRest, _orders, _companionHeal, _cityTorch, _nightWolfSafe, _arrowStick, _companionAid, _lootLevel, _herdAlarm, _neutralCrime, _caravanWatch, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar, _caravanSchedule, _regionPrice, _tournament, _companionPay;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _stopRestStep, _ordersStep, _companionHealStep, _cityTorchStep, _nightWolfSafeStep, _arrowStickStep, _companionAidStep, _lootLevelStep, _herdAlarmStep, _neutralCrimeStep, _caravanWatchStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep, _caravanScheduleStep, _regionPriceStep, _tournamentStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _stopRestStep, _ordersStep, _companionHealStep, _cityTorchStep, _nightWolfSafeStep, _arrowStickStep, _companionAidStep, _lootLevelStep, _herdAlarmStep, _neutralCrimeStep, _caravanWatchStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep, _caravanScheduleStep, _regionPriceStep, _tournamentStep, _companionPayStep;
     private int _raidHelpRepBefore; // B-56: суммарная репутация до налёта (-raidhelptest)
     private float _banditSwingHpBefore;   // B-72: HP игрока до замаха бандита (-banditswingtest)
     private float _banditSwingHpAfter;    // B-72: HP игрока после фазы прохода
@@ -85,6 +85,9 @@ public class DebugHooks : MonoBehaviour
     private bool _caravanFireAtNight, _caravanFireRegistered; // B-65: состояния для сводки -caravanfiretest
     private Bandit _banditFleetBandit; // B-66: бандит для сводки -banditfleettest
     private float _banditFleetD0;       // B-66: стартовая дистанция герой→бандит
+    private int _companionPayGoldBefore;  // T-004: золото до жалованья (-companionpaytest)
+    private int _companionPayFoodBefore; // T-004: еда до жалованья
+    private Bandit _companionPayCompanion; // T-004: спутник теста жалованья
     private int _campFavorRepBefore;    // B-67: репутация Dustmen до убийства
     private int _healGoldStart, _healGoldBefore, _healHpBefore; // B-68: золото/HP для -healertest
     private bool _pedlarTraderOk, _pedlarDonkeyOk, _pedlarMenuOk; // B-69: итоги -peddlertest
@@ -138,6 +141,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-caravanscheduletest") _caravanSchedule = true;
             else if (arg == "-regionpricetest") _regionPrice = true;
             else if (arg == "-tournamenttest") _tournament = true;
+            else if (arg == "-companionpaytest") _companionPay = true;
             else if (arg == "-banditfleettest") _banditFleet = true;
             else if (arg == "-campfavortest") _campFavor = true;
             else if (arg == "-campalarmtest") _campAlarm = true;
@@ -187,7 +191,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-raidhelptest") _raidHelp = true;
             else if (arg == "-pilgrimmaptest") _pilgrimMap = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_stopRest && !_orders && !_companionHeal && !_cityTorch && !_nightWolfSafe && !_arrowStick && !_companionAid && !_lootLevel && !_herdAlarm && !_neutralCrime && !_caravanWatch && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_caravanSchedule && !_regionPrice && !_tournament && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_stopRest && !_orders && !_companionHeal && !_cityTorch && !_nightWolfSafe && !_arrowStick && !_companionAid && !_lootLevel && !_herdAlarm && !_neutralCrime && !_caravanWatch && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_caravanSchedule && !_regionPrice && !_tournament && !_companionPay && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -325,6 +329,7 @@ public class DebugHooks : MonoBehaviour
         if (_caravanSchedule) CaravanScheduleTick();
         if (_regionPrice) RegionPriceTick();
         if (_tournament) TournamentTick();
+        if (_companionPay) CompanionPayTick();
         if (_banditFleet) BanditFleetTick();
         if (_campFavor) CampFavorTick();
         if (_campAlarm) CampAlarmTick();
@@ -4096,6 +4101,89 @@ public class DebugHooks : MonoBehaviour
             {
                 Debug.Log("[TournamentTest] противник турнира не найден — ok=False");
             }
+        }
+    }
+
+    /// <summary>
+    /// T-004: тест жалованья и морали спутников — полный цикл: найм, оплата (мораль растёт),
+    /// задержка (мораль падает, подавленность), увольнение при мораль ≤ 0.
+    /// </summary>
+    private void CompanionPayTick()
+    {
+        if (_companionPayStep == 0 && _t >= 2f)
+        {
+            _companionPayStep = 1;
+            Debug.Log("[CompanionPayTest] запуск теста жалованья");
+
+            // 1. Нанять спутника
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[CompanionPayTest] нет игрока — ok=False"); _companionPayStep = 9; return; }
+
+            Bandit.ForceNextLevel(3);
+            var go = new GameObject("PayTestCompanion");
+            go.transform.position = player.transform.position + Vector3.right * 3f;
+            var companion = go.AddComponent<Bandit>();
+            companion.SetCompanion(true);
+
+            // 2. Обеспечить героя золотом и едой, записать базу
+            Inventory.Add("золото", 100, false);
+            Inventory.Add("сушёное мясо", 5, false);
+            _companionPayGoldBefore = Inventory.Get("золото");
+            _companionPayFoodBefore = Inventory.Get("сушёное мясо");
+            _companionPayCompanion = companion;
+            Debug.Log($"[CompanionPayTest] спутник нанят, мораль={Companion.GetMorale(companion)}, золото={_companionPayGoldBefore}, еда={_companionPayFoodBefore}");
+        }
+        else if (_companionPayStep == 1 && _t >= 4f)
+        {
+            _companionPayStep = 2;
+            // 3. Смена суток → жалованье оплачено (золото+еда есть)
+            DayNightCycle.ForceNewDay();
+        }
+        else if (_companionPayStep == 2 && _t >= 6f)
+        {
+            _companionPayStep = 3;
+            // 4. Проверить оплату; затем забрать всё → задержки жалованья
+            int goldAfter = Inventory.Get("золото");
+            int foodAfter = Inventory.Get("сушёное мясо");
+            bool paidOk = goldAfter == _companionPayGoldBefore - 15 && foodAfter == _companionPayFoodBefore - 1;
+            Debug.Log($"[CompanionPayTest] жалованье: золото {_companionPayGoldBefore}->{goldAfter}, еда {_companionPayFoodBefore}->{foodAfter}, оплачено={(paidOk ? "да" : "нет")}");
+
+            // Забрать золото и еду (симуляция задержки)
+            int stealGold = Inventory.Get("золото");
+            if (stealGold > 0) Inventory.Remove("золото", stealGold);
+            int stealFood = Inventory.Get("сушёное мясо");
+            if (stealFood > 0) Inventory.Remove("сушёное мясо", stealFood);
+        }
+        else if (_companionPayStep == 3 && _t >= 8f)
+        {
+            _companionPayStep = 4;
+            DayNightCycle.ForceNewDay(); // мораль 100→75
+        }
+        else if (_companionPayStep == 4 && _t >= 10f)
+        {
+            _companionPayStep = 5;
+            DayNightCycle.ForceNewDay(); // мораль 75→50
+        }
+        else if (_companionPayStep == 5 && _t >= 12f)
+        {
+            _companionPayStep = 6;
+            DayNightCycle.ForceNewDay(); // мораль 50→25
+        }
+        else if (_companionPayStep == 6 && _t >= 14f)
+        {
+            _companionPayStep = 7;
+            // Проверка подавленности (мораль 25 после шага 5 — монитор уже обработал)
+            bool dem = _companionPayCompanion != null && !_companionPayCompanion.IsDead && _companionPayCompanion.Demoralized;
+            Debug.Log($"[CompanionPayTest] подавленность при мораль 25: {(dem ? "да" : "нет")}");
+            DayNightCycle.ForceNewDay(); // мораль 25→0 → увольнение
+        }
+        else if (_companionPayStep == 7 && _t >= 16f)
+        {
+            _companionPayStep = 8;
+            // 5. Сводка: спутник уволился (мораль ≤ 0)
+            int alive = Companion.AliveCount;
+            bool leftOk = alive == 0;
+            Debug.Log($"[CompanionPayTest] после увольнения: живых спутников={alive}, уволился={(leftOk ? "да" : "нет")}, ok={leftOk}");
         }
     }
 }
