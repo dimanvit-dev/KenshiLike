@@ -443,6 +443,11 @@ public class Trader : MonoBehaviour
             SellAllJunk();
         }
 
+        // T-005: найм конвоя перехода — 150 золота (города и стоянки: у стоянки CaravanStop есть торговец)
+        if (GUI.Button(new Rect(panel.x + 16f, y, pw - 32f, 32f), $"Нанять конвой перехода — {HeroConvoy.Cost} золота (2–3 бойца сопровождают вас на один переход)", btnStyle))
+            HeroConvoy.TryHire();
+        y += 38f;
+
         // Цепочное поручение (этапы нарастают, как работа за торговца в Kenshi)
         string chainId = (traderType == TraderType.Weapon || traderType == TraderType.Armor)
             ? "bandit_hunt" : (traderType == TraderType.Food ? "supply_run" : "wolf_hunt");

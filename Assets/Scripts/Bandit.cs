@@ -195,6 +195,7 @@ public class Bandit : MonoBehaviour
     private bool _isCompanion;
     private bool _waitOrder; // B-48: приказ «ждать здесь» / «следовать»
     private Transform _playerTransform;
+    private bool _heroEscort; // T-005: наёмный боец конвоя перехода — та же логика сопровождения, что у спутника
 
     private readonly Transform[] _hipPivots = new Transform[2];
     private readonly Transform[] _armPivots = new Transform[2];
@@ -356,6 +357,28 @@ public class Bandit : MonoBehaviour
         {
             Companion.Remove(this);
             _playerTransform = null;
+        }
+    }
+
+    /// <summary>T-005: является ли бандит наёмным бойцом конвоя перехода героя.</summary>
+    public bool IsHeroEscort => _heroEscort;
+
+    /// <summary>
+    /// T-005: включить/выключить сопровождение героя (конвой перехода). Включено — та же
+    /// логика, что у спутника (следует за игроком, бьёт его врагов); выключено — обычный AI.
+    /// </summary>
+    public void SetHeroEscort(bool on)
+    {
+        _heroEscort = on;
+        if (on)
+        {
+            var player = GameObject.Find("Player");
+            if (player != null) _playerTransform = player.transform;
+            SetHostile(false); // конвой не враждебен игроку
+        }
+        else
+        {
+            _playerTransform = null; // расформирование — обычный нейтральный бродячий режим
         }
     }
 
@@ -692,7 +715,8 @@ public class Bandit : MonoBehaviour
         }
 
         // B-12: спутник — отдельная логика (следует за игроком, бьёт врагов)
-        if (_isCompanion)
+        // T-005: боец конвоя перехода — та же логика сопровождения
+        if (_isCompanion || _heroEscort)
         {
             UpdateCompanion();
             return;
@@ -1589,6 +1613,19 @@ public class Bandit : MonoBehaviour
                 d.y = 0f;
                 float m = d.magnitude;
                 if (m < 1.2f && m > 0.001f) sep += d / m * (1.2f - m);
+            }
+
+            // T-005: расталкивание с другими бойцами конвоя перехода
+            if (_heroEscort)
+            {
+                foreach (var other in HeroConvoy.Convoy)
+                {
+                    if (other == this || other == null || other.IsDead) continue;
+                    Vector3 d = transform.position - other.transform.position;
+                    d.y = 0f;
+                    float m = d.magnitude;
+                    if (m < 1.2f && m > 0.001f) sep += d / m * (1.2f - m);
+                }
             }
         }
 
