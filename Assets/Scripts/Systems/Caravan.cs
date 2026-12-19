@@ -25,6 +25,18 @@ public class Caravan : MonoBehaviour
     private static readonly List<Group> _groups = new List<Group>();
     private float _timer;
 
+    // T-001: расписание караванов — маршрут, час отправления, интервал (дни)
+    private class Schedule
+    {
+        public Vector3 from, to;
+        public int departHour;      // 0-23 — час отправления
+        public int intervalDays;    // каждые N дней
+        public int lastDepartDay;   // день последнего отправления (-1 — ещё не отправлялся)
+        public bool departedToday;  // T-001: отправился ли сегодня (сброс при смене дня)
+    }
+    private static readonly List<Schedule> _schedules = new List<Schedule>();
+    private static int _lastDay = 1; // T-001: день, для которого сброшены флаги departedToday
+
     // B-65: материалы/сетка костра на привале (кэшируются статически — без утечек при частых привалах)
     private static Material _campStoneMat, _campWoodMat, _campFlameMat;
     private static Mesh _campFlameMesh;
@@ -100,6 +112,17 @@ public class Caravan : MonoBehaviour
             _groups.Add(group);
         }
         Debug.Log($"[Caravan] караванов заспавнено: {_groups.Count} (маршруты: {(Cities.All.Count >= 2 ? "города" : "лагеря")})");
+
+        // T-001: заполнить расписание — для каждого маршрута каравана создать запись расписания
+        foreach (var group in _groups)
+        {
+            if (group.route.Count >= 2)
+            {
+                // Час отправления: разнесено по времени (6, 10, 14, 18...)
+                int departHour = 6 + (_groups.IndexOf(group) * 4) % 24;
+                AddSchedule(group.route[0], group.route[1], departHour, 1);
+            }
+        }
     }
 
     private void Update()
@@ -685,5 +708,91 @@ public class Caravan : MonoBehaviour
             ControlsHint.Notice($"Груз караванщика: +{gold} золота, +1 {material}");
             Debug.Log($"[Caravan] груз выпал: {gold} золота, {material}");
         }
+    }
+
+    // ==================== T-001: расписание караванов ====================
+
+    /// <summary>
+    /// T-001: получить список маршрутов караванов для отображения на карте.
+    /// Возвращает пары (откуда, куда) — для рисования линий на BigMapUI.
+    /// </summary>
+    public static List<(Vector3 from, Vector3 to)> GetRoutes()
+    {
+        var routes = new List<(Vector3, Vector3)>();
+        foreach (var group in _groups)
+        {
+            if (group.route.Count >= 2)
+            {
+                // Для каждого маршрута добавляем все сегменты (A→B, B→C и т.д.)
+                for (int i = 0; i < group.route.Count; i++)
+                {
+                    Vector3 from = group.route[i];
+                    Vector3 to = group.route[(i + 1) % group.route.Count];
+                    routes.Add((from, to));
+                }
+            }
+        }
+        return routes;
+    }
+
+    /// <summary>
+    /// T-001: получить расписание караванов (для отладки/тестов).
+    /// </summary>
+    public static int ScheduleCount => _schedules.Count;
+
+    /// <summary>
+    /// T-001: добавить маршрут в расписание (для тестов/отладки).
+    /// </summary>
+    public static void AddSchedule(Vector3 from, Vector3 to, int departHour, int intervalDays)
+    {
+        _schedules.Add(new Schedule
+        {
+            from = from,
+            to = to,
+            departHour = departHour,
+            intervalDays = intervalDays,
+            lastDepartDay = -1
+        });
+        Debug.Log($"[Caravan] расписание добавлено: ({from.x:0},{from.z:0})→({to.x:0},{to.z:0}), час {departHour}, интервал {intervalDays} дн.");
+    }
+
+    /// <summary>
+    /// T-001: проверить, наступило ли время отправления для расписания.
+    /// Возвращает индекс расписания, если пора отправляться, иначе -1.
+    /// </summary>
+    private static int CheckDeparture()
+    {
+        if (_schedules.Count == 0) return -1;
+
+        var dnc = FindObjectOfType<DayNightCycle>();
+        if (dnc == null) return -1;
+
+        float currentHour = dnc.TimeOfDay;
+        int currentDay = DayNightCycle.DayCount;
+
+        // Сброс флагов «отправился сегодня» при смене дня
+        if (currentDay != _lastDay)
+        {
+            _lastDay = currentDay;
+            foreach (var sched in _schedules) sched.departedToday = false;
+            Debug.Log($"[Caravan] новый день {currentDay}: флаги отправлений сброшены");
+        }
+
+        for (int i = 0; i < _schedules.Count; i++)
+        {
+            var sched = _schedules[i];
+            // Отправление: час >= departHour И ещё не отправлялись сегодня И прошёл интервал дней
+            if (currentHour >= sched.departHour && !sched.departedToday)
+            {
+                if (sched.lastDepartDay < 0 || currentDay >= sched.lastDepartDay + sched.intervalDays)
+                {
+                    sched.lastDepartDay = currentDay;
+                    sched.departedToday = true;
+                    Debug.Log($"[Caravan] отправление по расписанию: день {currentDay}, час {sched.departHour}:00");
+                    return i;
+                }
+            }
+        }
+        return -1;
     }
 }

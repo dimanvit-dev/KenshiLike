@@ -225,6 +225,9 @@ public class BigMapUI : MonoBehaviour
         // Метка игрока на большой карте: клик ставит, ПКМ снимает
         HandleWaypointClicks(rect, cx, cy, scale);
 
+        // T-001: линии маршрутов караванов (пунктир между городами/лагерями)
+        DrawCaravanRoutes(rect, cx, cy, scale);
+
         if (Waypoint.Has)
         {
             float wx = (Waypoint.Position.x - _player.position.x) * scale;
@@ -273,6 +276,61 @@ public class BigMapUI : MonoBehaviour
             if (Waypoint.Has) Waypoint.Clear();
             ev.Use();
         }
+    }
+
+    /// <summary>
+    /// T-001: нарисовать маршруты караванов на карте (пунктирные линии между точками).
+    /// </summary>
+    private void DrawCaravanRoutes(Rect rect, float cx, float cy, float scale)
+    {
+        var routes = Caravan.GetRoutes();
+        if (routes.Count == 0) return;
+
+        GUI.color = new Color(1f, 0.85f, 0.3f, 0.6f); // золотистый полупрозрачный
+        float dashSize = 6f;
+        float gapSize = 4f;
+
+        foreach (var route in routes)
+        {
+            Vector3 from = route.from;
+            Vector3 to = route.to;
+
+            // Пропустить маршруты далеко за пределами карты
+            float fx = (from.x - _player.position.x) * scale;
+            float fz = (from.z - _player.position.z) * scale;
+            float tx = (to.x - _player.position.x) * scale;
+            float tz = (to.z - _player.position.z) * scale;
+
+            if (Mathf.Abs(fx) > rect.width * 0.6f || Mathf.Abs(fz) > rect.height * 0.6f) continue;
+            if (Mathf.Abs(tx) > rect.width * 0.6f || Mathf.Abs(tz) > rect.height * 0.6f) continue;
+
+            // Нарисовать пунктирную линию от from к to
+            Vector3 start = new Vector3(cx + fx, cy - fz, 0);
+            Vector3 end = new Vector3(cx + tx, cy - tz, 0);
+            Vector3 dir = (end - start).normalized;
+            float length = Vector3.Distance(start, end);
+
+            float pos = 0f;
+            bool drawDash = true;
+            while (pos < length)
+            {
+                float dashLen = drawDash ? dashSize : gapSize;
+                if (pos + dashLen > length) dashLen = length - pos;
+
+                Vector3 p1 = start + dir * pos;
+                Vector3 p2 = start + dir * (pos + dashLen);
+
+                if (drawDash)
+                {
+                    // Горизонтальная или вертикальная линия (упрощённо — прямоугольник)
+                    GUI.DrawTexture(new Rect(p1.x, p1.y, p2.x - p1.x, p2.y - p1.y), _white);
+                }
+
+                pos += dashLen;
+                drawDash = !drawDash;
+            }
+        }
+        GUI.color = Color.white;
     }
 
     private void Legend(ref float x, float y, Color color, string text)
