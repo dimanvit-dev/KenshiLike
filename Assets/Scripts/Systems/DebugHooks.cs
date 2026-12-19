@@ -63,9 +63,9 @@ using System.Collections.Generic;
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _stopRest, _orders, _companionHeal, _cityTorch, _nightWolfSafe, _arrowStick, _companionAid, _lootLevel, _herdAlarm, _neutralCrime, _caravanWatch, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar, _caravanSchedule, _regionPrice, _tournament, _companionPay, _heroConvoy, _surrender, _allySiege, _siege, _factionJournal;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _stopRest, _orders, _companionHeal, _cityTorch, _nightWolfSafe, _arrowStick, _companionAid, _lootLevel, _herdAlarm, _neutralCrime, _caravanWatch, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar, _caravanSchedule, _regionPrice, _tournament, _companionPay, _heroConvoy, _surrender, _allySiege, _siege, _factionJournal, _banditRole;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _stopRestStep, _ordersStep, _companionHealStep, _cityTorchStep, _nightWolfSafeStep, _arrowStickStep, _companionAidStep, _lootLevelStep, _herdAlarmStep, _neutralCrimeStep, _caravanWatchStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep, _caravanScheduleStep, _regionPriceStep, _tournamentStep, _companionPayStep, _heroConvoyStep, _surrenderStep, _allySiegeStep, _siegeStep, _factionJournalStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _stopRestStep, _ordersStep, _companionHealStep, _cityTorchStep, _nightWolfSafeStep, _arrowStickStep, _companionAidStep, _lootLevelStep, _herdAlarmStep, _neutralCrimeStep, _caravanWatchStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep, _caravanScheduleStep, _regionPriceStep, _tournamentStep, _companionPayStep, _heroConvoyStep, _surrenderStep, _allySiegeStep, _siegeStep, _factionJournalStep, _banditRoleStep;
     private int _raidHelpRepBefore; // B-56: суммарная репутация до налёта (-raidhelptest)
     private float _banditSwingHpBefore;   // B-72: HP игрока до замаха бандита (-banditswingtest)
     private float _banditSwingHpAfter;    // B-72: HP игрока после фазы прохода
@@ -91,6 +91,10 @@ public class DebugHooks : MonoBehaviour
     private Bandit _surrenderBandit;     // T-006: бандит теста сдачи (-surrendertest)
     private int _surrenderGoldBefore;    // T-006: золото до сдачи
     private int _surrenderRepBefore;     // T-006: репутация Нейтралов до сдачи
+    private Bandit _roleShieldbearer;    // T-010: щитоносец теста ролей (-banditroletest)
+    private Bandit _roleTwoHander;       // T-010: двуручник теста ролей
+    private Bandit _roleSergeant;        // T-010: сержант теста ролей
+    private int _roleRepBefore;           // T-010: репутация Dustmen до ауры сержанта
     private int _campFavorRepBefore;    // B-67: репутация Dustmen до убийства
     private int _healGoldStart, _healGoldBefore, _healHpBefore; // B-68: золото/HP для -healertest
     private bool _pedlarTraderOk, _pedlarDonkeyOk, _pedlarMenuOk; // B-69: итоги -peddlertest
@@ -150,6 +154,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-allysiegetest") _allySiege = true;
             else if (arg == "-siegetest") _siege = true;
             else if (arg == "-factionjournaltest") _factionJournal = true;
+            else if (arg == "-banditroletest") _banditRole = true;
             else if (arg == "-banditfleettest") _banditFleet = true;
             else if (arg == "-campfavortest") _campFavor = true;
             else if (arg == "-campalarmtest") _campAlarm = true;
@@ -199,7 +204,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-raidhelptest") _raidHelp = true;
             else if (arg == "-pilgrimmaptest") _pilgrimMap = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_stopRest && !_orders && !_companionHeal && !_cityTorch && !_nightWolfSafe && !_arrowStick && !_companionAid && !_lootLevel && !_herdAlarm && !_neutralCrime && !_caravanWatch && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_caravanSchedule && !_regionPrice && !_tournament && !_companionPay && !_heroConvoy && !_surrender && !_allySiege && !_siege && !_factionJournal && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_stopRest && !_orders && !_companionHeal && !_cityTorch && !_nightWolfSafe && !_arrowStick && !_companionAid && !_lootLevel && !_herdAlarm && !_neutralCrime && !_caravanWatch && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_caravanSchedule && !_regionPrice && !_tournament && !_companionPay && !_heroConvoy && !_surrender && !_allySiege && !_siege && !_factionJournal && !_banditRole && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -343,6 +348,7 @@ public class DebugHooks : MonoBehaviour
         if (_allySiege) AllySiegeTick();
         if (_siege) SiegeTick();
         if (_factionJournal) FactionJournalTick();
+        if (_banditRole) BanditRoleTick();
         if (_banditFleet) BanditFleetTick();
         if (_campFavor) CampFavorTick();
         if (_campAlarm) CampAlarmTick();
@@ -4501,6 +4507,89 @@ public class DebugHooks : MonoBehaviour
             int events = FactionJournal.EventCount;
             bool ok = events >= 1 && FindObjectOfType<FactionJournal>() != null;
             Debug.Log($"[FactionJournalTest] сводка: событий в журнале={events} (ожидание >=1), ok={ok}");
+        }
+    }
+
+    /// <summary>
+    /// T-010: тест боевых ролей бандитов — щитоносец (HP×1.3), двуручник (урон×1.4),
+    /// сержант (аура морали: +1 репутации при 2+ союзниках в 15 м).
+    /// </summary>
+    private void BanditRoleTick()
+    {
+        if (_banditRoleStep == 0 && _t >= 2f)
+        {
+            _banditRoleStep = 1;
+            Debug.Log("[BanditRoleTest] запуск теста ролей");
+
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[BanditRoleTest] нет игрока — ok=False"); _banditRoleStep = 9; return; }
+
+            // 1. Щитоносец: ForceNextShieldbearer, уровень 5 — HP должен быть ×1.3 больше обычного
+            Bandit.ForceNextLevel(5);
+            Bandit.ForceNextFaction(Faction.Dustmen);
+            Bandit.ForceNextShieldbearer();
+            var shieldGo = new GameObject("RoleTestShieldbearer");
+            shieldGo.transform.position = player.transform.position + Vector3.right * 30f;
+            var shieldbearer = shieldGo.AddComponent<Bandit>();
+            _roleShieldbearer = shieldbearer;
+            Debug.Log($"[BanditRoleTest] щитоносец: ур.{shieldbearer.Level}, HP {shieldbearer.HealthMax:0} (обычный ур.5 = {40f + 20f * 5:0}, ×1.3 = {(40f + 20f * 5) * 1.3f:0}), IsShieldbearer={shieldbearer.IsShieldbearer}");
+
+            // 2. двуручник: ForceNextTwoHander, уровень 6
+            Bandit.ForceNextLevel(6);
+            Bandit.ForceNextTwoHander();
+            var twoGo = new GameObject("RoleTestTwoHander");
+            twoGo.transform.position = player.transform.position + Vector3.left * 30f;
+            var twohander = twoGo.AddComponent<Bandit>();
+            _roleTwoHander = twohander;
+            Debug.Log($"[BanditRoleTest] двуручник: ур.{twohander.Level}, IsTwoHander={twohander.IsTwoHander}");
+
+            // 3. Сержант: ForceNextSergeant, уровень 7 + два союзных бандита в 15 м → аура +1 реп.
+            int repBefore = Reputation.Get(Faction.Dustmen);
+            Bandit.ForceNextLevel(7);
+            Bandit.ForceNextSergeant();
+            var sergGo = new GameObject("RoleTestSergeant");
+            sergGo.transform.position = player.transform.position + Vector3.up * 0f + new Vector3(50f, 0f, 0f);
+            var sergeant = sergGo.AddComponent<Bandit>();
+            _roleSergeant = sergeant;
+            _roleRepBefore = repBefore;
+            Debug.Log($"[BanditRoleTest] сержант: ур.{sergeant.Level}, IsSergeant={sergeant.IsSergeant}, репутация до={repBefore}");
+        }
+        else if (_banditRoleStep == 1 && _t >= 8f)
+        {
+            _banditRoleStep = 2;
+            // Проверки ролей
+            bool shieldOk = _roleShieldbearer != null && !_roleShieldbearer.IsDead && _roleShieldbearer.IsShieldbearer
+                            && _roleShieldbearer.HealthMax > (40f + 20f * _roleShieldbearer.Level) * 1.2f;
+            bool twoOk = _roleTwoHander != null && !_roleTwoHander.IsDead && _roleTwoHander.IsTwoHander;
+            bool sergOk = _roleSergeant != null && !_roleSergeant.IsDead && _roleSergeant.IsSergeant;
+            string shieldStr = shieldOk ? "да" : "нет";
+            string twoStr = twoOk ? "да" : "нет";
+            string sergStr = sergOk ? "да" : "нет";
+            Debug.Log($"[BanditRoleTest] роли: щитоносец HP x1.3={shieldStr}, двуручник={twoStr}, сержант={sergStr}");
+        }
+        else if (_banditRoleStep == 2 && _t >= 40f)
+        {
+            _banditRoleStep = 3;
+            // Аура сержанта: +1 репутации через 30 с (при 2+ союзниках в 15 м — сержант сам себе союзник? нет:
+            // нужно 2 ДРУГИХ союзника. Заспавним ещё одного союзника рядом с сержантом.
+            var player = GameObject.Find("Player");
+            if (player != null && _roleSergeant != null && !_roleSergeant.IsDead)
+            {
+                Bandit.ForceNextLevel(3);
+                Bandit.ForceNextFaction(Faction.Dustmen);
+                var allyGo = new GameObject("RoleTestAlly");
+                allyGo.transform.position = _roleSergeant.transform.position + Vector3.right * 3f;
+                allyGo.AddComponent<Bandit>(); // нейтральный бандит той же фракции — считается союзником сержанта
+            }
+            Debug.Log("[BanditRoleTest] добавлен второй Dustmen рядом с сержантом — ждём ауру (30 с)");
+        }
+        else if (_banditRoleStep == 3 && _t >= 75f)
+        {
+            _banditRoleStep = 4;
+            // Аура должна сработать: репутация Dustmen выросла (сержант +1, плюс возможное изменение от убийств)
+            int repAfter = Reputation.Get(Faction.Dustmen);
+            bool auraOk = repAfter > _roleRepBefore;
+            Debug.Log($"[BanditRoleTest] аура сержанта: репутация {_roleRepBefore}->{repAfter}, выросла={auraOk}, ok={auraOk}");
         }
     }
 }

@@ -70,6 +70,20 @@ public class Bandit : MonoBehaviour
     /// <summary>B-60: дальность удара копейщика по игроку (м).</summary>
     public const float SpearReach = 2.8f;
 
+    // T-010: боевые роли бандитов — щитоносец, двуручник, сержант
+    private bool _isShieldbearer;   // щитоносец: HP×1.3, урон×0.8, щит в левой руке, держится группы
+    private bool _isTwoHander;      // двуручник: урон×1.4, замах медленнее, двуручный меч
+    private bool _isSergeant;       // сержант: знамя, бафф морали союзникам в 15 м, целит в лучников
+    public bool IsShieldbearer => _isShieldbearer;
+    public bool IsTwoHander => _isTwoHander;
+    public bool IsSergeant => _isSergeant;
+    private static bool _forcedShieldbearer;
+    public static void ForceNextShieldbearer() { _forcedShieldbearer = true; }
+    private static bool _forcedTwoHander;
+    public static void ForceNextTwoHander() { _forcedTwoHander = true; }
+    private static bool _forcedSergeant;
+    public static void ForceNextSergeant() { _forcedSergeant = true; }
+
     // B-70: кулдаун звука FleshHit при получении урона (чтобы не спамить при множественных попаданиях)
     private static float _lastFleshHitSound = -999f;
 
@@ -182,6 +196,8 @@ public class Bandit : MonoBehaviour
 
     // B-8: лучник — держит дистанцию 7-16 м, стреляет раз в 2.2-3 с
     private bool _isArcher;
+    /// <summary>T-010: является ли бандит лучником (для приоритета целей сержанта).</summary>
+    public bool IsArcher => _isArcher;
     private float _shootCooldown;
 
     // B-21: интерес к лежащему/мёртвому герою — цель сбрасывается, после подъёма фора 12 с
@@ -216,8 +232,17 @@ public class Bandit : MonoBehaviour
         // B-60: 15–20% бандитов — копейщики (кроме лучников и главарей); детерминированно от уровня
         // Уровни 5, 9 из 10 = 20% (в тесте из 30 бандитов ожидаем 4-7 копейщиков с учётом случайности)
         _isSpearman = !_isArcher && !_isBoss && (Level == 5 || Level == 9);
+        // T-010: боевые роли — щитоносец/двуручник/сержант (кроме лучников и главарей).
+        // Детерминированно от уровня: 3, 7 — щитоносец; 4, 8 — двуручник; 6 — сержант (20% каждой из 10 уровней ≈ 2 на 10 бандитов)
+        _isShieldbearer = !_isArcher && !_isBoss && !_isSpearman && (Level == 3 || Level == 7);
+        _isTwoHander = !_isArcher && !_isBoss && !_isSpearman && (Level == 4 || Level == 8);
+        _isSergeant = !_isArcher && !_isBoss && !_isSpearman && Level == 6;
+        if (_forcedShieldbearer) { _forcedShieldbearer = false; _isShieldbearer = true; }
+        if (_forcedTwoHander) { _forcedTwoHander = false; _isTwoHander = true; }
+        if (_forcedSergeant) { _forcedSergeant = false; _isSergeant = true; }
         _bossWeaponId = Level >= 7 ? "naginata" : Level >= 4 ? "katana" : "wakizashi";
         float hpMul = _isChieftain ? 1.6f : (_isBoss ? 1.5f : 1f);
+        if (_isShieldbearer) hpMul *= 1.3f; // T-010: щитоносец живуче
         if (_demoralized) hpMul *= DemoralizedMul;
         _healthMax = (40f + 20f * Level) * hpMul;
 
@@ -564,6 +589,8 @@ public class Bandit : MonoBehaviour
 
         // B-20: знамя за спиной главаря лагеря 3-го тира
         if (_isChieftain) BuildBanner(root, Factions.Accent(fac));
+        // T-010: сержант — знамя фракции (компактное, за спиной)
+        if (_isSergeant && !_isChieftain) BuildSergeantBanner(root, Factions.Accent(fac));
 
         // Светящийся уровень + полоска здоровья над головой (вне масштабированного тела)
         float labelY = 2.10f * hm;
@@ -689,6 +716,17 @@ public class Bandit : MonoBehaviour
                     hilt.AddComponent<MeshRenderer>().sharedMaterial = Mat(new Color(0.3f, 0.08f, 0.08f));
                 }
             }
+
+            if (i == 1 && _isShieldbearer) // T-010: щит в левой руке (левая = -X)
+            {
+                var shield = new GameObject("Shield");
+                shield.transform.SetParent(elbow, false);
+                shield.transform.localPosition = new Vector3(0f, -0.20f, 0.06f);
+                shield.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                shield.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.Prim(PrimitiveType.Cube);
+                shield.AddComponent<MeshRenderer>().sharedMaterial = MetalMat(new Color(0.45f, 0.42f, 0.38f));
+                shield.transform.localScale = new Vector3(0.34f, 0.05f, 0.44f);
+            }
         }
 
         // Ноги: бедро -> колено -> голень -> ступня
@@ -721,6 +759,24 @@ public class Bandit : MonoBehaviour
         cloth.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.Prim(PrimitiveType.Cube);
         cloth.AddComponent<MeshRenderer>().sharedMaterial = Mat(color);
         cloth.transform.localScale = new Vector3(0.52f, 0.40f, 0.03f);
+    }
+
+    /// <summary>T-010: знамя сержанта — компактное полотнище в цветах фракции за спиной.</summary>
+    private void BuildSergeantBanner(Transform root, Color color)
+    {
+        var pole = new GameObject("SergeantPole");
+        pole.transform.SetParent(root, false);
+        pole.transform.localPosition = new Vector3(0.10f, 0.95f, -0.18f);
+        pole.transform.localRotation = Quaternion.Euler(10f, 0f, 0f);
+        pole.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.TaperedCylinder(5, 0.018f, 0.018f, 1.4f, 1);
+        pole.AddComponent<MeshRenderer>().sharedMaterial = Mat(Wood);
+
+        var cloth = new GameObject("SergeantCloth");
+        cloth.transform.SetParent(pole.transform, false);
+        cloth.transform.localPosition = new Vector3(0f, 1.05f, 0f);
+        cloth.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.Prim(PrimitiveType.Cube);
+        cloth.AddComponent<MeshRenderer>().sharedMaterial = Mat(color * 0.85f);
+        cloth.transform.localScale = new Vector3(0.38f, 0.30f, 0.03f);
     }
 
     private void Update()
@@ -757,6 +813,10 @@ public class Bandit : MonoBehaviour
         _attackCooldown -= Time.deltaTime;
         float dt = Time.deltaTime;
         ProcessSwing(); // B-72: фазы замаха — урон в фазе прохода, а не мгновенно
+
+        // T-010: сержант — знамя поднимает дух: раз в 30 с, если рядом 2+ союзных бандитов,
+        // +1 репутации своей фракции (до +25, как CheckCampFavor B-67)
+        if (_isSergeant) TickSergeantAura();
 
         float distToPlayer = _player != null ? DistanceFlat(transform.position, _player.position) : 999f;
 
@@ -1111,7 +1171,13 @@ public class Bandit : MonoBehaviour
             if (other == this || other.IsDead || !other.Hostile) continue;
             if (!FactionRelations.AreHostile(_faction, other._faction)) continue;
             float d = DistanceFlat(transform.position, other.transform.position);
-            if (d < bestDist) { bestDist = d; best = other; }
+            // T-010: приоритет целей — сержант целит во вражеских лучников (бонус «престижа»:
+            // лучник считается «ближе» на 6 м), двуручник — в слабых (уровень ниже на 2+:
+            // «ближе» на 4 м). Остальные — как раньше (ближайший).
+            float effective = d;
+            if (_isSergeant && other.IsArcher) effective -= 6f;
+            if (_isTwoHander && other.Level <= Level - 2) effective -= 4f;
+            if (effective < bestDist) { bestDist = effective; best = other; }
         }
 
         if (best != null)
@@ -1160,8 +1226,9 @@ public class Bandit : MonoBehaviour
         _swingPending = true;
         _swingTargetBandit = targetBandit;
         bool heavy = _isSpearman || _isChieftain;
-        _swingDur = heavy ? 0.55f : 0.45f;
-        _swingHitAt = heavy ? 0.24f : 0.18f;
+        // T-010: двуручник — замах медленнее (0.65 с), щитоносец — обычный
+        _swingDur = _isTwoHander ? 0.65f : (heavy ? 0.55f : 0.45f);
+        _swingHitAt = _isTwoHander ? 0.30f : (heavy ? 0.24f : 0.18f);
         // тихий свист замаха (B-70 звук уже был — теперь только на замахе, проход даст отдельный звук)
         GameAudio.PlayAt(transform.position + Vector3.up, GameAudio.Swing,
             _isChieftain ? 0.30f : (_isSpearman ? 0.24f : 0.26f),
@@ -1285,8 +1352,12 @@ public class Bandit : MonoBehaviour
 
     public float Health => Mathf.Max(0f, _health);
 
-    /// <summary>Множитель силы удара: оружие × деморализация (B-20: новичок сломленного лагеря бьёт на 20% слабее).</summary>
-    private float PowerMul => _weaponMul * (_demoralized ? DemoralizedMul : 1f);
+    /// <summary>Множитель силы удара: оружие × деморализация (B-20: новичок сломленного лагеря бьёт на 20% слабее);
+    /// T-010: двуручник ×1.4 (тяжёлый замах), щитоносец ×0.8 (бьёт щитом).</summary>
+    private float PowerMul => _weaponMul * (_demoralized ? DemoralizedMul : 1f) * RoleDamageMul;
+
+    /// <summary>T-010: множитель урона роли: двуручник 1.4, щитоносец 0.8, прочие 1.</summary>
+    private float RoleDamageMul => _isTwoHander ? 1.4f : (_isShieldbearer ? 0.8f : 1f);
 
     /// <summary>Оглушение от парирования: атакующий теряет равновесие.</summary>
     public void Stagger(float seconds) => _stagger = Mathf.Max(_stagger, seconds);
@@ -1599,6 +1670,32 @@ public class Bandit : MonoBehaviour
         stringGo.transform.localScale = new Vector3(0.02f, 0.5f, 0.02f);
         stringGo.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.Prim(PrimitiveType.Cube);
         stringGo.AddComponent<MeshRenderer>().sharedMaterial = Mat(new Color(0.9f, 0.9f, 0.85f));
+    }
+
+    /// <summary>
+    /// T-010: аура сержанта — раз в 30 с, если рядом 2+ живых союзных бандитов своей фракции
+    /// (в 15 м), +1 репутации своей фракции (до +25). Знамя поднимает дух группы.
+    /// </summary>
+    private float _lastSergeantAura;
+    private void TickSergeantAura()
+    {
+        if (Time.time - _lastSergeantAura < 30f) return;
+        _lastSergeantAura = Time.time;
+
+        int allies = 0;
+        foreach (var other in _all)
+        {
+            if (other == this || other.IsDead) continue;
+            if (other._faction != _faction) continue;
+            if (DistanceFlat(transform.position, other.transform.position) > 15f) continue;
+            allies++;
+            if (allies >= 2) break;
+        }
+        if (allies < 2) return;
+        if (Reputation.Get(_faction) >= 25) return; // не выше +25 (как B-67)
+
+        Reputation.Add(_faction, 1);
+        Debug.Log($"[T-010] сержант {Factions.Russian(_faction)} поднял дух группы: репутация {Reputation.Get(_faction)}");
     }
 
     /// <summary>
