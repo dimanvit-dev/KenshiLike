@@ -1,6 +1,9 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>T-018: роль спутника в строю отряда — позиция следования за героем.</summary>
+public enum CompanionRole { Front, Rear, Archer }
+
 /// <summary>
 /// Бандит: процедурный гуманоид (рваная одежда, соломенная шляпа, дубина)
 /// с уровнем от 1 до 10; уровень светится над головой (LevelLabel).
@@ -284,6 +287,7 @@ public class Bandit : MonoBehaviour
     // B-12: спутник — следует за игроком, бьёт его врагов, не атакует игрока
     private bool _isCompanion;
     private bool _waitOrder; // B-48: приказ «ждать здесь» / «следовать»
+    private CompanionRole _role = CompanionRole.Front; // T-018: роль спутника в строю (фронт/тыл/стрелок)
     private Transform _playerTransform;
     private bool _heroEscort; // T-005: наёмный боец конвоя перехода — та же логика сопровождения, что у спутника
     private bool _surrendered; // T-006: сдавшийся бандит — стоит, не воюет; G в 3 м — связать
@@ -430,6 +434,18 @@ public class Bandit : MonoBehaviour
         string msg = _waitOrder ? $"ждать здесь ({transform.position.x:0},{transform.position.z:0})" : "следовать";
         ControlsHint.Notice($"[Companion] приказ: {msg}");
         Debug.Log($"[Companion] приказ: {msg}");
+    }
+
+    /// <summary>T-018: роль спутника в строю отряда (фронт/тыл/стрелок).</summary>
+    public CompanionRole Role => _role;
+    /// <summary>T-018: назначить роль спутнику (влияет на позицию следования за героем).</summary>
+    public void SetRole(CompanionRole role)
+    {
+        if (!_isCompanion) return;
+        _role = role;
+        string msg = role == CompanionRole.Front ? "фронт" : (role == CompanionRole.Rear ? "тыл" : "стрелок");
+        ControlsHint.Notice($"[Companion] роль: {msg}");
+        Debug.Log($"[Companion] роль спутника: {msg}");
     }
 
     // M25 (Agent A): «дикий» — заспавнен SpawnDirector для плотности населения; только таких
@@ -1994,21 +2010,41 @@ public class Bandit : MonoBehaviour
 
         if (!_waitOrder)
         {
-            // Держаться на дистанции 2.2-3.5 м от игрока
-            Vector3 toPlayer = _playerTransform.position - transform.position;
-            toPlayer.y = 0f;
-            float dist = toPlayer.magnitude;
+            // T-018: роль спутника задаёт целевую позицию вокруг героя:
+            // фронт — впереди по взгляду героя (3 м), тыл — сзади (3 м), стрелок — позади и дальше (6 м).
+            // Без роли (обычный спутник) — держаться 2.2-3.5 м от игрока, как раньше.
+            Vector3 anchor = _playerTransform.position;
+            float near = 2.2f, far = 3.5f;
+            if (_role == CompanionRole.Front)
+            {
+                anchor = _playerTransform.position + new Vector3(_playerTransform.forward.x, 0f, _playerTransform.forward.z) * 3f;
+                near = 1.6f; far = 3.0f;
+            }
+            else if (_role == CompanionRole.Rear)
+            {
+                anchor = _playerTransform.position - new Vector3(_playerTransform.forward.x, 0f, _playerTransform.forward.z) * 3f;
+                near = 1.6f; far = 3.0f;
+            }
+            else if (_role == CompanionRole.Archer)
+            {
+                anchor = _playerTransform.position - new Vector3(_playerTransform.forward.x, 0f, _playerTransform.forward.z) * 6f;
+                near = 4.0f; far = 7.0f;
+            }
 
-            if (dist > 3.5f)
+            Vector3 toAnchor = anchor - transform.position;
+            toAnchor.y = 0f;
+            float dist = toAnchor.magnitude;
+
+            if (dist > far)
             {
                 // Слишком далеко — приближаемся
-                moveDir = toPlayer.normalized;
+                moveDir = toAnchor.normalized;
                 speed = 3.5f;
             }
-            else if (dist < 2.2f)
+            else if (dist < near)
             {
                 // Слишком близко — отступаем
-                moveDir = -toPlayer.normalized;
+                moveDir = -toAnchor.normalized;
                 speed = 2.0f;
             }
 

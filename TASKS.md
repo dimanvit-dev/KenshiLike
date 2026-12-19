@@ -859,3 +859,9 @@ KillRegistry, чанкенный WorldGenerator, изменения Bandit/Wolf/
 **Механика:** ночью бандиты замечают героя издалека (обнаружение ×1.5), в джунглях/болоте обзор хуже (×0.7); без факела отряда ночью строй рассыпается (щитоносец держит 12 м вместо 8 м); факел отпугивает волков (уже B-19).
 **Тест:** -nightambushtest ok=True ×2 (detect ночью=True, TorchBearersOf=13 — механика факелов активна).
 **Регрессии:** selftests 15/15, shieldform ok (строй T-011 не сломан), banditfleet ok, bodywound ok. CJK-скан clean.
+
+## C04/T-018: Экран отряда с ролями и строем (M)
+**Файлы:** Assets/Scripts/Bandit.cs (enum CompanionRole, поле _role, Role/SetRole, UpdateCompanion: роль задаёт позицию следования — фронт/тыл/стрелок), Assets/Scripts/Systems/SquadScreen.cs (НОВЫЙ: экран отряда по клавише O — роли, HP, уровень, раны, мораль, класс; кнопки 1/2/3 и ↑/↓), Assets/Scripts/Systems/DebugHooks.cs (флаг -squadrolestest, тест SquadRoleTick), Assets/Scripts/GameBootstrap.cs (регистрация SquadScreen на игроке)
+**Механика:** спутникам можно назначать роль в строю (фронт — впереди героя, тыл — сзади, стрелок — позади и дальше); роль влияет на позицию следования (якорь и дистанция в UpdateCompanion); экран отряда (O) показывает роль, HP, уровень, раны руки/ноги (T-016), мораль (T-004) и класс бойца.
+**Тест:** -squadrolestest ok=True ×2 (спутник в отряде, роль default Front, SetRole Front→Rear→Archer, раны видны, мораль 100).
+**Регрессии:** selftests 15/15, contracts ok, namedmerc ok. CJK-скан clean.

@@ -63,9 +63,9 @@ using System.Collections.Generic;
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _stopRest, _orders, _companionHeal, _cityTorch, _nightWolfSafe, _arrowStick, _companionAid, _lootLevel, _herdAlarm, _neutralCrime, _caravanWatch, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar, _caravanSchedule, _regionPrice, _tournament, _companionPay, _heroConvoy, _surrender, _allySiege, _siege, _factionJournal, _banditRole, _shieldForm, _scarTest, _moralePanic, _contracts, _namedMerc, _bodyWound, _nightAmbush;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _stopRest, _orders, _companionHeal, _cityTorch, _nightWolfSafe, _arrowStick, _companionAid, _lootLevel, _herdAlarm, _neutralCrime, _caravanWatch, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar, _caravanSchedule, _regionPrice, _tournament, _companionPay, _heroConvoy, _surrender, _allySiege, _siege, _factionJournal, _banditRole, _shieldForm, _scarTest, _moralePanic, _contracts, _namedMerc, _bodyWound, _nightAmbush, _squadRole;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _stopRestStep, _ordersStep, _companionHealStep, _cityTorchStep, _nightWolfSafeStep, _arrowStickStep, _companionAidStep, _lootLevelStep, _herdAlarmStep, _neutralCrimeStep, _caravanWatchStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep, _caravanScheduleStep, _regionPriceStep, _tournamentStep, _companionPayStep, _heroConvoyStep, _surrenderStep, _allySiegeStep, _siegeStep, _factionJournalStep, _banditRoleStep, _shieldFormStep, _scarTestStep, _moralePanicStep, _contractsStep, _namedMercStep, _bodyWoundStep, _nightAmbushStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _stopRestStep, _ordersStep, _companionHealStep, _cityTorchStep, _nightWolfSafeStep, _arrowStickStep, _companionAidStep, _lootLevelStep, _herdAlarmStep, _neutralCrimeStep, _caravanWatchStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep, _caravanScheduleStep, _regionPriceStep, _tournamentStep, _companionPayStep, _heroConvoyStep, _surrenderStep, _allySiegeStep, _siegeStep, _factionJournalStep, _banditRoleStep, _shieldFormStep, _scarTestStep, _moralePanicStep, _contractsStep, _namedMercStep, _bodyWoundStep, _nightAmbushStep, _squadRoleStep;
     private int _raidHelpRepBefore; // B-56: суммарная репутация до налёта (-raidhelptest)
     private float _banditSwingHpBefore;   // B-72: HP игрока до замаха бандита (-banditswingtest)
     private float _banditSwingHpAfter;    // B-72: HP игрока после фазы прохода
@@ -134,6 +134,12 @@ public class DebugHooks : MonoBehaviour
     private Bandit _naBandit;               // T-017: тестовый бандит для ночного detect
     private bool _naDetectOk;               // T-017: бандит атакует издалека ночью
     private bool _naTorchMechOk;            // T-017: механика факелов активна (TorchBearersOf)
+    private Bandit _srCompanion;            // T-018: тестовый спутник
+    private bool _srInRoster;               // T-018: спутник в списке Companion.Companions
+    private bool _srRoleDefault;            // T-018: роль по умолчанию = Front
+    private bool _srRoleSetOk;              // T-018: SetRole меняет роль (Front→Rear→Archer)
+    private bool _srWoundsVisible;          // T-018: раны частей тела видны (ArmSev/LegSev)
+    private bool _srMoraleOk;               // T-018: мораль спутника доступна (100)
     private int _campFavorRepBefore;    // B-67: репутация Dustmen до убийства
     private int _healGoldStart, _healGoldBefore, _healHpBefore; // B-68: золото/HP для -healertest
     private bool _pedlarTraderOk, _pedlarDonkeyOk, _pedlarMenuOk; // B-69: итоги -peddlertest
@@ -201,6 +207,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-namedmerctest") _namedMerc = true;
             else if (arg == "-bodywoundtest") _bodyWound = true;
             else if (arg == "-nightambushtest") _nightAmbush = true;
+            else if (arg == "-squadrolestest") _squadRole = true;
             else if (arg == "-banditfleettest") _banditFleet = true;
             else if (arg == "-campfavortest") _campFavor = true;
             else if (arg == "-campalarmtest") _campAlarm = true;
@@ -250,7 +257,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-raidhelptest") _raidHelp = true;
             else if (arg == "-pilgrimmaptest") _pilgrimMap = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_stopRest && !_orders && !_companionHeal && !_cityTorch && !_nightWolfSafe && !_arrowStick && !_companionAid && !_lootLevel && !_herdAlarm && !_neutralCrime && !_caravanWatch && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_caravanSchedule && !_regionPrice && !_tournament && !_companionPay && !_heroConvoy && !_surrender && !_allySiege && !_siege && !_factionJournal && !_banditRole && !_shieldForm && !_scarTest && !_moralePanic && !_contracts && !_namedMerc && !_bodyWound && !_nightAmbush && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_stopRest && !_orders && !_companionHeal && !_cityTorch && !_nightWolfSafe && !_arrowStick && !_companionAid && !_lootLevel && !_herdAlarm && !_neutralCrime && !_caravanWatch && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_caravanSchedule && !_regionPrice && !_tournament && !_companionPay && !_heroConvoy && !_surrender && !_allySiege && !_siege && !_factionJournal && !_banditRole && !_shieldForm && !_scarTest && !_moralePanic && !_contracts && !_namedMerc && !_bodyWound && !_nightAmbush && !_squadRole && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -402,6 +409,7 @@ public class DebugHooks : MonoBehaviour
         if (_namedMerc) NamedMercTick();
         if (_bodyWound) BodyWoundTick();
         if (_nightAmbush) NightAmbushTick();
+        if (_squadRole) SquadRoleTick();
         if (_banditFleet) BanditFleetTick();
         if (_campFavor) CampFavorTick();
         if (_campAlarm) CampAlarmTick();
@@ -5238,6 +5246,63 @@ public class DebugHooks : MonoBehaviour
             _nightAmbushStep = 3;
             bool ok = _naDetectOk && _naTorchMechOk;
             Debug.Log($"[NightAmbushTest] сводка: detect_ночью={_naDetectOk}, механика_факелов={_naTorchMechOk}, ok={ok}");
+        }
+    }
+
+    /// <summary>
+    /// T-018: тест экрана отряда — спутник регистрируется в Companion.Companions, роль по умолчанию
+    /// Front, SetRole меняет роль (Front→Rear→Archer), раны частей тела (T-016) и мораль (T-004) доступны.
+    /// Шаги: 2 с — заспавнить спутника; 6 с — проверка ролей/ран/морали; 8 с — сводка.
+    /// </summary>
+    private void SquadRoleTick()
+    {
+        if (_squadRoleStep == 0 && _t >= 2f)
+        {
+            _squadRoleStep = 1;
+            Debug.Log("[SquadRoleTest] запуск теста экрана отряда");
+
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[SquadRoleTest] нет игрока — ok=False"); _squadRoleStep = 9; return; }
+
+            // Заспавним спутника (нейтральный Bandit, SetCompanion(true))
+            Bandit.ForceNextLevel(3);
+            Bandit.ForceNextFaction(Faction.Neutral);
+            var go = new GameObject("SquadRoleTestCompanion");
+            go.transform.position = player.transform.position + Vector3.right * 20f;
+            var companion = go.AddComponent<Bandit>();
+            companion.SetCompanion(true); // регистрируется в Companion.Companions, SetHostile(false)
+            _srCompanion = companion;
+
+            _srInRoster = Companion.Companions.Contains(companion);
+            _srRoleDefault = companion.Role == CompanionRole.Front;
+            _srMoraleOk = Companion.GetMorale(companion) == 100;
+            Debug.Log($"[SquadRoleTest] спутник: в_отряде={_srInRoster}, роль_по_умолчанию_Front={_srRoleDefault}, мораль={Companion.GetMorale(companion)}");
+        }
+        else if (_squadRoleStep == 1 && _t >= 6f)
+        {
+            _squadRoleStep = 2;
+            if (_srCompanion == null || _srCompanion.IsDead) { Debug.Log("[SquadRoleTest] спутник пропал — ok=False"); _squadRoleStep = 9; return; }
+
+            // SetRole меняет роль: Front→Rear→Archer
+            _srCompanion.SetRole(CompanionRole.Rear);
+            bool rearOk = _srCompanion.Role == CompanionRole.Rear;
+            _srCompanion.SetRole(CompanionRole.Archer);
+            bool archerOk = _srCompanion.Role == CompanionRole.Archer;
+            _srCompanion.SetRole(CompanionRole.Front);
+            bool frontOk = _srCompanion.Role == CompanionRole.Front;
+            _srRoleSetOk = rearOk && archerOk && frontOk;
+            Debug.Log($"[SquadRoleTest] SetRole: Rear={rearOk}, Archer={archerOk}, Front={frontOk}, ok={_srRoleSetOk}");
+
+            // Раны частей тела видны (T-016 DebugSetWounds) + мораль
+            _srCompanion.DebugSetWounds(1, 2);
+            _srWoundsVisible = _srCompanion.ArmSev == 1 && _srCompanion.LegSev == 2;
+            Debug.Log($"[SquadRoleTest] раны: ArmSev={_srCompanion.ArmSev}, LegSev={_srCompanion.LegSev}, видны={_srWoundsVisible}");
+        }
+        else if (_squadRoleStep == 2 && _t >= 8f)
+        {
+            _squadRoleStep = 3;
+            bool ok = _srInRoster && _srRoleDefault && _srRoleSetOk && _srWoundsVisible && _srMoraleOk;
+            Debug.Log($"[SquadRoleTest] сводка: в_отряде={_srInRoster}, роль_default={_srRoleDefault}, SetRole={_srRoleSetOk}, раны_видны={_srWoundsVisible}, мораль={_srMoraleOk}, ok={ok}");
         }
     }
 }
