@@ -193,6 +193,7 @@ public class BanditCamp : MonoBehaviour
         CampInfo camp = FindCamp(chieftain.Home);
         if (camp == null || _demoralized.ContainsKey(camp)) return;
         _demoralized[camp] = true;
+        FactionJournal.Log($"Лагерь {Factions.Russian(camp.faction)} ({camp.center.x:0},{camp.center.z:0}) деморализован: главарь пал");
 
         var player = GameObject.Find("Player");
         if (player != null && Flat(player.transform.position, camp.center) <= 120f)
@@ -206,6 +207,7 @@ public class BanditCamp : MonoBehaviour
         CampInfo info = FindCamp(center);
         if (info == null || _demoralized.ContainsKey(info)) return;
         _demoralized[info] = true;
+        FactionJournal.Log($"Лагерь {Factions.Russian(info.faction)} ({info.center.x:0},{info.center.z:0}) деморализован: ворота пали");
         Debug.Log($"[T-008] лагерь {Factions.Russian(info.faction)} ({info.center.x:0},{info.center.z:0}) деморализован: ворота пали");
     }
 

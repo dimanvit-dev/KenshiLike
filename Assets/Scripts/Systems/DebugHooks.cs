@@ -63,9 +63,9 @@ using System.Collections.Generic;
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _stopRest, _orders, _companionHeal, _cityTorch, _nightWolfSafe, _arrowStick, _companionAid, _lootLevel, _herdAlarm, _neutralCrime, _caravanWatch, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar, _caravanSchedule, _regionPrice, _tournament, _companionPay, _heroConvoy, _surrender, _allySiege, _siege;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _stopRest, _orders, _companionHeal, _cityTorch, _nightWolfSafe, _arrowStick, _companionAid, _lootLevel, _herdAlarm, _neutralCrime, _caravanWatch, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar, _caravanSchedule, _regionPrice, _tournament, _companionPay, _heroConvoy, _surrender, _allySiege, _siege, _factionJournal;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _stopRestStep, _ordersStep, _companionHealStep, _cityTorchStep, _nightWolfSafeStep, _arrowStickStep, _companionAidStep, _lootLevelStep, _herdAlarmStep, _neutralCrimeStep, _caravanWatchStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep, _caravanScheduleStep, _regionPriceStep, _tournamentStep, _companionPayStep, _heroConvoyStep, _surrenderStep, _allySiegeStep, _siegeStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _stopRestStep, _ordersStep, _companionHealStep, _cityTorchStep, _nightWolfSafeStep, _arrowStickStep, _companionAidStep, _lootLevelStep, _herdAlarmStep, _neutralCrimeStep, _caravanWatchStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep, _caravanScheduleStep, _regionPriceStep, _tournamentStep, _companionPayStep, _heroConvoyStep, _surrenderStep, _allySiegeStep, _siegeStep, _factionJournalStep;
     private int _raidHelpRepBefore; // B-56: суммарная репутация до налёта (-raidhelptest)
     private float _banditSwingHpBefore;   // B-72: HP игрока до замаха бандита (-banditswingtest)
     private float _banditSwingHpAfter;    // B-72: HP игрока после фазы прохода
@@ -149,6 +149,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-surrendertest") _surrender = true;
             else if (arg == "-allysiegetest") _allySiege = true;
             else if (arg == "-siegetest") _siege = true;
+            else if (arg == "-factionjournaltest") _factionJournal = true;
             else if (arg == "-banditfleettest") _banditFleet = true;
             else if (arg == "-campfavortest") _campFavor = true;
             else if (arg == "-campalarmtest") _campAlarm = true;
@@ -198,7 +199,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-raidhelptest") _raidHelp = true;
             else if (arg == "-pilgrimmaptest") _pilgrimMap = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_stopRest && !_orders && !_companionHeal && !_cityTorch && !_nightWolfSafe && !_arrowStick && !_companionAid && !_lootLevel && !_herdAlarm && !_neutralCrime && !_caravanWatch && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_caravanSchedule && !_regionPrice && !_tournament && !_companionPay && !_heroConvoy && !_surrender && !_allySiege && !_siege && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_stopRest && !_orders && !_companionHeal && !_cityTorch && !_nightWolfSafe && !_arrowStick && !_companionAid && !_lootLevel && !_herdAlarm && !_neutralCrime && !_caravanWatch && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_caravanSchedule && !_regionPrice && !_tournament && !_companionPay && !_heroConvoy && !_surrender && !_allySiege && !_siege && !_factionJournal && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -341,6 +342,7 @@ public class DebugHooks : MonoBehaviour
         if (_surrender) SurrenderTick();
         if (_allySiege) AllySiegeTick();
         if (_siege) SiegeTick();
+        if (_factionJournal) FactionJournalTick();
         if (_banditFleet) BanditFleetTick();
         if (_campFavor) CampFavorTick();
         if (_campAlarm) CampAlarmTick();
@@ -4460,6 +4462,45 @@ public class DebugHooks : MonoBehaviour
             bool demoralized = BanditCamp.DemoralizedCount > 0;
             bool ok = demoralized;
             Debug.Log($"[SiegeTest] сводка: лагерь деморализован={demoralized}, ok={ok}");
+        }
+    }
+
+    /// <summary>
+    /// T-009: тест журнала отношений фракций — события пишутся в журнал, экран открывается по J.
+    /// </summary>
+    private void FactionJournalTick()
+    {
+        if (_factionJournalStep == 0 && _t >= 2f)
+        {
+            _factionJournalStep = 1;
+            Debug.Log("[FactionJournalTest] запуск теста журнала");
+
+            int before = FactionJournal.EventCount;
+            // Крупное изменение репутации (|delta| >= 2) должно попасть в журнал
+            Reputation.Add(Faction.Dustmen, 30);
+            int after = FactionJournal.EventCount;
+            Debug.Log($"[FactionJournalTest] Reputation.Add(Dustmen, +30): события {before}->{after}");
+        }
+        else if (_factionJournalStep == 1 && _t >= 5f)
+        {
+            _factionJournalStep = 2;
+            // Мелкое изменение (|delta| < 2) — не в журнал
+            int before = FactionJournal.EventCount;
+            Reputation.Add(Faction.Shek, 1);
+            int after = FactionJournal.EventCount;
+            bool smallLogged = after > before;
+            Debug.Log($"[FactionJournalTest] мелкое изменение (+1): события {before}->{after}, записано={smallLogged} (ожидание нет)");
+
+            // Экран: эмулируем открытие по J (прямая проверка состояния)
+            bool journalExists = FindObjectOfType<FactionJournal>() != null;
+            Debug.Log($"[FactionJournalTest] компонент FactionJournal на игроке: {journalExists}");
+        }
+        else if (_factionJournalStep == 2 && _t >= 8f)
+        {
+            _factionJournalStep = 3;
+            int events = FactionJournal.EventCount;
+            bool ok = events >= 1 && FindObjectOfType<FactionJournal>() != null;
+            Debug.Log($"[FactionJournalTest] сводка: событий в журнале={events} (ожидание >=1), ok={ok}");
         }
     }
 }

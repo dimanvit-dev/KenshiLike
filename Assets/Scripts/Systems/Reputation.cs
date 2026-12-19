@@ -35,7 +35,11 @@ public static class Reputation
     public static void Add(Faction f, int delta)
     {
         if (!_rep.ContainsKey(f)) _rep[f] = 0;
+        int before = _rep[f];
         _rep[f] = Mathf.Clamp(_rep[f] + delta, Min, Max);
+        // T-009: крупные изменения репутации — в журнал отношений
+        if (delta != 0 && _rep[f] != before && Mathf.Abs(_rep[f] - before) >= 2)
+            FactionJournal.Log($"{Factions.Russian(f)}: репутация {before} -> {_rep[f]}");
     }
 
     /// <summary>Убит бандит: своя фракция −3, остальные +1 (закон пустоши).
