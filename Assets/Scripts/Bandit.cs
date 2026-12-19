@@ -257,6 +257,9 @@ public class Bandit : MonoBehaviour
     /// <summary>B-66: убегает ли раненый бандит (побег 12 с при HP &lt; 18%); для -banditfleettest.</summary>
     public bool IsFleeing => Time.time < _fleeUntil;
 
+    /// <summary>T-003: метка турнира — если true, при смерти игроку даётся награда турнира.</summary>
+    public bool TournamentTag { get; set; }
+
     /// <summary>B-16: ведёт ли бандит отряд налёта (RaidManager).</summary>
     public bool IsRaider => _raid != null;
 
@@ -1322,6 +1325,10 @@ public class Bandit : MonoBehaviour
             // B-14: если это караванщик — выбросить груз и дать репутацию
             if (!Hostile && _faction == Faction.Neutral)
                 Caravan.OnMemberKilled(this, killedByPlayer);
+
+            // T-003: если это противник турнира — дать награду
+            if (TournamentTag && killedByPlayer)
+                Tournament.OnTournamentVictory(transform.position);
         }
     }
 

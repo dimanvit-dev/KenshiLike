@@ -52,6 +52,7 @@ public class GameBootstrap : MonoBehaviour
         SpawnCamps();
         SpawnRuinsRobots();
         Cities.BuildAll(_world, _world.Seed); // города: стены, дома, рынок, стража и торговцы
+        Tournament.Initialize(); // T-003: турниры на арене в городах
         Caravan.SpawnAll(3); // караваны между городами (или лагерями, если городов нет)
         NightWatch.Ensure();  // B-5: ночные стаи волков
         BountyHunters.Ensure(); // B-23: охотники за головами (месть фракций при репутации ≤ −25)

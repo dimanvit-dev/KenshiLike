@@ -137,6 +137,22 @@ public class Trader : MonoBehaviour
     /// <summary>Все торговцы сессии (самопроверка -haggletest).</summary>
     private static readonly List<Trader> _instances = new List<Trader>();
 
+    /// <summary>
+    /// T-003: расстояние до ближайшего торговца (для защиты турнира от конфликта
+    /// клавиши F с меню торга). 999 — торговцев нет.
+    /// </summary>
+    public static float NearestTraderDist(Vector3 pos)
+    {
+        float best = 999f;
+        foreach (var t in _instances)
+        {
+            if (t == null) continue;
+            float d = Vector3.Distance(pos, t.transform.position);
+            if (d < best) best = d;
+        }
+        return best;
+    }
+
     private void Awake()
     {
         _instances.Add(this);

@@ -63,9 +63,9 @@ using System.Collections.Generic;
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _stopRest, _orders, _companionHeal, _cityTorch, _nightWolfSafe, _arrowStick, _companionAid, _lootLevel, _herdAlarm, _neutralCrime, _caravanWatch, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar, _caravanSchedule, _regionPrice;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _stopRest, _orders, _companionHeal, _cityTorch, _nightWolfSafe, _arrowStick, _companionAid, _lootLevel, _herdAlarm, _neutralCrime, _caravanWatch, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar, _caravanSchedule, _regionPrice, _tournament;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _stopRestStep, _ordersStep, _companionHealStep, _cityTorchStep, _nightWolfSafeStep, _arrowStickStep, _companionAidStep, _lootLevelStep, _herdAlarmStep, _neutralCrimeStep, _caravanWatchStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep, _caravanScheduleStep, _regionPriceStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _stopRestStep, _ordersStep, _companionHealStep, _cityTorchStep, _nightWolfSafeStep, _arrowStickStep, _companionAidStep, _lootLevelStep, _herdAlarmStep, _neutralCrimeStep, _caravanWatchStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep, _caravanScheduleStep, _regionPriceStep, _tournamentStep;
     private int _raidHelpRepBefore; // B-56: суммарная репутация до налёта (-raidhelptest)
     private float _banditSwingHpBefore;   // B-72: HP игрока до замаха бандита (-banditswingtest)
     private float _banditSwingHpAfter;    // B-72: HP игрока после фазы прохода
@@ -137,6 +137,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-caravanfiretest") _caravanFire = true;
             else if (arg == "-caravanscheduletest") _caravanSchedule = true;
             else if (arg == "-regionpricetest") _regionPrice = true;
+            else if (arg == "-tournamenttest") _tournament = true;
             else if (arg == "-banditfleettest") _banditFleet = true;
             else if (arg == "-campfavortest") _campFavor = true;
             else if (arg == "-campalarmtest") _campAlarm = true;
@@ -186,7 +187,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-raidhelptest") _raidHelp = true;
             else if (arg == "-pilgrimmaptest") _pilgrimMap = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_stopRest && !_orders && !_companionHeal && !_cityTorch && !_nightWolfSafe && !_arrowStick && !_companionAid && !_lootLevel && !_herdAlarm && !_neutralCrime && !_caravanWatch && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_caravanSchedule && !_regionPrice && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_stopRest && !_orders && !_companionHeal && !_cityTorch && !_nightWolfSafe && !_arrowStick && !_companionAid && !_lootLevel && !_herdAlarm && !_neutralCrime && !_caravanWatch && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_caravanSchedule && !_regionPrice && !_tournament && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -323,6 +324,7 @@ public class DebugHooks : MonoBehaviour
         if (_caravanFire) CaravanFireTick();
         if (_caravanSchedule) CaravanScheduleTick();
         if (_regionPrice) RegionPriceTick();
+        if (_tournament) TournamentTick();
         if (_banditFleet) BanditFleetTick();
         if (_campFavor) CampFavorTick();
         if (_campAlarm) CampAlarmTick();
@@ -4018,6 +4020,82 @@ public class DebugHooks : MonoBehaviour
             float scarcity = Trader.GetScarcity("железо");
             bool ok = scarcity >= 2.0f; // дефицит должен быть >= 2.0
             Debug.Log($"[RegionPriceTest] дефицит применён: {(ok ? "да" : "нет")}, ok={ok}");
+        }
+    }
+
+    /// <summary>
+    /// T-003: тест турниров — полный цикл: телепорт в город, участие, убийство
+    /// противника, проверка награды (золото + репутация).
+    /// </summary>
+    private void TournamentTick()
+    {
+        if (_tournamentStep == 0 && _t >= 2f)
+        {
+            _tournamentStep = 1;
+            Debug.Log("[TournamentTest] запуск теста турниров");
+
+            // 1. турниры инициализированы?
+            int count = Tournament.ActiveTournamentCount;
+            Debug.Log($"[TournamentTest] турниров инициализировано: {count}");
+
+            // 2. телепортировать героя в ближайший город
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[TournamentTest] нет игрока — ok=False"); _tournamentStep = 9; return; }
+
+            Vector3 cityCenter = Vector3.zero;
+            float bestDist = float.MaxValue;
+            foreach (var city in Cities.All)
+            {
+                float d = Vector3.Distance(player.transform.position, city.Center);
+                if (d < bestDist) { bestDist = d; cityCenter = city.Center; }
+            }
+            if (bestDist < float.MaxValue)
+            {
+                MovePlayer(cityCenter);
+                Debug.Log($"[TournamentTest] герой телепортирован в город ({cityCenter.x:0},{cityCenter.z:0})");
+            }
+            else Debug.Log("[TournamentTest] городов нет — ok=False");
+        }
+        else if (_tournamentStep == 1 && _t >= 5f)
+        {
+            _tournamentStep = 2;
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[TournamentTest] нет игрока — ok=False"); _tournamentStep = 9; return; }
+
+            // 3. активный турнир рядом + участие
+            var tournament = Tournament.GetActiveTournament(player.transform.position);
+            int goldBefore = Inventory.Get("золото");
+            Debug.Log($"[TournamentTest] активный турнир: {(tournament != null ? "да" : "нет")}, золото до: {goldBefore}");
+
+            if (tournament != null)
+            {
+                bool joined = Tournament.JoinTournament(tournament, player.transform);
+                int goldAfter = Inventory.Get("золото");
+                Debug.Log($"[TournamentTest] участие: {(joined ? "да" : "нет")}, золото после входа: {goldAfter} (списано {goldBefore - goldAfter})");
+            }
+        }
+        else if (_tournamentStep == 2 && _t >= 8f)
+        {
+            _tournamentStep = 3;
+            // 4. убить противника турнира и проверить награду
+            Bandit opponent = null;
+            foreach (var b in Bandit.All)
+                if (b != null && !b.IsDead && b.TournamentTag) { opponent = b; break; }
+
+            if (opponent != null)
+            {
+                int goldBefore = Inventory.Get("золото");
+                int repBefore = Reputation.Get(Faction.Neutral);
+                opponent.TakeDamage(99999f, Vector3.zero, true);
+                int goldAfter = Inventory.Get("золото");
+                int repAfter = Reputation.Get(Faction.Neutral);
+                bool ok = goldAfter > goldBefore && repAfter > repBefore;
+                Debug.Log($"[TournamentTest] противник убит: золото {goldBefore}->{goldAfter}, репутация {repBefore}->{repAfter}, ok={ok}");
+            }
+            else
+            {
+                Debug.Log("[TournamentTest] противник турнира не найден — ok=False");
+            }
         }
     }
 }
