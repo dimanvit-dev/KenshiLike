@@ -99,8 +99,12 @@ public class WanderingHealer : MonoBehaviour
         Inventory.Remove("золото", Price);
         combat.RefillHealth();
         Wounds.CureAll();
-        ControlsHint.Notice("Лекарь перевязал раны: здоровье восстановлено, раны исцелены");
-        Debug.Log($"[Healer] лечение: золото {gold}->{gold - Price}, hp {hpBefore:0}->{combat.Health:0}, раны исцелены");
+        // T-012: лекарь лечит шрамы — 50 золота за шрам (TreatScars списывает золото сам)
+        int goldBeforeScars = Inventory.Get("золото");
+        int scarsTreated = Wounds.TreatScars(goldBeforeScars);
+        string scarNote = scarsTreated > 0 ? $", шрамы пролечены: {scarsTreated} (−{scarsTreated * 50} золота)" : "";
+        ControlsHint.Notice("Лекарь перевязал раны: здоровье восстановлено, раны исцелены" + scarNote);
+        Debug.Log($"[Healer] лечение: золото {gold}->{Inventory.Get("золото")}, hp {hpBefore:0}->{combat.Health:0}, раны исцелены, шрамов пролечено={scarsTreated}");
         return true;
     }
 

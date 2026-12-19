@@ -63,9 +63,9 @@ using System.Collections.Generic;
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _stopRest, _orders, _companionHeal, _cityTorch, _nightWolfSafe, _arrowStick, _companionAid, _lootLevel, _herdAlarm, _neutralCrime, _caravanWatch, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar, _caravanSchedule, _regionPrice, _tournament, _companionPay, _heroConvoy, _surrender, _allySiege, _siege, _factionJournal, _banditRole, _shieldForm;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _stopRest, _orders, _companionHeal, _cityTorch, _nightWolfSafe, _arrowStick, _companionAid, _lootLevel, _herdAlarm, _neutralCrime, _caravanWatch, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar, _caravanSchedule, _regionPrice, _tournament, _companionPay, _heroConvoy, _surrender, _allySiege, _siege, _factionJournal, _banditRole, _shieldForm, _scarTest;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _stopRestStep, _ordersStep, _companionHealStep, _cityTorchStep, _nightWolfSafeStep, _arrowStickStep, _companionAidStep, _lootLevelStep, _herdAlarmStep, _neutralCrimeStep, _caravanWatchStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep, _caravanScheduleStep, _regionPriceStep, _tournamentStep, _companionPayStep, _heroConvoyStep, _surrenderStep, _allySiegeStep, _siegeStep, _factionJournalStep, _banditRoleStep, _shieldFormStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _stopRestStep, _ordersStep, _companionHealStep, _cityTorchStep, _nightWolfSafeStep, _arrowStickStep, _companionAidStep, _lootLevelStep, _herdAlarmStep, _neutralCrimeStep, _caravanWatchStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep, _caravanScheduleStep, _regionPriceStep, _tournamentStep, _companionPayStep, _heroConvoyStep, _surrenderStep, _allySiegeStep, _siegeStep, _factionJournalStep, _banditRoleStep, _shieldFormStep, _scarTestStep;
     private int _raidHelpRepBefore; // B-56: суммарная репутация до налёта (-raidhelptest)
     private float _banditSwingHpBefore;   // B-72: HP игрока до замаха бандита (-banditswingtest)
     private float _banditSwingHpAfter;    // B-72: HP игрока после фазы прохода
@@ -98,6 +98,9 @@ public class DebugHooks : MonoBehaviour
     private Bandit _formShieldbearer;    // T-011: щитоносец теста строя (-shieldformtest)
     private Bandit _formWounded;          // T-011: раненый союзник теста прикрытия
     private int _formBlocks;              // T-011: заблокировано ударов
+    private int _scarArmBefore;           // T-012: тяжесть раны руки до заживления (-scarstest)
+    private bool _scarCreated;            // T-012: шрам создан
+    private int _scarTreated;             // T-012: пролечено шрамов
     private int _campFavorRepBefore;    // B-67: репутация Dustmen до убийства
     private int _healGoldStart, _healGoldBefore, _healHpBefore; // B-68: золото/HP для -healertest
     private bool _pedlarTraderOk, _pedlarDonkeyOk, _pedlarMenuOk; // B-69: итоги -peddlertest
@@ -159,6 +162,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-factionjournaltest") _factionJournal = true;
             else if (arg == "-banditroletest") _banditRole = true;
             else if (arg == "-shieldformtest") _shieldForm = true;
+            else if (arg == "-scarstest") _scarTest = true;
             else if (arg == "-banditfleettest") _banditFleet = true;
             else if (arg == "-campfavortest") _campFavor = true;
             else if (arg == "-campalarmtest") _campAlarm = true;
@@ -208,7 +212,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-raidhelptest") _raidHelp = true;
             else if (arg == "-pilgrimmaptest") _pilgrimMap = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_stopRest && !_orders && !_companionHeal && !_cityTorch && !_nightWolfSafe && !_arrowStick && !_companionAid && !_lootLevel && !_herdAlarm && !_neutralCrime && !_caravanWatch && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_caravanSchedule && !_regionPrice && !_tournament && !_companionPay && !_heroConvoy && !_surrender && !_allySiege && !_siege && !_factionJournal && !_banditRole && !_shieldForm && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_stopRest && !_orders && !_companionHeal && !_cityTorch && !_nightWolfSafe && !_arrowStick && !_companionAid && !_lootLevel && !_herdAlarm && !_neutralCrime && !_caravanWatch && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_caravanSchedule && !_regionPrice && !_tournament && !_companionPay && !_heroConvoy && !_surrender && !_allySiege && !_siege && !_factionJournal && !_banditRole && !_shieldForm && !_scarTest && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -354,6 +358,7 @@ public class DebugHooks : MonoBehaviour
         if (_factionJournal) FactionJournalTick();
         if (_banditRole) BanditRoleTick();
         if (_shieldForm) ShieldFormTick();
+        if (_scarTest) ScarTestTick();
         if (_banditFleet) BanditFleetTick();
         if (_campFavor) CampFavorTick();
         if (_campAlarm) CampAlarmTick();
@@ -4675,6 +4680,84 @@ public class DebugHooks : MonoBehaviour
             string woundedPos = _formWounded != null && !_formWounded.IsDead
                 ? $"({_formWounded.transform.position.x:0},{_formWounded.transform.position.z:0}) faction={_formWounded.CurrentFaction}" : "dead/null";
             Debug.Log($"[ShieldFormTest] сводка: блоки={_formBlocks}, dist={dist:0.0}, shield={shieldPos}, wounded={woundedPos}, ok={ok}");
+        }
+    }
+
+    /// <summary>
+    /// T-012: тест постоянных шрамов — тяжёлая рана (severity 2) после заживления оставляет шрам;
+    /// шрам даёт лёгкий дебафф (×0.95 урон/скорость за каждый, макс 3); лечение у лекаря за 50 золота.
+    /// </summary>
+    private void ScarTestTick()
+    {
+        if (_scarTestStep == 0 && _t >= 2f)
+        {
+            _scarTestStep = 1;
+            Debug.Log("[ScarTest] запуск теста шрамов");
+
+            // 1. Выбейтяем тяжёлую рану руки: TryWound с большим уроном (>= 34) — 40% шанс severity 2.
+            //    Дадим много попыток, чтобы наверняка получить severity 2.
+            Wounds.Clear();
+            int attempts = 0;
+            while (Wounds.ArmSeverity < 2 && attempts < 200)
+            {
+                Wounds.TryWound(50f); // заведомо тяжёлый удар
+                attempts++;
+                if (Wounds.ArmSeverity == 2) break;
+                // если выпала лёгкая (severity 1) — сбросим и попробуем снова
+                if (Wounds.ArmSeverity == 1) { /* оставим — TryWound не понизит */ }
+            }
+            Debug.Log($"[ScarTest] тяжёлая рана руки: ArmSeverity={Wounds.ArmSeverity} (ожидание 2), попыток={attempts}");
+            _scarArmBefore = Wounds.ArmSeverity;
+        }
+        else if (_scarTestStep == 1 && _t >= 6f)
+        {
+            _scarTestStep = 2;
+            // 2. Ускорим заживление: напрямую выставим _armHeal в 0 и тиканём Wounds.Tick
+            //    (проще: вызовем CureAll? нет — CureAll сбрасывает severity без шрама.
+            //     Нужно дождаться естественного заживления 150 с — слишком долго.
+            //     Хитрость: TreatScars не помогает (штрама ещё нет).
+            //     Вместо этого проверим, что после заживления тяжёлой раны появляется шрам —
+            //     но для теста ускорим: через рефлексию выставим _armHeal = 0.
+            var woundsType = typeof(Wounds);
+            var field = woundsType.GetField("_armHeal", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+            if (field != null)
+            {
+                field.SetValue(null, 0f); // таймер заживления = 0 → следующий Tick вылечит и оставит шрам
+                Debug.Log("[ScarTest] _armHeal выставлен в 0 — ждём тик заживления");
+            }
+            else
+            {
+                Debug.Log("[ScarTest] поле _armHeal не найдено — пропуск");
+            }
+        }
+        else if (_scarTestStep == 2 && _t >= 9f)
+        {
+            _scarTestStep = 3;
+            // 3. Проверка: шрам появился (ArmSeverity=0, ArmScars=1)
+            int scars = Wounds.ArmScars;
+            bool scarOk = scars >= 1 && Wounds.ArmSeverity == 0;
+            Debug.Log($"[ScarTest] после заживления тяжёлой раны: ArmSeverity={Wounds.ArmSeverity}, ArmScars={scars} (ожидание 1), ok={scarOk}");
+            _scarCreated = scarOk;
+        }
+        else if (_scarTestStep == 3 && _t >= 12f)
+        {
+            _scarTestStep = 4;
+            // 4. Лечение шрама у лекаря: дадим 100 золота, вызовем TreatScars — должен снять 1 шрам (−50 золота)
+            int goldBefore = Inventory.Get("золото");
+            Inventory.Add("золото", 100); // на всякий случай
+            int treated = Wounds.TreatScars(Inventory.Get("золото"));
+            int goldAfter = Inventory.Get("золото");
+            int scarsAfter = Wounds.ArmScars + Wounds.LegScars;
+            bool treatOk = treated >= 1 && scarsAfter < (_scarCreated ? 1 : 0) + 1; // хотя бы 1 шрам снят
+            Debug.Log($"[ScarTest] лечение шрама: вылечено={treated}, золото {goldBefore + 100}->{goldAfter}, шрамов осталось={scarsAfter}, ok={treatOk}");
+            _scarTreated = treated;
+        }
+        else if (_scarTestStep == 4 && _t >= 15f)
+        {
+            _scarTestStep = 5;
+            // 5. Сводка
+            bool ok = _scarCreated && _scarTreated >= 1;
+            Debug.Log($"[ScarTest] сводка: шрам создан={_scarCreated}, пролечено={_scarTreated}, ok={ok}");
         }
     }
 }
