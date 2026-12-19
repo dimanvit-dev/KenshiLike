@@ -137,6 +137,12 @@ public class Bandit : MonoBehaviour
 
     private float _health;
     private float _attackCooldown;
+    private float _nextBleedT = -1f;  // B-75: время следующего «капания крови» (-1 — не капает/сброс)
+    private static int _bleedIdSeq;   // B-75: счётчик детерминированных ID (GetInstanceID устарел в Unity 6)
+    private int _bleedId;             // B-75: уникальный ID бандита (фаза/интервал кровотечения, ключ бюджета)
+
+    /// <summary>B-75: уникальный ID этого бандита — ключ бюджета кровотечения; для самопроверок.</summary>
+    public int BleedId => _bleedId;
     private float _fleeUntil;         // B-66: время, до которого раненый бандит убегает от героя
     private float _fleeCooldownUntil; // B-66: время, до которого новый побег запрещён (кулдаун 30 с после побега)
     private float _wanderTimer;
@@ -195,6 +201,7 @@ public class Bandit : MonoBehaviour
     private void Awake()
     {
         SpawnIndex = KillRegistry.NextIndex("bandit");
+        _bleedId = ++_bleedIdSeq; // B-75: детерминированный ID (замена устаревшему GetInstanceID)
         _spawnPos = transform.position; // аудит B-1: ключ KillRegistry = тип + позиция спавна
         Level = _forcedLevel > 0 ? _forcedLevel : Random.Range(1, 11); // 1..10
         _forcedLevel = -1;
@@ -711,6 +718,24 @@ public class Bandit : MonoBehaviour
             Debug.Log($"[Bandit] раненый бежит: hp={_health:0}/{_healthMax:0}, ур.{Level}");
         }
         fleeing = Time.time < _fleeUntil;
+
+        // B-75: кровотечение тяжелораненого — HP ≤ 25%, герой в 30 м, раз в 1.0–1.5 с маленькая
+        // капля крови (интервал/фаза детерминированы по _bleedId, без UnityEngine.Random).
+        // После смерти и при HP > 25% не капает; бюджет ≤ 8 «капающих» (BloodFX.TryBleed).
+        if (!IsDead && _healthMax > 0f && _health > 0f && _health <= 0.25f * _healthMax && distToPlayer <= 30f)
+        {
+            if (_nextBleedT < 0f) _nextBleedT = Time.time + (_bleedId % 10) * 0.1f;
+            if (Time.time >= _nextBleedT)
+            {
+                _nextBleedT = Time.time + (1.0f + 0.1f * (_bleedId % 6)); // интервал 1.0–1.5 с
+                if (BloodFX.TryBleed(_bleedId, transform.position, _player != null ? _player.position : transform.position))
+                    BloodFX.Burst(transform.position + Vector3.up * 0.8f, new Color(0.5f, 0.08f, 0.06f), 2, 0.6f);
+            }
+        }
+        else
+        {
+            _nextBleedT = -1f; // сброс: не ранен / мёртв / герой далеко
+        }
 
         // B-21: интерес к герою теряется, когда он упал (нокаут/смерть) — цель сбрасывается в
         // AcquireTarget, а после подъёма 12 с фора (как роботы, M19-2)

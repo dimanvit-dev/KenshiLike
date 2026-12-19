@@ -49,6 +49,12 @@ public class Wolf : MonoBehaviour
     private static float _graceUntil;
 
     private float _health = 80f;
+    private float _nextBleedT = -1f;  // B-75: время следующего «капания крови» (-1 — не капает/сброс)
+    private static int _bleedIdSeq;   // B-75: счётчик детерминированных ID (GetInstanceID устарел в Unity 6)
+    private int _bleedId;             // B-75: уникальный ID волка (фаза/интервал кровотечения, ключ бюджета)
+
+    /// <summary>B-75: уникальный ID этого волка — ключ бюджета кровотечения; для самопроверок.</summary>
+    public int BleedId => _bleedId;
     private float _biteCooldown;
     private float _wanderTimer;
     private Vector3 _wanderTarget;
@@ -101,6 +107,7 @@ public class Wolf : MonoBehaviour
     private void Awake()
     {
         SpawnIndex = KillRegistry.NextIndex("wolf");
+        _bleedId = ++_bleedIdSeq; // B-75: детерминированный ID (замена устаревшему GetInstanceID)
         _spawnPos = transform.position; // аудит B-1
         _all.Add(this);
         _yaw = Random.Range(0f, 360f);
@@ -316,6 +323,24 @@ public class Wolf : MonoBehaviour
                 else
                     GameAudio.PlayAt(transform.position, GameAudio.Howl, 0.8f, Random.Range(0.85f, 1.2f)); // одиночный вой
             }
+        }
+
+        // B-75: кровотечение тяжелораненого — HP ≤ 25% (максимум волка 80), герой в 30 м,
+        // раз в 1.0–1.5 с маленькая капля крови (интервал/фаза детерминированы по _bleedId).
+        // Точка ниже, чем у бандита. После смерти и при HP > 25% не капает; бюджет ≤ 8 (BloodFX.TryBleed).
+        if (!IsDead && _health > 0f && _health <= 0.25f * 80f && distToPlayer <= 30f)
+        {
+            if (_nextBleedT < 0f) _nextBleedT = Time.time + (_bleedId % 10) * 0.1f;
+            if (Time.time >= _nextBleedT)
+            {
+                _nextBleedT = Time.time + (1.0f + 0.1f * (_bleedId % 6)); // интервал 1.0–1.5 с
+                if (BloodFX.TryBleed(_bleedId, transform.position, _player != null ? _player.position : transform.position))
+                    BloodFX.Burst(transform.position + Vector3.up * 0.5f, new Color(0.5f, 0.08f, 0.06f), 2, 0.6f);
+            }
+        }
+        else
+        {
+            _nextBleedT = -1f; // сброс: не ранен / мёртв / герой далеко
         }
 
         // B-13: раненый волк отбегает

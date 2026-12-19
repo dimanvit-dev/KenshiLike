@@ -63,9 +63,9 @@ using System.Collections.Generic;
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _ore, _forage, _stopRt, _orders, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _ore, _forage, _stopRt, _orders, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _oreStep, _forageStep, _stopRtStep, _ordersStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _oreStep, _forageStep, _stopRtStep, _ordersStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep;
     private int _raidHelpRepBefore; // B-56: суммарная репутация до налёта (-raidhelptest)
     private float _banditSwingHpBefore;   // B-72: HP игрока до замаха бандита (-banditswingtest)
     private float _banditSwingHpAfter;    // B-72: HP игрока после фазы прохода
@@ -161,6 +161,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-cityraidtest") _cityRaid = true;
             else if (arg == "-wolfhunttest") _wolfHunt = true;
             else if (arg == "-wolfpanictest") _wolfPanic = true;
+            else if (arg == "-bleedtest") _bleed = true;
             else if (arg == "-oretest") _ore = true;
             else if (arg == "-foragetest") _forage = true;
             else if (arg == "-stoprttest") _stopRt = true;
@@ -173,7 +174,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-raidhelptest") _raidHelp = true;
             else if (arg == "-pilgrimmaptest") _pilgrimMap = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_ore && !_forage && !_stopRt && !_orders && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_ore && !_forage && !_stopRt && !_orders && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -278,6 +279,7 @@ public class DebugHooks : MonoBehaviour
         if (_cityRaid) CityRaidTick();
         if (_wolfHunt) WolfHuntTick();
         if (_wolfPanic) WolfPanicTick();
+        if (_bleed) BleedTick();
         if (_ore) OreTick();
         if (_forage) ForageTick();
         if (_stopRt) StopRTTick();
@@ -1606,6 +1608,74 @@ public class DebugHooks : MonoBehaviour
         float y = wg != null ? wg.GetHeight(pos.x, pos.z) : pos.y;
         go.transform.position = new Vector3(pos.x, y, pos.z);
         return go.AddComponent<Wolf>();
+    }
+
+    // B-75: состояние теста кровотечения (-bleedtest)
+    private Bandit _bleedWounded, _bleedHealthy;
+    private int _bleedAfterKill;
+    private bool _bleedWoundedBleeds;
+
+    /// <summary>
+    /// B-75: кровотечение тяжелораненых врагов. Шаги: 2 с — сброс телеметрии, два бандита 1 ур.
+    /// в 6 м, одному оставить 20% HP; 4.5 с — BurstCount вырос (раненый капает), убить раненого;
+    /// 6 с — прирост прекратился (здоровый не капает, после смерти стоп).
+    /// </summary>
+    private void BleedTick()
+    {
+        if (_bleedStep == 0 && _t >= 2f)
+        {
+            _bleedStep = 1;
+            BloodFX.ResetTelemetry();
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[BleedTest] нет игрока — ok=False"); _bleedStep = 9; return; }
+            var wg = WorldGenerator.Instance;
+            if (wg == null) { Debug.Log("[BleedTest] нет мира — ok=False"); _bleedStep = 9; return; }
+
+            // Два бандита 1 ур. в 6 м от героя; одному оставить 20% HP
+            Vector3 basePos = player.transform.position;
+            _bleedWounded = SpawnBleedBandit("BleedWounded", Faction.Dustmen, basePos + Vector3.right * 6f, wg);
+            _bleedHealthy = SpawnBleedBandit("BleedHealthy", Faction.Dustmen, basePos + Vector3.forward * 6f, wg);
+            if (_bleedWounded == null || _bleedHealthy == null)
+            {
+                Debug.Log("[BleedTest] бандиты не заспавнились — ok=False"); _bleedStep = 9; return;
+            }
+
+            // Оставить раненому 20% HP (урон = 80% от максимума)
+            _bleedWounded.TakeDamage(_bleedWounded.HealthMax * 0.8f, basePos, true);
+            Debug.Log($"[BleedTest] настроено: раненый HP={_bleedWounded.Health:0}/{_bleedWounded.HealthMax:0} ({100f * _bleedWounded.Health / _bleedWounded.HealthMax:0}%), здоровый HP={_bleedHealthy.Health:0}/{_bleedHealthy.HealthMax:0}");
+        }
+        else if (_bleedStep == 1 && _t >= 4.5f)
+        {
+            _bleedStep = 2;
+            // Счёт по каждому бандиту отдельно (BurstsOf): раненый должен покапать, здоровый — нет.
+            // Глобальный BurstCount не подходит: его растят события мира (бойка бандитов у героя).
+            _bleedWoundedBleeds = BloodFX.BurstsOf(_bleedWounded.BleedId) > 0;
+            // Убить раненого (death burst) и зафиксировать его счёт после смерти
+            if (_bleedWounded != null && !_bleedWounded.IsDead)
+                _bleedWounded.TakeDamage(99999f, Vector3.zero, true);
+            _bleedAfterKill = BloodFX.BurstsOf(_bleedWounded.BleedId);
+        }
+        else if (_bleedStep == 2 && _t >= 6.0f)
+        {
+            _bleedStep = 3;
+            bool stoppedAfterDeath = BloodFX.BurstsOf(_bleedWounded.BleedId) <= _bleedAfterKill;
+            bool healthyNotBleeds = BloodFX.BurstsOf(_bleedHealthy.BleedId) == 0;
+            bool ok = _bleedWoundedBleeds && stoppedAfterDeath && healthyNotBleeds;
+            Debug.Log($"[BleedTest] раненый_капает={(_bleedWoundedBleeds ? "да" : "нет")}, здоровый_не_капает={(healthyNotBleeds ? "да" : "нет")}, после_смерти_стоп={(stoppedAfterDeath ? "да" : "нет")}, ok={ok}");
+        }
+    }
+
+    /// <summary>B-75: заспавнить бандита 1 ур. указанной фракции на земле в точке.</summary>
+    private Bandit SpawnBleedBandit(string name, Faction f, Vector3 pos, WorldGenerator wg)
+    {
+        var go = new GameObject(name);
+        float y = wg != null ? wg.GetHeight(pos.x, pos.z) : pos.y;
+        go.transform.position = new Vector3(pos.x, y, pos.z);
+        Bandit.ForceNextFaction(f);
+        Bandit.ForceNextLevel(1);
+        var b = go.AddComponent<Bandit>();
+        b.SetHostile(true);
+        return b;
     }
 
     /// <summary>
