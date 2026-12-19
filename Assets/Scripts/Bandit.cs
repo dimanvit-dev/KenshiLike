@@ -193,6 +193,34 @@ public class Bandit : MonoBehaviour
     private int _bleedId;             // B-75: уникальный ID бандита (фаза/интервал кровотечения, ключ бюджета)
     private float _lastDamageTime;    // B-78: время последнего урона (regen спутника: 5 с задержки)
 
+    // T-016: ранения частей тела врагов — попадания в руку/ногу снижают урон/скорость; сильная рана → кровотечение.
+    private int _armSev;   // рука: 0-2 (severity); урон бандита ×WoundDmgMul
+    private int _legSev;   // нога: 0-2; скорость бандита ×WoundMoveMul
+    private float _nextBleedWoundT = -1f; // T-016: время следующего тика кровотечения от сильной раны (-1 — нет)
+    private float _bleedWoundUntil;        // T-016: время окончания кровотечения от сильной раны
+    public int ArmSev => _armSev;
+    public int LegSev => _legSev;
+    /// <summary>T-016: множитель урона бандита от ран руки: 1 → 0.78 (sev1) → 0.58 (sev2).</summary>
+    public float WoundDmgMul => _armSev <= 0 ? 1f : (_armSev == 1 ? 0.78f : 0.58f);
+    /// <summary>T-016: множитель скорости бандита от раны ноги: 1 → 0.62 (sev1) → 0.38 (sev2).</summary>
+    public float WoundMoveMul => _legSev <= 0 ? 1f : (_legSev == 1 ? 0.62f : 0.38f);
+    /// <summary>T-016: детерминированная установка ранений частей тела (для теста -bodywoundtest).</summary>
+    public void DebugSetWounds(int arm, int leg)
+    {
+        _armSev = Mathf.Clamp(arm, 0, 2);
+        _legSev = Mathf.Clamp(leg, 0, 2);
+        if (_armSev >= 2 || _legSev >= 2)
+        {
+            _bleedWoundUntil = Time.time + 8f;
+            if (_nextBleedWoundT < 0f) _nextBleedWoundT = Time.time + 1f;
+        }
+        else
+        {
+            _nextBleedWoundT = -1f;
+            _bleedWoundUntil = 0f;
+        }
+    }
+
     /// <summary>B-75: уникальный ID этого бандита — ключ бюджета кровотечения; для самопроверок.</summary>
     public int BleedId => _bleedId;
     private float _fleeUntil;         // B-66: время, до которого раненый бандит убегает от героя
@@ -925,6 +953,22 @@ public class Bandit : MonoBehaviour
             _nextBleedT = -1f; // сброс: не ранен / мёртв / герой далеко
         }
 
+        // T-016: кровотечение от сильной раны (severity 2 руки/ноги) — потеря HP со временем (2 HP/с, 8 с).
+        // Кровотечение останавливается само через 8 с; при смерти сбрасывается.
+        if (!IsDead && _health > 0f && (_armSev >= 2 || _legSev >= 2) && Time.time < _bleedWoundUntil)
+        {
+            if (_nextBleedWoundT < 0f) _nextBleedWoundT = Time.time + 1f;
+            if (Time.time >= _nextBleedWoundT)
+            {
+                _nextBleedWoundT = Time.time + 1f; // тик раз в 1 с
+                TakeDamage(2f, Vector3.zero, true); // T-016: потеря HP от кровопотери (смерть обрабатывается в TakeDamage)
+            }
+        }
+        else if (_nextBleedWoundT >= 0f && (IsDead || _health <= 0f || Time.time >= _bleedWoundUntil))
+        {
+            _nextBleedWoundT = -1f; // кровотечение остановилось
+        }
+
         // B-21: интерес к герою теряется, когда он упал (нокаут/смерть) — цель сбрасывается в
         // AcquireTarget, а после подъёма 12 с фора (как роботы, M19-2)
         if (Knockout.IsDowned || ControlsHint.IsGameOver) _wasDowned = true;
@@ -1193,6 +1237,7 @@ public class Bandit : MonoBehaviour
             targetYaw = Mathf.Atan2(moveDir.x, moveDir.z) * Mathf.Rad2Deg;
 
         Vector3 move = moveDir * speed + sep * 2.2f;
+        move *= WoundMoveMul; // T-016: рана ноги снижает скорость
         if (move.sqrMagnitude > 0.0001f)
         {
             move = Vector3.ClampMagnitude(move, 4.5f);
@@ -1414,7 +1459,7 @@ public class Bandit : MonoBehaviour
     /// <summary>Множитель силы удара: оружие × деморализация (B-20: новичок сломленного лагеря бьёт на 20% слабее);
     /// T-010: двуручник ×1.4 (тяжёлый замах), щитоносец ×0.8 (бьёт щитом);
     /// T-013: паника фракции ×0.8 (дрожат); T-015: снайпер ×1.3 (меткий выстрел).</summary>
-    private float PowerMul => _weaponMul * (_demoralized ? DemoralizedMul : 1f) * RoleDamageMul * TraitDamageMul * Morale.PanicDamageMul(_faction);
+    private float PowerMul => _weaponMul * (_demoralized ? DemoralizedMul : 1f) * RoleDamageMul * TraitDamageMul * WoundDmgMul * Morale.PanicDamageMul(_faction);
 
     /// <summary>T-015: множитель урона черты: снайпер ×1.3 (меткий выстрел с дистанции), прочие 1.</summary>
     private float TraitDamageMul => _namedTrait == NamedTrait.Sniper ? 1.3f : 1f;
@@ -1456,6 +1501,31 @@ public class Bandit : MonoBehaviour
 
         _health -= amount;
         _lastDamageTime = Time.time; // B-78: отсчёт 5 с до регена спутника
+
+        // T-016: ранения частей тела — попадание с шансом clamp(amount/60, 0.1, 0.5) ранит руку или ногу (50/50),
+        // severity +1 (макс 2). Сильная рана (severity 2) вызывает кровотечение (потеря HP со временем).
+        if (amount > 0f && _health > 0f)
+        {
+            float woundChance = Mathf.Clamp(amount / 60f, 0.1f, 0.5f);
+            if (Random.value < woundChance)
+            {
+                bool hitArm = Random.value < 0.5f;
+                if (hitArm)
+                {
+                    if (_armSev < 2) _armSev++;
+                }
+                else
+                {
+                    if (_legSev < 2) _legSev++;
+                }
+                // сильная рана (severity 2) → кровотечение: потеря HP со временем (8 с)
+                if (_armSev >= 2 || _legSev >= 2)
+                {
+                    _bleedWoundUntil = Time.time + 8f; // кровотечение длится 8 с (обновляется при новой сильной ране)
+                    if (_nextBleedWoundT < 0f) _nextBleedWoundT = Time.time + 1f;
+                }
+            }
+        }
 
         // B-70: звук получения урона (FleshHit), кулдаун 0.15 с чтобы не спамить
         if (Time.time - _lastFleshHitSound >= 0.15f)
@@ -1974,6 +2044,7 @@ public class Bandit : MonoBehaviour
 
         // Движение
         Vector3 move = moveDir * speed + sep * 2.2f;
+        move *= WoundMoveMul; // T-016: рана ноги снижает скорость
         if (move.sqrMagnitude > 0.0001f)
         {
             move = Vector3.ClampMagnitude(move, 4.5f);

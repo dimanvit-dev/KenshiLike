@@ -63,9 +63,9 @@ using System.Collections.Generic;
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _stopRest, _orders, _companionHeal, _cityTorch, _nightWolfSafe, _arrowStick, _companionAid, _lootLevel, _herdAlarm, _neutralCrime, _caravanWatch, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar, _caravanSchedule, _regionPrice, _tournament, _companionPay, _heroConvoy, _surrender, _allySiege, _siege, _factionJournal, _banditRole, _shieldForm, _scarTest, _moralePanic, _contracts, _namedMerc;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _stopRest, _orders, _companionHeal, _cityTorch, _nightWolfSafe, _arrowStick, _companionAid, _lootLevel, _herdAlarm, _neutralCrime, _caravanWatch, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar, _caravanSchedule, _regionPrice, _tournament, _companionPay, _heroConvoy, _surrender, _allySiege, _siege, _factionJournal, _banditRole, _shieldForm, _scarTest, _moralePanic, _contracts, _namedMerc, _bodyWound;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _stopRestStep, _ordersStep, _companionHealStep, _cityTorchStep, _nightWolfSafeStep, _arrowStickStep, _companionAidStep, _lootLevelStep, _herdAlarmStep, _neutralCrimeStep, _caravanWatchStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep, _caravanScheduleStep, _regionPriceStep, _tournamentStep, _companionPayStep, _heroConvoyStep, _surrenderStep, _allySiegeStep, _siegeStep, _factionJournalStep, _banditRoleStep, _shieldFormStep, _scarTestStep, _moralePanicStep, _contractsStep, _namedMercStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _stopRestStep, _ordersStep, _companionHealStep, _cityTorchStep, _nightWolfSafeStep, _arrowStickStep, _companionAidStep, _lootLevelStep, _herdAlarmStep, _neutralCrimeStep, _caravanWatchStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep, _caravanScheduleStep, _regionPriceStep, _tournamentStep, _companionPayStep, _heroConvoyStep, _surrenderStep, _allySiegeStep, _siegeStep, _factionJournalStep, _banditRoleStep, _shieldFormStep, _scarTestStep, _moralePanicStep, _contractsStep, _namedMercStep, _bodyWoundStep;
     private int _raidHelpRepBefore; // B-56: суммарная репутация до налёта (-raidhelptest)
     private float _banditSwingHpBefore;   // B-72: HP игрока до замаха бандита (-banditswingtest)
     private float _banditSwingHpAfter;    // B-72: HP игрока после фазы прохода
@@ -124,6 +124,13 @@ public class DebugHooks : MonoBehaviour
     private bool _namedGreedyHireOk;      // T-015: найм жадина списал свою цену
     private bool _namedGreedyWageOk;      // T-015: жалованье жадина ×2
     private int _namedWageGoldBefore;     // T-015: золото до форса суток (проверка жалованья в след. шаге)
+    private int _bwWoundsFromHits;        // T-016: ранений частей тела получено от реальных попаданий
+    private bool _bwDmgMulOk;             // T-016: рана руки снижает урон (WoundDmgMul)
+    private bool _bwMoveMulOk;            // T-016: рана ноги снижает скорость (WoundMoveMul)
+    private bool _bwBleedOk;              // T-016: сильная рана вызывает кровотечение (HP падает)
+    private float _bwHpBeforeBleed;       // T-016: HP до кровотечения (шаг 1)
+    private float _bwWoundHpAfter;        // T-016: HP после периода кровотечения (шаг 2)
+    private Bandit _bwBandit;              // T-016: тестовый бандит
     private int _campFavorRepBefore;    // B-67: репутация Dustmen до убийства
     private int _healGoldStart, _healGoldBefore, _healHpBefore; // B-68: золото/HP для -healertest
     private bool _pedlarTraderOk, _pedlarDonkeyOk, _pedlarMenuOk; // B-69: итоги -peddlertest
@@ -189,6 +196,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-moralepanictest") _moralePanic = true;
             else if (arg == "-contractstest") _contracts = true;
             else if (arg == "-namedmerctest") _namedMerc = true;
+            else if (arg == "-bodywoundtest") _bodyWound = true;
             else if (arg == "-banditfleettest") _banditFleet = true;
             else if (arg == "-campfavortest") _campFavor = true;
             else if (arg == "-campalarmtest") _campAlarm = true;
@@ -238,7 +246,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-raidhelptest") _raidHelp = true;
             else if (arg == "-pilgrimmaptest") _pilgrimMap = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_stopRest && !_orders && !_companionHeal && !_cityTorch && !_nightWolfSafe && !_arrowStick && !_companionAid && !_lootLevel && !_herdAlarm && !_neutralCrime && !_caravanWatch && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_caravanSchedule && !_regionPrice && !_tournament && !_companionPay && !_heroConvoy && !_surrender && !_allySiege && !_siege && !_factionJournal && !_banditRole && !_shieldForm && !_scarTest && !_moralePanic && !_contracts && !_namedMerc && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_stopRest && !_orders && !_companionHeal && !_cityTorch && !_nightWolfSafe && !_arrowStick && !_companionAid && !_lootLevel && !_herdAlarm && !_neutralCrime && !_caravanWatch && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_caravanSchedule && !_regionPrice && !_tournament && !_companionPay && !_heroConvoy && !_surrender && !_allySiege && !_siege && !_factionJournal && !_banditRole && !_shieldForm && !_scarTest && !_moralePanic && !_contracts && !_namedMerc && !_bodyWound && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -388,6 +396,7 @@ public class DebugHooks : MonoBehaviour
         if (_moralePanic) MoralePanicTick();
         if (_contracts) ContractsTick();
         if (_namedMerc) NamedMercTick();
+        if (_bodyWound) BodyWoundTick();
         if (_banditFleet) BanditFleetTick();
         if (_campFavor) CampFavorTick();
         if (_campAlarm) CampAlarmTick();
@@ -5107,6 +5116,72 @@ public class DebugHooks : MonoBehaviour
 
             bool ok = _namedSpawned >= 3 && _namedTraitOk && _namedPriceOk && _namedBraveNoFlee && _namedGreedyExists && _namedGreedyPriceOk && _namedGreedyHireOk && _namedGreedyWageOk;
             Debug.Log($"[NamedMercTest] сводка: заспавнено={_namedSpawned}, храбрец_HPx1.2={_namedTraitOk}, цена_снайпера={_namedPriceOk}, храбрец_не_бежит={_namedBraveNoFlee}, жадина={_namedGreedyExists}, цена_жадины={_namedGreedyPriceOk}, найм_жадины={_namedGreedyHireOk}, жалованье_жадины×2={_namedGreedyWageOk}, ok={ok}");
+        }
+    }
+
+    /// <summary>
+    /// T-016: тест ранений частей тела врагов — попадания ранят руку/ногу (severity 0-2),
+    /// рана руки снижает урон (WoundDmgMul), рана ноги — скорость (WoundMoveMul),
+    /// сильная рана (sev 2) вызывает кровотечение (HP падает ~2/с).
+    /// Шаги: 2 с — заспавнить бандита, удары 36 урона ×5; 8 с — проверка множителей; 12 с — сводка.
+    /// </summary>
+    private void BodyWoundTick()
+    {
+        if (_bodyWoundStep == 0 && _t >= 2f)
+        {
+            _bodyWoundStep = 1;
+            Debug.Log("[BodyWoundTest] запуск теста ранений частей тела");
+
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[BodyWoundTest] нет игрока — ok=False"); _bodyWoundStep = 9; return; }
+
+            // Заспавним бандита уровня 10 (HP 240) и нанесём 5 ударов по 36 урона (шанс ранения 0.5 каждый; P(0 ранений)=3%)
+            Bandit.ForceNextLevel(10);
+            Bandit.ForceNextFaction(Faction.Dustmen);
+            var go = new GameObject("BodyWoundTestBandit");
+            go.transform.position = player.transform.position + Vector3.right * 8f;
+            var bandit = go.AddComponent<Bandit>();
+            bandit.SetHostile(true);
+
+            _bwBandit = bandit;
+            int hpBefore = (int)bandit.Health;
+            for (int i = 0; i < 5; i++)
+                bandit.TakeDamage(36f, player.transform.position, false);
+            int wounds = bandit.ArmSev + bandit.LegSev;
+            _bwWoundsFromHits = wounds;
+            Debug.Log($"[BodyWoundTest] 5 ударов ×36: HP {hpBefore}->{(int)bandit.Health}, ранений частей тела={wounds} (рука={bandit.ArmSev}, нога={bandit.LegSev})");
+        }
+        else if (_bodyWoundStep == 1 && _t >= 8f)
+        {
+            _bodyWoundStep = 2;
+            if (_bwBandit == null || _bwBandit.IsDead) { Debug.Log("[BodyWoundTest] бандит пропал — ok=False"); _bodyWoundStep = 9; return; }
+
+            // Детерминированная проверка множителей: DebugSetWounds(2, 0) → урон ×0.58; DebugSetWounds(0, 2) → скорость ×0.38
+            _bwBandit.DebugSetWounds(2, 0);
+            _bwDmgMulOk = Mathf.Approximately(_bwBandit.WoundDmgMul, 0.58f) && Mathf.Approximately(_bwBandit.WoundMoveMul, 1f);
+            Debug.Log($"[BodyWoundTest] рана руки sev2: WoundDmgMul={_bwBandit.WoundDmgMul:0.00} (ожидание 0.58), ok={_bwDmgMulOk}");
+
+            _bwBandit.DebugSetWounds(0, 2);
+            _bwMoveMulOk = Mathf.Approximately(_bwBandit.WoundMoveMul, 0.38f) && Mathf.Approximately(_bwBandit.WoundDmgMul, 1f);
+            Debug.Log($"[BodyWoundTest] рана ноги sev2: WoundMoveMul={_bwBandit.WoundMoveMul:0.00} (ожидание 0.38), ok={_bwMoveMulOk}");
+
+            // Кровотечение: сильная рана → HP падает ~2/с. Замерим HP и проверим падение в сводке (через ~4 с)
+            _bwHpBeforeBleed = _bwBandit.Health;
+            _bwBandit.DebugSetWounds(2, 2); // сильная рана → кровотечение 8 с
+            Debug.Log($"[BodyWoundTest] сильная рана: HP={_bwHpBeforeBleed:0}, кровотечение запущено (ожидание ~2 HP/с)");
+        }
+        else if (_bodyWoundStep == 2 && _t >= 12f)
+        {
+            _bodyWoundStep = 3;
+            if (_bwBandit != null && !_bwBandit.IsDead)
+                _bwWoundHpAfter = _bwBandit.Health;
+            float hpDrop = _bwHpBeforeBleed - _bwWoundHpAfter;
+            // ~4 с кровотечения × 2 HP/с = ~8 HP (допуск 4-12; бандит мог частично регенерировать/умереть)
+            _bwBleedOk = _bwBandit != null && (_bwBandit.IsDead || hpDrop >= 4f);
+            Debug.Log($"[BodyWoundTest] кровотечение: HP {_bwHpBeforeBleed:0}->{(_bwBandit != null ? _bwBandit.Health : 0):0}, потеря={hpDrop:0}, ok={_bwBleedOk}");
+
+            bool ok = _bwWoundsFromHits > 0 && _bwDmgMulOk && _bwMoveMulOk && _bwBleedOk;
+            Debug.Log($"[BodyWoundTest] сводка: ранения_от_ударов={_bwWoundsFromHits} (>0), урон_рука×0.58={_bwDmgMulOk}, скорость_нога×0.38={_bwMoveMulOk}, кровотечение={_bwBleedOk}, ok={ok}");
         }
     }
 }
