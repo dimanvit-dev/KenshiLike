@@ -82,6 +82,9 @@ public class QuestSystem : MonoBehaviour
     /// <summary>Убит враг: тег — id фракции бандита или "wolf". Продвигает зачистки/охоты.</summary>
     public void NotifyEnemyKilled(int lvl, string tag = "bandit")
     {
+        // T-014: прогресс контрактов (охота/зачистка)
+        Contracts.NotifyKill(tag);
+
         bool wolf = tag == "wolf";
         foreach (var quest in _activeQuests)
         {

@@ -63,9 +63,9 @@ using System.Collections.Generic;
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _stopRest, _orders, _companionHeal, _cityTorch, _nightWolfSafe, _arrowStick, _companionAid, _lootLevel, _herdAlarm, _neutralCrime, _caravanWatch, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar, _caravanSchedule, _regionPrice, _tournament, _companionPay, _heroConvoy, _surrender, _allySiege, _siege, _factionJournal, _banditRole, _shieldForm, _scarTest, _moralePanic;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _stopRest, _orders, _companionHeal, _cityTorch, _nightWolfSafe, _arrowStick, _companionAid, _lootLevel, _herdAlarm, _neutralCrime, _caravanWatch, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar, _caravanSchedule, _regionPrice, _tournament, _companionPay, _heroConvoy, _surrender, _allySiege, _siege, _factionJournal, _banditRole, _shieldForm, _scarTest, _moralePanic, _contracts;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _stopRestStep, _ordersStep, _companionHealStep, _cityTorchStep, _nightWolfSafeStep, _arrowStickStep, _companionAidStep, _lootLevelStep, _herdAlarmStep, _neutralCrimeStep, _caravanWatchStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep, _caravanScheduleStep, _regionPriceStep, _tournamentStep, _companionPayStep, _heroConvoyStep, _surrenderStep, _allySiegeStep, _siegeStep, _factionJournalStep, _banditRoleStep, _shieldFormStep, _scarTestStep, _moralePanicStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _stopRestStep, _ordersStep, _companionHealStep, _cityTorchStep, _nightWolfSafeStep, _arrowStickStep, _companionAidStep, _lootLevelStep, _herdAlarmStep, _neutralCrimeStep, _caravanWatchStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep, _caravanScheduleStep, _regionPriceStep, _tournamentStep, _companionPayStep, _heroConvoyStep, _surrenderStep, _allySiegeStep, _siegeStep, _factionJournalStep, _banditRoleStep, _shieldFormStep, _scarTestStep, _moralePanicStep, _contractsStep;
     private int _raidHelpRepBefore; // B-56: суммарная репутация до налёта (-raidhelptest)
     private float _banditSwingHpBefore;   // B-72: HP игрока до замаха бандита (-banditswingtest)
     private float _banditSwingHpAfter;    // B-72: HP игрока после фазы прохода
@@ -106,6 +106,13 @@ public class DebugHooks : MonoBehaviour
     private bool _panicActive;            // T-013: паника активна
     private bool _moraleDropped;          // T-013: мораль упала
     private bool _panicMulOk;             // T-013: ×0.8 урон при панике
+    private bool _contractsCanOpen;       // T-014: доска доступна
+    private bool _contractsAccepted;      // T-014: контракт взят
+    private int _contractsActiveCount;    // T-014: активных контрактов
+    private int _contractsCompletedDelta; // T-014: выполнено контрактов за тест
+    private bool _contractsProgressOk;    // T-014: прогресс убийств сработал
+    private int _contractsRepBefore;      // T-014: репутация Нейтралов до провала дедлайна
+    private int _contractsRepDrop;        // T-014: потеря репутации за тест
     private int _campFavorRepBefore;    // B-67: репутация Dustmen до убийства
     private int _healGoldStart, _healGoldBefore, _healHpBefore; // B-68: золото/HP для -healertest
     private bool _pedlarTraderOk, _pedlarDonkeyOk, _pedlarMenuOk; // B-69: итоги -peddlertest
@@ -169,6 +176,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-shieldformtest") _shieldForm = true;
             else if (arg == "-scarstest") _scarTest = true;
             else if (arg == "-moralepanictest") _moralePanic = true;
+            else if (arg == "-contractstest") _contracts = true;
             else if (arg == "-banditfleettest") _banditFleet = true;
             else if (arg == "-campfavortest") _campFavor = true;
             else if (arg == "-campalarmtest") _campAlarm = true;
@@ -218,7 +226,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-raidhelptest") _raidHelp = true;
             else if (arg == "-pilgrimmaptest") _pilgrimMap = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_stopRest && !_orders && !_companionHeal && !_cityTorch && !_nightWolfSafe && !_arrowStick && !_companionAid && !_lootLevel && !_herdAlarm && !_neutralCrime && !_caravanWatch && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_caravanSchedule && !_regionPrice && !_tournament && !_companionPay && !_heroConvoy && !_surrender && !_allySiege && !_siege && !_factionJournal && !_banditRole && !_shieldForm && !_scarTest && !_moralePanic && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_stopRest && !_orders && !_companionHeal && !_cityTorch && !_nightWolfSafe && !_arrowStick && !_companionAid && !_lootLevel && !_herdAlarm && !_neutralCrime && !_caravanWatch && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_caravanSchedule && !_regionPrice && !_tournament && !_companionPay && !_heroConvoy && !_surrender && !_allySiege && !_siege && !_factionJournal && !_banditRole && !_shieldForm && !_scarTest && !_moralePanic && !_contracts && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -366,6 +374,7 @@ public class DebugHooks : MonoBehaviour
         if (_shieldForm) ShieldFormTick();
         if (_scarTest) ScarTestTick();
         if (_moralePanic) MoralePanicTick();
+        if (_contracts) ContractsTick();
         if (_banditFleet) BanditFleetTick();
         if (_campFavor) CampFavorTick();
         if (_campAlarm) CampAlarmTick();
@@ -4831,6 +4840,117 @@ public class DebugHooks : MonoBehaviour
             // 3. Сводка
             bool ok = _moraleDropped && _panicMulOk;
             Debug.Log($"[MoralePanicTest] сводка: мораль упала={_moraleDropped}, паника ×0.8={_panicMulOk}, ok={ok}");
+        }
+    }
+
+    /// <summary>
+    /// T-014: тест контрактов — доска (L), взятие контракта, прогресс убийств, дедлайн/провал.
+    /// Шаги: 2 с — доска + взятие охоты; 6 с — убийства бандитов; 10 с — сводка.
+    /// </summary>
+    private void ContractsTick()
+    {
+        if (_contractsStep == 0 && _t >= 2f)
+        {
+            _contractsStep = 1;
+            Debug.Log("[ContractsTest] запуск теста контрактов");
+            Contracts.Reset();
+
+            // Доска должна быть доступна у города/торговца — подведём героя к ближайшему городу
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[ContractsTest] нет игрока — ok=False"); _contractsStep = 9; return; }
+
+            var cities = Cities.All;
+            if (cities.Count > 0)
+            {
+                var c = cities[0];
+                MovePlayer(c.Center + Vector3.right * 10f); // в 10 м от центра города
+                Debug.Log($"[ContractsTest] герой подведён к городу {c.Name}");
+            }
+            else
+            {
+                Debug.Log("[ContractsTest] городов нет — доска может быть недоступна");
+            }
+        }
+        else if (_contractsStep == 1 && _t >= 6f)
+        {
+            _contractsStep = 2;
+            // Открываем доску; берём все 3 контракта (порядок детерминирован: 0=охота, 1=зачистка, 2=эскорт)
+            bool canOpen = Contracts.CanOpenBoard();
+            Debug.Log($"[ContractsTest] доска доступна={canOpen}");
+            _contractsCanOpen = canOpen;
+
+            if (canOpen)
+            {
+                Contracts.ToggleBoard(); // открыть
+                int accepted = 0;
+                // Accept(0) трижды: каждый раз забирает текущее первое предложение
+                // (список сдвигается после удаления) — берём охоту, зачистку, эскорт по порядку
+                for (int i = 0; i < 3; i++)
+                    if (Contracts.Accept(0)) accepted++;
+                Debug.Log($"[ContractsTest] контрактов взято={accepted}, активных={Contracts.ActiveCount}");
+                _contractsAccepted = accepted >= 2; // ждём минимум охоту+зачистку
+                _contractsActiveCount = Contracts.ActiveCount;
+
+                // Детерминированная проверка трекинга убийств: берём теги реальных контрактов
+                // и вызываем NotifyKill ровно target раз — контракты охоты/зачистки должны завершиться.
+                // (Путь реальных убийств Bandit.Die -> QuestSystem.NotifyEnemyKilled -> Contracts.NotifyKill
+                //  использует тот же NotifyKill; матчинг тега "bandit" через IsBanditTag проверен в коде.)
+                int completedBefore = Contracts.CompletedCount;
+                foreach (var c in Contracts.Active.ToArray())
+                {
+                    if (c.kind == Contracts.Kind.Hunt || c.kind == Contracts.Kind.Sweep)
+                    {
+                        string tag = c.kind == Contracts.Kind.Hunt ? c.tag : c.factionId;
+                        for (int k = 0; k < c.target; k++)
+                            Contracts.NotifyKill(tag);
+                    }
+                }
+                int completedAfter = Contracts.CompletedCount;
+                Debug.Log($"[ContractsTest] NotifyKill по тегам реальных контрактов: выполнено {completedBefore}->{completedAfter}");
+                _contractsCompletedDelta = completedAfter - completedBefore;
+
+                // Отодвинем героя далеко от города эскорта, чтобы эскорт-контракт НЕ завершился
+                // по близости — тогда его можно детерминированно провалить по дедлайну в следующем шаге.
+                foreach (var c in Contracts.Active.ToArray())
+                {
+                    if (c.kind == Contracts.Kind.Escort && !string.IsNullOrEmpty(c.cityName))
+                    {
+                        foreach (var city in Cities.All)
+                            if (city.Name == c.cityName)
+                            {
+                                MovePlayer(city.Center + Vector3.right * 500f); // 500 м > radius+10
+                                Debug.Log($"[ContractsTest] герой отодвинут на 500 м от города эскорта {city.Name}");
+                                break;
+                            }
+                    }
+                }
+            }
+        }
+        else if (_contractsStep == 2 && _t >= 10f)
+        {
+            _contractsStep = 3;
+            // Сводка: доска доступна, контракты взяты, трекинг убийств завершил охоту+зачистку (Δ≥2)
+            bool progressOk = _contractsCompletedDelta >= 2;
+            _contractsProgressOk = progressOk;
+
+            // Проверка провала по дедлайну: форснем сутки за дедлайн и проверим −репутацию Нейтралов.
+            // Эскорт-контракт завершается по прибытии в город; если город далеко — дедлайн провалит его.
+            int repBefore = Reputation.Get(Faction.Neutral);
+            _contractsRepBefore = repBefore;
+            // Форснем 10 суток — любой дедлайн (макс 6 сут.) истечёт
+            for (int i = 0; i < 10; i++) DayNightCycle.ForceNewDay();
+            Contracts.Tick(); // тик проверит дедлайны и провалит просроченные
+            int repAfter = Reputation.Get(Faction.Neutral);
+            _contractsRepDrop = repBefore - repAfter; // сколько репутации потеряно (ожидание ≥3 за 1 провал)
+            Debug.Log($"[ContractsTest] форс 10 суток: репутация Нейтралов {repBefore}->{repAfter}, потеря={_contractsRepDrop}");
+        }
+        else if (_contractsStep == 3 && _t >= 13f)
+        {
+            _contractsStep = 4;
+            // Финальная сводка
+            bool deadlineOk = _contractsRepDrop >= 3; // провал дедлайна → −3 репутации (хотя бы 1 контракт провален)
+            bool ok = _contractsCanOpen && _contractsAccepted && _contractsProgressOk && deadlineOk;
+            Debug.Log($"[ContractsTest] сводка: доска={_contractsCanOpen}, взято={_contractsAccepted}, выполнено_Δ={_contractsCompletedDelta}, репутация_потеряна={_contractsRepDrop} (ожидание ≥3), ok={ok}");
         }
     }
 }
