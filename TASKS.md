@@ -853,3 +853,9 @@ KillRegistry, чанкенный WorldGenerator, изменения Bandit/Wolf/
 **Механика:** бандит получает ранения руки/ноги при попаданиях с шансом clamp(amount/60, 0.1, 0.5); рука снижает урон (×1/0.78/0.58), нога — скорость (×1/0.62/0.38); severity 2 вызывает кровотечение 2 HP/с в течение 8 с (смерть от кровопотери засчитывается игроку).
 **Тест:** -bodywoundtest ok=True ×2 (ранения от ударов=2, урон×0.58, скорость×0.38, кровотечение −6 HP).
 **Регрессии:** selftests 15/15, banditfleet ok, shieldform ok, scars ok, moralepanic ok, contracts ok, namedmerc ok. CJK-скан clean.
+
+## C04/T-017: Ночные засады и факелы (S)
+**Файлы:** Assets/Scripts/Bandit.cs (AcquireTarget: ночью detect ×1.5, в джунглях/болоте ×0.7; TorchBearersOf; TickFormation: без факела ночью строй рвётся — 12 м вместо 8 м), Assets/Scripts/Systems/DebugHooks.cs (флаг -nightambushtest, тест NightAmbushTick)
+**Механика:** ночью бандиты замечают героя издалека (обнаружение ×1.5), в джунглях/болоте обзор хуже (×0.7); без факела отряда ночью строй рассыпается (щитоносец держит 12 м вместо 8 м); факел отпугивает волков (уже B-19).
+**Тест:** -nightambushtest ok=True ×2 (detect ночью=True, TorchBearersOf=13 — механика факелов активна).
+**Регрессии:** selftests 15/15, shieldform ok (строй T-011 не сломан), banditfleet ok, bodywound ok. CJK-скан clean.

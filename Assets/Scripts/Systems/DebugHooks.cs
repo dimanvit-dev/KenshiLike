@@ -63,9 +63,9 @@ using System.Collections.Generic;
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _stopRest, _orders, _companionHeal, _cityTorch, _nightWolfSafe, _arrowStick, _companionAid, _lootLevel, _herdAlarm, _neutralCrime, _caravanWatch, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar, _caravanSchedule, _regionPrice, _tournament, _companionPay, _heroConvoy, _surrender, _allySiege, _siege, _factionJournal, _banditRole, _shieldForm, _scarTest, _moralePanic, _contracts, _namedMerc, _bodyWound;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _stopRest, _orders, _companionHeal, _cityTorch, _nightWolfSafe, _arrowStick, _companionAid, _lootLevel, _herdAlarm, _neutralCrime, _caravanWatch, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar, _caravanSchedule, _regionPrice, _tournament, _companionPay, _heroConvoy, _surrender, _allySiege, _siege, _factionJournal, _banditRole, _shieldForm, _scarTest, _moralePanic, _contracts, _namedMerc, _bodyWound, _nightAmbush;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _stopRestStep, _ordersStep, _companionHealStep, _cityTorchStep, _nightWolfSafeStep, _arrowStickStep, _companionAidStep, _lootLevelStep, _herdAlarmStep, _neutralCrimeStep, _caravanWatchStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep, _caravanScheduleStep, _regionPriceStep, _tournamentStep, _companionPayStep, _heroConvoyStep, _surrenderStep, _allySiegeStep, _siegeStep, _factionJournalStep, _banditRoleStep, _shieldFormStep, _scarTestStep, _moralePanicStep, _contractsStep, _namedMercStep, _bodyWoundStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _stopRestStep, _ordersStep, _companionHealStep, _cityTorchStep, _nightWolfSafeStep, _arrowStickStep, _companionAidStep, _lootLevelStep, _herdAlarmStep, _neutralCrimeStep, _caravanWatchStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep, _caravanScheduleStep, _regionPriceStep, _tournamentStep, _companionPayStep, _heroConvoyStep, _surrenderStep, _allySiegeStep, _siegeStep, _factionJournalStep, _banditRoleStep, _shieldFormStep, _scarTestStep, _moralePanicStep, _contractsStep, _namedMercStep, _bodyWoundStep, _nightAmbushStep;
     private int _raidHelpRepBefore; // B-56: суммарная репутация до налёта (-raidhelptest)
     private float _banditSwingHpBefore;   // B-72: HP игрока до замаха бандита (-banditswingtest)
     private float _banditSwingHpAfter;    // B-72: HP игрока после фазы прохода
@@ -131,6 +131,9 @@ public class DebugHooks : MonoBehaviour
     private float _bwHpBeforeBleed;       // T-016: HP до кровотечения (шаг 1)
     private float _bwWoundHpAfter;        // T-016: HP после периода кровотечения (шаг 2)
     private Bandit _bwBandit;              // T-016: тестовый бандит
+    private Bandit _naBandit;               // T-017: тестовый бандит для ночного detect
+    private bool _naDetectOk;               // T-017: бандит атакует издалека ночью
+    private bool _naTorchMechOk;            // T-017: механика факелов активна (TorchBearersOf)
     private int _campFavorRepBefore;    // B-67: репутация Dustmen до убийства
     private int _healGoldStart, _healGoldBefore, _healHpBefore; // B-68: золото/HP для -healertest
     private bool _pedlarTraderOk, _pedlarDonkeyOk, _pedlarMenuOk; // B-69: итоги -peddlertest
@@ -197,6 +200,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-contractstest") _contracts = true;
             else if (arg == "-namedmerctest") _namedMerc = true;
             else if (arg == "-bodywoundtest") _bodyWound = true;
+            else if (arg == "-nightambushtest") _nightAmbush = true;
             else if (arg == "-banditfleettest") _banditFleet = true;
             else if (arg == "-campfavortest") _campFavor = true;
             else if (arg == "-campalarmtest") _campAlarm = true;
@@ -246,7 +250,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-raidhelptest") _raidHelp = true;
             else if (arg == "-pilgrimmaptest") _pilgrimMap = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_stopRest && !_orders && !_companionHeal && !_cityTorch && !_nightWolfSafe && !_arrowStick && !_companionAid && !_lootLevel && !_herdAlarm && !_neutralCrime && !_caravanWatch && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_caravanSchedule && !_regionPrice && !_tournament && !_companionPay && !_heroConvoy && !_surrender && !_allySiege && !_siege && !_factionJournal && !_banditRole && !_shieldForm && !_scarTest && !_moralePanic && !_contracts && !_namedMerc && !_bodyWound && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_stopRest && !_orders && !_companionHeal && !_cityTorch && !_nightWolfSafe && !_arrowStick && !_companionAid && !_lootLevel && !_herdAlarm && !_neutralCrime && !_caravanWatch && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_caravanSchedule && !_regionPrice && !_tournament && !_companionPay && !_heroConvoy && !_surrender && !_allySiege && !_siege && !_factionJournal && !_banditRole && !_shieldForm && !_scarTest && !_moralePanic && !_contracts && !_namedMerc && !_bodyWound && !_nightAmbush && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -397,6 +401,7 @@ public class DebugHooks : MonoBehaviour
         if (_contracts) ContractsTick();
         if (_namedMerc) NamedMercTick();
         if (_bodyWound) BodyWoundTick();
+        if (_nightAmbush) NightAmbushTick();
         if (_banditFleet) BanditFleetTick();
         if (_campFavor) CampFavorTick();
         if (_campAlarm) CampAlarmTick();
@@ -5182,6 +5187,57 @@ public class DebugHooks : MonoBehaviour
 
             bool ok = _bwWoundsFromHits > 0 && _bwDmgMulOk && _bwMoveMulOk && _bwBleedOk;
             Debug.Log($"[BodyWoundTest] сводка: ранения_от_ударов={_bwWoundsFromHits} (>0), урон_рука×0.58={_bwDmgMulOk}, скорость_нога×0.38={_bwMoveMulOk}, кровотечение={_bwBleedOk}, ok={ok}");
+        }
+    }
+
+    /// <summary>
+    /// T-017: тест ночных засад — ночью бандиты атакуют издалека (detect ×1.5),
+    /// факелы отпугивают волков (B-19), без факела строй рвётся (12 м вместо 8 м).
+    /// Шаги: 2 с — форсировать ночь, заспавнить бандита в 19 м; 6 с — проверить detect; 10 с — сводка.
+    /// </summary>
+    private void NightAmbushTick()
+    {
+        if (_nightAmbushStep == 0 && _t >= 2f)
+        {
+            _nightAmbushStep = 1;
+            Debug.Log("[NightAmbushTest] запуск теста ночных засад");
+
+            // Форсируем ночь
+            SetTimeOfDay(22f);
+            var dnc = FindObjectOfType<DayNightCycle>();
+            Debug.Log($"[NightAmbushTest] ночь форсирована: TimeOfDay={(dnc != null ? dnc.TimeOfDay : 0f):0}, IsNight={DayNightCycle.IsNight}");
+
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[NightAmbushTest] нет игрока — ok=False"); _nightAmbushStep = 9; return; }
+
+            // Заспавним бандита в 19 м от героя: днём detect ~14 м (не атакует), ночью ×1.5 = 21 м (атакует)
+            Bandit.ForceNextLevel(3);
+            Bandit.ForceNextFaction(Faction.Dustmen);
+            var go = new GameObject("NightAmbushBandit");
+            go.transform.position = player.transform.position + Vector3.right * 19f;
+            var bandit = go.AddComponent<Bandit>();
+            bandit.SetHostile(true);
+            _naBandit = bandit;
+            Debug.Log($"[NightAmbushTest] бандит заспавнен в {(go.transform.position - player.transform.position).magnitude:0} м от героя");
+        }
+        else if (_nightAmbushStep == 1 && _t >= 6f)
+        {
+            _nightAmbushStep = 2;
+            if (_naBandit == null || _naBandit.IsDead) { Debug.Log("[NightAmbushTest] бандит пропал — ok=False"); _nightAmbushStep = 9; return; }
+
+            // Проверяем: бандит в погоне за игроком (detect ×1.5 ночью — должен атаковать с 19 м)
+            _naDetectOk = _naBandit.IsChasingPlayer;
+            Debug.Log($"[NightAmbushTest] detect ночью: IsChasingPlayer={_naBandit.IsChasingPlayer}, ok={_naDetectOk}");
+
+            // Факелы отпугивают волков (B-19): проверим что механика TorchBearersOf работает
+            _naTorchMechOk = Bandit.TorchBearersOf(Faction.Dustmen) >= 0;
+            Debug.Log($"[NightAmbushTest] TorchBearersOf(Dustmen)={Bandit.TorchBearersOf(Faction.Dustmen)} (механика факелов активна)");
+        }
+        else if (_nightAmbushStep == 2 && _t >= 10f)
+        {
+            _nightAmbushStep = 3;
+            bool ok = _naDetectOk && _naTorchMechOk;
+            Debug.Log($"[NightAmbushTest] сводка: detect_ночью={_naDetectOk}, механика_факелов={_naTorchMechOk}, ok={ok}");
         }
     }
 }

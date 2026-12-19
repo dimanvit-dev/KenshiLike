@@ -160,6 +160,15 @@ public class Bandit : MonoBehaviour
     /// <summary>Все живые и мёртвые бандиты сессии (B-16: набор отрядов без FindObjectsOfType).</summary>
     public static IReadOnlyList<Bandit> All => _all;
 
+    /// <summary>T-017: сколько живых бандитов своей фракции несут факел (для «строй разваливается без факела»).</summary>
+    public static int TorchBearersOf(Faction f)
+    {
+        int n = 0;
+        foreach (var b in _all)
+            if (b != null && !b.IsDead && b.Hostile && b.CurrentFaction == f && b.HasTorch) n++;
+        return n;
+    }
+
     private static readonly Dictionary<Color, Material> _materials = new Dictionary<Color, Material>();
 
     private static readonly Color[] Rags =
@@ -1293,7 +1302,11 @@ public class Bandit : MonoBehaviour
 
         // M24 (Agent A): из скрытности героя замечают позже — спереди ~6 м, со спины ~3,6 м
         // B-50: пыльная буря снижает обнаружение (×0.6)
+        // T-017: ночью бандиты видят дальше (×1.5), в джунглях/болоте — хуже обзор (×0.7)
         float detect = Stealth.DetectRange(14f * DayNightCycle.StormMul, transform);
+        if (DayNightCycle.IsNight) detect *= 1.5f;
+        Biome biome = BiomeMap.At(transform.position.x, transform.position.z);
+        if (biome == Biome.Jungle || biome == Biome.Swamp) detect *= 0.7f;
         bool inGrace = Time.time < _graceUntil;
         if (!inGrace && distToPlayer < detect) _state = State.Chase;
         else if (_state == State.Chase && (inGrace || distToPlayer > detect + 6f)) _state = State.Wander;
@@ -1835,9 +1848,14 @@ public class Bandit : MonoBehaviour
     /// T-011: строй и прикрытие — щитоносец держит фронт: если ближайший союзник своей
     /// фракции дальше 8 м, щитоносец возвращается к нему (forced target). Все бандиты
     /// прикрывают раненого союзника (HP < 30%) в 15 м — идут к нему в 3 м.
+    /// T-017: без факела ночью строй рвётся — щитоносец держит 12 м вместо 8 м.
     /// </summary>
     private void TickFormation()
     {
+        // T-017: без факела ночью строй рвётся — радиус 12 м вместо 8 м
+        float formRadius = 8f;
+        if (DayNightCycle.IsNight && TorchBearersOf(_faction) == 0) formRadius = 12f;
+
         // Прикрытие раненого: союзник своей фракции с HP < 30% в 15 м
         Bandit woundedAlly = null;
         float woundedDist = 15f;
@@ -1852,8 +1870,8 @@ public class Bandit : MonoBehaviour
 
         if (_isShieldbearer)
         {
-            // Щитоносец держит строй: не дальше 8 м от ближайшего союзника.
-            // Дальше 8 м — насильственная точка к союзнику; ближе — стоит на месте (forced target = своя позиция).
+            // Щитоносец держит строй: не дальше formRadius м от ближайшего союзника.
+            // Дальше — насильственная точка к союзнику; ближе — стоит на месте (forced target = своя позиция).
             Bandit nearestAlly = null;
             float nearestDist = float.MaxValue;
             foreach (var other in _all)
@@ -1863,12 +1881,12 @@ public class Bandit : MonoBehaviour
                 float d = DistanceFlat(transform.position, other.transform.position);
                 if (d < nearestDist) { nearestDist = d; nearestAlly = other; }
             }
-            if (nearestAlly != null && nearestDist > 8f)
+            if (nearestAlly != null && nearestDist > formRadius)
             {
                 // Возвращается к строю: насильственная точка — позиция союзника
                 SetForcedTarget(nearestAlly.transform.position);
             }
-            else if (nearestAlly != null && nearestDist <= 8f && _forcedTarget.HasValue)
+            else if (nearestAlly != null && nearestDist <= formRadius && _forcedTarget.HasValue)
             {
                 // Строй сомкнулся — стоит на месте (forced target = своя позиция, speed=0 в Wander)
                 SetForcedTarget(transform.position);
