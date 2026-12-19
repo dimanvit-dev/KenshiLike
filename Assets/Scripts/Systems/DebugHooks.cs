@@ -63,9 +63,9 @@ using System.Collections.Generic;
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _ore, _forage, _stopRt, _orders, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _orders, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _oreStep, _forageStep, _stopRtStep, _ordersStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _ordersStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep;
     private int _raidHelpRepBefore; // B-56: суммарная репутация до налёта (-raidhelptest)
     private float _banditSwingHpBefore;   // B-72: HP игрока до замаха бандита (-banditswingtest)
     private float _banditSwingHpAfter;    // B-72: HP игрока после фазы прохода
@@ -163,6 +163,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-wolfpanictest") _wolfPanic = true;
             else if (arg == "-bleedtest") _bleed = true;
             else if (arg == "-flanktest") _flank = true;
+            else if (arg == "-herddefendtest") _herdDefend = true;
             else if (arg == "-oretest") _ore = true;
             else if (arg == "-foragetest") _forage = true;
             else if (arg == "-stoprttest") _stopRt = true;
@@ -175,7 +176,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-raidhelptest") _raidHelp = true;
             else if (arg == "-pilgrimmaptest") _pilgrimMap = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_orders && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_orders && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -282,6 +283,7 @@ public class DebugHooks : MonoBehaviour
         if (_wolfPanic) WolfPanicTick();
         if (_bleed) BleedTick();
         if (_flank) FlankTick();
+        if (_herdDefend) HerdDefendTick();
         if (_ore) OreTick();
         if (_forage) ForageTick();
         if (_stopRt) StopRTTick();
@@ -1738,6 +1740,60 @@ public class DebugHooks : MonoBehaviour
                 bool ok = _flankMeasured && (_flankAngle >= 20f || _flankSpread >= 1.0f);
                 Debug.Log($"[FlankTest] бандитов=2, угол={(_flankMeasured ? _flankAngle.ToString("0") : "—")}, разнос={(_flankMeasured ? _flankSpread.ToString("0.0") : "—")} м, ok={ok}");
             }
+        }
+    }
+
+    // B-77: состояние теста отпора диких животных (-herddefendtest)
+    private WildBeast _herdDefendBeast;
+    private float _heroHp0, _heroHpAfterFatal;
+    private bool _herdDefendRetaliationOk, _herdDefendFleeing;
+
+    /// <summary>
+    /// B-77: дикие животные дают отпор обидчику. Шаги: 2 с — зверь в 1.5 м от героя,
+    /// первый удар TakeDamage(5); 2.8 с — HP героя упало на ~8 (ответный бодок через 0.35 с),
+    /// зверь убегает; смертельный удар TakeDamage(99999) — без ответного удара; 4 с — сводка.
+    /// </summary>
+    private void HerdDefendTick()
+    {
+        if (_herdDefendStep == 0 && _t >= 2f)
+        {
+            _herdDefendStep = 1;
+            var player = GameObject.Find("Player");
+            var sc = player != null ? player.GetComponent<SwordCombat>() : null;
+            if (sc == null) { Debug.Log("[HerdDefendTest] нет игрока/SwordCombat — ok=False"); _herdDefendStep = 9; return; }
+
+            _herdDefendBeast = WildHerd.DebugSpawnBeastNearHero(1.5f);
+            if (_herdDefendBeast == null) { Debug.Log("[HerdDefendTest] зверь не заспавнился — ok=False"); _herdDefendStep = 9; return; }
+
+            _heroHp0 = sc.Health;
+            // Первый удар по зверю вблизи героя — должен быть один ответный бодок (8 урона) через 0.35 с
+            _herdDefendBeast.TakeDamage(5);
+            Debug.Log($"[HerdDefendTest] настроено: hp героя={_heroHp0:0}, зверь HP={_herdDefendBeast.Health}, дистанция=1.5 м");
+        }
+        else if (_herdDefendStep == 1 && _t >= 2.8f)
+        {
+            _herdDefendStep = 2;
+            var player = GameObject.Find("Player");
+            var sc = player != null ? player.GetComponent<SwordCombat>() : null;
+            float hpAfter = sc != null ? sc.Health : -1f;
+            // Ответный бодок (0.35 с после первого удара) уже прошёл: HP героя должно упасть на ~8
+            _herdDefendRetaliationOk = hpAfter >= 0f && (_heroHp0 - hpAfter) >= 7f && (_heroHp0 - hpAfter) <= 9f;
+            _herdDefendFleeing = _herdDefendBeast != null && _herdDefendBeast.IsFleeing;
+            // Смертельный удар — зверь погибает БЕЗ ответного удара (HP героя больше не меняется)
+            if (_herdDefendBeast != null) _herdDefendBeast.TakeDamage(99999);
+            _heroHpAfterFatal = sc != null ? sc.Health : -1f;
+            Debug.Log($"[HerdDefendTest][diag] hp {_heroHp0:0}->{hpAfter:0} (−{_heroHp0 - hpAfter:0}), убегает={_herdDefendFleeing}, после смертельного={_heroHpAfterFatal:0}");
+        }
+        else if (_herdDefendStep == 2 && _t >= 4.0f)
+        {
+            _herdDefendStep = 3;
+            var player = GameObject.Find("Player");
+            var sc = player != null ? player.GetComponent<SwordCombat>() : null;
+            float hpNow = sc != null ? sc.Health : -1f;
+            // После смертельного удара ответного бодка не было: HP не изменился
+            bool fatalNoRetaliation = hpNow >= 0f && hpNow <= _heroHpAfterFatal + 0.01f;
+            bool ok = _herdDefendRetaliationOk && _herdDefendFleeing && fatalNoRetaliation;
+            Debug.Log($"[HerdDefendTest] hp {_heroHp0:0}->{_heroHpAfterFatal:0} (−8), зверь_убегает={(_herdDefendFleeing ? "да" : "нет")}, смертельный_без_ответа={(fatalNoRetaliation ? "да" : "нет")}, ok={ok}");
         }
     }
 
