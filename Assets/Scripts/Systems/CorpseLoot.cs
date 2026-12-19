@@ -5,9 +5,11 @@ using UnityEngine;
 /// <summary>
 /// B-17: труп с лутом. Компонент вешается на объект бандита/волка в момент смерти:
 /// тело лежит Lifetime секунд (затем тонет в земле, как раньше), к нему можно подойти
-/// на 2 м и нажать F — золото 5–25, с шансом бинт или железо; с волка — сушёное мясо.
-/// Лутается один раз, повторное F отвечает «пусто». Одновременно не более MaxCorpses
-/// трупов — старые исчезают первыми. Второй меш не строится: это то же тело.
+/// на 2 м и нажать F — золото зависит от уровня бандита (B-86), с шансом бинт или железо;
+/// с волка — сушёное мясо. Лутается один раз, повторное F отвечает «пусто».
+/// Одновременно не более MaxCorpses трупов — старые исчезают первыми. Второй меш не строится.
+/// B-86: золото `Random.Range(5, 9 + 2 * level)` (lvl 1: 5–10, lvl 10: 5–28), шанс бинта/железа
+/// `Mathf.Clamp(0.25f + 0.02f * level, 0.25f, 0.5f)`; главарь/вожак — как минимум 10.
 /// </summary>
 public class CorpseLoot : MonoBehaviour
 {
@@ -27,6 +29,7 @@ public class CorpseLoot : MonoBehaviour
     private readonly List<string> _weaponIds = new List<string>(1);   // B-20: редкое снаряжение главаря
     private readonly List<string> _armorIds = new List<string>(1);
     private int _gold;
+    private int _level; // B-86: уровень бандита (1..10; главарь/вожак — как минимум 10)
     private float _age;
     private bool _looted;
     private bool _hintShown;
@@ -58,8 +61,9 @@ public class CorpseLoot : MonoBehaviour
         return false;
     }
 
-    /// <summary>Превратить погибшего бандита/волка в труп с лутом; для главаря — с редким снаряжением.</summary>
-    public static CorpseLoot Attach(GameObject body, Kind kind, string weaponId = null, string armorId = null)
+    /// <summary>Превратить погибшего бандита/волка в труп с лутом; для главаря — с редким снаряжением.
+    /// B-86: level — уровень бандита (1..10; главарь/вожак — как минимум 10).</summary>
+    public static CorpseLoot Attach(GameObject body, Kind kind, string weaponId = null, string armorId = null, int level = 1)
     {
         // Кап: старые трупы уходят первыми
         _all.RemoveAll(c => c == null);
@@ -72,6 +76,7 @@ public class CorpseLoot : MonoBehaviour
 
         var corpse = body.AddComponent<CorpseLoot>();
         corpse._kind = kind;
+        corpse._level = Mathf.Max(1, level); // B-86: уровень бандита (главарь/вожак — как минимум 10)
         corpse.RollLoot(kind);
         if (!string.IsNullOrEmpty(weaponId)) corpse._weaponIds.Add(weaponId);
         if (!string.IsNullOrEmpty(armorId)) corpse._armorIds.Add(armorId);
@@ -95,9 +100,13 @@ public class CorpseLoot : MonoBehaviour
             return;
         }
 
-        _gold = Random.Range(5, 26);
-        if (Random.value < 0.35f) Add(Healing.BandageItem, 1);
-        if (Random.value < 0.20f) Add("железо", 1);
+        // B-86: золото зависит от уровня бандита: Random.Range(5, 9 + 2 * level)
+        // lvl 1: 5–10, lvl 5: 5–18, lvl 10+: 5–28
+        _gold = Random.Range(5, 9 + 2 * _level);
+        // B-86: шанс бинта/железа зависит от уровня: Clamp(0.25 + 0.02 * level, 0.25, 0.5)
+        float itemChance = Mathf.Clamp(0.25f + 0.02f * _level, 0.25f, 0.5f);
+        if (Random.value < itemChance) Add(Healing.BandageItem, 1);
+        if (Random.value < itemChance) Add("железо", 1);
 
         // Связка с голодом: волк — источник еды, без пайка герой умирает от истощения
         if (kind == Kind.Wolf && Random.value < 0.5f) Add(Hunger.DriedMeat, 1);
@@ -238,6 +247,28 @@ public class CorpseLoot : MonoBehaviour
         Bandit.ForceNextFaction(Faction.Shek);
         Bandit.ForceNextLevel(3);
         go.AddComponent<Bandit>().TakeDamage(99999f, default, false);
+    }
+
+    /// <summary>B-86:spawn a corpse of a bandit of the given level (for self-check -lootleveltest).</summary>
+    public static CorpseLoot DebugSpawnCorpse(int level, Vector3 pos)
+    {
+        pos.y = WorldGenerator.Instance != null ? WorldGenerator.Instance.GetHeight(pos.x, pos.z) : pos.y;
+        var go = new GameObject($"LootLevelTestCorpse_{level}");
+        go.transform.position = pos;
+        Bandit.ForceNextFaction(Faction.Shek);
+        Bandit.ForceNextLevel(level);
+        var bandit = go.AddComponent<Bandit>();
+        bandit.TakeDamage(99999f, default, false);
+        // CorpseLoot.Attach is called from Bandit.TakeDamage on death; we need to get the component
+        return go.GetComponent<CorpseLoot>();
+    }
+
+    /// <summary>B-86: loot boundaries for a bandit of the given level (for self-check -lootleveltest).</summary>
+    public static void DebugLootBounds(int level, out int minGold, out int maxGold, out float itemChance)
+    {
+        minGold = 5;
+        maxGold = 9 + 2 * level;
+        itemChance = Mathf.Clamp(0.25f + 0.02f * level, 0.25f, 0.5f);
     }
 
     private static float Flat(Vector3 a, Vector3 b)

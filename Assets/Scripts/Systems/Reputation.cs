@@ -14,6 +14,7 @@ public static class Reputation
 {
     private static readonly Dictionary<Faction, int> _rep = new Dictionary<Faction, int>();
     private const int Min = -100, Max = 100;
+    private static float _lastNeutralKillNotice; // B-88: кулдаун уведомления 5 с
 
     /// <summary>При этой репутации Нейтралов охрана торговцев становится враждебной.</summary>
     public const int NeutralHostileThreshold = -25;
@@ -37,11 +38,26 @@ public static class Reputation
         _rep[f] = Mathf.Clamp(_rep[f] + delta, Min, Max);
     }
 
-    /// <summary>Убит бандит: своя фракция −3, остальные +1 (закон пустоши).</summary>
+    /// <summary>Убит бандит: своя фракция −3, остальные +1 (закон пустоши).
+    /// B-88: убийство нейтрала (Faction.Neutral) — −2 репутации Нейтралов (уведомление с
+    /// кулдауном 5 с); прочие невраждебные фракции — как в M2-5 (−10).</summary>
     public static void OnBanditKilled(Faction f, bool neutralVictim)
     {
         if (neutralVictim)
         {
+            if (f == Faction.Neutral)
+            {
+                // B-88: убийство нейтрала — преступление: −2, уведомление (кулдаун 5 с), лог
+                int before = Get(Faction.Neutral);
+                Add(Faction.Neutral, -2);
+                if (Time.time - _lastNeutralKillNotice >= 5f)
+                {
+                    _lastNeutralKillNotice = Time.time;
+                    ControlsHint.Notice("Убийство нейтрала: репутация Нейтралов −2");
+                }
+                Debug.Log($"[Rep] убийство нейтрала: репутация Нейтралов {before}->{Get(Faction.Neutral)}");
+                return;
+            }
             Add(Faction.Neutral, -10);
             ControlsHint.Notice("Репутация Нейтралов: " + Get(Faction.Neutral));
             return;

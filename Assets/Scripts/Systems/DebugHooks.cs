@@ -63,9 +63,9 @@ using System.Collections.Generic;
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _stopRest, _orders, _companionHeal, _cityTorch, _nightWolfSafe, _arrowStick, _companionAid, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _stopRest, _orders, _companionHeal, _cityTorch, _nightWolfSafe, _arrowStick, _companionAid, _lootLevel, _herdAlarm, _neutralCrime, _caravanWatch, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _stopRestStep, _ordersStep, _companionHealStep, _cityTorchStep, _nightWolfSafeStep, _arrowStickStep, _companionAidStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _stopRestStep, _ordersStep, _companionHealStep, _cityTorchStep, _nightWolfSafeStep, _arrowStickStep, _companionAidStep, _lootLevelStep, _herdAlarmStep, _neutralCrimeStep, _caravanWatchStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep;
     private int _raidHelpRepBefore; // B-56: суммарная репутация до налёта (-raidhelptest)
     private float _banditSwingHpBefore;   // B-72: HP игрока до замаха бандита (-banditswingtest)
     private float _banditSwingHpAfter;    // B-72: HP игрока после фазы прохода
@@ -168,6 +168,10 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-nightwolfsafetest") _nightWolfSafe = true;
             else if (arg == "-arrowsticktest") _arrowStick = true;
             else if (arg == "-companionaidtest") _companionAid = true;
+            else if (arg == "-lootleveltest") _lootLevel = true;
+            else if (arg == "-herdalarmtest") _herdAlarm = true;
+            else if (arg == "-neutralcrimetest") _neutralCrime = true;
+            else if (arg == "-caravanwatchtest") _caravanWatch = true;
             else if (arg == "-oretest") _ore = true;
             else if (arg == "-foragetest") _forage = true;
             else if (arg == "-stoprttest") _stopRt = true;
@@ -180,7 +184,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-raidhelptest") _raidHelp = true;
             else if (arg == "-pilgrimmaptest") _pilgrimMap = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_stopRest && !_orders && !_companionHeal && !_cityTorch && !_nightWolfSafe && !_arrowStick && !_companionAid && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_stopRest && !_orders && !_companionHeal && !_cityTorch && !_nightWolfSafe && !_arrowStick && !_companionAid && !_lootLevel && !_herdAlarm && !_neutralCrime && !_caravanWatch && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -294,6 +298,10 @@ public class DebugHooks : MonoBehaviour
         if (_nightWolfSafe) NightWolfSafeTick();
         if (_arrowStick) ArrowStickTick();
         if (_companionAid) CompanionAidTick();
+        if (_lootLevel) LootLevelTick();
+        if (_herdAlarm) HerdAlarmTick();
+        if (_neutralCrime) NeutralCrimeTick();
+        if (_caravanWatch) CaravanWatchTick();
         if (_ore) OreTick();
         if (_forage) ForageTick();
         if (_stopRt) StopRTTick();
@@ -2172,6 +2180,276 @@ public class DebugHooks : MonoBehaviour
             bool ok = _aidHealOk && _aidCooldownOk && _aidEnemyOk;
             Debug.Log($"[CompanionAidTest] hp {_aidHp0:0}->{_aidHpAfterHeal:0}, бинтов {_aidBandBase + 2}->{_aidBandAfterHeal}, кулдаун={(_aidCooldownOk ? "да" : "нет")}, при_враге_нет={(_aidEnemyOk ? "да" : "нет")}, ok={ok}");
         }
+    }
+
+    // B-86: состояние теста добычи по уровню (-lootleveltest)
+    private int _lootLevelGold1, _lootLevelGold10;
+    private float _lootLevelChance1, _lootLevelChance10;
+    private int _lootLevelMaxGold1, _lootLevelMaxGold10;
+
+    /// <summary>
+    /// B-86: добыча с трупов зависит от уровня бандита. Шаги: 2 с — заспавнить труп 1 ур.
+    /// в 2 м от героя, обыскать; золото в границах 5..10 (Random.Range(5, 9+2*1)); 4 с —
+    /// труп 10 ур., золото 5..28 (Random.Range(5, 9+2*10)); шанс предмета растёт с уровнем; сводка.
+    /// </summary>
+    private void LootLevelTick()
+    {
+        if (_lootLevelStep == 0 && _t >= 2f)
+        {
+            _lootLevelStep = 1;
+            var player = GameObject.Find("Player");
+            if (player == null) return;
+
+            // Труп бандита 1 ур. в 2 м от героя
+            Vector3 pos1 = player.transform.position + Vector3.right * 2f;
+            CorpseLoot.DebugSpawnCorpse(1, pos1);
+            Debug.Log("[LootLevelTest] труп 1 ур. заспавнен");
+        }
+        else if (_lootLevelStep == 1 && _t >= 4f)
+        {
+            _lootLevelStep = 2;
+            var player = GameObject.Find("Player");
+            if (player == null) return;
+
+            // Обыскать труп 1 ур.: золото в границах 5..10
+            int goldBefore = Inventory.Get("золото");
+            var corpses = FindObjectsOfType<CorpseLoot>();
+            foreach (var c in corpses)
+            {
+                if (c == null || !c.Lootable) continue;
+                if (Vector3.Distance(player.transform.position, c.transform.position) <= 3f)
+                {
+                    c.TryLoot();
+                    break;
+                }
+            }
+            _lootLevelGold1 = Inventory.Get("золото") - goldBefore;
+            CorpseLoot.DebugLootBounds(1, out _, out _lootLevelMaxGold1, out _lootLevelChance1);
+            Debug.Log($"[LootLevelTest][diag] lvl1: золото={_lootLevelGold1} (ожидание 5..{_lootLevelMaxGold1}), шанс={_lootLevelChance1:0.00}");
+
+            // Труп бандита 10 ур. в 2 м от героя
+            Vector3 pos10 = player.transform.position + Vector3.left * 2f;
+            CorpseLoot.DebugSpawnCorpse(10, pos10);
+            Debug.Log("[LootLevelTest] труп 10 ур. заспавнен");
+        }
+        else if (_lootLevelStep == 2 && _t >= 6f)
+        {
+            _lootLevelStep = 3;
+            var player = GameObject.Find("Player");
+            if (player == null) return;
+
+            // Обыскать труп 10 ур.: золото в границах 5..28
+            int goldBefore = Inventory.Get("золото");
+            var corpses = FindObjectsOfType<CorpseLoot>();
+            foreach (var c in corpses)
+            {
+                if (c == null || !c.Lootable) continue;
+                if (Vector3.Distance(player.transform.position, c.transform.position) <= 3f)
+                {
+                    c.TryLoot();
+                    break;
+                }
+            }
+            _lootLevelGold10 = Inventory.Get("золото") - goldBefore;
+            CorpseLoot.DebugLootBounds(10, out _, out _lootLevelMaxGold10, out _lootLevelChance10);
+
+            // Критерии: золото lvl1 в 5..10, lvl10 в 5..28, шанс lvl10 > lvl1
+            bool gold1Ok = _lootLevelGold1 >= 5 && _lootLevelGold1 <= _lootLevelMaxGold1;
+            bool gold10Ok = _lootLevelGold10 >= 5 && _lootLevelGold10 <= _lootLevelMaxGold10;
+            bool chanceOk = _lootLevelChance10 > _lootLevelChance1;
+            bool ok = gold1Ok && gold10Ok && chanceOk;
+            Debug.Log($"[LootLevelTest] lvl1_золото={_lootLevelGold1} (5..{_lootLevelMaxGold1}), lvl10_золото={_lootLevelGold10} (5..{_lootLevelMaxGold10}), шанс {_lootLevelChance1:0.00}/{_lootLevelChance10:0.00}, ok={ok}");
+        }
+    }
+
+    // B-87: состояние теста паники стада (-herdalarmtest)
+    private List<WildBeast> _herdAlarmBeasts;
+    private List<Vector3> _herdAlarmStartPos;
+    private float _herdAlarmHitAt;
+    private int _herdAlarmFled, _herdAlarmMoved;
+    private bool _herdAlarmFleeEnded;
+
+    /// <summary>
+    /// B-87: паника стада — удар по одному зверю поднимает всех соседей. Шаги: 2 с —
+    /// заспавнить стадо из 3 зверей вокруг героя, ударить одного TakeDamage(5); 3.5 с —
+    /// у остальных IsFleeing и смещение > 1 м; 9 с — бегство завершено; сводка.
+    /// </summary>
+    private void HerdAlarmTick()
+    {
+        if (_herdAlarmStep == 0 && _t >= 2f)
+        {
+            _herdAlarmStep = 1;
+            _herdAlarmBeasts = WildHerd.DebugSpawnHerdNearHero(3);
+            if (_herdAlarmBeasts == null || _herdAlarmBeasts.Count != 3)
+            {
+                Debug.Log("[HerdAlarmTest] не удалось заспавнить стадо — ok=False");
+                return;
+            }
+            _herdAlarmStartPos = new List<Vector3>();
+            foreach (var b in _herdAlarmBeasts)
+                _herdAlarmStartPos.Add(b.transform.position);
+            _herdAlarmHitAt = _t;
+            _herdAlarmBeasts[0].TakeDamage(5); // удар по одному зверю (не смертельный: 40 HP)
+            Debug.Log("[HerdAlarmTest] стадо 3 зверя заспавнено, удар TakeDamage(5) по одному");
+        }
+        else if (_herdAlarmStep == 1 && _t >= 3.5f)
+        {
+            _herdAlarmStep = 2;
+            // Остальные (1 и 2) в бегстве и сместились > 1 м
+            _herdAlarmFled = 0;
+            _herdAlarmMoved = 0;
+            for (int i = 1; i < _herdAlarmBeasts.Count; i++)
+            {
+                var b = _herdAlarmBeasts[i];
+                if (b == null) continue;
+                if (b.IsFleeing) _herdAlarmFled++;
+                if (Vector3.Distance(b.transform.position, _herdAlarmStartPos[i]) > 1f) _herdAlarmMoved++;
+            }
+            Debug.Log($"[HerdAlarmTest][diag] через 1.5 с: убежали={_herdAlarmFled}, сместились={_herdAlarmMoved}");
+        }
+        else if (_herdAlarmStep == 2 && _t >= 9f)
+        {
+            _herdAlarmStep = 3;
+            // Бегство завершено: никто из стада не в бегстве
+            _herdAlarmFleeEnded = true;
+            foreach (var b in _herdAlarmBeasts)
+                if (b != null && b.IsFleeing) { _herdAlarmFleeEnded = false; break; }
+            bool ok = _herdAlarmFled == 2 && _herdAlarmMoved == 2 && _herdAlarmFleeEnded;
+            Debug.Log($"[HerdAlarmTest] зверей=3, убежали={_herdAlarmFled}, дистанция_выросла={(_herdAlarmMoved == 2 ? "да" : "нет")}, бег_завершён={(_herdAlarmFleeEnded ? "да" : "нет")}, ok={ok}");
+        }
+    }
+
+    // B-88: состояние теста убийства нейтрала (-neutralcrimetest)
+    private int _neutralCrimeR0, _neutralCrimeAfter, _neutralCrimeAfterCompanion;
+    private bool _neutralCrimeCompanionSpawned;
+
+    /// <summary>
+    /// B-88: убийство нейтрала — преступление. Шаги: 2 с — записать R0, заспавнить
+    /// нейтрального горожанина в 4 м и убить (killedByPlayer=true); 4 с — репутация == R0−2,
+    /// заспавнить нейтрального спутника и убить его; 6 с — репутация не изменилась; сводка.
+    /// </summary>
+    private void NeutralCrimeTick()
+    {
+        if (_neutralCrimeStep == 0 && _t >= 2f)
+        {
+            _neutralCrimeStep = 1;
+            _neutralCrimeR0 = Reputation.Get(Faction.Neutral);
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[NeutralCrimeTest] нет игрока — ok=False"); return; }
+
+            // Нейтральный горожанин в 4 м, убит игроком
+            Bandit.ForceNextFaction(Faction.Neutral);
+            Bandit.ForceNextLevel(1);
+            var go = new GameObject("NeutralCrimeCitizen");
+            go.transform.position = player.transform.position + Vector3.right * 4f;
+            var wg = WorldGenerator.Instance;
+            if (wg != null)
+            {
+                float y = wg.GetHeight(go.transform.position.x, go.transform.position.z);
+                go.transform.position = new Vector3(go.transform.position.x, y, go.transform.position.z);
+            }
+            var citizen = go.AddComponent<Bandit>();
+            citizen.SetHostile(false);
+            citizen.TakeDamage(99999f, player.transform.position, true);
+            Debug.Log($"[NeutralCrimeTest] нейтрал убит (killedByPlayer=true), R0={_neutralCrimeR0}");
+        }
+        else if (_neutralCrimeStep == 1 && _t >= 4f)
+        {
+            _neutralCrimeStep = 2;
+            _neutralCrimeAfter = Reputation.Get(Faction.Neutral);
+            Debug.Log($"[NeutralCrimeTest][diag] после убийства нейтрала: репутация {_neutralCrimeR0}->{_neutralCrimeAfter} (ожидание {_neutralCrimeR0 - 2})");
+
+            // Нейтральный спутник — убийство не штрафуется
+            _neutralCrimeCompanionSpawned = false;
+            var player = GameObject.Find("Player");
+            if (player != null)
+            {
+                Bandit.ForceNextFaction(Faction.Neutral);
+                Bandit.ForceNextLevel(1);
+                var go = new GameObject("NeutralCrimeCompanion");
+                go.transform.position = player.transform.position + Vector3.left * 3f;
+                var companion = go.AddComponent<Bandit>();
+                companion.SetHostile(false);
+                companion.SetCompanion(true);
+                companion.TakeDamage(99999f, player.transform.position, true);
+                _neutralCrimeCompanionSpawned = true;
+                Debug.Log("[NeutralCrimeTest] нейтральный спутник убит (killedByPlayer=true) — штрафа нет");
+            }
+        }
+        else if (_neutralCrimeStep == 2 && _t >= 6f)
+        {
+            _neutralCrimeStep = 3;
+            _neutralCrimeAfterCompanion = Reputation.Get(Faction.Neutral);
+            bool repOk = _neutralCrimeAfter == _neutralCrimeR0 - 2;
+            bool companionOk = _neutralCrimeAfterCompanion == _neutralCrimeAfter;
+            bool ok = repOk && companionOk && _neutralCrimeCompanionSpawned;
+            Debug.Log($"[NeutralCrimeTest] репутация {_neutralCrimeR0}->{_neutralCrimeAfter}, спутник_без_штрафа={(_neutralCrimeAfterCompanion == _neutralCrimeAfter ? "да" : "нет")}, ok={ok}");
+        }
+    }
+
+    // B-89: состояние теста ночного дозорного каравана (-caravanwatchtest)
+    private int _cwWatchmen, _cwTorch, _cwOnPost, _cwOnPostInit;
+    private bool _cwAlarm, _cwMorningTorchOff;
+
+    /// <summary>
+    /// B-89: ночной дозорный каравана. Шаги: 2 с — заспавнить караван, эмулировать ночь
+    /// (_timeOfDay=22); 6 с — дозорный есть, с факелом и на посту (принудительная цель у
+    /// костра), затем заспавнить враждебного бандита в 10 м от участника; 9 с — тревога
+    /// поднята (все сняли принудительные цели), эмулировать утро (_timeOfDay=8); 13 с —
+    /// факел дозорного погас; сводка.
+    /// </summary>
+    private void CaravanWatchTick()
+    {
+        if (_caravanWatchStep == 0 && _t >= 2f)
+        {
+            _caravanWatchStep = 1;
+            Caravan.SpawnAll(1);
+            SetTimeOfDay(22f);
+            Debug.Log("[CaravanWatchTest] караван заспавнен, эмулирую ночь (_timeOfDay=22)");
+        }
+        else if (_caravanWatchStep == 1 && _t >= 6f)
+        {
+            _caravanWatchStep = 2;
+            Caravan.DebugWatchmanSnapshot(out _cwWatchmen, out _cwTorch, out _cwOnPost);
+            _cwOnPostInit = _cwOnPost;
+            Debug.Log($"[CaravanWatchTest][diag] дозорных={_cwWatchmen}, с_факелом={_cwTorch}, на_посту={_cwOnPost}");
+            // Враждебный бандит в 10 м от первого живого участника каравана
+            SpawnHostileNearCaravan(10f);
+            Debug.Log("[CaravanWatchTest] враждебный бандит заспавнен в 10 м от каравана");
+        }
+        else if (_caravanWatchStep == 2 && _t >= 9f)
+        {
+            _caravanWatchStep = 3;
+            // Тревога поднята: группа с врагом встала — число дозорных на посту уменьшилось
+            int watchmen, torch, onPost;
+            Caravan.DebugWatchmanSnapshot(out watchmen, out torch, out onPost);
+            _cwAlarm = onPost < _cwOnPostInit;
+            Debug.Log($"[CaravanWatchTest][diag] после врага: на_посту={onPost} (до врага {_cwOnPostInit} — ожидалось меньше: тревога)");
+            SetTimeOfDay(8f);
+            Debug.Log("[CaravanWatchTest] эмулирую утро (_timeOfDay=8)");
+        }
+        else if (_caravanWatchStep == 3 && _t >= 13f)
+        {
+            _caravanWatchStep = 4;
+            int watchmen, torch, onPost;
+            Caravan.DebugWatchmanSnapshot(out watchmen, out torch, out onPost);
+            _cwMorningTorchOff = torch == 0;
+            bool ok = _cwWatchmen >= 1 && _cwTorch == _cwWatchmen && _cwAlarm && _cwMorningTorchOff;
+            Debug.Log($"[CaravanWatchTest] дозорный={(_cwWatchmen >= 1 ? "да" : "нет")}, торч={(_cwTorch == _cwWatchmen && _cwWatchmen >= 1 ? "да" : "нет")}, тревога_поднята={(_cwAlarm ? "да" : "нет")}, утром_факел_погас={(_cwMorningTorchOff ? "да" : "нет")}, ok={ok}");
+        }
+    }
+
+    /// <summary>B-89: заспавнить враждебного бандита в dist метрах от первого живого участника каравана на привале.</summary>
+    private static void SpawnHostileNearCaravan(float dist)
+    {
+        Vector3 memberPos;
+        if (!Caravan.DebugTryRestingMemberPos(out memberPos)) return;
+        Bandit.ForceNextFaction(Faction.Dustmen);
+        Bandit.ForceNextLevel(1);
+        var go = new GameObject("CaravanWatchEnemy");
+        go.transform.position = memberPos + Vector3.right * dist;
+        var bandit = go.AddComponent<Bandit>();
+        bandit.SetHostile(true);
     }
 
     /// <summary>

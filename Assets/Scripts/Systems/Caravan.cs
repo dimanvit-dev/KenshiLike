@@ -18,6 +18,8 @@ public class Caravan : MonoBehaviour
         public readonly Dictionary<Bandit, float> lastHealth = new Dictionary<Bandit, float>(); // B-62: HP участников для детекта боя
         public GameObject campfire;   // B-65: костёр на ночном привале (гаснет утром)
         public Vector3 campfirePos;   // B-65: позиция костра (Torch.RegisterFire/UnregisterFire)
+        public Bandit watchman;       // B-89: ночной дозорный (один охранник, не лидер-торговец)
+        public float lastWatchAlarm;  // B-89: кулдаун тревоги дозорного (10 с)
     }
 
     private static readonly List<Group> _groups = new List<Group>();
@@ -147,10 +149,31 @@ public class Caravan : MonoBehaviour
                     group.campfirePos = group.campfire.transform.position;
                     Torch.RegisterFire(group.campfirePos);
                 }
+
+                // B-89: ночной дозорный — один живой охранник (не лидер-торговец) встаёт
+                // в 2–3 м от костра с факелом; если охранников нет — дозорного нет
+                group.watchman = PickWatchman(group);
+                if (group.watchman != null)
+                {
+                    group.lastWatchAlarm = -100f; // B-89: первая тревога разрешена сразу
+                    Vector3 wdir = group.watchman.transform.position - campPos;
+                    wdir.y = 0f;
+                    if (wdir.sqrMagnitude < 0.01f) wdir = Vector3.right;
+                    Vector3 spot = campPos + wdir.normalized * 2.5f;
+                    group.watchman.SetForcedTarget(spot);
+                    group.watchman.SetTorch(true);
+                    Debug.Log("[Caravan] ночной дозорный заступил на пост (факел)");
+                }
             }
             else if (!rest && group.nightRest)
             {
                 group.nightRest = false;
+                // B-89: утром факел дозорного гаснет, дозорный возвращается в строй
+                if (group.watchman != null)
+                {
+                    if (group.watchman != null && !group.watchman.IsDead) group.watchman.SetTorch(false);
+                    group.watchman = null;
+                }
                 // B-65: утром костёр гаснет — снимаем регистрацию огня (без утечек)
                 if (group.campfire != null)
                 {
@@ -159,6 +182,23 @@ public class Caravan : MonoBehaviour
                     group.campfire = null;
                 }
                 Debug.Log("[Caravan] утро: караван продолжил путь");
+            }
+
+            // B-89: тревога дозорного — враждебный враг в 15 м от участников/костра
+            // поднимает всю группу (все снимают привал: SetForcedTarget(null), обычный ИИ)
+            if (group.nightRest && group.watchman != null && !group.watchman.IsDead)
+            {
+                float hostileDist = NearestHostileDist(group, 15f);
+                if (hostileDist >= 0f && Time.time - group.lastWatchAlarm >= 10f)
+                {
+                    group.lastWatchAlarm = Time.time;
+                    foreach (var m in group.members)
+                        if (m != null && !m.IsDead) m.SetForcedTarget(null);
+                    var player = GameObject.Find("Player");
+                    if (player != null && Vector3.Distance(player.transform.position, group.campfirePos) <= 40f)
+                        ControlsHint.Notice("Ночной дозор каравана поднял тревогу");
+                    Debug.Log($"[Caravan] тревога дозорного: враг в {hostileDist:0} м");
+                }
             }
 
             if (group.nightRest) continue; // B-62: ночью караван стоит — к waypoint не ведём
@@ -354,7 +394,8 @@ public class Caravan : MonoBehaviour
         Debug.Log($"[Caravan] маршрут отмечен: ({target.x:0},{target.z:0}), {dist:0} м");
     }
 
-    /// <summary>B-62: диагностика для -caravannighttest — живые члены караванов и стоящие (без принудительной цели).</summary>
+    /// <summary>B-62: диагностика для -caravannighttest — живые члены караванов и стоящие (без принудительной цели).
+    /// B-89: ночной дозорный не считается «ходящим» — он законно стоит на посту (принудительная цель).</summary>
     public static void DebugNightSnapshot(out int living, out int standing)
     {
         living = 0;
@@ -365,7 +406,81 @@ public class Caravan : MonoBehaviour
                 if (m == null || m.IsDead) continue;
                 living++;
                 if (!m.HasForcedTarget) standing++;
+                else if (group.watchman != null && m == group.watchman) standing++; // B-89: дозорный на посту — «стоит»
             }
+    }
+
+    /// <summary>
+    /// B-89: выбрать дозорного — первый живой участник группы без Trader (не лидер-торговец).
+    /// Если охранников в группе нет — null (привал без дозорного).
+    /// </summary>
+    private static Bandit PickWatchman(Group group)
+    {
+        foreach (var m in group.members)
+        {
+            if (m == null || m.IsDead) continue;
+            if (m.GetComponent<Trader>() != null) continue; // лидер-торговец не стоит в дозоре
+            return m;
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// B-89: дистанция до ближайшего враждебного врага (бандит Hostile, волк, робот)
+    /// от любого живого участника группы; −1 если ближе maxDist никого нет.
+    /// </summary>
+    private static float NearestHostileDist(Group group, float maxDist)
+    {
+        // Робертов мало — один FindObjectsOfType на вызов
+        var robots = FindObjectsOfType<Robot>();
+        float best = float.MaxValue;
+        foreach (var m in group.members)
+        {
+            if (m == null || m.IsDead) continue;
+            Vector3 mp = m.transform.position;
+            foreach (var b in Bandit.All)
+            {
+                if (b == null || b.IsDead || !b.Hostile) continue;
+                float d = HorizontalDistance(b.transform.position, mp);
+                if (d < best) best = d;
+            }
+            foreach (var w in Wolf.All)
+            {
+                if (w == null || w.IsDead) continue;
+                float d = HorizontalDistance(w.transform.position, mp);
+                if (d < best) best = d;
+            }
+            foreach (var r in robots)
+            {
+                if (r == null || r.IsDead) continue;
+                float d = HorizontalDistance(r.transform.position, mp);
+                if (d < best) best = d;
+            }
+        }
+        return best <= maxDist ? best : -1f;
+    }
+
+    private static float HorizontalDistance(Vector3 a, Vector3 b)
+    {
+        float dx = a.x - b.x, dz = a.z - b.z;
+        return Mathf.Sqrt(dx * dx + dz * dz);
+    }
+
+    /// <summary>B-89: диагностика для -caravanwatchtest — дозорные всех караванов:
+    /// живые дозорные, из них с факелом и с принудительной целью (на посту).</summary>
+    public static void DebugWatchmanSnapshot(out int watchmen, out int withTorch, out int onPost)
+    {
+        watchmen = 0;
+        withTorch = 0;
+        onPost = 0;
+        foreach (var group in _groups)
+        {
+            var w = group.watchman;
+            if (w == null || w.IsDead) continue;
+            watchmen++;
+            if (w.HasTorch) withTorch++;
+            if (w.HasForcedTarget) onPost++;
+        }
     }
 
     /// <summary>B-64: F у ночного привала каравана — обработчик клавиши (проверяется каждый кадр).</summary>
