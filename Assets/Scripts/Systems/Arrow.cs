@@ -3,16 +3,21 @@ using UnityEngine;
 
 /// <summary>
 /// B-8: Процедурная стрела — тонкий цилиндр + оперение.
-/// Лети 14 м/с, живёт 3 с, при попадании в игрока (радиус ~0.8 м) — SwordCombat.TakeDamage,
-/// при попадании в землю — исчезает. Не более 12 стрел в воздухе одновременно.
+/// Лети 14 м/с, живёт 3 с, при попадании в игрока (радиус ~0.8 м) — SwordCombat.TakeDamage.
+/// B-82: при попадании в землю стрела втыкается (останавливается, торцом в грунт) и остаётся
+/// видимой 8 с; при попадании в игрока — прикрепляется к игроку на 4 с, затем исчезает.
+/// В воздухе не более 12 стрел одновременно; воткнутых — не более 12 (старые исчезают первыми).
 /// </summary>
 public class Arrow : MonoBehaviour
 {
     private static readonly List<Arrow> _active = new List<Arrow>();
+    private static readonly List<Arrow> _stuckList = new List<Arrow>(); // B-82: воткнутые стрелы (порядок = порядок втыкания)
     private const int MaxArrows = 12;
+    private const int MaxStuck = 12; // B-82: лимит воткнутых стрел (старые исчезают первыми)
 
     private float _life = 3f;
     private float _speed = 14f;
+    private float _stuckTime = -1f; // B-82: >= 0 — стрела воткнута (отсчёт до исчезновения)
     private SwordCombat _playerCombat;
     private Transform _player;
     private GameObject _source; // источник урона (для парирования)
@@ -22,9 +27,11 @@ public class Arrow : MonoBehaviour
     /// </summary>
     public static void Fire(Vector3 pos, Vector3 dir, GameObject source)
     {
-        // Ограничение: не более MaxArrows стрел одновременно
+        // Ограничение: не более MaxArrows стрел В ВОЗДУХЕ одновременно (B-82: воткнутые не считаются)
         _active.RemoveAll(a => a == null || a._life <= 0f);
-        if (_active.Count >= MaxArrows) return;
+        int inFlight = 0;
+        foreach (var a in _active) if (a != null && a._stuckTime < 0f) inFlight++;
+        if (inFlight >= MaxArrows) return;
 
         var go = new GameObject("Arrow");
         go.transform.position = pos;
@@ -78,6 +85,14 @@ public class Arrow : MonoBehaviour
 
     private void Update()
     {
+        // B-82: воткнутая стрела — не летит, не наносит урона, исчезает по отсчёту
+        if (_stuckTime >= 0f)
+        {
+            _stuckTime -= Time.deltaTime;
+            if (_stuckTime <= 0f) Destroy(gameObject);
+            return;
+        }
+
         _life -= Time.deltaTime;
         if (_life <= 0f)
         {
@@ -109,7 +124,7 @@ public class Arrow : MonoBehaviour
                     _playerCombat.TakeDamage(damage, _source);
                 }
                 WorldSoundsManager.PlayArrowHit(transform.position); // B-71: глухой удар стрелы
-                Destroy(gameObject);
+                AttachToPlayer(); // B-82: стрела прикрепляется к игроку на 4 с, затем исчезает
                 return;
             }
         }
@@ -121,8 +136,8 @@ public class Arrow : MonoBehaviour
             float groundY = wg.GetHeight(transform.position.x, transform.position.z);
             if (transform.position.y <= groundY)
             {
-                // Стрела вонзилась в землю — исчезает
-                Destroy(gameObject);
+                // B-82: стрела втыкается в землю (останавливается, торцом в грунт), исчезает через 8 с
+                StickInGround(8f, groundY);
                 return;
             }
         }
@@ -131,6 +146,57 @@ public class Arrow : MonoBehaviour
     private void OnDestroy()
     {
         _active.Remove(this);
+        _stuckList.Remove(this); // B-82
+    }
+
+    /// <summary>B-82: сколько стрел сейчас воткнуто (в земле или прикреплено к игроку).</summary>
+    public static int StuckCount
+    {
+        get
+        {
+            _stuckList.RemoveAll(a => a == null);
+            return _stuckList.Count;
+        }
+    }
+
+    /// <summary>B-82: уничтожить все воткнутые стрелы (для самопроверки -arrowsticktest).</summary>
+    public static void DebugClearStuck()
+    {
+        foreach (var a in _stuckList)
+            if (a != null) Destroy(a.gameObject);
+        _stuckList.Clear();
+    }
+
+    /// <summary>B-82: стрела втыкается в землю — остановка, торец утоплен чуть ниже поверхности,
+    /// исчезновение через seconds; лимит MaxStuck (старые исчезают первыми).</summary>
+    private void StickInGround(float seconds, float groundY)
+    {
+        if (_stuckTime >= 0f) return;
+        _stuckTime = seconds;
+        Vector3 p = transform.position;
+        transform.position = new Vector3(p.x, groundY - 0.05f, p.z); // торец в грунт
+        RegisterStuck();
+    }
+
+    /// <summary>B-82: стрела прикрепляется к игроку — движется вместе с ним, исчезает через 4 с.</summary>
+    private void AttachToPlayer()
+    {
+        if (_stuckTime >= 0f) return;
+        _stuckTime = 4f;
+        if (_player != null) transform.SetParent(_player, true); // worldPositionStays: точка попадания сохраняется
+        RegisterStuck();
+    }
+
+    /// <summary>B-82: учёт воткнутой стрелы и лимит (старые исчезают первыми).</summary>
+    private void RegisterStuck()
+    {
+        _stuckList.Add(this);
+        while (_stuckList.Count > MaxStuck)
+        {
+            var oldest = _stuckList[0];
+            _stuckList.RemoveAt(0);
+            if (oldest != null) Destroy(oldest.gameObject);
+        }
     }
 
     private static int GetArcherLevel(GameObject source)
