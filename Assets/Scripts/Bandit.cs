@@ -1284,7 +1284,11 @@ public class Bandit : MonoBehaviour
 
             if (killedByPlayer)
             {
-                Reputation.OnBanditKilled(_faction, !Hostile);
+                // B-88: убийство нейтрала — преступление (−2 в Reputation.OnBanditKilled);
+                // спутники и бывшие пленные не штрафуются
+                bool exemptNeutralCrime = _faction == Faction.Neutral && (_isCompanion || _exPrisoner);
+                if (!exemptNeutralCrime)
+                    Reputation.OnBanditKilled(_faction, !Hostile);
                 if (Hostile)
                 {
                     GameProgress.OnBanditKilled();

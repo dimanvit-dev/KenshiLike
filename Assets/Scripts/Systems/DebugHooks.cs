@@ -63,9 +63,9 @@ using System.Collections.Generic;
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _stopRest, _orders, _companionHeal, _cityTorch, _nightWolfSafe, _arrowStick, _companionAid, _lootLevel, _herdAlarm, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _stopRest, _orders, _companionHeal, _cityTorch, _nightWolfSafe, _arrowStick, _companionAid, _lootLevel, _herdAlarm, _neutralCrime, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _stopRestStep, _ordersStep, _companionHealStep, _cityTorchStep, _nightWolfSafeStep, _arrowStickStep, _companionAidStep, _lootLevelStep, _herdAlarmStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _stopRestStep, _ordersStep, _companionHealStep, _cityTorchStep, _nightWolfSafeStep, _arrowStickStep, _companionAidStep, _lootLevelStep, _herdAlarmStep, _neutralCrimeStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep;
     private int _raidHelpRepBefore; // B-56: суммарная репутация до налёта (-raidhelptest)
     private float _banditSwingHpBefore;   // B-72: HP игрока до замаха бандита (-banditswingtest)
     private float _banditSwingHpAfter;    // B-72: HP игрока после фазы прохода
@@ -172,6 +172,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-companionaidtest") _companionAid = true;
             else if (arg == "-lootleveltest") _lootLevel = true;
             else if (arg == "-herdalarmtest") _herdAlarm = true;
+            else if (arg == "-neutralcrimetest") _neutralCrime = true;
             else if (arg == "-oretest") _ore = true;
             else if (arg == "-foragetest") _forage = true;
             else if (arg == "-stoprttest") _stopRt = true;
@@ -184,7 +185,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-raidhelptest") _raidHelp = true;
             else if (arg == "-pilgrimmaptest") _pilgrimMap = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_stopRest && !_orders && !_companionHeal && !_cityTorch && !_nightWolfSafe && !_arrowStick && !_companionAid && !_lootLevel && !_herdAlarm && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_stopRest && !_orders && !_companionHeal && !_cityTorch && !_nightWolfSafe && !_arrowStick && !_companionAid && !_lootLevel && !_herdAlarm && !_neutralCrime && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -300,6 +301,7 @@ public class DebugHooks : MonoBehaviour
         if (_companionAid) CompanionAidTick();
         if (_lootLevel) LootLevelTick();
         if (_herdAlarm) HerdAlarmTick();
+        if (_neutralCrime) NeutralCrimeTick();
         if (_ore) OreTick();
         if (_forage) ForageTick();
         if (_stopRt) StopRTTick();
@@ -2314,6 +2316,74 @@ public class DebugHooks : MonoBehaviour
                 if (b != null && b.IsFleeing) { _herdAlarmFleeEnded = false; break; }
             bool ok = _herdAlarmFled == 2 && _herdAlarmMoved == 2 && _herdAlarmFleeEnded;
             Debug.Log($"[HerdAlarmTest] зверей=3, убежали={_herdAlarmFled}, дистанция_выросла={(_herdAlarmMoved == 2 ? "да" : "нет")}, бег_завершён={(_herdAlarmFleeEnded ? "да" : "нет")}, ok={ok}");
+        }
+    }
+
+    // B-88: состояние теста убийства нейтрала (-neutralcrimetest)
+    private int _neutralCrimeR0, _neutralCrimeAfter, _neutralCrimeAfterCompanion;
+    private bool _neutralCrimeCompanionSpawned;
+
+    /// <summary>
+    /// B-88: убийство нейтрала — преступление. Шаги: 2 с — записать R0, заспавнить
+    /// нейтрального горожанина в 4 м и убить (killedByPlayer=true); 4 с — репутация == R0−2,
+    /// заспавнить нейтрального спутника и убить его; 6 с — репутация не изменилась; сводка.
+    /// </summary>
+    private void NeutralCrimeTick()
+    {
+        if (_neutralCrimeStep == 0 && _t >= 2f)
+        {
+            _neutralCrimeStep = 1;
+            _neutralCrimeR0 = Reputation.Get(Faction.Neutral);
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[NeutralCrimeTest] нет игрока — ok=False"); return; }
+
+            // Нейтральный горожанин в 4 м, убит игроком
+            Bandit.ForceNextFaction(Faction.Neutral);
+            Bandit.ForceNextLevel(1);
+            var go = new GameObject("NeutralCrimeCitizen");
+            go.transform.position = player.transform.position + Vector3.right * 4f;
+            var wg = WorldGenerator.Instance;
+            if (wg != null)
+            {
+                float y = wg.GetHeight(go.transform.position.x, go.transform.position.z);
+                go.transform.position = new Vector3(go.transform.position.x, y, go.transform.position.z);
+            }
+            var citizen = go.AddComponent<Bandit>();
+            citizen.SetHostile(false);
+            citizen.TakeDamage(99999f, player.transform.position, true);
+            Debug.Log($"[NeutralCrimeTest] нейтрал убит (killedByPlayer=true), R0={_neutralCrimeR0}");
+        }
+        else if (_neutralCrimeStep == 1 && _t >= 4f)
+        {
+            _neutralCrimeStep = 2;
+            _neutralCrimeAfter = Reputation.Get(Faction.Neutral);
+            Debug.Log($"[NeutralCrimeTest][diag] после убийства нейтрала: репутация {_neutralCrimeR0}->{_neutralCrimeAfter} (ожидание {_neutralCrimeR0 - 2})");
+
+            // Нейтральный спутник — убийство не штрафуется
+            _neutralCrimeCompanionSpawned = false;
+            var player = GameObject.Find("Player");
+            if (player != null)
+            {
+                Bandit.ForceNextFaction(Faction.Neutral);
+                Bandit.ForceNextLevel(1);
+                var go = new GameObject("NeutralCrimeCompanion");
+                go.transform.position = player.transform.position + Vector3.left * 3f;
+                var companion = go.AddComponent<Bandit>();
+                companion.SetHostile(false);
+                companion.SetCompanion(true);
+                companion.TakeDamage(99999f, player.transform.position, true);
+                _neutralCrimeCompanionSpawned = true;
+                Debug.Log("[NeutralCrimeTest] нейтральный спутник убит (killedByPlayer=true) — штрафа нет");
+            }
+        }
+        else if (_neutralCrimeStep == 2 && _t >= 6f)
+        {
+            _neutralCrimeStep = 3;
+            _neutralCrimeAfterCompanion = Reputation.Get(Faction.Neutral);
+            bool repOk = _neutralCrimeAfter == _neutralCrimeR0 - 2;
+            bool companionOk = _neutralCrimeAfterCompanion == _neutralCrimeAfter;
+            bool ok = repOk && companionOk && _neutralCrimeCompanionSpawned;
+            Debug.Log($"[NeutralCrimeTest] репутация {_neutralCrimeR0}->{_neutralCrimeAfter}, спутник_без_штрафа={(_neutralCrimeAfterCompanion == _neutralCrimeAfter ? "да" : "нет")}, ok={ok}");
         }
     }
 
