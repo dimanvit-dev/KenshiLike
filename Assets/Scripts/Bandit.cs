@@ -97,6 +97,36 @@ public class Bandit : MonoBehaviour
     public bool ExPrisoner => _exPrisoner;
     public void SetExPrisoner(bool on) { _exPrisoner = on; }
 
+    // T-015: именные наёмники с чертами характера — уникальные бойцы с прозвищем, чертой и своей ценой.
+    // Храбрец: HP×1.2, не убегает и не паникует. Жадина: дороже найм, но с шансом добыть доп. золото при убийстве.
+    // Снайпер: ×1.3 урона на дистанции. Цена найма индивидуальна (NamedPrice) и учитывается при найме по G.
+    public enum NamedTrait { None, Brave, Greedy, Sniper }
+    private NamedTrait _namedTrait = NamedTrait.None;
+    private string _namedTitle = "";   // прозвище/имя именного наёмника
+    private int _namedPrice;            // цена найма (0 — не именной наёмник)
+    public NamedTrait Trait => _namedTrait;
+    public string NamedTitle => _namedTitle;
+    public int NamedPrice => _namedPrice;
+    public bool IsNamed => _namedTrait != NamedTrait.None;
+    /// <summary>T-015: храбрец не убегает (B-66) и не паникует (T-013) — сражается до смерти.</summary>
+    public bool BraveImmune => _namedTrait == NamedTrait.Brave;
+    // следующий спавн — именной наёмник с указанной чертой (для теста/спавна); читается в Awake (HP×1.2 у храбреца)
+    private static NamedTrait _forcedNamedTrait = NamedTrait.None;
+    public static void ForceNextNamedTrait(NamedTrait t) { _forcedNamedTrait = t; }
+    /// <summary>T-015: задать прозвание и цену найма (вызывается после AddComponent).</summary>
+    public void SetNamedMeta(string title, int price) { _namedTitle = title; _namedPrice = price; }
+    /// <summary>T-015: русское название черты характера.</summary>
+    public static string TraitRus(NamedTrait t)
+    {
+        switch (t)
+        {
+            case NamedTrait.Brave: return "храбрец";
+            case NamedTrait.Greedy: return "жадина";
+            case NamedTrait.Sniper: return "снайпер";
+            default: return "";
+        }
+    }
+
     // B-31: публичный сеттер уровня (для освобождённого пленника: уровень = тир лагеря + 1)
     public void SetLevel(int level) { Level = level; }
 
@@ -111,11 +141,13 @@ public class Bandit : MonoBehaviour
             Debug.Log($"[Prisoner] освобождённый пленник нанят бесплатно, уровень={Level}");
             return true;
         }
-        if (Inventory.Get("золото") >= 50)
+        // T-015: именной наёмник — своя цена; обычный — 50 золота
+        int cost = _namedPrice > 0 ? _namedPrice : 50;
+        if (Inventory.Get("золото") >= cost)
         {
-            Inventory.Remove("золото", 50);
+            Inventory.Remove("золото", cost);
             SetCompanion(true);
-            Debug.Log($"[Recruit] наёмник нанят, уровень={Level}, -50 золота");
+            Debug.Log($"[Recruit] {(IsNamed ? $"{_namedTitle} ({TraitRus(_namedTrait)})" : "наёмник")} нанят, уровень={Level}, -{cost} золота");
             return true;
         }
         return false;
@@ -245,9 +277,11 @@ public class Bandit : MonoBehaviour
         if (_forcedShieldbearer) { _forcedShieldbearer = false; _isShieldbearer = true; }
         if (_forcedTwoHander) { _forcedTwoHander = false; _isTwoHander = true; }
         if (_forcedSergeant) { _forcedSergeant = false; _isSergeant = true; }
+        if (_forcedNamedTrait != NamedTrait.None) { _namedTrait = _forcedNamedTrait; _forcedNamedTrait = NamedTrait.None; } // T-015
         _bossWeaponId = Level >= 7 ? "naginata" : Level >= 4 ? "katana" : "wakizashi";
         float hpMul = _isChieftain ? 1.6f : (_isBoss ? 1.5f : 1f);
         if (_isShieldbearer) hpMul *= 1.3f; // T-010: щитоносец живуче
+        if (_namedTrait == NamedTrait.Brave) hpMul *= 1.2f; // T-015: храбрец живуче
         if (_demoralized) hpMul *= DemoralizedMul;
         _healthMax = (40f + 20f * Level) * hpMul;
 
@@ -832,7 +866,7 @@ public class Bandit : MonoBehaviour
         // B-66: раненый бандит убегает из боя — HP < 18% (не главарь/босс), герой в 10 м, кулдаун 30 с:
         // 12 с убегает от героя (к точке в 18 м от него), не бьёт; потом возвращается к обычному поведению
         bool fleeing = false;
-        if (!_isBoss && !_isChieftain && _healthMax > 0f && _health > 0f &&
+        if (!_isBoss && !_isChieftain && !BraveImmune && _healthMax > 0f && _health > 0f &&
             _health < 0.18f * _healthMax && distToPlayer <= 10f && Time.time >= _fleeCooldownUntil)
         {
             _fleeUntil = Time.time + 12f;
@@ -843,7 +877,7 @@ public class Bandit : MonoBehaviour
 
         // T-013: паника фракции — бандиты дрожат (×0.8 урон через Morale.PanicDamageMul в PowerMul)
         // и бегут от героя (как B-66, но без условия HP: любой боец фракции в панике)
-        if (Morale.IsPanicked(_faction) && !_isBoss && !_isChieftain && _healthMax > 0f && _health > 0f &&
+        if (Morale.IsPanicked(_faction) && !_isBoss && !_isChieftain && !BraveImmune && _healthMax > 0f && _health > 0f &&
             distToPlayer <= 12f && Time.time >= _fleeCooldownUntil)
         {
             _fleeUntil = Mathf.Max(_fleeUntil, Time.time + 8f); // паника: 8 с бегства
@@ -921,16 +955,23 @@ public class Bandit : MonoBehaviour
                     GameAudio.PlayAt(transform.position, GameAudio.Hit, 0.5f, 1.0f);
                     Debug.Log($"[Prisoner] освобождённый пленник нанят бесплатно, уровень={Level}");
                 }
-                else if (Inventory.Get("золото") >= 50)
-                {
-                    Inventory.Remove("золото", 50);
-                    SetCompanion(true);
-                    ControlsHint.Notice("Наёмник нанят! (-50 золота)");
-                    GameAudio.PlayAt(transform.position, GameAudio.Hit, 0.5f, 1.0f);
-                }
                 else
                 {
-                    ControlsHint.Notice("Нужно 50 золота для найма");
+                    // T-015: именной наёмник — своя цена (учитывает черту и уровень); обычный наёмник — 50 золота
+                    int cost = _namedPrice > 0 ? _namedPrice : 50;
+                    if (Inventory.Get("золото") >= cost)
+                    {
+                        Inventory.Remove("золото", cost);
+                        SetCompanion(true);
+                        string who = !string.IsNullOrEmpty(_namedTitle) ? $"{_namedTitle} ({TraitRus(_namedTrait)})" : "Наёмник";
+                        ControlsHint.Notice($"{who} нанят! (-{cost} золота)");
+                        GameAudio.PlayAt(transform.position, GameAudio.Hit, 0.5f, 1.0f);
+                        Debug.Log($"[Recruit] {who} нанят, уровень={Level}, -{cost} золота");
+                    }
+                    else
+                    {
+                        ControlsHint.Notice($"Нужно {cost} золота для найма");
+                    }
                 }
             }
         }
@@ -1372,8 +1413,11 @@ public class Bandit : MonoBehaviour
 
     /// <summary>Множитель силы удара: оружие × деморализация (B-20: новичок сломленного лагеря бьёт на 20% слабее);
     /// T-010: двуручник ×1.4 (тяжёлый замах), щитоносец ×0.8 (бьёт щитом);
-    /// T-013: паника фракции ×0.8 (дрожат).</summary>
-    private float PowerMul => _weaponMul * (_demoralized ? DemoralizedMul : 1f) * RoleDamageMul * Morale.PanicDamageMul(_faction);
+    /// T-013: паника фракции ×0.8 (дрожат); T-015: снайпер ×1.3 (меткий выстрел).</summary>
+    private float PowerMul => _weaponMul * (_demoralized ? DemoralizedMul : 1f) * RoleDamageMul * TraitDamageMul * Morale.PanicDamageMul(_faction);
+
+    /// <summary>T-015: множитель урона черты: снайпер ×1.3 (меткий выстрел с дистанции), прочие 1.</summary>
+    private float TraitDamageMul => _namedTrait == NamedTrait.Sniper ? 1.3f : 1f;
 
     /// <summary>T-010: множитель урона роли: двуручник 1.4, щитоносец 0.8, прочие 1.</summary>
     private float RoleDamageMul => _isTwoHander ? 1.4f : (_isShieldbearer ? 0.8f : 1f);

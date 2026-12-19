@@ -47,19 +47,21 @@ public static class Companion
             if (c == null || c.IsDead) continue;
 
             int morale = GetMorale(c);
-            bool paidGold = Inventory.Get("золото") >= WageGold;
+            // T-015: жадина-спутник требует жалованье ×2 (жадность — хочет больше золота)
+            int wage = c.Trait == Bandit.NamedTrait.Greedy ? WageGold * 2 : WageGold;
+            bool paidGold = Inventory.Get("золото") >= wage;
             bool paidFood = Inventory.Get(WageFood) > 0;
 
             if (paidGold && paidFood)
             {
-                Inventory.Remove("золото", WageGold);
+                Inventory.Remove("золото", wage);
                 Inventory.Remove(WageFood, 1);
                 morale = Mathf.Min(100, morale + 10);
-                ControlsHint.Notice("Спутник получил жалованье: −15 золота, −1 сушёное мясо");
+                ControlsHint.Notice($"Спутник получил жалованье: −{wage} золота, −1 сушёное мясо");
             }
             else if (paidGold)
             {
-                Inventory.Remove("золото", WageGold);
+                Inventory.Remove("золото", wage);
                 morale -= 10;
                 ControlsHint.Notice("Спутник без еды: жалованье частично (мораль −10)");
             }

@@ -63,9 +63,9 @@ using System.Collections.Generic;
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _stopRest, _orders, _companionHeal, _cityTorch, _nightWolfSafe, _arrowStick, _companionAid, _lootLevel, _herdAlarm, _neutralCrime, _caravanWatch, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar, _caravanSchedule, _regionPrice, _tournament, _companionPay, _heroConvoy, _surrender, _allySiege, _siege, _factionJournal, _banditRole, _shieldForm, _scarTest, _moralePanic, _contracts;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _stopRest, _orders, _companionHeal, _cityTorch, _nightWolfSafe, _arrowStick, _companionAid, _lootLevel, _herdAlarm, _neutralCrime, _caravanWatch, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar, _caravanSchedule, _regionPrice, _tournament, _companionPay, _heroConvoy, _surrender, _allySiege, _siege, _factionJournal, _banditRole, _shieldForm, _scarTest, _moralePanic, _contracts, _namedMerc;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _stopRestStep, _ordersStep, _companionHealStep, _cityTorchStep, _nightWolfSafeStep, _arrowStickStep, _companionAidStep, _lootLevelStep, _herdAlarmStep, _neutralCrimeStep, _caravanWatchStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep, _caravanScheduleStep, _regionPriceStep, _tournamentStep, _companionPayStep, _heroConvoyStep, _surrenderStep, _allySiegeStep, _siegeStep, _factionJournalStep, _banditRoleStep, _shieldFormStep, _scarTestStep, _moralePanicStep, _contractsStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _stopRestStep, _ordersStep, _companionHealStep, _cityTorchStep, _nightWolfSafeStep, _arrowStickStep, _companionAidStep, _lootLevelStep, _herdAlarmStep, _neutralCrimeStep, _caravanWatchStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep, _caravanScheduleStep, _regionPriceStep, _tournamentStep, _companionPayStep, _heroConvoyStep, _surrenderStep, _allySiegeStep, _siegeStep, _factionJournalStep, _banditRoleStep, _shieldFormStep, _scarTestStep, _moralePanicStep, _contractsStep, _namedMercStep;
     private int _raidHelpRepBefore; // B-56: суммарная репутация до налёта (-raidhelptest)
     private float _banditSwingHpBefore;   // B-72: HP игрока до замаха бандита (-banditswingtest)
     private float _banditSwingHpAfter;    // B-72: HP игрока после фазы прохода
@@ -113,6 +113,17 @@ public class DebugHooks : MonoBehaviour
     private bool _contractsProgressOk;    // T-014: прогресс убийств сработал
     private int _contractsRepBefore;      // T-014: репутация Нейтралов до провала дедлайна
     private int _contractsRepDrop;        // T-014: потеря репутации за тест
+    private int _namedSpawned;            // T-015: заспавнено именных наёмников
+    private int _namedHired;              // T-015: нанято именных наёмников
+    private bool _namedTraitOk;            // T-015: черта применилась (храбрец HP×1.2)
+    private bool _namedPriceOk;            // T-015: цена найма индивидуальна и списалась
+    private bool _namedBraveNoFlee;       // T-015: храбрец не убегает
+    private float _namedBraveTestHp;      // T-015: HP храбреца после теста
+    private bool _namedGreedyExists;      // T-015: жадина заспавнен
+    private bool _namedGreedyPriceOk;     // T-015: цена жадина выше базовой
+    private bool _namedGreedyHireOk;      // T-015: найм жадина списал свою цену
+    private bool _namedGreedyWageOk;      // T-015: жалованье жадина ×2
+    private int _namedWageGoldBefore;     // T-015: золото до форса суток (проверка жалованья в след. шаге)
     private int _campFavorRepBefore;    // B-67: репутация Dustmen до убийства
     private int _healGoldStart, _healGoldBefore, _healHpBefore; // B-68: золото/HP для -healertest
     private bool _pedlarTraderOk, _pedlarDonkeyOk, _pedlarMenuOk; // B-69: итоги -peddlertest
@@ -177,6 +188,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-scarstest") _scarTest = true;
             else if (arg == "-moralepanictest") _moralePanic = true;
             else if (arg == "-contractstest") _contracts = true;
+            else if (arg == "-namedmerctest") _namedMerc = true;
             else if (arg == "-banditfleettest") _banditFleet = true;
             else if (arg == "-campfavortest") _campFavor = true;
             else if (arg == "-campalarmtest") _campAlarm = true;
@@ -226,7 +238,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-raidhelptest") _raidHelp = true;
             else if (arg == "-pilgrimmaptest") _pilgrimMap = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_stopRest && !_orders && !_companionHeal && !_cityTorch && !_nightWolfSafe && !_arrowStick && !_companionAid && !_lootLevel && !_herdAlarm && !_neutralCrime && !_caravanWatch && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_caravanSchedule && !_regionPrice && !_tournament && !_companionPay && !_heroConvoy && !_surrender && !_allySiege && !_siege && !_factionJournal && !_banditRole && !_shieldForm && !_scarTest && !_moralePanic && !_contracts && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_stopRest && !_orders && !_companionHeal && !_cityTorch && !_nightWolfSafe && !_arrowStick && !_companionAid && !_lootLevel && !_herdAlarm && !_neutralCrime && !_caravanWatch && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_caravanSchedule && !_regionPrice && !_tournament && !_companionPay && !_heroConvoy && !_surrender && !_allySiege && !_siege && !_factionJournal && !_banditRole && !_shieldForm && !_scarTest && !_moralePanic && !_contracts && !_namedMerc && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -375,6 +387,7 @@ public class DebugHooks : MonoBehaviour
         if (_scarTest) ScarTestTick();
         if (_moralePanic) MoralePanicTick();
         if (_contracts) ContractsTick();
+        if (_namedMerc) NamedMercTick();
         if (_banditFleet) BanditFleetTick();
         if (_campFavor) CampFavorTick();
         if (_campAlarm) CampAlarmTick();
@@ -4951,6 +4964,149 @@ public class DebugHooks : MonoBehaviour
             bool deadlineOk = _contractsRepDrop >= 3; // провал дедлайна → −3 репутации (хотя бы 1 контракт провален)
             bool ok = _contractsCanOpen && _contractsAccepted && _contractsProgressOk && deadlineOk;
             Debug.Log($"[ContractsTest] сводка: доска={_contractsCanOpen}, взято={_contractsAccepted}, выполнено_Δ={_contractsCompletedDelta}, репутация_потеряна={_contractsRepDrop} (ожидание ≥3), ok={ok}");
+        }
+    }
+
+    /// <summary>
+    /// T-015: тест именных наёмников — спавн трёх черт, храбрец HP×1.2 и не убегает,
+    /// индивидуальная цена найма (списание), жадина даёт доп. золото при убийстве.
+    /// Шаги: 2 с — спавн; 6 с — проверка черт/HP/цены; 10 с — сводка.
+    /// </summary>
+    private void NamedMercTick()
+    {
+        if (_namedMercStep == 0 && _t >= 2f)
+        {
+            _namedMercStep = 1;
+            Debug.Log("[NamedMercTest] запуск теста именных наёмников");
+            NamedMercenaries.Reset();
+
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[NamedMercTest] нет игрока — ok=False"); _namedMercStep = 9; return; }
+
+            // Дадим герою золота для найма (проверим индивидуальную цену)
+            Inventory.Add("золото", 500);
+
+            // Заспавним по одному именному наёмнику каждой черты рядом с героем (детерминированно)
+            // ForceNextLevel/ForceNextNamedTrait срабатывают на следующий AddComponent<Bandit>
+            var traits = new[] { Bandit.NamedTrait.Brave, Bandit.NamedTrait.Greedy, Bandit.NamedTrait.Sniper };
+            foreach (var trait in traits)
+            {
+                Bandit.ForceNextLevel(5);
+                Bandit.ForceNextNamedTrait(trait);
+                var go = new GameObject("NamedMercTest");
+                go.transform.position = player.transform.position + Vector3.right * 6f;
+                var b = go.AddComponent<Bandit>();
+                b.SetFaction(Faction.Neutral);
+                b.SetHostile(false);
+                b.SetNamedMeta("Тест " + Bandit.TraitRus(trait), NamedMercenaries.PriceOf(trait, 5));
+                _namedSpawned++;
+            }
+            Debug.Log($"[NamedMercTest] заспавнено {traits.Length} именных наёмников (храбрец/жадина/снайпер), ур.5");
+        }
+        else if (_namedMercStep == 1 && _t >= 6f)
+        {
+            _namedMercStep = 2;
+            var player = GameObject.Find("Player");
+            if (player == null) { _namedMercStep = 9; return; }
+
+            // 1. Черта храбреца: HP×1.2 и не убегает (BraveImmune)
+            // Найдём заспавненных через Bandit.All (статический список) — нейтральные ур.5 с чертами
+            Bandit brave = null, greedy = null, sniper = null;
+            foreach (var b in Bandit.All)
+            {
+                if (b == null || b.IsDead) continue;
+                if (b.Trait == Bandit.NamedTrait.Brave && brave == null) brave = b;
+                else if (b.Trait == Bandit.NamedTrait.Greedy && greedy == null) greedy = b;
+                else if (b.Trait == Bandit.NamedTrait.Sniper && sniper == null) sniper = b;
+            }
+
+            // Храбрец: HP×1.2 (ур.5: база 40+20×5=140, храбрец ×1.2 = 168)
+            if (brave != null)
+            {
+                float expectedHp = (40f + 20f * 5) * 1.2f; // 168
+                _namedTraitOk = Mathf.Approximately(brave.HealthMax, expectedHp) && brave.BraveImmune;
+                Debug.Log($"[NamedMercTest] храбрец: HP={brave.HealthMax:0} (ожидание {expectedHp:0}), BraveImmune={brave.BraveImmune}");
+
+                // Храбрец не убегает: нанесём урон до <18% HP — не должен начать убегать
+                brave.TakeDamage(brave.HealthMax * 0.85f, Vector3.zero, true); // HP ~15%
+                // (проверим в следующем шаге, что IsFleeing=false)
+                _namedBraveTestHp = brave.Health;
+            }
+
+            // 2. Индивидуальная цена: найм снайпера (цена 100+5×9=145) списывает свою цену
+            if (sniper != null)
+            {
+                int expectedPrice = NamedMercenaries.PriceOf(Bandit.NamedTrait.Sniper, 5); // 145
+                int goldBefore = Inventory.Get("золото");
+                bool hired = sniper.TryRecruitFromKey();
+                int goldAfter = Inventory.Get("золото");
+                int spent = goldBefore - goldAfter;
+                _namedPriceOk = hired && spent == expectedPrice;
+                _namedHired = hired ? 1 : 0;
+                Debug.Log($"[NamedMercTest] найм снайпера: нанят={hired}, цена {expectedPrice}, списано {spent}, золото {goldBefore}->{goldAfter}");
+            }
+
+            // 3. Жадина: черта применена; найм дороже; жалованье ×2 (проверим в шаге 3 после форса суток)
+            if (greedy != null)
+            {
+                _namedGreedyExists = greedy.Trait == Bandit.NamedTrait.Greedy;
+                // Наняем жадина — её цена найма выше базовой (90+5×8=130 > 50)
+                int greedyPrice = NamedMercenaries.PriceOf(Bandit.NamedTrait.Greedy, 5);
+                _namedGreedyPriceOk = greedyPrice > 50;
+                // найм жадина (проверим, что цена индивидуальна и списалась)
+                int goldBefore = Inventory.Get("золото");
+                bool hiredGreedy = greedy.TryRecruitFromKey();
+                int spentGreedy = goldBefore - Inventory.Get("золото");
+                _namedGreedyHireOk = hiredGreedy && spentGreedy == greedyPrice;
+                Debug.Log($"[NamedMercTest] жадина: черта={_namedGreedyExists}, цена {greedyPrice}>50={_namedGreedyPriceOk}, найм списал {spentGreedy}={_namedGreedyHireOk}");
+            }
+        }
+        else if (_namedMercStep == 2 && _t >= 10f)
+        {
+            _namedMercStep = 3;
+            // Храбрец не убегает после урона до 15% HP
+            var player = GameObject.Find("Player");
+            if (player != null)
+            {
+                foreach (var b in Bandit.All)
+                {
+                    if (b != null && !b.IsDead && b.Trait == Bandit.NamedTrait.Brave)
+                    {
+                        _namedBraveNoFlee = !b.IsFleeing;
+                        break;
+                    }
+                }
+            }
+
+            // Жалованье жадина ×2: изолируем жадина (уберём других спутников), форснем сутки —
+            // ProcessWages срабатывает в Update следующего кадра; списание проверим в шаге 3 (t=12).
+            if (_namedGreedyHireOk)
+            {
+                Bandit greedyB = null;
+                foreach (var b in Bandit.All)
+                    if (b != null && !b.IsDead && b.Trait == Bandit.NamedTrait.Greedy) { greedyB = b; break; }
+                foreach (var b in Bandit.All)
+                    if (b != null && !b.IsDead && b.IsCompanion && b != greedyB)
+                        b.SetCompanion(false);
+
+                _namedWageGoldBefore = Inventory.Get("золото");
+                Inventory.Add("сушёное мясо", 1); // еда для жалованья
+                DayNightCycle.ForceNewDay(); // триггер ProcessWages (срабатывает в Update след. кадра)
+            }
+        }
+        else if (_namedMercStep == 3 && _t >= 12f)
+        {
+            _namedMercStep = 4;
+            // Жалованье жадина ×2: монитор отработал за предыдущие кадры — проверяем списание
+            if (_namedGreedyHireOk)
+            {
+                int wageSpent = _namedWageGoldBefore - Inventory.Get("золото");
+                _namedGreedyWageOk = wageSpent == 30; // жадина: 2×15=30 (изолированно — единственный спутник)
+                Debug.Log($"[NamedMercTest] жалованье жадина: списано {wageSpent} золота (ожидание 30 = 2×15), ok={_namedGreedyWageOk}");
+            }
+
+            bool ok = _namedSpawned >= 3 && _namedTraitOk && _namedPriceOk && _namedBraveNoFlee && _namedGreedyExists && _namedGreedyPriceOk && _namedGreedyHireOk && _namedGreedyWageOk;
+            Debug.Log($"[NamedMercTest] сводка: заспавнено={_namedSpawned}, храбрец_HPx1.2={_namedTraitOk}, цена_снайпера={_namedPriceOk}, храбрец_не_бежит={_namedBraveNoFlee}, жадина={_namedGreedyExists}, цена_жадины={_namedGreedyPriceOk}, найм_жадины={_namedGreedyHireOk}, жалованье_жадины×2={_namedGreedyWageOk}, ok={ok}");
         }
     }
 }

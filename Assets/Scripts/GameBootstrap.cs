@@ -65,6 +65,8 @@ public class GameBootstrap : MonoBehaviour
         WanderingHealer.Ensure(); // B-68: странствующий лекарь (случайное событие)
         WanderingPedlar.Ensure(); // B-69: странствующий торговец-коробейник с ослом
         Contracts.Reset();         // T-014: новая игра — контракты сброшены
+        NamedMercenaries.Reset();  // T-015: новая игра — именные наёмники сброшены
+        NamedMercenaries.Ensure(); // T-015: монитор периодического спавна у городов
         var treasureGo = new GameObject("TreasureMap"); treasureGo.AddComponent<TreasureMap>(); // B-36: карта сокровищ
 
         // Директор населения: подсеивает новые группы и стычки фракций за пределами видимости
