@@ -841,6 +841,15 @@ public class Bandit : MonoBehaviour
         }
         fleeing = Time.time < _fleeUntil;
 
+        // T-013: паника фракции — бандиты дрожат (×0.8 урон через Morale.PanicDamageMul в PowerMul)
+        // и бегут от героя (как B-66, но без условия HP: любой боец фракции в панике)
+        if (Morale.IsPanicked(_faction) && !_isBoss && !_isChieftain && _healthMax > 0f && _health > 0f &&
+            distToPlayer <= 12f && Time.time >= _fleeCooldownUntil)
+        {
+            _fleeUntil = Mathf.Max(_fleeUntil, Time.time + 8f); // паника: 8 с бегства
+            _fleeCooldownUntil = _fleeUntil + 15f;               // кулдаун 15 с
+        }
+
         // T-006: капитуляция раненого — HP < 12% (не главарь/босс), герой в 10 м:
         // бандит перестаёт воевать и стоит с поднятыми руками; G в 3 м — связать
         if (!_surrendered && !_isBoss && !_isChieftain && _healthMax > 0f && _health > 0f &&
@@ -1362,8 +1371,9 @@ public class Bandit : MonoBehaviour
     public float Health => Mathf.Max(0f, _health);
 
     /// <summary>Множитель силы удара: оружие × деморализация (B-20: новичок сломленного лагеря бьёт на 20% слабее);
-    /// T-010: двуручник ×1.4 (тяжёлый замах), щитоносец ×0.8 (бьёт щитом).</summary>
-    private float PowerMul => _weaponMul * (_demoralized ? DemoralizedMul : 1f) * RoleDamageMul;
+    /// T-010: двуручник ×1.4 (тяжёлый замах), щитоносец ×0.8 (бьёт щитом);
+    /// T-013: паника фракции ×0.8 (дрожат).</summary>
+    private float PowerMul => _weaponMul * (_demoralized ? DemoralizedMul : 1f) * RoleDamageMul * Morale.PanicDamageMul(_faction);
 
     /// <summary>T-010: множитель урона роли: двуручник 1.4, щитоносец 0.8, прочие 1.</summary>
     private float RoleDamageMul => _isTwoHander ? 1.4f : (_isShieldbearer ? 0.8f : 1f);
@@ -1457,6 +1467,10 @@ public class Bandit : MonoBehaviour
                     : CorpseLoot.Attach(gameObject, CorpseLoot.Kind.Bandit, level: Level);
 
             if (_torch != null) _torch.SetLit(false); // B-19: выпавший из руки факел гаснет
+
+            // T-013: мораль фракции падает при гибели бойца (главарь — сильнее)
+            if (Hostile && !_isCompanion)
+                Morale.OnBanditDeath(_faction, _isChieftain);
 
             if (killedByPlayer)
             {

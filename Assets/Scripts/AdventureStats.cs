@@ -97,6 +97,10 @@ public class AdventureStats : MonoBehaviour
 
         foreach (Faction f in System.Enum.GetValues(typeof(Faction)))
             Row(ref y, panel, $"Репутация: {Factions.Russian(f)}", Reputation.Get(f).ToString());
+        y += 6f;
+
+        // T-013: дух фракций (мораль и паника)
+        Row(ref y, panel, "Дух врагов", Morale.StatusText);
 
         GUI.Label(new Rect(panel.x, panel.yMax - 26f, w, 20f), "P — закрыть", _small);
     }

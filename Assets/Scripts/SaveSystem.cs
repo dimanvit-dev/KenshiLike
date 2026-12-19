@@ -22,6 +22,7 @@ public class SaveData
     public float[] playerPos = new float[3];
     public List<SaveKillRecord> kills = new List<SaveKillRecord>(); // D-04: состояние мира (Agent B)
     public List<SaveEntry> reputation = new List<SaveEntry>();       // фракционная репутация (Agent B)
+    public List<SaveEntry> morale = new List<SaveEntry>();             // мораль фракций (T-013, Agent B)
     public List<SaveEntry> chainStages = new List<SaveEntry>();      // этапы цепочек поручений (Agent B)
     public List<SaveEntry> ruins = new List<SaveEntry>();              // разграбленные чанки руин (Agent B)
 
@@ -110,6 +111,7 @@ public static class SaveSystem
         data.quests = QuestLog.ToSave();
         data.kills = new List<SaveKillRecord>(KillRegistry.Records); // D-04 (Agent B)
         data.reputation = Reputation.ToSave(); // Agent B
+        data.morale = Morale.ToSave(); // T-013: мораль фракций
         if (QuestSystem.Instance != null)
             data.chainStages = QuestSystem.Instance.GetChainStages(); // Agent B
         data.ruins = RuinLoot.ToSave(); // Agent B: разграбленные руины не воскрешаются
@@ -150,6 +152,7 @@ public static class SaveSystem
             QuestLog.Load(data.quests);
             KillRegistry.Load(data.kills); // D-04: тихо удалить ранее убитых врагов (Agent B)
             Reputation.Load(data.reputation); // Agent B
+            Morale.Load(data.morale); // T-013: мораль фракций
             if (QuestSystem.Instance != null)
                 QuestSystem.Instance.LoadChainStages(data.chainStages); // Agent B
             RuinLoot.Load(data.ruins); // Agent B

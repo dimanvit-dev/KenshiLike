@@ -63,9 +63,9 @@ using System.Collections.Generic;
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _stopRest, _orders, _companionHeal, _cityTorch, _nightWolfSafe, _arrowStick, _companionAid, _lootLevel, _herdAlarm, _neutralCrime, _caravanWatch, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar, _caravanSchedule, _regionPrice, _tournament, _companionPay, _heroConvoy, _surrender, _allySiege, _siege, _factionJournal, _banditRole, _shieldForm, _scarTest;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _stopRest, _orders, _companionHeal, _cityTorch, _nightWolfSafe, _arrowStick, _companionAid, _lootLevel, _herdAlarm, _neutralCrime, _caravanWatch, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar, _caravanSchedule, _regionPrice, _tournament, _companionPay, _heroConvoy, _surrender, _allySiege, _siege, _factionJournal, _banditRole, _shieldForm, _scarTest, _moralePanic;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _stopRestStep, _ordersStep, _companionHealStep, _cityTorchStep, _nightWolfSafeStep, _arrowStickStep, _companionAidStep, _lootLevelStep, _herdAlarmStep, _neutralCrimeStep, _caravanWatchStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep, _caravanScheduleStep, _regionPriceStep, _tournamentStep, _companionPayStep, _heroConvoyStep, _surrenderStep, _allySiegeStep, _siegeStep, _factionJournalStep, _banditRoleStep, _shieldFormStep, _scarTestStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _stopRestStep, _ordersStep, _companionHealStep, _cityTorchStep, _nightWolfSafeStep, _arrowStickStep, _companionAidStep, _lootLevelStep, _herdAlarmStep, _neutralCrimeStep, _caravanWatchStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep, _caravanScheduleStep, _regionPriceStep, _tournamentStep, _companionPayStep, _heroConvoyStep, _surrenderStep, _allySiegeStep, _siegeStep, _factionJournalStep, _banditRoleStep, _shieldFormStep, _scarTestStep, _moralePanicStep;
     private int _raidHelpRepBefore; // B-56: суммарная репутация до налёта (-raidhelptest)
     private float _banditSwingHpBefore;   // B-72: HP игрока до замаха бандита (-banditswingtest)
     private float _banditSwingHpAfter;    // B-72: HP игрока после фазы прохода
@@ -101,6 +101,11 @@ public class DebugHooks : MonoBehaviour
     private int _scarArmBefore;           // T-012: тяжесть раны руки до заживления (-scarstest)
     private bool _scarCreated;            // T-012: шрам создан
     private int _scarTreated;             // T-012: пролечено шрамов
+    private int _moraleBefore;            // T-013: мораль до (-moralepanictest)
+    private int _moraleAfter;             // T-013: мораль после
+    private bool _panicActive;            // T-013: паника активна
+    private bool _moraleDropped;          // T-013: мораль упала
+    private bool _panicMulOk;             // T-013: ×0.8 урон при панике
     private int _campFavorRepBefore;    // B-67: репутация Dustmen до убийства
     private int _healGoldStart, _healGoldBefore, _healHpBefore; // B-68: золото/HP для -healertest
     private bool _pedlarTraderOk, _pedlarDonkeyOk, _pedlarMenuOk; // B-69: итоги -peddlertest
@@ -163,6 +168,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-banditroletest") _banditRole = true;
             else if (arg == "-shieldformtest") _shieldForm = true;
             else if (arg == "-scarstest") _scarTest = true;
+            else if (arg == "-moralepanictest") _moralePanic = true;
             else if (arg == "-banditfleettest") _banditFleet = true;
             else if (arg == "-campfavortest") _campFavor = true;
             else if (arg == "-campalarmtest") _campAlarm = true;
@@ -212,7 +218,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-raidhelptest") _raidHelp = true;
             else if (arg == "-pilgrimmaptest") _pilgrimMap = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_stopRest && !_orders && !_companionHeal && !_cityTorch && !_nightWolfSafe && !_arrowStick && !_companionAid && !_lootLevel && !_herdAlarm && !_neutralCrime && !_caravanWatch && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_caravanSchedule && !_regionPrice && !_tournament && !_companionPay && !_heroConvoy && !_surrender && !_allySiege && !_siege && !_factionJournal && !_banditRole && !_shieldForm && !_scarTest && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_stopRest && !_orders && !_companionHeal && !_cityTorch && !_nightWolfSafe && !_arrowStick && !_companionAid && !_lootLevel && !_herdAlarm && !_neutralCrime && !_caravanWatch && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_caravanSchedule && !_regionPrice && !_tournament && !_companionPay && !_heroConvoy && !_surrender && !_allySiege && !_siege && !_factionJournal && !_banditRole && !_shieldForm && !_scarTest && !_moralePanic && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -359,6 +365,7 @@ public class DebugHooks : MonoBehaviour
         if (_banditRole) BanditRoleTick();
         if (_shieldForm) ShieldFormTick();
         if (_scarTest) ScarTestTick();
+        if (_moralePanic) MoralePanicTick();
         if (_banditFleet) BanditFleetTick();
         if (_campFavor) CampFavorTick();
         if (_campAlarm) CampAlarmTick();
@@ -3417,8 +3424,10 @@ public class DebugHooks : MonoBehaviour
             var bandit = ego.AddComponent<Bandit>();
             bandit.SetHostile(true);
             _banditFleetBandit = bandit;
-            // Ранить до 12% HP (TakeDamage без умножения): урон = 88% от максимума
-            bandit.TakeDamage(bandit.HealthMax * 0.88f, Vector3.zero);
+            // Ранить до 15% HP (TakeDamage без умножения): урон = 85% от максимума.
+            // 15% — зона побега B-66 (<18%), но выше границы капитуляции T-006 (<12%) — бандит убегает, а не сдаётся.
+            // Ровно 12% было flaky: float-округление от уровня роняло HP ниже 0.12*max → капитуляция → бандит замирает.
+            bandit.TakeDamage(bandit.HealthMax * 0.85f, Vector3.zero);
             _banditFleetD0 = FlatDist(player.transform.position, bandit.transform.position);
             Debug.Log($"[BanditFleetTest] бандит заспавнен, ранен: hp={bandit.Health / bandit.HealthMax * 100f:0}%, d0={_banditFleetD0:0.0} м");
         }
@@ -3430,11 +3439,15 @@ public class DebugHooks : MonoBehaviour
             bool alive = bandit != null && !bandit.IsDead;
             float hpPct = bandit != null && bandit.HealthMax > 0f ? bandit.Health / bandit.HealthMax * 100f : 0f;
             float d1 = bandit != null && player != null ? FlatDist(player.transform.position, bandit.transform.position) : 0f;
-            bool hpOk = hpPct >= 11f && hpPct <= 13f;         // 12%
+            bool hpOk = hpPct >= 14f && hpPct <= 16f;         // 15% (зона побега, не капитуляция)
             bool distOk = alive && d1 > _banditFleetD0 + 1f;  // дистанция выросла
             bool fleeOk = bandit != null && bandit.IsFleeing;  // бежит
             bool ok = hpOk && distOk && fleeOk;
-            Debug.Log($"[BanditFleetTest] hp={hpPct:0}%, дистанция_выросла={(distOk ? "да" : "нет")} ({_banditFleetD0:0.0}->{d1:0.0} м), бежит={(fleeOk ? "да" : "нет")}, ok={ok}");
+            // Диагностика flaky: состояние бандита в момент сводки
+            string diag = bandit != null
+                ? $"dead={bandit.IsDead}, hp={bandit.Health:0.0}/{bandit.HealthMax:0}, fleeing={bandit.IsFleeing}, surrendered={bandit.HasSurrendered}"
+                : "null";
+            Debug.Log($"[BanditFleetTest] hp={hpPct:0}%, дистанция_выросла={(distOk ? "да" : "нет")} ({_banditFleetD0:0.0}->{d1:0.0} м), бежит={(fleeOk ? "да" : "нет")}, ok={ok}, diag={diag}");
             if (bandit != null) Destroy(bandit.gameObject); // уборка — иначе после 12 с бандит атакует героя
         }
     }
@@ -4758,6 +4771,66 @@ public class DebugHooks : MonoBehaviour
             // 5. Сводка
             bool ok = _scarCreated && _scarTreated >= 1;
             Debug.Log($"[ScarTest] сводка: шрам создан={_scarCreated}, пролечено={_scarTreated}, ok={ok}");
+        }
+    }
+
+    /// <summary>
+    /// T-013: тест морали и паники — гибель бойца снижает мораль фракции;
+    /// мораль < 30 → паника (бандиты дрожат ×0.8 и бегут); HUD-индикатор духа.
+    /// </summary>
+    private void MoralePanicTick()
+    {
+        if (_moralePanicStep == 0 && _t >= 2f)
+        {
+            _moralePanicStep = 1;
+            Debug.Log("[MoralePanicTest] запуск теста морали");
+
+            // 1. Мораль Dustmen стартует с 70. Убьём 15 обычных бандитов Dustmen (−3 каждый = −45) → мораль 25 < 30 → паника.
+            Morale.Reset();
+            int moraleBefore = Morale.Get(Faction.Dustmen);
+            Debug.Log($"[MoralePanicTest] мораль Dustmen до: {moraleBefore}");
+
+            // Спавним и убиваем 15 бандитов Dustmen (не главарей)
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[MoralePanicTest] нет игрока — ok=False"); _moralePanicStep = 9; return; }
+
+            int killed = 0;
+            for (int i = 0; i < 15; i++)
+            {
+                Bandit.ForceNextLevel(3);
+                Bandit.ForceNextFaction(Faction.Dustmen);
+                var go = new GameObject("MoraleTestBandit");
+                go.transform.position = player.transform.position + Vector3.right * (30f + i * 2f);
+                var bandit = go.AddComponent<Bandit>();
+                bandit.SetHostile(true);
+                bandit.TakeDamage(99999f, Vector3.zero, true); // убиваем
+                killed++;
+            }
+            int moraleAfter = Morale.Get(Faction.Dustmen);
+            bool panicActive = Morale.IsPanicked(Faction.Dustmen);
+            Debug.Log($"[MoralePanicTest] убито {killed} бандитов Dustmen: мораль {moraleBefore}->{moraleAfter}, паника={panicActive}");
+            _moraleBefore = moraleBefore;
+            _moraleAfter = moraleAfter;
+            _panicActive = panicActive;
+        }
+        else if (_moralePanicStep == 1 && _t >= 6f)
+        {
+            _moralePanicStep = 2;
+            // 2. Проверка: мораль упала, паника активна, ×0.8 урон
+            int morale = Morale.Get(Faction.Dustmen);
+            bool dropped = morale < _moraleBefore;
+            bool panicked = Morale.IsPanicked(Faction.Dustmen);
+            float panicMul = Morale.PanicDamageMul(Faction.Dustmen);
+            Debug.Log($"[MoralePanicTest] проверка: мораль={morale} (упала={dropped}), паника={panicked}, ×урон={panicMul:0.00}");
+            _moraleDropped = dropped;
+            _panicMulOk = panicked && panicMul < 1f;
+        }
+        else if (_moralePanicStep == 2 && _t >= 9f)
+        {
+            _moralePanicStep = 3;
+            // 3. Сводка
+            bool ok = _moraleDropped && _panicMulOk;
+            Debug.Log($"[MoralePanicTest] сводка: мораль упала={_moraleDropped}, паника ×0.8={_panicMulOk}, ok={ok}");
         }
     }
 }
