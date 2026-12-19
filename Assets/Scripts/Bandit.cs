@@ -87,6 +87,11 @@ public class Bandit : MonoBehaviour
     // B-70: кулдаун звука FleshHit при получении урона (чтобы не спамить при множественных попаданиях)
     private static float _lastFleshHitSound = -999f;
 
+    // T-011: счётчик блокированных ударов щитоносцев (для теста)
+    private int _blocksCount;
+    /// <summary>T-011: сколько ударов заблокировал щитоносец (0 — не щитоносец).</summary>
+    public int BlocksCount => _blocksCount;
+
     // B-30: бывший пленник — можно нанять бесплатно, уровень = тир лагеря + 1
     private bool _exPrisoner;
     public bool ExPrisoner => _exPrisoner;
@@ -818,6 +823,10 @@ public class Bandit : MonoBehaviour
         // +1 репутации своей фракции (до +25, как CheckCampFavor B-67)
         if (_isSergeant) TickSergeantAura();
 
+        // T-011: щитоносец держит строй — не уходит дальше 8 м от ближайшего союзника своей
+        // фракции; союзники прикрывают раненого (HP < 30%) — идут к нему в 3 м
+        if (!_isCompanion && !_heroEscort) TickFormation();
+
         float distToPlayer = _player != null ? DistanceFlat(transform.position, _player.position) : 999f;
 
         // B-66: раненый бандит убегает из боя — HP < 18% (не главарь/босс), герой в 10 м, кулдаун 30 с:
@@ -1369,6 +1378,28 @@ public class Bandit : MonoBehaviour
     public void TakeDamage(float amount, Vector3 fromPos = default, bool killedByPlayer = false)
     {
         if (_state == State.Dead) return;
+
+        // T-011: щитоносец блокирует удары спереди — 35% шанс, урон ×0.5
+        // (атака «спереди»: атакующий в конусе взгляда ±60°)
+        if (_isShieldbearer && fromPos != Vector3.zero && amount > 0f)
+        {
+            Vector3 toAttacker = fromPos - transform.position;
+            toAttacker.y = 0f;
+            if (toAttacker.sqrMagnitude > 0.0001f)
+            {
+                Vector3 fwd = transform.forward;
+                fwd.y = 0f;
+                float dot = Vector3.Dot(toAttacker.normalized, fwd);
+                if (dot > 0.5f && Random.value < 0.35f)
+                {
+                    amount *= 0.5f;
+                    _blocksCount++; // T-011: счётчик блоков (для теста)
+                    GameAudio.PlayAt(transform.position + Vector3.up, GameAudio.Hit, 0.25f, 1.3f);
+                    Debug.Log($"[T-011] щитоносец заблокировал удар: урон {amount:0} (было ×2)");
+                }
+            }
+        }
+
         _health -= amount;
         _lastDamageTime = Time.time; // B-78: отсчёт 5 с до регена спутника
 
@@ -1670,6 +1701,57 @@ public class Bandit : MonoBehaviour
         stringGo.transform.localScale = new Vector3(0.02f, 0.5f, 0.02f);
         stringGo.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.Prim(PrimitiveType.Cube);
         stringGo.AddComponent<MeshRenderer>().sharedMaterial = Mat(new Color(0.9f, 0.9f, 0.85f));
+    }
+
+    /// <summary>
+    /// T-011: строй и прикрытие — щитоносец держит фронт: если ближайший союзник своей
+    /// фракции дальше 8 м, щитоносец возвращается к нему (forced target). Все бандиты
+    /// прикрывают раненого союзника (HP < 30%) в 15 м — идут к нему в 3 м.
+    /// </summary>
+    private void TickFormation()
+    {
+        // Прикрытие раненого: союзник своей фракции с HP < 30% в 15 м
+        Bandit woundedAlly = null;
+        float woundedDist = 15f;
+        foreach (var other in _all)
+        {
+            if (other == this || other.IsDead || other._state == State.Dead) continue;
+            if (other._faction != _faction) continue;
+            if (other.Health >= 0.30f * other.HealthMax) continue;
+            float d = DistanceFlat(transform.position, other.transform.position);
+            if (d < woundedDist) { woundedDist = d; woundedAlly = other; }
+        }
+
+        if (_isShieldbearer)
+        {
+            // Щитоносец держит строй: не дальше 8 м от ближайшего союзника.
+            // Дальше 8 м — насильственная точка к союзнику; ближе — стоит на месте (forced target = своя позиция).
+            Bandit nearestAlly = null;
+            float nearestDist = float.MaxValue;
+            foreach (var other in _all)
+            {
+                if (other == this || other.IsDead || other._state == State.Dead) continue;
+                if (other._faction != _faction) continue;
+                float d = DistanceFlat(transform.position, other.transform.position);
+                if (d < nearestDist) { nearestDist = d; nearestAlly = other; }
+            }
+            if (nearestAlly != null && nearestDist > 8f)
+            {
+                // Возвращается к строю: насильственная точка — позиция союзника
+                SetForcedTarget(nearestAlly.transform.position);
+            }
+            else if (nearestAlly != null && nearestDist <= 8f && _forcedTarget.HasValue)
+            {
+                // Строй сомкнулся — стоит на месте (forced target = своя позиция, speed=0 в Wander)
+                SetForcedTarget(transform.position);
+            }
+        }
+
+        // Прикрытие раненого: все идут к раненому союзнику в 3 м (если он не сам щитоносец-строитель)
+        if (woundedAlly != null && woundedDist > 3f && !_isShieldbearer)
+        {
+            SetForcedTarget(woundedAlly.transform.position);
+        }
     }
 
     /// <summary>

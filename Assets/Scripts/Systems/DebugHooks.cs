@@ -63,9 +63,9 @@ using System.Collections.Generic;
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _stopRest, _orders, _companionHeal, _cityTorch, _nightWolfSafe, _arrowStick, _companionAid, _lootLevel, _herdAlarm, _neutralCrime, _caravanWatch, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar, _caravanSchedule, _regionPrice, _tournament, _companionPay, _heroConvoy, _surrender, _allySiege, _siege, _factionJournal, _banditRole;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _stopRest, _orders, _companionHeal, _cityTorch, _nightWolfSafe, _arrowStick, _companionAid, _lootLevel, _herdAlarm, _neutralCrime, _caravanWatch, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar, _caravanSchedule, _regionPrice, _tournament, _companionPay, _heroConvoy, _surrender, _allySiege, _siege, _factionJournal, _banditRole, _shieldForm;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _stopRestStep, _ordersStep, _companionHealStep, _cityTorchStep, _nightWolfSafeStep, _arrowStickStep, _companionAidStep, _lootLevelStep, _herdAlarmStep, _neutralCrimeStep, _caravanWatchStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep, _caravanScheduleStep, _regionPriceStep, _tournamentStep, _companionPayStep, _heroConvoyStep, _surrenderStep, _allySiegeStep, _siegeStep, _factionJournalStep, _banditRoleStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _stopRestStep, _ordersStep, _companionHealStep, _cityTorchStep, _nightWolfSafeStep, _arrowStickStep, _companionAidStep, _lootLevelStep, _herdAlarmStep, _neutralCrimeStep, _caravanWatchStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep, _caravanScheduleStep, _regionPriceStep, _tournamentStep, _companionPayStep, _heroConvoyStep, _surrenderStep, _allySiegeStep, _siegeStep, _factionJournalStep, _banditRoleStep, _shieldFormStep;
     private int _raidHelpRepBefore; // B-56: суммарная репутация до налёта (-raidhelptest)
     private float _banditSwingHpBefore;   // B-72: HP игрока до замаха бандита (-banditswingtest)
     private float _banditSwingHpAfter;    // B-72: HP игрока после фазы прохода
@@ -95,6 +95,9 @@ public class DebugHooks : MonoBehaviour
     private Bandit _roleTwoHander;       // T-010: двуручник теста ролей
     private Bandit _roleSergeant;        // T-010: сержант теста ролей
     private int _roleRepBefore;           // T-010: репутация Dustmen до ауры сержанта
+    private Bandit _formShieldbearer;    // T-011: щитоносец теста строя (-shieldformtest)
+    private Bandit _formWounded;          // T-011: раненый союзник теста прикрытия
+    private int _formBlocks;              // T-011: заблокировано ударов
     private int _campFavorRepBefore;    // B-67: репутация Dustmen до убийства
     private int _healGoldStart, _healGoldBefore, _healHpBefore; // B-68: золото/HP для -healertest
     private bool _pedlarTraderOk, _pedlarDonkeyOk, _pedlarMenuOk; // B-69: итоги -peddlertest
@@ -155,6 +158,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-siegetest") _siege = true;
             else if (arg == "-factionjournaltest") _factionJournal = true;
             else if (arg == "-banditroletest") _banditRole = true;
+            else if (arg == "-shieldformtest") _shieldForm = true;
             else if (arg == "-banditfleettest") _banditFleet = true;
             else if (arg == "-campfavortest") _campFavor = true;
             else if (arg == "-campalarmtest") _campAlarm = true;
@@ -204,7 +208,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-raidhelptest") _raidHelp = true;
             else if (arg == "-pilgrimmaptest") _pilgrimMap = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_stopRest && !_orders && !_companionHeal && !_cityTorch && !_nightWolfSafe && !_arrowStick && !_companionAid && !_lootLevel && !_herdAlarm && !_neutralCrime && !_caravanWatch && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_caravanSchedule && !_regionPrice && !_tournament && !_companionPay && !_heroConvoy && !_surrender && !_allySiege && !_siege && !_factionJournal && !_banditRole && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_stopRest && !_orders && !_companionHeal && !_cityTorch && !_nightWolfSafe && !_arrowStick && !_companionAid && !_lootLevel && !_herdAlarm && !_neutralCrime && !_caravanWatch && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_caravanSchedule && !_regionPrice && !_tournament && !_companionPay && !_heroConvoy && !_surrender && !_allySiege && !_siege && !_factionJournal && !_banditRole && !_shieldForm && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -349,6 +353,7 @@ public class DebugHooks : MonoBehaviour
         if (_siege) SiegeTick();
         if (_factionJournal) FactionJournalTick();
         if (_banditRole) BanditRoleTick();
+        if (_shieldForm) ShieldFormTick();
         if (_banditFleet) BanditFleetTick();
         if (_campFavor) CampFavorTick();
         if (_campAlarm) CampAlarmTick();
@@ -4590,6 +4595,86 @@ public class DebugHooks : MonoBehaviour
             int repAfter = Reputation.Get(Faction.Dustmen);
             bool auraOk = repAfter > _roleRepBefore;
             Debug.Log($"[BanditRoleTest] аура сержанта: репутация {_roleRepBefore}->{repAfter}, выросла={auraOk}, ok={auraOk}");
+        }
+    }
+
+    /// <summary>
+    /// T-011: тест строя и прикрытия — щитоносец блокирует удары спереди (35%, урон ×0.5),
+    /// держит строй (не дальше 8 м от союзника), союзники прикрывают раненого.
+    /// </summary>
+    private void ShieldFormTick()
+    {
+        if (_shieldFormStep == 0 && _t >= 2f)
+        {
+            _shieldFormStep = 1;
+            Debug.Log("[ShieldFormTest] запуск теста строя");
+
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[ShieldFormTest] нет игрока — ok=False"); _shieldFormStep = 9; return; }
+
+            // 1. Щитоносец: ForceNextShieldbearer, уровень 3 — спавним ВДАЛЕКЕ от героя (200 м),
+            // чтобы враждебный бандит не бежал за игроком и строй был стабилен
+            Bandit.ForceNextLevel(3);
+            Bandit.ForceNextFaction(Faction.Dustmen);
+            Bandit.ForceNextShieldbearer();
+            var shieldGo = new GameObject("FormTestShieldbearer");
+            shieldGo.transform.position = player.transform.position + Vector3.right * 200f;
+            var shieldbearer = shieldGo.AddComponent<Bandit>();
+            shieldbearer.SetHostile(true);
+            _formShieldbearer = shieldbearer;
+            Debug.Log($"[ShieldFormTest] щитоносец: ур.{shieldbearer.Level}, HP {shieldbearer.HealthMax:0}, IsShieldbearer={shieldbearer.IsShieldbearer}");
+
+            // 2. Бьём щитоносца 20 раз спереди (fromPos — перед ним): ожидаем ~35% блоков
+            float hpBefore = shieldbearer.Health;
+            int blocksBefore = shieldbearer.BlocksCount;
+            Vector3 frontPos = shieldbearer.transform.position + shieldbearer.transform.forward * 2f;
+            for (int i = 0; i < 20; i++)
+            {
+                if (shieldbearer.IsDead) break;
+                shieldbearer.TakeDamage(1f, frontPos, false);
+            }
+            int blocksAfter = shieldbearer.BlocksCount;
+            int blocks = blocksAfter - blocksBefore;
+            Debug.Log($"[ShieldFormTest] блокировка: {blocks}/20 ударов заблокировано (ожидание ~7 при 35%), HP {hpBefore:0}->{shieldbearer.Health:0}");
+            _formBlocks = blocks;
+        }
+        else if (_shieldFormStep == 1 && _t >= 6f)
+        {
+            _shieldFormStep = 2;
+            // 2. Прикрытие раненого: раненый союзник (HP < 30%) в 15 м — союзники идут к нему
+            // Щитоносец уже есть; заспавним ещё одного Dustmen в 12 м от раненого и проверим,
+            // что он не уходит дальше 8 м от строя (щитоносец) / прикрывает раненого
+            var player = GameObject.Find("Player");
+            if (player == null || _formShieldbearer == null || _formShieldbearer.IsDead) { _shieldFormStep = 9; return; }
+
+            // Раненый союзник: обычный Dustmen в 5 м от щитоносца, HP принизить до 20%
+            Bandit.ForceNextLevel(3);
+            Bandit.ForceNextFaction(Faction.Dustmen);
+            var woundedGo = new GameObject("FormTestWounded");
+            woundedGo.transform.position = _formShieldbearer.transform.position + Vector3.left * 5f;
+            var wounded = woundedGo.AddComponent<Bandit>();
+            _formWounded = wounded;
+            // Наносим урон до 20% HP (не смертельный)
+            float dmg = wounded.Health - 0.20f * wounded.HealthMax;
+            if (dmg > 0f) wounded.TakeDamage(dmg, Vector3.zero, false);
+            Debug.Log($"[ShieldFormTest] раненый союзник: HP {wounded.Health:0}/{wounded.HealthMax:0} ({wounded.Health / wounded.HealthMax * 100f:0}%)");
+        }
+        else if (_shieldFormStep == 2 && _t >= 12f)
+        {
+            _shieldFormStep = 3;
+            // 3. Сводка: блоки were registered, раненый прикрывается (щитоносец рядом)
+            bool blocksOk = _formBlocks > 0;
+            float dist = _formShieldbearer != null && !_formShieldbearer.IsDead && _formWounded != null && !_formWounded.IsDead
+                ? Vector3.Distance(_formShieldbearer.transform.position, _formWounded.transform.position) : 999f;
+            bool coverOk = dist < 8f; // щитоносец держит строй — должен быть рядом с раненым
+            bool ok = blocksOk && coverOk;
+
+            // Диагностика: позиции иHasForcedTarget
+            string shieldPos = _formShieldbearer != null && !_formShieldbearer.IsDead
+                ? $"({_formShieldbearer.transform.position.x:0},{_formShieldbearer.transform.position.z:0}) forced={_formShieldbearer.HasForcedTarget}" : "dead/null";
+            string woundedPos = _formWounded != null && !_formWounded.IsDead
+                ? $"({_formWounded.transform.position.x:0},{_formWounded.transform.position.z:0}) faction={_formWounded.CurrentFaction}" : "dead/null";
+            Debug.Log($"[ShieldFormTest] сводка: блоки={_formBlocks}, dist={dist:0.0}, shield={shieldPos}, wounded={woundedPos}, ok={ok}");
         }
     }
 }
