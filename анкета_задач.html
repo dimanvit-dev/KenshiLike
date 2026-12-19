@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KenshiLike — анкета выбора задач (100 предложений)</title>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#f3f5f8;--card:#fff;--ink:#17212f;--muted:#64748b;--line:#d6dee9;--blue:#2563eb;--blue-soft:#eff6ff;--green:#15803d;--amber:#b45309;--red:#b91c1c}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Arial,sans-serif;font-size:14px;line-height:1.45}
+.wrap{max-width:1280px;margin:0 auto;padding:24px 18px 60px}
+header{background:linear-gradient(135deg,#102a43,#1e3a5f);color:#fff;border-radius:16px;padding:24px 26px;margin-bottom:16px;box-shadow:0 8px 24px rgba(16,42,67,.16)}
+.eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:.12em;opacity:.75;margin-bottom:6px}
+h1{margin:0 0 8px;font-size:29px;line-height:1.15}
+header p{margin:0;max-width:900px;color:#dbeafe;font-size:14px}
+.stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.stat{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:4px 10px;font-size:12px;color:#e0f2fe}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px;box-shadow:0 2px 8px rgba(15,23,42,.04)}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.toolbar + .toolbar{margin-top:10px;padding-top:10px;border-top:1px solid #e8edf4}
+input[type=text],input[type=search],select,textarea{font:inherit;color:var(--ink);background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;outline:none}
+input[type=search]{flex:1 1 260px;min-width:220px}
+input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+select{min-width:160px;max-width:260px}
+button{font:inherit;border:1px solid #cbd5e1;background:#fff;color:#1e293b;border-radius:8px;padding:8px 12px;cursor:pointer;transition:.15s}
+button:hover{border-color:#94a3b8;background:#f8fafc}
+button.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+button.primary:hover{background:#1d4ed8}
+button.danger{color:var(--red);border-color:#fecaca}
+button.danger:hover{background:#fef2f2}
+.counter{font-weight:600;color:#1e3a5f;margin-right:auto}
+.checkline{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#334155;cursor:pointer;white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px}
+.task{display:flex;gap:10px;background:#fff;border:1px solid var(--line);border-radius:11px;padding:11px 12px;cursor:pointer;transition:.12s;break-inside:avoid}
+.task:hover{border-color:#9db4d4;box-shadow:0 2px 8px rgba(30,58,95,.08)}
+.task.selected{border-color:var(--blue);background:var(--blue-soft);box-shadow:0 0 0 2px rgba(37,99,235,.12)}
+.task input{margin:3px 0 0;width:17px;height:17px;accent-color:var(--blue);flex:0 0 auto;cursor:pointer}
+.task-body{min-width:0}
+.task-top{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-bottom:4px}
+.tid{font-family:Consolas,monospace;font-weight:700;font-size:12px;color:#1e3a5f;background:#e8eef6;border-radius:5px;padding:1px 6px}
+.badge{font-size:11px;border-radius:5px;padding:1px 6px;border:1px solid #d8e0ea;color:#475569;background:#f8fafc;white-space:nowrap}
+.size{font-weight:700;font-family:Consolas,monospace}
+.size-S{color:#166534;background:#ecfdf3;border-color:#bbf7d0}
+.size-M{color:#92400e;background:#fffbeb;border-color:#fde68a}
+.size-L{color:#9f1239;background:#fff1f2;border-color:#fecdd3}
+.task-title{font-weight:700;font-size:14px;margin:2px 0 4px;color:#0f172a}
+.task-desc{font-size:12.5px;color:#475569;margin:0}
+.empty{text-align:center;color:var(--muted);padding:30px 10px;font-size:15px}
+.comment h2{font-size:17px;margin:0 0 10px}
+.comment label{display:block;font-size:13px;color:#334155;margin-bottom:8px}
+.comment input[type=text],.comment textarea{display:block;width:100%;margin-top:4px}
+.hint{font-size:12px;color:var(--muted);margin:4px 0 0}
+.toast{position:fixed;right:18px;bottom:18px;background:#102a43;color:#fff;padding:10px 14px;border-radius:9px;font-size:13px;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none;z-index:20;box-shadow:0 8px 20px rgba(0,0,0,.25)}
+.toast.show{opacity:1;transform:none}
+footer{color:#64748b;font-size:12px;text-align:center;margin-top:10px}
+@media(max-width:640px){.wrap{padding:12px 10px 40px}header{padding:18px}h1{font-size:23px}.grid{grid-template-columns:1fr}.counter{width:100%}}
+@media print{body{background:#fff}.toolbar,.comment,.toast,footer{display:none!important}.task{break-inside:avoid;border-color:#ccc}.task.selected{background:#fff;box-shadow:none}.wrap{max-width:none;padding:0}header{background:#fff;color:#000;box-shadow:none;border:1px solid #999}.header p{color:#333}.stat{color:#000;border-color:#999}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="eyebrow">KenshiLike · планирование разработки</div>
+  <h1>Анкета выбора задач</h1>
+  <p>100 предложений для мира KenshiLike по мотивам Mount &amp; Blade, Battle Brothers, RimWorld, Dwarf Fortress, S.T.A.L.K.E.R., Project Zomboid, Outward, Starsector, Gothic / Elex, Shadow of Mordor / War, Red Dead Redemption 2 и The Long Dark. Отметьте нужные задачи, добавьте комментарий и скопируйте или скачайте выбор.</p>
+  <div class="stats">
+    <span class="stat">100 задач</span>
+    <span class="stat">12 игр-источников</span>
+    <span class="stat">S / M / L — сложность</span>
+    <span class="stat">Выбор сохраняется в браузере</span>
+  </div>
+</header>
+
+<section class="panel">
+  <div class="toolbar">
+    <input type="search" id="search" placeholder="Поиск по ID, названию, описанию, игре или категории…">
+    <select id="gameFilter" aria-label="Игра-источник"><option value="">Все игры</option></select>
+    <select id="catFilter" aria-label="Категория"><option value="">Все категории</option></select>
+    <select id="sizeFilter" aria-label="Сложность"><option value="">Любая сложность</option><option value="S">S — небольшая</option><option value="M">M — средняя</option><option value="L">L — крупная</option></select>
+    <label class="checkline"><input type="checkbox" id="onlySelected"> Только выбранные</label>
+  </div>
+  <div class="toolbar">
+    <span class="counter" id="counter">Выбрано: 0 из 100</span>
+    <button type="button" id="selectVisible">Отметить видимые</button>
+    <button type="button" id="clearVisible">Снять видимые</button>
+    <button type="button" id="clearAll" class="danger">Сбросить всё</button>
+    <button type="button" id="copyBtn" class="primary">Скопировать выбранное</button>
+    <button type="button" id="downloadBtn">Скачать TXT</button>
+  </div>
+  <div id="empty" class="empty" hidden>Ничего не найдено — измените фильтр или поиск.</div>
+  <div id="grid" class="grid" style="margin-top:12px"></div>
+</section>
+
+<section class="panel comment">
+  <h2>Комментарий к выбору</h2>
+  <label>Ваше имя / ник (необязательно)
+    <input type="text" id="author" placeholder="Например: Иван">
+  </label>
+  <label>Пожелания, приоритеты или порядок реализации
+    <textarea id="comment" rows="4" placeholder="Например: сначала T-010, T-036 и T-077; остальное — по мере сил. Или: нужны только задачи по отряду и выживанию."></textarea>
+  </label>
+  <p class="hint">Выбор автоматически сохраняется в этом браузере. Кнопка «Скопировать выбранное» кладёт в буфер обмена список ID с названиями и описаниями — его можно вставить в чат Agent A. «Скачать TXT» сохраняет тот же список файлом.</p>
+</section>
+
+<footer>KenshiLike · анкета выбора задач · 100 предложений · все механики собственные, без внешних ассетов</footer>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+
+const TASKS = [{"id": "T-001", "game": "Mount & Blade: Warband / Bannerlord", "cat": "Мир/POI", "size": "M", "title": "Караванные маршруты с расписанием", "desc": "Караваны ходят между городами и лагерями по постоянным маршрутам, останавливаются на ночлег, атакуются бандитами; маршрут виден на карте."}, {"id": "T-002", "game": "Mount & Blade: Warband / Bannerlord", "cat": "Экономика/крафт", "size": "M", "title": "Региональные цены и дефицит", "desc": "У городов и лагерей свои цены на ресурсы; после налётов и бурь возникает дефицит, и торговля между регионами становится выгодной."}, {"id": "T-003", "game": "Mount & Blade: Warband / Bannerlord", "cat": "События/квесты", "size": "M", "title": "Турниры на арене", "desc": "Город или арена раз в несколько дней проводит турнир: платный вход, бои один на один или на выбывание, ставки, награда и слава."}, {"id": "T-004", "game": "Mount & Blade: Warband / Bannerlord", "cat": "Отряд", "size": "M", "title": "Жалованье и мораль спутников", "desc": "Спутники периодически требуют плату и еду; недовольство снижает их боевые качества, а при долгой задержке спутник уходит."}, {"id": "T-005", "game": "Mount & Blade: Warband / Bannerlord", "cat": "NPC/фракции", "size": "M", "title": "Наём охранников для перехода", "desc": "У городов и стоянок можно нанять временный конвой из 2–3 бойцов на один переход к POI или другому городу."}, {"id": "T-006", "game": "Mount & Blade: Warband / Bannerlord", "cat": "NPC/фракции", "size": "S", "title": "Сдача раненых бандитов за награду", "desc": "Оглушённых или сдавшихся бандитов можно связать и сдать страже либо караванщикам за золото и репутацию."}, {"id": "T-007", "game": "Mount & Blade: Warband / Bannerlord", "cat": "NPC/фракции", "size": "L", "title": "Союзные подкрепления при осаде", "desc": "При высокой репутации фракция может прислать патруль на помощь при штурме лагеря или защите города."}, {"id": "T-008", "game": "Mount & Blade: Warband / Bannerlord", "cat": "Бой", "size": "L", "title": "Осада лагеря с воротами и тараном", "desc": "Укреплённые лагеря получают ворота и частокол; возможен штурм с тараном/лестницей или измором, гарнизон реагирует на пролом."}, {"id": "T-009", "game": "Mount & Blade: Warband / Bannerlord", "cat": "UI/карта", "size": "S", "title": "Журнал отношений фракций", "desc": "Экран показывает текущие отношения, союзы, войны и последние события между фракциями."}, {"id": "T-010", "game": "Battle Brothers", "cat": "Бой", "size": "M", "title": "Боевые роли бандитов", "desc": "Враги делятся на роли — щитоносец, двуручник, лучник, сержант — с разным оружием, поведением и приоритетом целей."}, {"id": "T-011", "game": "Battle Brothers", "cat": "Бой", "size": "M", "title": "Строй и прикрытие щитами", "desc": "Враги со щитами держат фронт и блокируют удары, а союзники стараются прикрывать раненых."}, {"id": "T-012", "game": "Battle Brothers", "cat": "Выживание", "size": "M", "title": "Постоянные шрамы после тяжёлых ран", "desc": "Тяжёлые ранения оставляют видимые шрамы и небольшой дебафф; лечатся у лекаря или в лагере за деньги и время."}, {"id": "T-013", "game": "Battle Brothers", "cat": "Бой", "size": "S", "title": "Мораль и паника в бою", "desc": "При гибели главаря или большинства отряда враги и союзники могут дрогнуть и побежать; в HUD виден индикатор духа."}, {"id": "T-014", "game": "Battle Brothers", "cat": "События/квесты", "size": "M", "title": "Контракты с дедлайнами", "desc": "Доска контрактов у городов и торговцев: охота, эскорт, зачистка; у каждого есть срок и награда, провал снижает репутацию."}, {"id": "T-015", "game": "Battle Brothers", "cat": "NPC/фракции", "size": "M", "title": "Именные наёмники с чертами", "desc": "В тавернах и городах иногда появляются уникальные наёмники с характером (храбрец, жадина, снайпер) и своей ценой."}, {"id": "T-016", "game": "Battle Brothers", "cat": "Бой", "size": "M", "title": "Ранения частей тела врагов", "desc": "Попадания в руку или ногу снижают урон и скорость врага; сильные раны вызывают кровотечение."}, {"id": "T-017", "game": "Battle Brothers", "cat": "События/квесты", "size": "S", "title": "Ночные засады и факелы", "desc": "Враги чаще нападают ночью и в лесу; без факела обзор хуже и строй разваливается, а факел помогает и отпугивает волков."}, {"id": "T-018", "game": "Battle Brothers", "cat": "UI/карта", "size": "M", "title": "Экран отряда с ролями и строем", "desc": "Можно назначать спутникам позиции (фронт, тыл, стрелок) и видеть их статы, травмы и экипировку."}, {"id": "T-019", "game": "RimWorld", "cat": "События/квесты", "size": "L", "title": "Событийный рассказчик", "desc": "Система выбирает события (волки, бандиты, буря, караван) по уровню и богатству героя, чередуя напряжение и передышку."}, {"id": "T-020", "game": "RimWorld", "cat": "Выживание", "size": "M", "title": "Настроение и срывы", "desc": "Шкала настроения зависит от ран, голода, одиночества и побед; при низкой герой может запаниковать, впасть в ярость или отказаться драться."}, {"id": "T-021", "game": "RimWorld", "cat": "Выживание", "size": "M", "title": "Температура, холод и болезни", "desc": "Холодные ночи, жара и сырость дают дебаффы и простуду; одежда, костёр и укрытие помогают."}, {"id": "T-022", "game": "RimWorld", "cat": "События/квесты", "size": "S", "title": "Визиты торговых караванов к стоянке", "desc": "К обжитой стоянке или лагерю периодически приходит караван с редкими товарами и новостями."}, {"id": "T-023", "game": "RimWorld", "cat": "NPC/фракции", "size": "M", "title": "Просители и беженцы", "desc": "Случайные NPC просят еду, лекарство или защиту; помощь даёт награду и репутацию, отказ или предательство — последствия."}, {"id": "T-024", "game": "RimWorld", "cat": "Мир/POI", "size": "M", "title": "Фауна по биомам и миграции", "desc": "В разных биомах обитают разные звери; стада мигрируют, а хищники охотятся друг на друга."}, {"id": "T-025", "game": "RimWorld", "cat": "Экономика/крафт", "size": "M", "title": "Переработка ресурсов на стоянке", "desc": "На стоянке или в лагере можно перерабатывать шкуру в кожу, железо в пластины и строить простые улучшения."}, {"id": "T-026", "game": "RimWorld", "cat": "Мир/POI", "size": "M", "title": "Пожары и тушение", "desc": "Огонь от костра, молнии или боя поджигает траву и постройки и распространяется по ветру; его можно тушить водой или землёй."}, {"id": "T-027", "game": "RimWorld", "cat": "UI/карта", "size": "S", "title": "Лента мировых событий", "desc": "Сообщения о событиях в мире с кратким описанием, угрозой или наградой и меткой места."}, {"id": "T-028", "game": "Dwarf Fortress", "cat": "Мир/POI", "size": "M", "title": "Процедурная история региона", "desc": "При генерации создаются названия мест, легенды и старые битвы; они отражаются в описаниях POI и слухах."}, {"id": "T-029", "game": "Dwarf Fortress", "cat": "NPC/фракции", "size": "M", "title": "Именные артефакты и реликвии", "desc": "Уникальные предметы с историей, владельцем и эффектом; их можно найти, подарить или показать NPC."}, {"id": "T-030", "game": "Dwarf Fortress", "cat": "Исследование", "size": "S", "title": "Книги и летописи в руинах", "desc": "Читаемые книги и записки открывают участок карты, рецепт или сведения о фракциях."}, {"id": "T-031", "game": "Dwarf Fortress", "cat": "Мир/POI", "size": "L", "title": "Многоуровневые подземелья", "desc": "Руины с лестницами вниз, этажами, ловушками и сокровищами: чем глубже, тем опаснее."}, {"id": "T-032", "game": "Dwarf Fortress", "cat": "NPC/фракции", "size": "M", "title": "Память фракций о поступках", "desc": "Фракции запоминают убийства, помощь и предательства, меняют отношение и шлют ответные отряды."}, {"id": "T-033", "game": "Dwarf Fortress", "cat": "Мир/POI", "size": "S", "title": "Редкие малые биомы-аномалии", "desc": "Маленькие уникальные области (соляные арки, грибная роща, стеклянная пустошь) с редкими ресурсами."}, {"id": "T-034", "game": "Dwarf Fortress", "cat": "Экономика/крафт", "size": "S", "title": "Караванные мастерские и ремёсла", "desc": "У караванов и городов появляются редкие мастера, улучшающие оружие или броню и продающие уникальные рецепты."}, {"id": "T-035", "game": "Dwarf Fortress", "cat": "События/квесты", "size": "L", "title": "Смена владельцев POI", "desc": "Фракции могут захватывать лагеря и руины, менять там население, товары и отношение к герою."}, {"id": "T-036", "game": "S.T.A.L.K.E.R.", "cat": "Мир/POI", "size": "L", "title": "Аномальные зоны с артефактами", "desc": "Опасные участки с видимыми аномалиями, редкими артефактами и риском для здоровья; нужны защита, зелья или обход."}, {"id": "T-037", "game": "S.T.A.L.K.E.R.", "cat": "Исследование", "size": "S", "title": "Тайники с записками-подсказками", "desc": "Скрытые схроны с ценным лутом и запиской, указывающей на следующий тайник или опасность."}, {"id": "T-038", "game": "S.T.A.L.K.E.R.", "cat": "NPC/фракции", "size": "M", "title": "Проводники через опасные зоны", "desc": "Нейтральный проводник за плату ведёт героя безопасным маршрутом через болота, аномалии или ночные леса."}, {"id": "T-039", "game": "S.T.A.L.K.E.R.", "cat": "События/квесты", "size": "L", "title": "Периодические выбросы и укрытия", "desc": "Катаклизм накрывает регион; нужно успеть в укрытие (лагерь, город, пещера), после него меняются аномалии и лут."}, {"id": "T-040", "game": "S.T.A.L.K.E.R.", "cat": "NPC/фракции", "size": "M", "title": "Стоянки сталкеров-одиночек", "desc": "Небольшие нейтральные стоянки с уникальными торговцами, слухами и мини-заказами на хабар."}, {"id": "T-041", "game": "S.T.A.L.K.E.R.", "cat": "Бой", "size": "M", "title": "Ночные мутанты, свет и звук", "desc": "Особая ночная фауна идёт на свет и шум; факел привлекает или отпугивает в зависимости от вида."}, {"id": "T-042", "game": "S.T.A.L.K.E.R.", "cat": "Мир/POI", "size": "S", "title": "Вредные участки биомов", "desc": "Локальные зоны с ядовитой водой, газом или топью, требующие защиты или обхода."}, {"id": "T-043", "game": "S.T.A.L.K.E.R.", "cat": "Исследование", "size": "M", "title": "Детектор тайников и аномалий", "desc": "Предмет или прибор показывает направление к ближайшему схрону или аномалии, но привлекает врагов."}, {"id": "T-044", "game": "S.T.A.L.K.E.R.", "cat": "События/квесты", "size": "M", "title": "Экспедиция за хабаром", "desc": "NPC собирает отряд в опасный рейд; доля добычи делится, напарник может погибнуть или сбежать."}, {"id": "T-045", "game": "Project Zomboid", "cat": "Бой", "size": "S", "title": "Шум и привлекательность", "desc": "Бег, бой, факел и костёр издают шум, привлекающий врагов; можно красться и бросать отвлекающие предметы."}, {"id": "T-046", "game": "Project Zomboid", "cat": "Бой", "size": "M", "title": "Толпы и миграция врагов", "desc": "Скопления врагов дрейфуют по карте, реагируют на шум и свет; их можно увести за собой."}, {"id": "T-047", "game": "Project Zomboid", "cat": "Выживание", "size": "M", "title": "Болезни и инфекции", "desc": "Грязная вода, раны и укусы дают инфекции с симптомами; лечатся травами, зельями или у лекаря."}, {"id": "T-048", "game": "Project Zomboid", "cat": "Экономика/крафт", "size": "M", "title": "Обыск домов и контейнеров", "desc": "В городах и руинах есть дома со шкафами, кухнями и подвалами, где можно найти еду, ткани и инструменты."}, {"id": "T-049", "game": "Project Zomboid", "cat": "Выживание", "size": "M", "title": "Вес и объём рюкзака", "desc": "Предметы имеют вес и объём; перегруз замедляет, нужны сумки, повозки или сброс хлама."}, {"id": "T-050", "game": "Project Zomboid", "cat": "Экономика/крафт", "size": "S", "title": "Бытовая импровизация", "desc": "Крафт факелов, повязок, простых ловушек, укрытий и растопки из подручных материалов."}, {"id": "T-051", "game": "Project Zomboid", "cat": "Мир/POI", "size": "S", "title": "Дождь, туман и обзор", "desc": "Погода влияет на видимость, шум, следы и шанс обнаружения; костёр полезен, но заметен."}, {"id": "T-052", "game": "Project Zomboid", "cat": "NPC/фракции", "size": "M", "title": "Выжившие соседи с потребностями", "desc": "Нейтралы просят еду или защиту, могут стать союзниками, но при голоде способны предать."}, {"id": "T-053", "game": "Outward", "cat": "Выживание", "size": "M", "title": "Дорога как испытание", "desc": "Дальние переходы требуют запаса еды, воды, тёплой одежды и укрытия от стихии; маршрут надо планировать."}, {"id": "T-054", "game": "Outward", "cat": "Выживание", "size": "S", "title": "Болезни от холода и сырости", "desc": "Промокший или замёрзший герой получает дебаффы и простуду; сушка у костра и плащ помогают."}, {"id": "T-055", "game": "Outward", "cat": "Мир/POI", "size": "M", "title": "Привалы с палаткой в дикой местности", "desc": "Можно разбить лагерь вне POI, отдохнуть и приготовить еду, но погода или враги могут помешать."}, {"id": "T-056", "game": "Outward", "cat": "Выживание", "size": "M", "title": "Поражение с последствиями вместо смерти", "desc": "Проигранный бой может забрать часть золота и снаряжения и выбросить героя у чужого лагеря или города."}, {"id": "T-057", "game": "Outward", "cat": "Исследование", "size": "M", "title": "Туман войны и карты", "desc": "Неизвестные области открываются по мере посещения и покупки карт; на карте появляются лишь известные ориентиры."}, {"id": "T-058", "game": "Outward", "cat": "Экономика/крафт", "size": "M", "title": "Костюмы и защита от среды", "desc": "Одежда и плащи защищают от холода, жары и яда, но изнашиваются и весят."}, {"id": "T-059", "game": "Outward", "cat": "NPC/фракции", "size": "L", "title": "Вступление во фракцию", "desc": "Цепочка заданий даёт членство в городской страже, бандитской фракции или отшельниках с товарами и заданиями."}, {"id": "T-060", "game": "Outward", "cat": "Мир/POI", "size": "M", "title": "Сезоны и время суток", "desc": "Сезоны меняют температуру, растительность, урожай и опасность ночных переходов."}, {"id": "T-061", "game": "Starsector", "cat": "Отряд", "size": "M", "title": "Снабжение отряда припасами", "desc": "Спутники и герой расходуют еду и материалы в походах и боях; запас пополняется у торговцев и в лагерях."}, {"id": "T-062", "game": "Starsector", "cat": "NPC/фракции", "size": "M", "title": "Спутники с характерами", "desc": "У спутников есть черты (осторожный, жестокий, жадный), влияющие на бой, торговлю и реплики."}, {"id": "T-063", "game": "Starsector", "cat": "Экономика/крафт", "size": "M", "title": "Контрабанда и блокады", "desc": "Города и фракции могут перекрывать торговлю; контрабандный товар даёт высокий доход с риском ареста."}, {"id": "T-064", "game": "Starsector", "cat": "Исследование", "size": "S", "title": "Сальваж обломков и руин", "desc": "Разбор разбитых роботов, рухляди и руин даёт железо и детали, но может потревожить ловушки или врагов."}, {"id": "T-065", "game": "Starsector", "cat": "Исследование", "size": "S", "title": "Разведка и слухи о врагах", "desc": "Покупка разведданных показывает направление вражеских отрядов, цели рейдов и слабые места лагерей."}, {"id": "T-066", "game": "Starsector", "cat": "Бой", "size": "M", "title": "Тактические приказы спутникам", "desc": "Команды спутникам: держать позицию, прикрывать, атаковать цель, отступить; отряд перестраивается."}, {"id": "T-067", "game": "Starsector", "cat": "Мир/POI", "size": "M", "title": "Патрули и блокпосты на дорогах", "desc": "Вражеские и фракционные патрули перекрывают проходы, требуют пошлину или пропуск; можно договориться или прорваться."}, {"id": "T-068", "game": "Starsector", "cat": "UI/карта", "size": "M", "title": "Сводка отряда и ресурсов", "desc": "Экран показывает запасы, травмы, снаряжение, цены и активные маршруты в одном месте."}, {"id": "T-069", "game": "Gothic / Elex", "cat": "NPC/фракции", "size": "M", "title": "Распорядок дня NPC", "desc": "Горожане, торговцы и стражники ходят по расписанию: рынок, дом, смена, костёр, сон."}, {"id": "T-070", "game": "Gothic / Elex", "cat": "Мир/POI", "size": "M", "title": "Вертикальные локации и лестницы", "desc": "Скалы, башни и руины с лестницами и уступами, где спрятаны награды и короткие пути."}, {"id": "T-071", "game": "Gothic / Elex", "cat": "NPC/фракции", "size": "L", "title": "Путь вступления во фракцию", "desc": "Серия заданий и испытаний для вступления в стражу города, банду или отшельников; разные бонусы и отношение."}, {"id": "T-072", "game": "Gothic / Elex", "cat": "NPC/фракции", "size": "M", "title": "Учителя навыков", "desc": "NPC-наставники обучают приёмам (парирование, сильный удар, скрытность, лечение) за золото и репутацию."}, {"id": "T-073", "game": "Gothic / Elex", "cat": "Мир/POI", "size": "S", "title": "Мини-истории в POI", "desc": "У каждого POI есть записка, сценка или выбор, объясняющие, что здесь случилось и кто оставил лут."}, {"id": "T-074", "game": "Gothic / Elex", "cat": "NPC/фракции", "size": "M", "title": "Диалоги с ветвлением", "desc": "Реплики NPC зависят от репутации, снаряжения, выполненных квестов и времени суток."}, {"id": "T-075", "game": "Gothic / Elex", "cat": "Исследование", "size": "S", "title": "Секретные проходы и ключи", "desc": "Скрытые двери, люки и сундуки; ключи находятся у NPC или в соседних руинах."}, {"id": "T-076", "game": "Gothic / Elex", "cat": "События/квесты", "size": "L", "title": "Осада города фракцией", "desc": "Враждебная фракция собирает отряд и атакует город; стража и герой держат оборону, исход меняет город."}, {"id": "T-077", "game": "Shadow of Mordor / War", "cat": "NPC/фракции", "size": "L", "title": "Немезида: именные главари", "desc": "Бандитские лидеры запоминают героя, получают шрамы, растут в звании после побед и мстят в следующих боях."}, {"id": "T-078", "game": "Shadow of Mordor / War", "cat": "Бой", "size": "M", "title": "Дуэли с главарями", "desc": "Вызов главаря на поединок один на один с уникальными приёмами, ставкой и редкой наградой."}, {"id": "T-079", "game": "Shadow of Mordor / War", "cat": "NPC/фракции", "size": "M", "title": "Иерархия лагеря", "desc": "В лагере есть вожак, капитаны и рядовые; убийство капитана ослабляет лагерь и меняет поведение остальных."}, {"id": "T-080", "game": "Shadow of Mordor / War", "cat": "NPC/фракции", "size": "S", "title": "Информаторы и подкуп бандитов", "desc": "Можно подкупить или запугать бандита, чтобы узнать расположение патрулей, тайников и слабости главаря."}, {"id": "T-081", "game": "Shadow of Mordor / War", "cat": "NPC/фракции", "size": "M", "title": "Предательства и месть", "desc": "Обиженный или запуганный бандит может предать лагерь, привести охотников или напасть из засады."}, {"id": "T-082", "game": "Shadow of Mordor / War", "cat": "Бой", "size": "M", "title": "Уникальные приёмы главарей", "desc": "Щит, яд, парные клинки, стрельба с двух рук, лечение союзников — у каждого лидера свой стиль."}, {"id": "T-083", "game": "Shadow of Mordor / War", "cat": "События/квесты", "size": "L", "title": "Сбор армии на штурм лагеря", "desc": "Можно собрать союзников, наёмников или пленных для масштабного штурма крупного лагеря."}, {"id": "T-084", "game": "Shadow of Mordor / War", "cat": "UI/карта", "size": "M", "title": "Доска слухов о главарях", "desc": "Экран с известными лидерами, их связями, слабостями и местом в иерархии."}, {"id": "T-085", "game": "Red Dead Redemption 2", "cat": "События/квесты", "size": "M", "title": "Случайные встречи-незнакомцы", "desc": "На дороге встречаются путники с проблемами (сломанная повозка, раненый, ловушка); выбор даёт награду или риск."}, {"id": "T-086", "game": "Red Dead Redemption 2", "cat": "NPC/фракции", "size": "S", "title": "Лагерь отряда со сценками", "desc": "На привале спутники ужинают, разговаривают и меняют настроение; мелкие сценки зависят от событий дня."}, {"id": "T-087", "game": "Red Dead Redemption 2", "cat": "Экономика/крафт", "size": "M", "title": "Охота и разделка добычи", "desc": "Качество шкуры и мяса зависит от оружия и способа охоты; туши можно перевозить и разделывать у станка."}, {"id": "T-088", "game": "Red Dead Redemption 2", "cat": "NPC/фракции", "size": "M", "title": "Растущая награда за голову", "desc": "Система репутации и розыска: чем больше преступлений, тем сильнее отряды охотников и выше награда."}, {"id": "T-089", "game": "Red Dead Redemption 2", "cat": "Мир/POI", "size": "M", "title": "Вьючные и верховые животные", "desc": "Лошадь или мул ускоряет переходы и перевозит груз; животное можно потерять, украсть или вылечить."}, {"id": "T-090", "game": "Red Dead Redemption 2", "cat": "События/квесты", "size": "M", "title": "Расследования и поиски пропавших", "desc": "NPC просит найти человека, долг или след; нужно идти по подсказкам и опрашивать свидетелей."}, {"id": "T-091", "game": "Red Dead Redemption 2", "cat": "UI/карта", "size": "S", "title": "Дневник героя", "desc": "Заметки о встреченных NPC, открытых местах, рецептах и легендах доступны с карты или из меню."}, {"id": "T-092", "game": "Red Dead Redemption 2", "cat": "Выживание", "size": "S", "title": "Погода и одежда по биомам", "desc": "Дождь, снег и зной меняют комфорт и заметность; подходящая одежда снижает штрафы."}, {"id": "T-093", "game": "The Long Dark", "cat": "Выживание", "size": "M", "title": "Холод и потеря тепла", "desc": "Шкала температуры: ветер, мокрая одежда и ночь отнимают тепло, костёр, укрытие и тёплая одежда возвращают; переохлаждение бьёт по здоровью."}, {"id": "T-094", "game": "The Long Dark", "cat": "Выживание", "size": "M", "title": "Голод, порча и запасы", "desc": "Разные продукты по-разному утоляют голод, портятся со временем и весят; в дальнюю дорогу нужен запас."}, {"id": "T-095", "game": "The Long Dark", "cat": "Исследование", "size": "M", "title": "Туман войны и ручные ориентиры", "desc": "Местность открывается по ориентирам, высотам и кострам; игрок может ставить заметки и метки от руки."}, {"id": "T-096", "game": "The Long Dark", "cat": "Мир/POI", "size": "S", "title": "Следы и повадки хищников", "desc": "Волки и медведи оставляют следы, слышен вой; можно отпугнуть огнём, уйти по следу или спрятаться."}, {"id": "T-097", "game": "The Long Dark", "cat": "Выживание", "size": "S", "title": "Травмы от падения и обморожения", "desc": "Прыжки с высоты и переохлаждение дают травмы, замедляющие движение; нужны лечение и осторожность."}, {"id": "T-098", "game": "The Long Dark", "cat": "Экономика/крафт", "size": "S", "title": "Импровизированное убежище и костёр", "desc": "Снежные и лесные укрытия, растопка, факелы и кипячение воды из подручных материалов."}, {"id": "T-099", "game": "The Long Dark", "cat": "События/квесты", "size": "S", "title": "Сигнальный дым и спасение", "desc": "Можно подать сигнал дымом, костром или ракетой, привлекая караван и охотников или врагов; NPC реагируют."}, {"id": "T-100", "game": "The Long Dark", "cat": "UI/карта", "size": "S", "title": "Метки и заметки на карте", "desc": "Ручные метки с иконками и подписями, заметки о ресурсах и опасностях, фильтр по типам."}];
+const STORAGE_KEY = 'kenshilike_task_survey_v1';
+const gameOrder = [];
+TASKS.forEach(t => { if (!gameOrder.includes(t.game)) gameOrder.push(t.game); });
+const $ = id => document.getElementById(id);
+let selected = new Set();
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {}; } catch (e) { saved = {}; }
+if (Array.isArray(saved.selected)) selected = new Set(saved.selected.filter(id => TASKS.some(t => t.id === id)));
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      selected: Array.from(selected),
+      author: $('author').value,
+      comment: $('comment').value
+    }));
+  } catch (e) {}
+}
+let toastTimer = null;
+function toast(msg) {
+  const el = $('toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+}
+function filteredTasks() {
+  const q = ($('search').value || '').trim().toLowerCase();
+  const game = $('gameFilter').value;
+  const cat = $('catFilter').value;
+  const size = $('sizeFilter').value;
+  const only = $('onlySelected').checked;
+  return TASKS.filter(t => {
+    if (game && t.game !== game) return false;
+    if (cat && t.cat !== cat) return false;
+    if (size && t.size !== size) return false;
+    if (only && !selected.has(t.id)) return false;
+    if (!q) return true;
+    const hay = (t.id + ' ' + t.game + ' ' + t.cat + ' ' + t.size + ' ' + t.title + ' ' + t.desc).toLowerCase();
+    return hay.includes(q);
+  });
+}
+function render() {
+  const list = filteredTasks();
+  const grid = $('grid');
+  grid.innerHTML = '';
+  for (const t of list) {
+    const label = document.createElement('label');
+    label.className = 'task' + (selected.has(t.id) ? ' selected' : '');
+    label.dataset.id = t.id;
+    const cb = document.createElement('input');
+    cb.type = 'checkbox'; cb.checked = selected.has(t.id);
+    cb.addEventListener('change', () => {
+      if (cb.checked) selected.add(t.id); else selected.delete(t.id);
+      label.classList.toggle('selected', cb.checked);
+      updateCounter(); saveState();
+    });
+    const body = document.createElement('div'); body.className = 'task-body';
+    const top = document.createElement('div'); top.className = 'task-top';
+    const tid = document.createElement('span'); tid.className = 'tid'; tid.textContent = t.id;
+    const game = document.createElement('span'); game.className = 'badge'; game.textContent = t.game;
+    const cat = document.createElement('span'); cat.className = 'badge'; cat.textContent = t.cat;
+    const size = document.createElement('span'); size.className = 'badge size size-' + t.size; size.textContent = t.size;
+    top.append(tid, game, cat, size);
+    const title = document.createElement('div'); title.className = 'task-title'; title.textContent = t.title;
+    const desc = document.createElement('p'); desc.className = 'task-desc'; desc.textContent = t.desc;
+    body.append(top, title, desc);
+    label.append(cb, body);
+    grid.append(label);
+  }
+  $('empty').hidden = list.length > 0;
+  updateCounter(list.length);
+}
+function updateCounter(visibleCount) {
+  const total = TASKS.length;
+  const vc = (typeof visibleCount === 'number') ? visibleCount : filteredTasks().length;
+  $('counter').textContent = 'Выбрано: ' + selected.size + ' из ' + total + ' · показано: ' + vc;
+  $('copyBtn').disabled = selected.size === 0;
+  $('downloadBtn').disabled = selected.size === 0;
+}
+function exportText() {
+  const chosen = TASKS.filter(t => selected.has(t.id));
+  const lines = [];
+  lines.push('KenshiLike — выбранные задачи (' + chosen.length + ' из ' + TASKS.length + ')');
+  lines.push('Заполнил: ' + (($('author').value || '').trim() || '—'));
+  lines.push('Комментарий: ' + (($('comment').value || '').trim() || '—'));
+  lines.push('');
+  lines.push('Выбранные задачи:');
+  for (const t of chosen) {
+    lines.push('[' + t.id + '] (' + t.game + ' · ' + t.cat + ' · ' + t.size + ') ' + t.title);
+    lines.push('    ' + t.desc);
+  }
+  if (!chosen.length) lines.push('(ничего не выбрано)');
+  return lines.join('\n');
+}
+async function copySelection() {
+  const text = exportText();
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); document.body.removeChild(ta);
+    }
+    toast('Выбранные задачи скопированы в буфер обмена');
+  } catch (e) {
+    toast('Не удалось скопировать — используйте «Скачать TXT»');
+  }
+}
+function downloadSelection() {
+  const blob = new Blob(['\ufeff' + exportText()], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'kenshilike_vybrannye_zadachi.txt';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast('Файл с выбранными задачами скачан');
+}
+// populate filters
+const gf = $('gameFilter'), cf = $('catFilter');
+gameOrder.forEach(g => { const o = document.createElement('option'); o.value = g; o.textContent = g; gf.append(o); });
+Array.from(new Set(TASKS.map(t => t.cat))).sort((a,b) => a.localeCompare(b, 'ru')).forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = c; cf.append(o); });
+// restore fields
+$('author').value = saved.author || '';
+$('comment').value = saved.comment || '';
+$('author').addEventListener('input', saveState);
+$('comment').addEventListener('input', saveState);
+['search','gameFilter','catFilter','sizeFilter'].forEach(id => $(id).addEventListener('input', render));
+$('onlySelected').addEventListener('change', render);
+$('selectVisible').addEventListener('click', () => { filteredTasks().forEach(t => selected.add(t.id)); render(); saveState(); });
+$('clearVisible').addEventListener('click', () => { filteredTasks().forEach(t => selected.delete(t.id)); render(); saveState(); });
+$('clearAll').addEventListener('click', () => {
+  if (!confirm('Сбросить все отметки и комментарий?')) return;
+  selected.clear(); $('author').value = ''; $('comment').value = ''; saveState(); render(); toast('Выбор сброшен');
+});
+$('copyBtn').addEventListener('click', copySelection);
+$('downloadBtn').addEventListener('click', downloadSelection);
+render();
+
+</script>
+</body>
+</html>
