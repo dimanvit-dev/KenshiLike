@@ -196,6 +196,7 @@ public class Bandit : MonoBehaviour
     private bool _waitOrder; // B-48: приказ «ждать здесь» / «следовать»
     private Transform _playerTransform;
     private bool _heroEscort; // T-005: наёмный боец конвоя перехода — та же логика сопровождения, что у спутника
+    private bool _surrendered; // T-006: сдавшийся бандит — стоит, не воюет; G в 3 м — связать
 
     private readonly Transform[] _hipPivots = new Transform[2];
     private readonly Transform[] _armPivots = new Transform[2];
@@ -363,6 +364,9 @@ public class Bandit : MonoBehaviour
     /// <summary>T-005: является ли бандит наёмным бойцом конвоя перехода героя.</summary>
     public bool IsHeroEscort => _heroEscort;
 
+    /// <summary>T-006: сдался ли бандит (капитуляция раненого, HP &lt; 12%).</summary>
+    public bool HasSurrendered => _surrendered;
+
     /// <summary>
     /// T-005: включить/выключить сопровождение героя (конвой перехода). Включено — та же
     /// логика, что у спутника (следует за игроком, бьёт его врагов); выключено — обычный AI.
@@ -380,6 +384,19 @@ public class Bandit : MonoBehaviour
         {
             _playerTransform = null; // расформирование — обычный нейтральный бродячий режим
         }
+    }
+
+    /// <summary>
+    /// T-006: связать сдавшегося бандита — «связанный бандит» в инвентаре, объект уничтожен
+    /// (не смерть: лут/счётчик убийств не начисляются). Публичный — вызов из -surrendertest.
+    /// </summary>
+    public void TieUp()
+    {
+        Inventory.Add(TiedBanditTrade.ItemName, 1);
+        ControlsHint.Notice("Бандит связан! Сдайте страже или караванщику за награду");
+        GameAudio.PlayAt(transform.position, GameAudio.Hit, 0.5f, 1.0f);
+        Debug.Log($"[T-006] бандит связан: ур.{Level}, связанных={Inventory.Get(TiedBanditTrade.ItemName)}");
+        Destroy(gameObject);
     }
 
     private static Material Mat(Color c)
@@ -750,6 +767,29 @@ public class Bandit : MonoBehaviour
             Debug.Log($"[Bandit] раненый бежит: hp={_health:0}/{_healthMax:0}, ур.{Level}");
         }
         fleeing = Time.time < _fleeUntil;
+
+        // T-006: капитуляция раненого — HP < 12% (не главарь/босс), герой в 10 м:
+        // бандит перестаёт воевать и стоит с поднятыми руками; G в 3 м — связать
+        if (!_surrendered && !_isBoss && !_isChieftain && _healthMax > 0f && _health > 0f &&
+            _health < 0.12f * _healthMax && distToPlayer <= 10f)
+        {
+            _surrendered = true;
+            SetHostile(false);
+            ControlsHint.Notice("Бандит сдаётся! G в 3 м — связать и сдать властям");
+            Debug.Log($"[T-006] бандит сдался: hp={_health:0}/{_healthMax:0}, ур.{Level}");
+        }
+
+        // T-006: сдавшийся бандит — стоит, не атакует; G в 3 м — связать (уход из Update)
+        if (_surrendered)
+        {
+            if (distToPlayer < 3f && Input.GetKeyDown(KeyCode.G))
+            {
+                TieUp();
+                return; // объект уничтожен
+            }
+            Animate(0f, dt);
+            return;
+        }
 
         // B-75: кровотечение тяжелораненого — HP ≤ 25%, герой в 30 м, раз в 1.0–1.5 с маленькая
         // капля крови (интервал/фаза детерминированы по _bleedId, без UnityEngine.Random).

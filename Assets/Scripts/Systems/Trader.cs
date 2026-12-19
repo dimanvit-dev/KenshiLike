@@ -448,6 +448,13 @@ public class Trader : MonoBehaviour
             HeroConvoy.TryHire();
         y += 38f;
 
+        // T-006: сдача связанного бандита за награду (торговец/караванщик)
+        GUI.enabled = TiedBanditTrade.Count > 0;
+        if (GUI.enabled && GUI.Button(new Rect(panel.x + 16f, y, pw - 32f, 32f), TiedBanditTrade.MenuLabel, btnStyle))
+            TiedBanditTrade.HandIn();
+        GUI.enabled = true;
+        y += 38f;
+
         // Цепочное поручение (этапы нарастают, как работа за торговца в Kenshi)
         string chainId = (traderType == TraderType.Weapon || traderType == TraderType.Armor)
             ? "bandit_hunt" : (traderType == TraderType.Food ? "supply_run" : "wolf_hunt");
