@@ -63,9 +63,9 @@ using System.Collections.Generic;
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _stopRest, _orders, _companionHeal, _cityTorch, _nightWolfSafe, _arrowStick, _companionAid, _lootLevel, _herdAlarm, _neutralCrime, _caravanWatch, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar, _caravanSchedule, _regionPrice, _tournament, _companionPay, _heroConvoy, _surrender, _allySiege;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _stopRest, _orders, _companionHeal, _cityTorch, _nightWolfSafe, _arrowStick, _companionAid, _lootLevel, _herdAlarm, _neutralCrime, _caravanWatch, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar, _caravanSchedule, _regionPrice, _tournament, _companionPay, _heroConvoy, _surrender, _allySiege, _siege;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _stopRestStep, _ordersStep, _companionHealStep, _cityTorchStep, _nightWolfSafeStep, _arrowStickStep, _companionAidStep, _lootLevelStep, _herdAlarmStep, _neutralCrimeStep, _caravanWatchStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep, _caravanScheduleStep, _regionPriceStep, _tournamentStep, _companionPayStep, _heroConvoyStep, _surrenderStep, _allySiegeStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _stopRestStep, _ordersStep, _companionHealStep, _cityTorchStep, _nightWolfSafeStep, _arrowStickStep, _companionAidStep, _lootLevelStep, _herdAlarmStep, _neutralCrimeStep, _caravanWatchStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep, _caravanScheduleStep, _regionPriceStep, _tournamentStep, _companionPayStep, _heroConvoyStep, _surrenderStep, _allySiegeStep, _siegeStep;
     private int _raidHelpRepBefore; // B-56: суммарная репутация до налёта (-raidhelptest)
     private float _banditSwingHpBefore;   // B-72: HP игрока до замаха бандита (-banditswingtest)
     private float _banditSwingHpAfter;    // B-72: HP игрока после фазы прохода
@@ -148,6 +148,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-heroconvoytest") _heroConvoy = true;
             else if (arg == "-surrendertest") _surrender = true;
             else if (arg == "-allysiegetest") _allySiege = true;
+            else if (arg == "-siegetest") _siege = true;
             else if (arg == "-banditfleettest") _banditFleet = true;
             else if (arg == "-campfavortest") _campFavor = true;
             else if (arg == "-campalarmtest") _campAlarm = true;
@@ -197,7 +198,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-raidhelptest") _raidHelp = true;
             else if (arg == "-pilgrimmaptest") _pilgrimMap = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_stopRest && !_orders && !_companionHeal && !_cityTorch && !_nightWolfSafe && !_arrowStick && !_companionAid && !_lootLevel && !_herdAlarm && !_neutralCrime && !_caravanWatch && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_caravanSchedule && !_regionPrice && !_tournament && !_companionPay && !_heroConvoy && !_surrender && !_allySiege && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_stopRest && !_orders && !_companionHeal && !_cityTorch && !_nightWolfSafe && !_arrowStick && !_companionAid && !_lootLevel && !_herdAlarm && !_neutralCrime && !_caravanWatch && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_caravanSchedule && !_regionPrice && !_tournament && !_companionPay && !_heroConvoy && !_surrender && !_allySiege && !_siege && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -339,6 +340,7 @@ public class DebugHooks : MonoBehaviour
         if (_heroConvoy) HeroConvoyTick();
         if (_surrender) SurrenderTick();
         if (_allySiege) AllySiegeTick();
+        if (_siege) SiegeTick();
         if (_banditFleet) BanditFleetTick();
         if (_campFavor) CampFavorTick();
         if (_campAlarm) CampAlarmTick();
@@ -4359,6 +4361,105 @@ public class DebugHooks : MonoBehaviour
             int sent = AlliedReinforcements.TotalSent;
             bool ok = sent >= 2;
             Debug.Log($"[AllySiegeTest] подкрепление отправлено: {sent} (ожидание 2–3), ok={ok}");
+        }
+    }
+
+    /// <summary>
+    /// T-008: тест осады лагеря — таран ворота (5 ударов), деморализация лагеря.
+    /// </summary>
+    private void SiegeTick()
+    {
+        if (_siegeStep == 0 && _t >= 2f)
+        {
+            _siegeStep = 1;
+            Debug.Log("[SiegeTest] запуск теста осады");
+
+            var camps = BanditCamp.Camps;
+            if (camps == null || camps.Count == 0)
+            {
+                Debug.Log("[SiegeTest] нет лагерей — ok=False");
+                _siegeStep = 9;
+                return;
+            }
+
+            var player = GameObject.Find("Player");
+            if (player == null)
+            {
+                Debug.Log("[SiegeTest] нет игрока — ok=False");
+                _siegeStep = 9;
+                return;
+            }
+
+            // Teleport игрока к ближайшему лагерю
+            var nearest = camps[0];
+            float nearestDist = float.MaxValue;
+            foreach (var camp in camps)
+            {
+                float d = Vector3.Distance(player.transform.position, camp.center);
+                if (d < nearestDist) { nearestDist = d; nearest = camp; }
+            }
+
+            Debug.Log($"[SiegeTest] ближайший лагерь: ({nearest.center.x:0},{nearest.center.z:0}), фракция {Factions.Russian(nearest.faction)}, тир {nearest.tier}");
+
+            // Телепорт героя прямо к первым воротам
+            Vector3 gatePos = CampSiege.FirstGatePos;
+            Debug.Log($"[SiegeTest] ворота: поз=({gatePos.x:0},{gatePos.z:0}), всего ворот={CampSiege.GateCount}");
+            if (gatePos == Vector3.zero) { Debug.Log("[SiegeTest] нет ворот — ok=False"); _siegeStep = 9; return; }
+            DebugHooks.MovePlayer(gatePos + Vector3.right * 1.5f); // рядом с воротами (< 4 м)
+
+            int gatesBefore = CampSiege.GateCount;
+            Debug.Log($"[SiegeTest] ворот всего: {gatesBefore}");
+        }
+        else if (_siegeStep == 1 && _t >= 5f)
+        {
+            _siegeStep = 2;
+            // 2. Таранить ворота: 5 ударов (между ними Time.time не идёт — бьём в разных шагах)
+            var player = GameObject.Find("Player");
+            if (player == null) { _siegeStep = 9; return; }
+
+            Debug.Log($"[SiegeTest] таран: ворота рядом={CampSiege.HasGateNear(player.transform.position)}, HP={CampSiege.NearestGateHP(player.transform.position):0}");
+            bool breached = CampSiege.TryRamGate(player.transform.position);
+            Debug.Log($"[SiegeTest] удар 1: пали={(breached ? "да" : "нет")}, HP={CampSiege.NearestGateHP(player.transform.position):0}");
+        }
+        else if (_siegeStep == 2 && _t >= 6.5f)
+        {
+            _siegeStep = 3;
+            var player = GameObject.Find("Player");
+            if (player == null) { _siegeStep = 9; return; }
+            CampSiege.TryRamGate(player.transform.position); // удар 2
+            Debug.Log($"[SiegeTest] удар 2: HP={CampSiege.NearestGateHP(player.transform.position):0}");
+        }
+        else if (_siegeStep == 3 && _t >= 8f)
+        {
+            _siegeStep = 4;
+            var player = GameObject.Find("Player");
+            if (player == null) { _siegeStep = 9; return; }
+            CampSiege.TryRamGate(player.transform.position); // удар 3
+            Debug.Log($"[SiegeTest] удар 3: HP={CampSiege.NearestGateHP(player.transform.position):0}");
+        }
+        else if (_siegeStep == 4 && _t >= 9.5f)
+        {
+            _siegeStep = 5;
+            var player = GameObject.Find("Player");
+            if (player == null) { _siegeStep = 9; return; }
+            CampSiege.TryRamGate(player.transform.position); // удар 4
+            Debug.Log($"[SiegeTest] удар 4: HP={CampSiege.NearestGateHP(player.transform.position):0}");
+        }
+        else if (_siegeStep == 5 && _t >= 11f)
+        {
+            _siegeStep = 6;
+            var player = GameObject.Find("Player");
+            if (player == null) { _siegeStep = 9; return; }
+            CampSiege.TryRamGate(player.transform.position); // удар 5 — ворота должны пасть
+            Debug.Log($"[SiegeTest] удар 5: осталось ворот={CampSiege.GateCount}");
+        }
+        else if (_siegeStep == 6 && _t >= 13f)
+        {
+            _siegeStep = 7;
+            // 3. Сводка: ворота пали, лагерь деморализован
+            bool demoralized = BanditCamp.DemoralizedCount > 0;
+            bool ok = demoralized;
+            Debug.Log($"[SiegeTest] сводка: лагерь деморализован={demoralized}, ok={ok}");
         }
     }
 }

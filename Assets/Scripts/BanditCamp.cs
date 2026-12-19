@@ -18,6 +18,7 @@ public class BanditCamp : MonoBehaviour
         public int tier;
         public int chiefGen;                 // B-20: «поколение» главаря — детерминирует точку его спавна
         public float lastRespawn = -999f;    // B-20: время последнего пополнения (замедленный респавн)
+        public GameObject gate;               // T-008: объект ворот (если есть)
     }
 
     private static readonly List<CampInfo> _camps = new List<CampInfo>();
@@ -197,6 +198,15 @@ public class BanditCamp : MonoBehaviour
         if (player != null && Flat(player.transform.position, camp.center) <= 120f)
             ControlsHint.Notice($"Лагерь без главаря: {Factions.Russian(camp.faction)} сломлены — их меньше, и они слабее");
         Debug.Log($"[Camp] лагерь {Factions.Russian(camp.faction)} ({camp.center.x:0},{camp.center.z:0}) деморализован: пополнение раз в 180 с, новые бойцы слабее на 20%");
+    }
+
+    /// <summary>T-008: деморализовать лагерь по центру (ворота пали — аналог B-20).</summary>
+    public static void DemoralizeCampAt(Vector3 center)
+    {
+        CampInfo info = FindCamp(center);
+        if (info == null || _demoralized.ContainsKey(info)) return;
+        _demoralized[info] = true;
+        Debug.Log($"[T-008] лагерь {Factions.Russian(info.faction)} ({info.center.x:0},{info.center.z:0}) деморализован: ворота пали");
     }
 
     private static CampInfo FindCamp(Vector3 pos)
@@ -409,6 +419,13 @@ public class BanditCamp : MonoBehaviour
                 WoodCol, SurfaceCodes.Wood);
         }
 
+        // T-008: ворота в проходе частокола (дуга 300° — проход 60°)
+        // Ворота — два столба и перекладина,Separate GameObject для удаления при штурме
+        float gateAng = startAng + (300f / stakes) * stakes * 0.5f; // середина прохода
+        float gateRad = 6.5f;
+        Vector3 gatePos = new Vector3(Mathf.Cos(gateAng) * gateRad, 0f, Mathf.Sin(gateAng) * gateRad);
+        BuildGate(gatePos, gateAng * Mathf.Rad2Deg, batch);
+
         // Костёр: камни в круг + брёвна
         _firePos = transform.position;
         Torch.RegisterFire(_firePos); // B-19: костёр — источник огня, волки к нему не подходят
@@ -508,9 +525,61 @@ public class BanditCamp : MonoBehaviour
             WoodCol, SurfaceCodes.Wood);
     }
 
+    /// <summary>Центр лагеря (для CampSiege).</summary>
+    public Vector3 Center => transform.position;
+
+    /// <summary>Фракция лагеря (для CampSiege).</summary>
+    public Faction Faction => _faction;
+
+    /// <summary>T-008: ворота лагеря.</summary>
+    public GameObject Gate => _gate;
+    private GameObject _gate;
+
+    /// <summary>T-008: построить ворота — два столба и перекладина, отдельный GameObject.</summary>
+    private void BuildGate(Vector3 localPos, float yawDeg, ProceduralMesh.Batch batch)
+    {
+        // Ворота — отдельный GameObject (чтобы можно было уничтожить при штурме).
+        // Позиция в МИРОВЫХ координатах: центр лагеря + локальное смещение.
+        var gateGo = new GameObject("CampGate");
+        Vector3 worldPos = transform.position + localPos;
+        worldPos.y = transform.position.y; // высота как у лагеря
+        gateGo.transform.position = worldPos;
+        gateGo.transform.rotation = Quaternion.Euler(0f, yawDeg, 0f);
+
+        var gateBatch = new ProceduralMesh.Batch();
+        // Два столба
+        float pillarH = 2.5f;
+        float pillarSpacing = 1.4f;
+        gateBatch.Add(ProceduralMesh.TaperedCylinder(5, 0.15f, 0.10f, pillarH, 1),
+            ProceduralMesh.TRS(new Vector3(-pillarSpacing * 0.5f, pillarH * 0.5f, 0f), Quaternion.identity, Vector3.one),
+            WoodCol, SurfaceCodes.Wood);
+        gateBatch.Add(ProceduralMesh.TaperedCylinder(5, 0.15f, 0.10f, pillarH, 1),
+            ProceduralMesh.TRS(new Vector3(pillarSpacing * 0.5f, pillarH * 0.5f, 0f), Quaternion.identity, Vector3.one),
+            WoodCol, SurfaceCodes.Wood);
+        // Перекладина
+        gateBatch.Add(ProceduralMesh.Prim(PrimitiveType.Cube),
+            ProceduralMesh.TRS(new Vector3(0f, pillarH * 0.85f, 0f), Quaternion.identity, new Vector3(pillarSpacing, 0.2f, 0.15f)),
+            WoodCol * 0.8f, SurfaceCodes.Wood);
+
+        var mesh = gateBatch.Build("GateMesh");
+        gateGo.AddComponent<MeshFilter>().sharedMesh = mesh;
+        gateGo.AddComponent<MeshRenderer>().sharedMaterial = Mat(Color.white);
+
+        _gate = gateGo;
+
+        // Регистрируем ворота в CampSiege для штурма
+        CampSiege.RegisterGate(this, gateGo);
+    }
+
     private void OnDestroy()
     {
         Torch.UnregisterFire(_firePos);
+        // T-008: сброс ворот при уничтожении лагеря
+        if (_gate != null)
+        {
+            CampSiege.UnregisterGate(this);
+            _gate = null;
+        }
     }
 
     private void Update()

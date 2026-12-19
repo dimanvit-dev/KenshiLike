@@ -731,6 +731,10 @@ public class Bandit : MonoBehaviour
             return;
         }
 
+        // T-008: осадные действия героя — таран ворота (E), лестница/вышка (F)
+        // Вызывается для каждого бандита, но работает только если герой рядом с соответствующим объектом
+        TickSiegeActions();
+
         // B-12: спутник — отдельная логика (следует за игроком, бьёт врагов)
         // T-005: боец конвоя перехода — та же логика сопровождения
         if (_isCompanion || _heroEscort)
@@ -1595,6 +1599,40 @@ public class Bandit : MonoBehaviour
         stringGo.transform.localScale = new Vector3(0.02f, 0.5f, 0.02f);
         stringGo.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.Prim(PrimitiveType.Cube);
         stringGo.AddComponent<MeshRenderer>().sharedMaterial = Mat(new Color(0.9f, 0.9f, 0.85f));
+    }
+
+    /// <summary>
+    /// T-008: осадные действия героя — таран ворота (E), лестница/вышка (F).
+    /// Вызывается из Update каждого бандита, но работает только если герой рядом с объектом.
+    /// </summary>
+    private void TickSiegeActions()
+    {
+        var player = GameObject.Find("Player");
+        if (player == null) return;
+
+        // Таран ворота: E в 4 м от ворот
+        if (Input.GetKeyDown(KeyCode.E) && CampSiege.GateCount > 0)
+        {
+            CampSiege.TryRamGate(player.transform.position);
+        }
+
+        // Лестница/вышка: F в 3 м от частокола/вышки
+        if (Input.GetKeyDown(KeyCode.F))
+        {
+            // Приоритет: вышка > частокол
+            if (CampSiege.TryClimbWatchtower(player.transform.position))
+            {
+                // Успех — выходим
+            }
+            else if (CampSiege.TryClimbFence(player.transform.position))
+            {
+                // Успех — выходим
+            }
+        }
+
+        // Тикер лезания через частокол
+        CampSiege.TickClimb();
+        CampSiege.TickWatchtower();
     }
 
     /// <summary>B-12: логика спутника — следует за игроком на 2.2-3.5 м, бьёт враждебных Bandit/Wolf/Robot в 12 м от игрока.</summary>
