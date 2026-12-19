@@ -76,13 +76,35 @@ public class NightWatch : MonoBehaviour
         int withTorch = 0;
         foreach (var b in PatrolManager.AllMembers())
             if (b != null && !b.IsDead && b.HasTorch) withTorch++;
-        Debug.Log($"[Night] факелы зажжены: патрульных с факелами {withTorch}, у костров стоят {_fireGuards.Count}");
+
+        // B-80: городская стража несёт факелы (тот же бюджет света, что у патрульных — B-19)
+        int cityWithTorch = 0;
+        foreach (var watch in CityWatch._all)
+        {
+            if (watch == null) continue;
+            foreach (var g in watch.Guards)
+            {
+                if (g == null || g.IsDead) continue;
+                g.SetTorch(true);
+                if (g.HasTorch) cityWithTorch++;
+            }
+        }
+        Debug.Log($"[Night] факелы зажжены: патрульных с факелами {withTorch}, у костров стоят {_fireGuards.Count}, стражи городов с факелами {cityWithTorch}");
     }
 
     /// <summary>Рассвет: факелы гаснут (свет выключен), охрана возвращается к обычной жизни.</summary>
     private void DayBreaks()
     {
         Torch.ExtinguishAll();
+
+        // B-80: факелы стражи городов гасятся (SetTorch(false) сбрасывает ссылку — HasTorch=false)
+        foreach (var watch in CityWatch._all)
+        {
+            if (watch == null) continue;
+            foreach (var g in watch.Guards)
+                if (g != null && !g.IsDead) g.SetTorch(false);
+        }
+
         foreach (var b in _fireGuards)
             if (b != null && !b.IsDead)
                 b.SetForcedTarget(null);
@@ -122,6 +144,11 @@ public class NightWatch : MonoBehaviour
         Vector3 pp = player.transform.position;
         if (BiomeMap.InStarterValley(pp.x, pp.z, 10f)) return;
 
+        // B-81: герой внутри города или в 30 м от караванной стоянки — ночные волки не спавнятся
+        // (уже существующие волки дожидаются рассвета как раньше)
+        if (Cities.InAny(pp.x, pp.z, 5f)) return;
+        if (NearCaravanStop(pp, 30f)) return;
+
         int live = 0;
         foreach (var go in _nightWolves) if (go != null) live++;
         if (live >= 8) return;
@@ -134,6 +161,9 @@ public class NightWatch : MonoBehaviour
             float z = player.transform.position.z + Mathf.Sin(ang) * dist;
             if (wg.GetSlope(x, z, 1f) > 0.9f) continue;
             if (BiomeMap.InStarterValley(x, z, 10f)) continue; // M28: в долине волков нет
+            // B-81: точки спавна не ближе 35 м к городу и 25 м к лагерю бандитов
+            if (Cities.InAny(x, z, 35f)) continue;
+            if (NearCampFlat(x, z, 25f)) continue;
 
             var go = new GameObject("NightWolf");
             go.transform.position = new Vector3(x, wg.GetHeight(x, z), z);
@@ -143,5 +173,34 @@ public class NightWatch : MonoBehaviour
         }
         if (_spawnedTotal % 6 == 0)
             Debug.Log($"[Night] ночных волков подходит: {_spawnedTotal} всего");
+    }
+
+    /// <summary>B-81: принудительный тик спавна для самопроверки (-nightwolfsafetest).</summary>
+    public static void DebugForceTick() { if (_instance != null) _instance.Tick(); }
+
+    /// <summary>B-81: сколько ночных волков заспавнено сейчас (диагностика -nightwolfsafetest).</summary>
+    public static int NightWolfCount => _instance != null ? _instance._nightWolves.Count : 0;
+
+    /// <summary>B-81: точка в радиусе караванной стоянки (горизонтально)? POI Kind=CaravanStop.</summary>
+    private static bool NearCaravanStop(Vector3 pos, float radius)
+    {
+        foreach (var info in Poi.PoiManager.All)
+        {
+            if (info.Kind != Poi.PoiKind.CaravanStop) continue;
+            float dx = pos.x - info.Pos.x, dz = pos.z - info.Pos.z;
+            if (dx * dx + dz * dz <= radius * radius) return true;
+        }
+        return false;
+    }
+
+    /// <summary>B-81: точка ближе radius м (горизонтально) к какому-либо лагерю бандитов?</summary>
+    private static bool NearCampFlat(float x, float z, float radius)
+    {
+        foreach (var camp in BanditCamp.Camps)
+        {
+            float dx = x - camp.center.x, dz = z - camp.center.z;
+            if (dx * dx + dz * dz <= radius * radius) return true;
+        }
+        return false;
     }
 }

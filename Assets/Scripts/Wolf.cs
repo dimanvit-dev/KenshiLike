@@ -49,6 +49,12 @@ public class Wolf : MonoBehaviour
     private static float _graceUntil;
 
     private float _health = 80f;
+    private float _nextBleedT = -1f;  // B-75: время следующего «капания крови» (-1 — не капает/сброс)
+    private static int _bleedIdSeq;   // B-75: счётчик детерминированных ID (GetInstanceID устарел в Unity 6)
+    private int _bleedId;             // B-75: уникальный ID волка (фаза/интервал кровотечения, ключ бюджета)
+
+    /// <summary>B-75: уникальный ID этого волка — ключ бюджета кровотечения; для самопроверок.</summary>
+    public int BleedId => _bleedId;
     private float _biteCooldown;
     private float _wanderTimer;
     private Vector3 _wanderTarget;
@@ -65,6 +71,9 @@ public class Wolf : MonoBehaviour
     private bool _isPackLeader;
     private float _fleeTimer;
     private Vector3 _fleeTarget;
+
+    // B-74: паника стаи — если вожак убит от руки игрока, стая на 8 с убегает от героя
+    private float _panicUntil; // Time.time, до которого волк в панике
 
     // B-19: страх перед огнём — ближайший костёр/факел и удержание у границы круга огня
     private Vector3 _firePos;
@@ -86,6 +95,9 @@ public class Wolf : MonoBehaviour
     /// <summary>B-13: является ли волк вожаком стаи.</summary>
     public bool IsPackLeader => _isPackLeader;
 
+    /// <summary>B-74: волк в панике (вожак убит — стая убегает от героя, агро сброшено).</summary>
+    public bool IsPanicked => Time.time < _panicUntil;
+
     /// <summary>Детерминированный индекс спавна (D-04: сохранение состояния мира).</summary>
     public int SpawnIndex { get; private set; }
     private Vector3 _spawnPos;
@@ -95,6 +107,7 @@ public class Wolf : MonoBehaviour
     private void Awake()
     {
         SpawnIndex = KillRegistry.NextIndex("wolf");
+        _bleedId = ++_bleedIdSeq; // B-75: детерминированный ID (замена устаревшему GetInstanceID)
         _spawnPos = transform.position; // аудит B-1
         _all.Add(this);
         _yaw = Random.Range(0f, 360f);
@@ -303,13 +316,31 @@ public class Wolf : MonoBehaviour
         if (_howlTimer <= 0f)
         {
             _howlTimer = Random.Range(7f, 22f);
-            if (distToPlayer < 80f)
+            if (distToPlayer < 80f && !IsPanicked) // B-74: в панике не воют
             {
                 if (_isPackLeader && _pack.Count >= 2)
                     Howl(); // вожак созывает стаю
                 else
                     GameAudio.PlayAt(transform.position, GameAudio.Howl, 0.8f, Random.Range(0.85f, 1.2f)); // одиночный вой
             }
+        }
+
+        // B-75: кровотечение тяжелораненого — HP ≤ 25% (максимум волка 80), герой в 30 м,
+        // раз в 1.0–1.5 с маленькая капля крови (интервал/фаза детерминированы по _bleedId).
+        // Точка ниже, чем у бандита. После смерти и при HP > 25% не капает; бюджет ≤ 8 (BloodFX.TryBleed).
+        if (!IsDead && _health > 0f && _health <= 0.25f * 80f && distToPlayer <= 30f)
+        {
+            if (_nextBleedT < 0f) _nextBleedT = Time.time + (_bleedId % 10) * 0.1f;
+            if (Time.time >= _nextBleedT)
+            {
+                _nextBleedT = Time.time + (1.0f + 0.1f * (_bleedId % 6)); // интервал 1.0–1.5 с
+                if (BloodFX.TryBleed(_bleedId, transform.position, _player != null ? _player.position : transform.position))
+                    BloodFX.Burst(transform.position + Vector3.up * 0.5f, new Color(0.5f, 0.08f, 0.06f), 2, 0.6f);
+            }
+        }
+        else
+        {
+            _nextBleedT = -1f; // сброс: не ранен / мёртв / герой далеко
         }
 
         // B-13: раненый волк отбегает
@@ -325,7 +356,24 @@ public class Wolf : MonoBehaviour
             }
         }
 
-        if (_state == State.Wander && _fleeTimer <= 0f)
+        // B-74: паника — вожак убит, стая убегает от героя (скорость побега, не кусает, не воет,
+        // агро сброшено). Паника — приоритетная ветка движения: перекрывает блуждание/погоню.
+        if (IsPanicked)
+        {
+            _state = State.Wander; // агро сброшено — волк не преследует
+            _beastTarget = null;   // не гонится за дичью в панике
+            if (_player != null)
+            {
+                Vector3 away = transform.position - _player.position;
+                away.y = 0f;
+                if (away.sqrMagnitude > 0.001f)
+                {
+                    moveDir = away.normalized;
+                    speed = 3.5f; // бежит со скоростью побега
+                }
+            }
+        }
+        else if (_state == State.Wander && _fleeTimer <= 0f)
         {
             // B-43: если есть цель-зверь — идти к нему, иначе блуждать
             if (_beastTarget != null && !_beastTarget.IsDead)
@@ -576,7 +624,30 @@ public class Wolf : MonoBehaviour
             _deathT = 0f;
             BloodFX.Burst(transform.position + Vector3.up * 0.6f, new Color(0.45f, 0.07f, 0.05f), 16, 3f);
             _corpse = CorpseLoot.Attach(gameObject, CorpseLoot.Kind.Wolf); // B-17: с волка — сушёное мясо
+
+            // B-74: гибель вожака обращает его стаю в панику на 8 с
+            if (_isPackLeader) PackPanic(transform.position);
         }
+    }
+
+    /// <summary>
+    /// B-74: паника стаи — гибель вожака от руки игрока. Все живые участники его стаи
+    /// (_pack, не мёртвые, в 30 м от погибшего, кроме самого погибшего) на 8 секунд убегают
+    /// от героя (скорость побега, не кусают, не воют, агро сброшено); после паники возвращаются
+    /// к обычному поведению. Лог [Wolf] вожак пал — стая бежит (N волков).
+    /// </summary>
+    private void PackPanic(Vector3 leaderPos)
+    {
+        int panicked = 0;
+        foreach (var member in _pack)
+        {
+            if (member == null || member == this || member.IsDead) continue;
+            if (DistanceFlat(member.transform.position, leaderPos) > 30f) continue;
+            member._panicUntil = Time.time + 8f;
+            panicked++;
+        }
+        if (panicked > 0)
+            Debug.Log($"[Wolf] вожак пал — стая бежит ({panicked} волков)");
     }
 
     /// <summary>Смерть: падение на бок; труп с лутом лежит минуту (B-17), затем тонет в земле и исчезает.</summary>

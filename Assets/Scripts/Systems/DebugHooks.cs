@@ -54,16 +54,18 @@ using System.Collections.Generic;
 ///   -enemysfx — звуки вражеских атак и ран (бандиты/волки/роботы, B-70), сводка [EnemySfxTest].
 ///   -worldsfxtest — звуки мира: костры, наковальни, добыча, стрелы (B-71), сводка [WorldSfxTest].
 ///   -banditswingtest — читаемый замах бандита: замах без урона, урон в фазе прохода (B-72), сводка [BanditSwingTest].
+///   -heroswingtest — взмах героя: клинок впереди на всех фазах (B-83), сводка [HeroSwingTest].
+///   -watervisibilitytest — видимость воды: сине-бирюзовая палитра, скриншот water_visible.png (B-84), сводка [WaterTest].
 ///   -healertest — странствующий лекарь лечит за 25 золота (B-68), сводка [HealerTest].
 ///   -peddlertest — странствующий торговец с ослом (B-69), сводка [PedlarTest].
-/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest], [HerdTest], [QuarryTest], [CityRaidTest], [WolfHuntTest], [OreTest], [ForageTest], [StopRTTest], [OrdersTest], [SelfTest], [SelfTests], [StormTest], [BannerTest], [StormShotTest], [CampRestTest], [RaidHelpTest], [PilgrimMapTest], [CaravanRouteTest], [SpearTest], [CaravanNightTest], [CellOpenTest], [CaravanRestTest], [CaravanFireTest], [BanditFleetTest], [CampFavorTest], [EnemySfxTest], [WorldSfxTest], [BanditSwingTest] в Player.log.
+/// Без флагов компонент не создаётся. Результаты — строки [LootTest], [HaggleTest], [TorchTest], [BossTest], [KOTest], [PoiTest], [BountyTest], [AllyTest], [EscortTest], [GuardTest], [InnTest], [POIQuestTest], [PrisonerTest], [AmbushTest], [ChiefQuestTest], [PrisonerQuestTest], [AmbushPayTest], [TreasureTest], [BuyPrisonerTest], [PilgrimTest], [RareStockTest], [HerdTest], [QuarryTest], [CityRaidTest], [WolfHuntTest], [OreTest], [ForageTest], [StopRTTest], [OrdersTest], [SelfTest], [SelfTests], [StormTest], [BannerTest], [StormShotTest], [CampRestTest], [RaidHelpTest], [PilgrimMapTest], [CaravanRouteTest], [SpearTest], [CaravanNightTest], [CellOpenTest], [CaravanRestTest], [CaravanFireTest], [BanditFleetTest], [CampFavorTest], [EnemySfxTest], [WorldSfxTest], [BanditSwingTest], [HeroSwingTest], [WaterTest] в Player.log.
 /// </summary>
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _ore, _forage, _stopRt, _orders, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _enemySfx, _worldSfx, _banditSwing, _heal, _pedlar;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _stopRest, _orders, _companionHeal, _cityTorch, _nightWolfSafe, _arrowStick, _companionAid, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _oreStep, _forageStep, _stopRtStep, _ordersStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _healStep, _pedlarStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _stopRestStep, _ordersStep, _companionHealStep, _cityTorchStep, _nightWolfSafeStep, _arrowStickStep, _companionAidStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep;
     private int _raidHelpRepBefore; // B-56: суммарная репутация до налёта (-raidhelptest)
     private float _banditSwingHpBefore;   // B-72: HP игрока до замаха бандита (-banditswingtest)
     private float _banditSwingHpAfter;    // B-72: HP игрока после фазы прохода
@@ -135,6 +137,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-caravanfiretest") _caravanFire = true;
             else if (arg == "-banditfleettest") _banditFleet = true;
             else if (arg == "-campfavortest") _campFavor = true;
+            else if (arg == "-campalarmtest") _campAlarm = true;
             else if (arg == "-enemysfx") _enemySfx = true;
             else if (arg == "-worldsfxtest") _worldSfx = true;
             else if (arg == "-banditswingtest") _banditSwing = true;
@@ -155,6 +158,16 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-quarrytest") _quarry = true;
             else if (arg == "-cityraidtest") _cityRaid = true;
             else if (arg == "-wolfhunttest") _wolfHunt = true;
+            else if (arg == "-wolfpanictest") _wolfPanic = true;
+            else if (arg == "-bleedtest") _bleed = true;
+            else if (arg == "-flanktest") _flank = true;
+            else if (arg == "-herddefendtest") _herdDefend = true;
+            else if (arg == "-companionhealtest") _companionHeal = true;
+            else if (arg == "-stopresttest") _stopRest = true;
+            else if (arg == "-citytorchtest") _cityTorch = true;
+            else if (arg == "-nightwolfsafetest") _nightWolfSafe = true;
+            else if (arg == "-arrowsticktest") _arrowStick = true;
+            else if (arg == "-companionaidtest") _companionAid = true;
             else if (arg == "-oretest") _ore = true;
             else if (arg == "-foragetest") _forage = true;
             else if (arg == "-stoprttest") _stopRt = true;
@@ -167,7 +180,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-raidhelptest") _raidHelp = true;
             else if (arg == "-pilgrimmaptest") _pilgrimMap = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_quarry && !_cityRaid && !_wolfHunt && !_ore && !_forage && !_stopRt && !_orders && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_banditFleet && !_campFavor && !_enemySfx && !_worldSfx && !_banditSwing && !_heal && !_pedlar) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_stopRest && !_orders && !_companionHeal && !_cityTorch && !_nightWolfSafe && !_arrowStick && !_companionAid && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -271,6 +284,16 @@ public class DebugHooks : MonoBehaviour
         if (_quarry) QuarryTick();
         if (_cityRaid) CityRaidTick();
         if (_wolfHunt) WolfHuntTick();
+        if (_wolfPanic) WolfPanicTick();
+        if (_bleed) BleedTick();
+        if (_flank) FlankTick();
+        if (_herdDefend) HerdDefendTick();
+        if (_companionHeal) CompanionHealTick();
+        if (_stopRest) StopRestTick();
+        if (_cityTorch) CityTorchTick();
+        if (_nightWolfSafe) NightWolfSafeTick();
+        if (_arrowStick) ArrowStickTick();
+        if (_companionAid) CompanionAidTick();
         if (_ore) OreTick();
         if (_forage) ForageTick();
         if (_stopRt) StopRTTick();
@@ -290,9 +313,12 @@ public class DebugHooks : MonoBehaviour
         if (_caravanFire) CaravanFireTick();
         if (_banditFleet) BanditFleetTick();
         if (_campFavor) CampFavorTick();
+        if (_campAlarm) CampAlarmTick();
         if (_enemySfx) EnemySfxTick();
         if (_worldSfx) WorldSfxTick();
         if (_banditSwing) BanditSwingTick();
+        if (_heroSwing) HeroSwingTick();
+        if (_waterVis) WaterVisTick();
         if (_heal) HealTick();
         if (_pedlar) PedlarTick();
     }
@@ -1530,6 +1556,624 @@ public class DebugHooks : MonoBehaviour
         }
     }
 
+    // B-74: состояние теста паники стаи (-wolfpanictest)
+    private Wolf _wolfPanicLeader, _wolfPanicMember1, _wolfPanicMember2;
+    private float _wolfPanicDist1, _wolfPanicDist2; // дистанция до героя в момент убийства вожака
+    private float _wolfPanicKillT;
+
+    /// <summary>
+    /// B-74: паника стаи — гибель вожака от руки игрока обращает его стаю в бегство на 8 с.
+    /// Шаги: 2 с — заспавнить вожака и 2 волка рядом (JoinPack соберёт стаю), убить вожака;
+    /// 3 с — оба живых волка IsPanicked и дистанция до героя выросла;
+    /// 10.5 с — паника снята (IsPanicked == false).
+    /// </summary>
+    private void WolfPanicTick()
+    {
+        if (_wolfPanicStep == 0 && _t >= 2f)
+        {
+            _wolfPanicStep = 1;
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[WolfPanicTest] нет игрока — ok=False"); _wolfPanicStep = 9; return; }
+
+            // Вожак и 2 волка рядом с героем (в пределах 25 м друг от друга — JoinPack соберёт стаю)
+            Vector3 basePos = player.transform.position;
+            _wolfPanicLeader = SpawnTestWolf("WolfPanicLeader", basePos + Vector3.right * 8f);
+            _wolfPanicMember1 = SpawnTestWolf("WolfPanicMember1", basePos + Vector3.right * 11f);
+            _wolfPanicMember2 = SpawnTestWolf("WolfPanicMember2", basePos + Vector3.forward * 11f);
+            if (_wolfPanicLeader == null || _wolfPanicMember1 == null || _wolfPanicMember2 == null)
+            {
+                Debug.Log("[WolfPanicTest] волки не заспавнились — ok=False"); _wolfPanicStep = 9; return;
+            }
+
+            // Убийство вожака от руки игрока → стая в панике
+            _wolfPanicDist1 = DistanceFlat(_wolfPanicMember1.transform.position, player.transform.position);
+            _wolfPanicDist2 = DistanceFlat(_wolfPanicMember2.transform.position, player.transform.position);
+            _wolfPanicKillT = _t;
+            _wolfPanicLeader.TakeDamage(99999f, player.transform.position);
+            Debug.Log($"[WolfPanicTest] вожак убит (IsPackLeader={_wolfPanicLeader.IsPackLeader}), стартовые дистанции: {_wolfPanicDist1:0.0}/{_wolfPanicDist2:0.0} м");
+        }
+        else if (_wolfPanicStep == 1 && _t >= _wolfPanicKillT + 1f)
+        {
+            _wolfPanicStep = 2;
+            var player = GameObject.Find("Player");
+            bool m1Panicked = _wolfPanicMember1 != null && !_wolfPanicMember1.IsDead && _wolfPanicMember1.IsPanicked;
+            bool m2Panicked = _wolfPanicMember2 != null && !_wolfPanicMember2.IsDead && _wolfPanicMember2.IsPanicked;
+            float d1 = (player != null && _wolfPanicMember1 != null) ? DistanceFlat(_wolfPanicMember1.transform.position, player.transform.position) : 0f;
+            float d2 = (player != null && _wolfPanicMember2 != null) ? DistanceFlat(_wolfPanicMember2.transform.position, player.transform.position) : 0f;
+            bool distGrew = d1 > _wolfPanicDist1 + 0.5f && d2 > _wolfPanicDist2 + 0.5f;
+            bool ok = m1Panicked && m2Panicked && distGrew;
+            Debug.Log($"[WolfPanicTest] волков=2, паника={(m1Panicked && m2Panicked ? "да" : "нет")}, дистанция_выросла={(distGrew ? "да" : "нет")} ({_wolfPanicDist1:0.0}->{d1:0.0} / {_wolfPanicDist2:0.0}->{d2:0.0}), ok={ok}");
+        }
+        else if (_wolfPanicStep == 2 && _t >= _wolfPanicKillT + 8.5f)
+        {
+            _wolfPanicStep = 3;
+            bool m1Calm = _wolfPanicMember1 != null && !_wolfPanicMember1.IsDead && !_wolfPanicMember1.IsPanicked;
+            bool m2Calm = _wolfPanicMember2 != null && !_wolfPanicMember2.IsDead && !_wolfPanicMember2.IsPanicked;
+            bool ok = m1Calm && m2Calm;
+            Debug.Log($"[WolfPanicTest] паника_снята={(ok ? "да" : "нет")}, ok={ok}");
+        }
+    }
+
+    /// <summary>B-74: заспавнить волка на земле в точке (стаю JoinPack собирает сам).</summary>
+    private Wolf SpawnTestWolf(string name, Vector3 pos)
+    {
+        var wg = WorldGenerator.Instance;
+        var go = new GameObject(name);
+        float y = wg != null ? wg.GetHeight(pos.x, pos.z) : pos.y;
+        go.transform.position = new Vector3(pos.x, y, pos.z);
+        return go.AddComponent<Wolf>();
+    }
+
+    // B-75: состояние теста кровотечения (-bleedtest)
+    private Bandit _bleedWounded, _bleedHealthy;
+    private int _bleedAfterKill;
+    private bool _bleedWoundedBleeds;
+
+    /// <summary>
+    /// B-75: кровотечение тяжелораненых врагов. Шаги: 2 с — сброс телеметрии, два бандита 1 ур.
+    /// в 6 м, одному оставить 20% HP; 4.5 с — BurstCount вырос (раненый капает), убить раненого;
+    /// 6 с — прирост прекратился (здоровый не капает, после смерти стоп).
+    /// </summary>
+    private void BleedTick()
+    {
+        if (_bleedStep == 0 && _t >= 2f)
+        {
+            _bleedStep = 1;
+            BloodFX.ResetTelemetry();
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[BleedTest] нет игрока — ok=False"); _bleedStep = 9; return; }
+            var wg = WorldGenerator.Instance;
+            if (wg == null) { Debug.Log("[BleedTest] нет мира — ok=False"); _bleedStep = 9; return; }
+
+            // Два бандита 1 ур. в 6 м от героя; одному оставить 20% HP
+            Vector3 basePos = player.transform.position;
+            _bleedWounded = SpawnBleedBandit("BleedWounded", Faction.Dustmen, basePos + Vector3.right * 6f, wg);
+            _bleedHealthy = SpawnBleedBandit("BleedHealthy", Faction.Dustmen, basePos + Vector3.forward * 6f, wg);
+            if (_bleedWounded == null || _bleedHealthy == null)
+            {
+                Debug.Log("[BleedTest] бандиты не заспавнились — ok=False"); _bleedStep = 9; return;
+            }
+
+            // Оставить раненому 20% HP (урон = 80% от максимума)
+            _bleedWounded.TakeDamage(_bleedWounded.HealthMax * 0.8f, basePos, true);
+            Debug.Log($"[BleedTest] настроено: раненый HP={_bleedWounded.Health:0}/{_bleedWounded.HealthMax:0} ({100f * _bleedWounded.Health / _bleedWounded.HealthMax:0}%), здоровый HP={_bleedHealthy.Health:0}/{_bleedHealthy.HealthMax:0}");
+        }
+        else if (_bleedStep == 1 && _t >= 4.5f)
+        {
+            _bleedStep = 2;
+            // Счёт по каждому бандиту отдельно (BurstsOf): раненый должен покапать, здоровый — нет.
+            // Глобальный BurstCount не подходит: его растят события мира (бойка бандитов у героя).
+            _bleedWoundedBleeds = BloodFX.BurstsOf(_bleedWounded.BleedId) > 0;
+            // Убить раненого (death burst) и зафиксировать его счёт после смерти
+            if (_bleedWounded != null && !_bleedWounded.IsDead)
+                _bleedWounded.TakeDamage(99999f, Vector3.zero, true);
+            _bleedAfterKill = BloodFX.BurstsOf(_bleedWounded.BleedId);
+        }
+        else if (_bleedStep == 2 && _t >= 6.0f)
+        {
+            _bleedStep = 3;
+            bool stoppedAfterDeath = BloodFX.BurstsOf(_bleedWounded.BleedId) <= _bleedAfterKill;
+            bool healthyNotBleeds = BloodFX.BurstsOf(_bleedHealthy.BleedId) == 0;
+            bool ok = _bleedWoundedBleeds && stoppedAfterDeath && healthyNotBleeds;
+            Debug.Log($"[BleedTest] раненый_капает={(_bleedWoundedBleeds ? "да" : "нет")}, здоровый_не_капает={(healthyNotBleeds ? "да" : "нет")}, после_смерти_стоп={(stoppedAfterDeath ? "да" : "нет")}, ok={ok}");
+        }
+    }
+
+    /// <summary>B-75: заспавнить бандита 1 ур. указанной фракции на земле в точке.</summary>
+    private Bandit SpawnBleedBandit(string name, Faction f, Vector3 pos, WorldGenerator wg, int level = 1)
+    {
+        var go = new GameObject(name);
+        float y = wg != null ? wg.GetHeight(pos.x, pos.z) : pos.y;
+        go.transform.position = new Vector3(pos.x, y, pos.z);
+        Bandit.ForceNextFaction(f);
+        Bandit.ForceNextLevel(level);
+        var b = go.AddComponent<Bandit>();
+        b.SetHostile(true);
+        return b;
+    }
+
+    // B-76: состояние теста флангов (-flanktest)
+    private Bandit _flankA, _flankB;
+    private bool _flankMeasured;
+    private float _flankAngle, _flankSpread;
+
+    /// <summary>
+    /// B-76: бандиты обходят героя с флангов. Шаги: 2 с — два бандита 2 ур. в одной точке
+    /// в 6 м к северу от героя; во время погони ловим кадр, когда оба в 2–4 м от героя
+    /// (угол между направлениями от героя и боковой разнос); 4.5 с — сводка.
+    /// </summary>
+    private void FlankTick()
+    {
+        if (_flankStep == 0 && _t >= 2f)
+        {
+            _flankStep = 1;
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[FlankTest] нет игрока — ok=False"); _flankStep = 9; return; }
+            var wg = WorldGenerator.Instance;
+            if (wg == null) { Debug.Log("[FlankTest] нет мира — ok=False"); _flankStep = 9; return; }
+
+            // Два бандита 2 ур. Dustmen в одной точке в 6 м к северу от героя
+            Vector3 spawn = player.transform.position + Vector3.forward * 6f;
+            _flankA = SpawnBleedBandit("FlankA", Faction.Dustmen, spawn, wg, 2);
+            _flankB = SpawnBleedBandit("FlankB", Faction.Dustmen, spawn, wg, 2);
+            if (_flankA == null || _flankB == null)
+            {
+                Debug.Log("[FlankTest] бандиты не заспавнились — ok=False"); _flankStep = 9; return;
+            }
+            Debug.Log($"[FlankTest] настроено: бандитов=2, уровень=2, старт={spawn.x:0},{spawn.z:0}");
+        }
+        else if (_flankStep == 1)
+        {
+            // Ловим первый кадр, когда оба бандита живы и в 2–4 м от героя
+            if (!_flankMeasured && _flankA != null && _flankB != null && !_flankA.IsDead && !_flankB.IsDead)
+            {
+                var pl = GameObject.Find("Player");
+                if (pl != null)
+                {
+                    Vector3 hp = pl.transform.position;
+                    float dA = DistanceFlat(_flankA.transform.position, hp);
+                    float dB = DistanceFlat(_flankB.transform.position, hp);
+                    if (dA >= 2f && dA <= 4f && dB >= 2f && dB <= 4f)
+                    {
+                        _flankMeasured = true;
+                        Vector3 vA = _flankA.transform.position - hp; vA.y = 0f;
+                        Vector3 vB = _flankB.transform.position - hp; vB.y = 0f;
+                        float dot = Vector3.Dot(vA.normalized, vB.normalized);
+                        _flankAngle = Mathf.Acos(Mathf.Clamp(dot, -1f, 1f)) * Mathf.Rad2Deg;
+                        _flankSpread = DistanceFlat(_flankA.transform.position, _flankB.transform.position);
+                    }
+                }
+            }
+            if (_t >= 4.5f)
+            {
+                _flankStep = 3;
+                bool ok = _flankMeasured && (_flankAngle >= 20f || _flankSpread >= 1.0f);
+                Debug.Log($"[FlankTest] бандитов=2, угол={(_flankMeasured ? _flankAngle.ToString("0") : "—")}, разнос={(_flankMeasured ? _flankSpread.ToString("0.0") : "—")} м, ok={ok}");
+            }
+        }
+    }
+
+    // B-77: состояние теста отпора диких животных (-herddefendtest)
+    private WildBeast _herdDefendBeast;
+    private float _heroHp0, _heroHpAfterFatal;
+    private bool _herdDefendRetaliationOk, _herdDefendFleeing;
+
+    /// <summary>
+    /// B-77: дикие животные дают отпор обидчику. Шаги: 2 с — зверь в 1.5 м от героя,
+    /// первый удар TakeDamage(5); 2.8 с — HP героя упало на ~8 (ответный бодок через 0.35 с),
+    /// зверь убегает; смертельный удар TakeDamage(99999) — без ответного удара; 4 с — сводка.
+    /// </summary>
+    private void HerdDefendTick()
+    {
+        if (_herdDefendStep == 0 && _t >= 2f)
+        {
+            _herdDefendStep = 1;
+            var player = GameObject.Find("Player");
+            var sc = player != null ? player.GetComponent<SwordCombat>() : null;
+            if (sc == null) { Debug.Log("[HerdDefendTest] нет игрока/SwordCombat — ok=False"); _herdDefendStep = 9; return; }
+
+            _herdDefendBeast = WildHerd.DebugSpawnBeastNearHero(1.5f);
+            if (_herdDefendBeast == null) { Debug.Log("[HerdDefendTest] зверь не заспавнился — ok=False"); _herdDefendStep = 9; return; }
+
+            _heroHp0 = sc.Health;
+            // Первый удар по зверю вблизи героя — должен быть один ответный бодок (8 урона) через 0.35 с
+            _herdDefendBeast.TakeDamage(5);
+            Debug.Log($"[HerdDefendTest] настроено: hp героя={_heroHp0:0}, зверь HP={_herdDefendBeast.Health}, дистанция=1.5 м");
+        }
+        else if (_herdDefendStep == 1 && _t >= 2.8f)
+        {
+            _herdDefendStep = 2;
+            var player = GameObject.Find("Player");
+            var sc = player != null ? player.GetComponent<SwordCombat>() : null;
+            float hpAfter = sc != null ? sc.Health : -1f;
+            // Ответный бодок (0.35 с после первого удара) уже прошёл: HP героя должно упасть на ~8
+            _herdDefendRetaliationOk = hpAfter >= 0f && (_heroHp0 - hpAfter) >= 7f && (_heroHp0 - hpAfter) <= 9f;
+            _herdDefendFleeing = _herdDefendBeast != null && _herdDefendBeast.IsFleeing;
+            // Смертельный удар — зверь погибает БЕЗ ответного удара (HP героя больше не меняется)
+            if (_herdDefendBeast != null) _herdDefendBeast.TakeDamage(99999);
+            _heroHpAfterFatal = sc != null ? sc.Health : -1f;
+            Debug.Log($"[HerdDefendTest][diag] hp {_heroHp0:0}->{hpAfter:0} (−{_heroHp0 - hpAfter:0}), убегает={_herdDefendFleeing}, после смертельного={_heroHpAfterFatal:0}");
+        }
+        else if (_herdDefendStep == 2 && _t >= 4.0f)
+        {
+            _herdDefendStep = 3;
+            var player = GameObject.Find("Player");
+            var sc = player != null ? player.GetComponent<SwordCombat>() : null;
+            float hpNow = sc != null ? sc.Health : -1f;
+            // После смертельного удара ответного бодка не было: HP не изменился
+            bool fatalNoRetaliation = hpNow >= 0f && hpNow <= _heroHpAfterFatal + 0.01f;
+            bool ok = _herdDefendRetaliationOk && _herdDefendFleeing && fatalNoRetaliation;
+            Debug.Log($"[HerdDefendTest] hp {_heroHp0:0}->{_heroHpAfterFatal:0} (−8), зверь_убегает={(_herdDefendFleeing ? "да" : "нет")}, смертельный_без_ответа={(fatalNoRetaliation ? "да" : "нет")}, ok={ok}");
+        }
+    }
+
+    // B-78: состояние теста регена спутника (-companionhealtest)
+    private Bandit _companionHealBandit;
+    private float _chp0, _chpDelay, _chpLater;
+    private bool _chpDelayOk;
+
+    /// <summary>
+    /// B-78: спутник восстанавливает здоровье вне боя. Шаги: 2 с — заспавнить спутника
+    /// (Faction.Neutral, 1 ур., SetCompanion), нанести TakeDamage(40f); 2.5 с — HP ещё не
+    /// выросло (задержка 5 с); 8 с — HP выросло (+2 HP/с после 5 с задержки) и приближается
+    /// к максимуму; сводка.
+    /// </summary>
+    private void CompanionHealTick()
+    {
+        if (_companionHealStep == 0 && _t >= 2f)
+        {
+            _companionHealStep = 1;
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[CompanionHealTest] нет игрока — ok=False"); _companionHealStep = 9; return; }
+
+            // Спутник: нейтральный бандит 1 ур., не враждебен, в списке Companion
+            Bandit.ForceNextFaction(Faction.Neutral);
+            Bandit.ForceNextLevel(1);
+            var go = new GameObject("CompanionHealTest");
+            go.transform.position = player.transform.position + Vector3.right * 2f;
+            var wg = WorldGenerator.Instance;
+            if (wg != null)
+            {
+                float y = wg.GetHeight(go.transform.position.x, go.transform.position.z);
+                go.transform.position = new Vector3(go.transform.position.x, y, go.transform.position.z);
+            }
+            _companionHealBandit = go.AddComponent<Bandit>();
+            _companionHealBandit.SetHostile(false);
+            _companionHealBandit.SetCompanion(true); // внутри: Companion.Add + SetHostile(false)
+            if (_companionHealBandit == null) { Debug.Log("[CompanionHealTest] спутник не заспавнился — ok=False"); _companionHealStep = 9; return; }
+
+            _chp0 = _companionHealBandit.Health; // A — до урона
+            _companionHealBandit.TakeDamage(40f); // B — после урона
+            _chpDelay = _chp0; // на этом шаге ещё не менялось
+            Debug.Log($"[CompanionHealTest] настроено: hp A={_chp0:0}, после TakeDamage(40)={_companionHealBandit.Health:0}, max={_companionHealBandit.HealthMax:0}");
+        }
+        else if (_companionHealStep == 1 && _t >= 2.5f)
+        {
+            _companionHealStep = 2;
+            _chpDelay = _companionHealBandit != null ? _companionHealBandit.Health : -1f;
+            // Задержка 5 с: HP не должно вырасти (лечение начнётся не раньше t≈7)
+            _chpDelayOk = _chpDelay >= 0f && _chpDelay <= _chp0 - 40f + 0.01f;
+            Debug.Log($"[CompanionHealTest][diag] t=2.5: hp={_chpDelay:0} (ожидание ≈{_chp0 - 40f:0}, без регена)");
+        }
+        else if (_companionHealStep == 2 && _t >= 8.0f)
+        {
+            _companionHealStep = 3;
+            _chpLater = _companionHealBandit != null ? _companionHealBandit.Health : -1f;
+            // После 5 с задержки regen +2 HP/с: к t=8 (6 с после урона) HP выросло и < максимума
+            bool grew = _chpLater > _chp0 - 40f + 0.01f;
+            bool approachingMax = _chpLater < _chp0 + 0.01f; // ещё не полное (лечится, а не мгновенно)
+            bool ok = _chpDelayOk && grew && approachingMax;
+            Debug.Log($"[CompanionHealTest] hp {_chp0:0}->{(_chp0 - 40f):0} (до), hp {_chpLater:0} (через 6 с), задержка={(_chpDelayOk ? "да" : "нет")}, ok={ok}");
+        }
+    }
+
+    // B-79: состояние теста ночлега у костра стоянки (-stopresttest)
+    private bool _stopRestRefuseOk, _stopRestTimeOk, _stopRestHungerOk, _stopRestHpOk;
+
+    /// <summary>
+    /// B-79: караванная стоянка — ночлег у костра до утра. Шаги: 2 с — построить стоянку
+    /// рядом с героем, телепорт героя к костру, эмулировать ночь (_timeOfDay=22); 6 с — отказ
+    /// при враждебном враге в 10 м (false, время не меняется), затем отдых: время 22→7,
+    /// hp полное, сытость 90→70; сводка.
+    /// </summary>
+    private void StopRestTick()
+    {
+        if (_stopRestStep == 0 && _t >= 2f)
+        {
+            _stopRestStep = 1;
+            var player = GameObject.Find("Player");
+            var wg = WorldGenerator.Instance;
+            if (player == null || wg == null) return;
+
+            // Построить караванную стоянку рядом с героем (как -stoprttest) и телепортировать героя к костру
+            Vector3 stopCenter = player.transform.position + Vector3.right * 30f;
+            long cellKey = PoiManager.CellKey(Mathf.RoundToInt(stopCenter.x / 220f), Mathf.RoundToInt(stopCenter.z / 220f));
+            var rootGo = new GameObject($"Poi_CaravanStop_SRT_{(int)stopCenter.x}_{(int)stopCenter.z}");
+            rootGo.transform.position = stopCenter;
+            Poi.CaravanStop.BuildAt(stopCenter, cellKey, rootGo.transform);
+            MovePlayer(stopCenter); // герой в 0 м от костра (< 3 м)
+            SetTimeOfDay(22f);
+            Debug.Log("[StopRestTest] караванная стоянка построена, эмулирую ночь (_timeOfDay=22)");
+        }
+        else if (_stopRestStep == 1 && _t >= 6f)
+        {
+            _stopRestStep = 2;
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[StopRestTest] нет игрока — ok=False"); return; }
+
+            // Отказ: враждебный враг в 10 м → TryRestAtFire возвращает false, время не меняется
+            var ego = new GameObject("StopRestEnemy");
+            ego.transform.position = player.transform.position + Vector3.right * 10f;
+            Bandit.ForceNextFaction(Faction.Dustmen);
+            var enemy = ego.AddComponent<Bandit>();
+            enemy.SetHostile(true);
+            var dnc = FindObjectOfType<DayNightCycle>();
+            float tRefuse = dnc != null ? dnc.TimeOfDay : 0f;
+            _stopRestRefuseOk = !Poi.CaravanStop.TryRestAtFire(player.transform.position); // ждём false (отказ)
+            float tAfterRefuse = dnc != null ? dnc.TimeOfDay : 0f;
+            _stopRestRefuseOk = _stopRestRefuseOk && Mathf.Abs(tAfterRefuse - tRefuse) < 0.01f;
+            enemy.TakeDamage(99999f, Vector3.zero, true); // убить — иначе мешает отдыху
+
+            // Отдых: врагов нет → до утра (время→7, hp→полное, сытость −20)
+            var combat = player.GetComponent<SwordCombat>();
+            float hpMax = combat != null ? combat.MaxHealth : 0f;
+            if (combat != null) combat.TakeDamage(combat.MaxHealth * 0.6f); // ранить героя (гасится бронёй)
+            float hpBefore = combat != null ? combat.Health : 0f;
+            Hunger.Restore(90f);
+            float hungerBefore = Hunger.Value;
+            float timeBefore = dnc != null ? dnc.TimeOfDay : 0f;
+
+            bool restOk = Poi.CaravanStop.TryRestAtFire(player.transform.position);
+            float timeAfter = dnc != null ? dnc.TimeOfDay : 0f;
+            float hpAfter = combat != null ? combat.Health : 0f;
+            float hungerAfter = Hunger.Value;
+
+            _stopRestTimeOk = timeBefore >= 20f && timeAfter >= 6f && timeAfter <= 8f; // 22 → 7
+            _stopRestHungerOk = hungerBefore >= 89f && hungerAfter <= hungerBefore - 19f; // 90 → 70
+            _stopRestHpOk = hpMax <= 0f || hpAfter >= hpMax - 0.5f; // после отдыха полное
+            bool ok = _stopRestRefuseOk && restOk && _stopRestTimeOk && _stopRestHungerOk && _stopRestHpOk;
+
+            Debug.Log($"[StopRestTest] время {timeBefore:0.0}->{timeAfter:0.0}, hp {hpBefore:0}->{hpAfter:0}, сытость {hungerBefore:0}->{hungerAfter:0}, отказ_при_враге={(_stopRestRefuseOk ? "да" : "нет")}, отдых={restOk}, ok={ok}");
+        }
+    }
+
+    // B-80: состояние теста факелов стражи городов (-citytorchtest)
+    private int _cityTorchNightCount, _cityTorchMorningCount;
+
+    /// <summary>
+    /// B-80: городская стража с факелами ночью. Шаги: 2 с — эмулировать ночь (_timeOfDay=22,
+    /// FireTick каждые 0.5 с зажигает факелы); 4 с — посчитать стражу CityWatch с HasTorch
+    /// (ожидание ≥ 1), эмулировать утро (_timeOfDay=8); 6 с — у стражи HasTorch=false; сводка.
+    /// </summary>
+    private void CityTorchTick()
+    {
+        if (_cityTorchStep == 0 && _t >= 2f)
+        {
+            _cityTorchStep = 1;
+            SetTimeOfDay(22f);
+            Debug.Log("[CityTorchTest] эмулирую ночь (_timeOfDay=22)");
+        }
+        else if (_cityTorchStep == 1 && _t >= 4f)
+        {
+            _cityTorchStep = 2;
+            // Ночью: стража городов с факелами (ожидание ≥ 1 — городов 3 × 3 стражника)
+            _cityTorchNightCount = CountGuardTorches();
+            SetTimeOfDay(8f);
+            Debug.Log($"[CityTorchTest][diag] ночью_страж_с_факелами={_cityTorchNightCount}, эмулирую утро (_timeOfDay=8)");
+        }
+        else if (_cityTorchStep == 2 && _t >= 6f)
+        {
+            _cityTorchStep = 3;
+            // Утром: факелы стражи погашены (HasTorch=false)
+            _cityTorchMorningCount = CountGuardTorches();
+            bool ok = _cityTorchNightCount >= 1 && _cityTorchMorningCount == 0;
+            Debug.Log($"[CityTorchTest] ночью_страж_с_факелами={_cityTorchNightCount}, утром={_cityTorchMorningCount}, ok={ok}");
+        }
+    }
+
+    /// <summary>B-80: сколько стражи всех городов сейчас с факелом (HasTorch).</summary>
+    private static int CountGuardTorches()
+    {
+        int n = 0;
+        foreach (var w in CityWatch._all)
+        {
+            if (w == null) continue;
+            foreach (var g in w.Guards)
+                if (g != null && !g.IsDead && g.HasTorch) n++;
+        }
+        return n;
+    }
+
+    // B-81: состояние теста безопасности ночных волков (-nightwolfsafetest)
+    private int _nightWolfSafeInCity, _nightWolfSafeOutside;
+    private Vector3 _nightWolfHeroStart;
+
+    /// <summary>
+    /// B-81: ночные стаи не спавнятся у городов и стоянок. Шаги: 2 с — эмулировать ночь,
+    /// герой в центр первого города, 3 принудительных тика спавна → 0 волков; 4 с — герой в
+    /// безопасной точке вне города (не в долине, &gt;35 м от городов, ровная), 3 тика → волки есть; сводка.
+    /// </summary>
+    private void NightWolfSafeTick()
+    {
+        if (_nightWolfSafeStep == 0 && _t >= 2f)
+        {
+            _nightWolfSafeStep = 1;
+            SetTimeOfDay(22f);
+            var player = GameObject.Find("Player");
+            if (player == null) return;
+            _nightWolfHeroStart = player.transform.position;
+
+            // Герой — внутри первого города: спавна быть не должно
+            if (Cities.All.Count > 0) MovePlayer(Cities.All[0].Center + Vector3.up * 0.1f);
+            for (int i = 0; i < 3; i++) NightWatch.DebugForceTick();
+            _nightWolfSafeInCity = NightWatch.NightWolfCount;
+            Debug.Log($"[NightWolfSafeTest][diag] в_городе: волков={_nightWolfSafeInCity} (ожидание 0)");
+        }
+        else if (_nightWolfSafeStep == 1 && _t >= 4f)
+        {
+            _nightWolfSafeStep = 2;
+            var player = GameObject.Find("Player");
+            var wg = WorldGenerator.Instance;
+            if (player == null || wg == null) return;
+
+            // Безопасная точка вне города: не в долине, >35 м от городов (запас до radius+80), ровная
+            Vector3 safe = _nightWolfHeroStart;
+            for (float dist = 150f; dist <= 500f; dist += 50f)
+            {
+                bool found = false;
+                for (int k = 0; k < 8 && !found; k++)
+                {
+                    float ang = k * 45f * Mathf.Deg2Rad;
+                    float x = _nightWolfHeroStart.x + Mathf.Cos(ang) * dist;
+                    float z = _nightWolfHeroStart.z + Mathf.Sin(ang) * dist;
+                    if (BiomeMap.InStarterValley(x, z, 10f)) continue;
+                    if (Cities.InAny(x, z, 80f)) continue;
+                    if (wg.GetSlope(x, z, 1f) > 0.9f) continue;
+                    safe = new Vector3(x, wg.GetHeight(x, z), z);
+                    found = true;
+                }
+                if (found) break;
+            }
+
+            MovePlayer(safe);
+            for (int i = 0; i < 3; i++) NightWatch.DebugForceTick();
+            _nightWolfSafeOutside = NightWatch.NightWolfCount;
+            Debug.Log($"[NightWolfSafeTest][diag] вне_города: волков={_nightWolfSafeOutside} (ожидание >0)");
+        }
+        else if (_nightWolfSafeStep == 2 && _t >= 6f)
+        {
+            _nightWolfSafeStep = 3;
+            bool ok = _nightWolfSafeInCity == 0 && _nightWolfSafeOutside > 0;
+            Debug.Log($"[NightWolfSafeTest] в_городе_волков={_nightWolfSafeInCity}, вне_города_волков={_nightWolfSafeOutside}, ok={ok}");
+        }
+    }
+
+    // B-82: состояние теста воткнутых стрел (-arrowsticktest)
+    private int _arrowStickAt1s = -1, _arrowStickAt85 = -1;
+
+    /// <summary>
+    /// B-82: стрелы втыкаются в землю и остаются на 8 с. Шаги: 2 с — очистить счётчики,
+    /// выстрел Arrow.Fire из точки в 3 м над землёй рядом с героем вниз; 3 с — StuckCount=1;
+    /// 10.5 с — StuckCount=0 (стрела исчезла); сводка.
+    /// </summary>
+    private void ArrowStickTick()
+    {
+        if (_arrowStickStep == 0 && _t >= 2f)
+        {
+            _arrowStickStep = 1;
+            Arrow.DebugClearStuck();
+            var player = GameObject.Find("Player");
+            if (player == null) return;
+            // Выстрел вниз из точки в 3 м над героем (стрела втыкается в землю рядом, в игрока не попадает)
+            Arrow.Fire(player.transform.position + Vector3.right * 3f + Vector3.up * 3f, Vector3.down, null);
+            Debug.Log("[ArrowStickTest] выстрел вниз из 3 м над землёй выполнен");
+        }
+        else if (_arrowStickStep == 1 && _t >= 3f)
+        {
+            _arrowStickStep = 2;
+            _arrowStickAt1s = Arrow.StuckCount;
+            Debug.Log($"[ArrowStickTest][diag] через 1 с: StuckCount={_arrowStickAt1s} (ожидание 1)");
+        }
+        else if (_arrowStickStep == 2 && _t >= 10.5f)
+        {
+            _arrowStickStep = 3;
+            _arrowStickAt85 = Arrow.StuckCount;
+            bool ok = _arrowStickAt1s == 1 && _arrowStickAt85 == 0;
+            Debug.Log($"[ArrowStickTest] воткнуто_через_1с={_arrowStickAt1s}, через_8.5с={_arrowStickAt85}, ok={ok}");
+        }
+    }
+
+    // B-85: состояние теста спутника-лекаря (-companionaidtest)
+    private Bandit _companionAidBandit;
+    private float _aidHp0, _aidHpAfterHeal;
+    private int _aidBandBase, _aidBandAfterHeal, _aidBandCooldown, _aidBandEnemy;
+    private bool _aidHealOk, _aidCooldownOk, _aidEnemyOk;
+
+    /// <summary>
+    /// B-85: спутник-лекарь перевязывает тяжело раненого героя вне боя. Шаги: 2 с —
+    /// заспавнить спутника в 3 м, +2 бинта, ранить героя до ~30%; 4.5 с — лечение состоялось
+    /// (+40 HP, бинт −1), сразу повторно ранить; 6.5 с — кулдаун (второй бинт не потрачен);
+    /// 8.5 с — враждебный враг в 10 м + ранение; 10.5 с — при враге лечения нет; сводка.
+    /// </summary>
+    private void CompanionAidTick()
+    {
+        if (_companionAidStep == 0 && _t >= 2f)
+        {
+            _companionAidStep = 1;
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[CompanionAidTest] нет игрока — ok=False"); return; }
+            var combat = player.GetComponent<SwordCombat>();
+            if (combat == null) { Debug.Log("[CompanionAidTest] нет SwordCombat — ok=False"); return; }
+
+            // Спутник: нейтральный бандит 1 ур. в 3 м от героя
+            Bandit.ForceNextFaction(Faction.Neutral);
+            Bandit.ForceNextLevel(1);
+            var go = new GameObject("CompanionAidTest");
+            go.transform.position = player.transform.position + Vector3.right * 3f;
+            var wg = WorldGenerator.Instance;
+            if (wg != null)
+            {
+                float y = wg.GetHeight(go.transform.position.x, go.transform.position.z);
+                go.transform.position = new Vector3(go.transform.position.x, y, go.transform.position.z);
+            }
+            _companionAidBandit = go.AddComponent<Bandit>();
+            _companionAidBandit.SetHostile(false);
+            _companionAidBandit.SetCompanion(true); // внутри: Companion.Add + SetHostile(false)
+
+            // +2 бинта, ранить героя до ~30% (< 40% — условие лечения)
+            _aidBandBase = Inventory.Get(Healing.BandageItem);
+            Inventory.Add(Healing.BandageItem, 2, false);
+            combat.TakeDamage(combat.MaxHealth * 0.7f);
+            _aidHp0 = combat.Health;
+            Debug.Log($"[CompanionAidTest] настроено: hp={_aidHp0:0} (<40% от {combat.MaxHealth:0}), бинтов {_aidBandBase}->{Inventory.Get(Healing.BandageItem)}, спутник в 3 м");
+        }
+        else if (_companionAidStep == 1 && _t >= 4.5f)
+        {
+            _companionAidStep = 2;
+            var player = GameObject.Find("Player");
+            var combat = player != null ? player.GetComponent<SwordCombat>() : null;
+            _aidHpAfterHeal = combat != null ? combat.Health : -1f;
+            _aidBandAfterHeal = Inventory.Get(Healing.BandageItem);
+            // Лечение состоялось: +40 HP (до полного), бинт потрачен (−1)
+            _aidHealOk = _aidHpAfterHeal >= _aidHp0 + 35f && _aidBandAfterHeal == _aidBandBase + 2 - 1;
+            // Сразу повторно ранить — второй бинт в течение 8 с не тратится (кулдаун)
+            if (combat != null) combat.TakeDamage(combat.MaxHealth * 0.7f);
+            Debug.Log($"[CompanionAidTest][diag] лечение: hp {_aidHp0:0}->{_aidHpAfterHeal:0}, бинтов {_aidBandBase + 2}->{_aidBandAfterHeal}");
+        }
+        else if (_companionAidStep == 2 && _t >= 6.5f)
+        {
+            _companionAidStep = 3;
+            // Кулдаун 8 с: второй бинт не потрачен (лечение было при t≈2, кулдаун до t≈10)
+            _aidBandCooldown = Inventory.Get(Healing.BandageItem);
+            _aidCooldownOk = _aidBandCooldown == _aidBandAfterHeal;
+            Debug.Log($"[CompanionAidTest][diag] кулдаун: бинтов={_aidBandCooldown} (ожидание {_aidBandAfterHeal})");
+        }
+        else if (_companionAidStep == 3 && _t >= 8.5f)
+        {
+            _companionAidStep = 4;
+            // Враждебный враг в 10 м + ранение героя — лечения нет
+            var player = GameObject.Find("Player");
+            if (player == null) return;
+            var ego = new GameObject("CompanionAidEnemy");
+            ego.transform.position = player.transform.position + Vector3.right * 10f;
+            Bandit.ForceNextFaction(Faction.Dustmen);
+            var enemy = ego.AddComponent<Bandit>();
+            enemy.SetHostile(true);
+            var combat = player.GetComponent<SwordCombat>();
+            if (combat != null) combat.TakeDamage(combat.MaxHealth * 0.7f);
+            Debug.Log("[CompanionAidTest][diag] враг в 10 м, герой ранен — лечения не будет");
+        }
+        else if (_companionAidStep == 4 && _t >= 10.5f)
+        {
+            _companionAidStep = 5;
+            // Кулдаун уже истёк (t≈10), но враг в 15 м блокирует лечение — бинты не потрачены
+            _aidBandEnemy = Inventory.Get(Healing.BandageItem);
+            _aidEnemyOk = _aidBandEnemy == _aidBandAfterHeal;
+            bool ok = _aidHealOk && _aidCooldownOk && _aidEnemyOk;
+            Debug.Log($"[CompanionAidTest] hp {_aidHp0:0}->{_aidHpAfterHeal:0}, бинтов {_aidBandBase + 2}->{_aidBandAfterHeal}, кулдаун={(_aidCooldownOk ? "да" : "нет")}, при_враге_нет={(_aidEnemyOk ? "да" : "нет")}, ok={ok}");
+        }
+    }
+
     /// <summary>
     /// B-44: добыча железа в каменоломне — проверить, что F у жилы даёт железо, запас иссякает.
     /// Шаги: 2 с — построить каменоломню; 4 с — эмулировать F у жилы; 6 с — сводка.
@@ -2521,6 +3165,74 @@ public class DebugHooks : MonoBehaviour
         }
     }
 
+    // B-73: состояние теста тревоги лагеря (-campalarmtest)
+    private Bandit _campAlarmVictim;
+    private Bandit _campAlarmNeighbor1, _campAlarmNeighbor2;
+
+    /// <summary>
+    /// B-73: тревога лагеря — убийство бойца у лагеря поднимает соседей той же фракции в 25 м
+    /// на погоню за игроком. Шаги: 2 с — лагерь Dustmen, герой в 10 м, 3 враждебных Dustmen
+    /// (жертва + 2 соседа в 8–12 м), убийство жертвы; 4 с — проверка, что соседи в погоне.
+    /// </summary>
+    private void CampAlarmTick()
+    {
+        if (_campAlarmStep == 0 && _t >= 2f)
+        {
+            _campAlarmStep = 1;
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[CampAlarmTest] нет игрока — ok=False"); _campAlarmStep = 9; return; }
+            var wg = WorldGenerator.Instance;
+            if (wg == null) { Debug.Log("[CampAlarmTest] нет мира — ok=False"); _campAlarmStep = 9; return; }
+
+            // Лагерь Dustmen: взять существующий или построить (тир 1)
+            BanditCamp.CampInfo dustmen = null;
+            foreach (var c in BanditCamp.Camps) if (c.faction == Faction.Dustmen) { dustmen = c; break; }
+            if (dustmen == null)
+            {
+                BanditCamp.Build(player.transform.position + Vector3.right * 120f, wg, 1, Faction.Dustmen);
+                foreach (var c in BanditCamp.Camps) if (c.faction == Faction.Dustmen) { dustmen = c; break; }
+            }
+            if (dustmen == null) { Debug.Log("[CampAlarmTest] нет лагеря Dustmen — ok=False"); _campAlarmStep = 9; return; }
+
+            // Герой — в 10 м от лагеря
+            MovePlayer(dustmen.center + Vector3.right * 10f);
+
+            // Жертва + 2 соседа той же фракции (Dustmen), враждебные игроку; соседи в 8–12 м от жертвы
+            Vector3 victimPos = dustmen.center + Vector3.right * 14f;
+            _campAlarmVictim = SpawnCampAlarmBandit("CampAlarmVictim", Faction.Dustmen, victimPos, wg);
+            _campAlarmNeighbor1 = SpawnCampAlarmBandit("CampAlarmNeighbor1", Faction.Dustmen, victimPos + Vector3.right * 8f, wg);
+            _campAlarmNeighbor2 = SpawnCampAlarmBandit("CampAlarmNeighbor2", Faction.Dustmen, victimPos + Vector3.forward * 10f, wg);
+            if (_campAlarmVictim == null || _campAlarmNeighbor1 == null || _campAlarmNeighbor2 == null)
+            {
+                Debug.Log("[CampAlarmTest] бандиты не заспавнились — ok=False"); _campAlarmStep = 9; return;
+            }
+
+            // Убийство жертвы от руки игрока → тревога
+            _campAlarmVictim.TakeDamage(99999f, player.transform.position, true);
+            Debug.Log($"[CampAlarmTest] жертва убита у лагеря ({dustmen.center.x:0},{dustmen.center.z:0}), герой в 10 м");
+        }
+        else if (_campAlarmStep == 1 && _t >= 4f)
+        {
+            _campAlarmStep = 2;
+            bool n1 = _campAlarmNeighbor1 != null && !_campAlarmNeighbor1.IsDead && _campAlarmNeighbor1.IsChasingPlayer;
+            bool n2 = _campAlarmNeighbor2 != null && !_campAlarmNeighbor2.IsDead && _campAlarmNeighbor2.IsChasingPlayer;
+            int alerted = (n1 ? 1 : 0) + (n2 ? 1 : 0);
+            bool ok = n1 && n2;
+            Debug.Log($"[CampAlarmTest] оповещено={alerted}/2, ok={ok}");
+        }
+    }
+
+    /// <summary>B-73: заспавнить враждебного бандита указанной фракции в точке (высота земли).</summary>
+    private Bandit SpawnCampAlarmBandit(string name, Faction f, Vector3 pos, WorldGenerator wg)
+    {
+        var go = new GameObject(name);
+        go.transform.position = new Vector3(pos.x, wg.GetHeight(pos.x, pos.z), pos.z);
+        Bandit.ForceNextFaction(f);
+        var b = go.AddComponent<Bandit>();
+        b.SetHostile(true);
+        return b;
+    }
+
     /// <summary>
     /// B-68: странствующий лекарь — заспавнить в 2.5 м от героя, ранить (30 урона), оплатить лечение
     /// (золото −25, HP полное, раны сняты), затем ранить снова без золота — отказ без траты и без лечения.
@@ -2757,5 +3469,209 @@ public class DebugHooks : MonoBehaviour
             foreach (var go in GameObject.FindObjectsOfType<GameObject>())
                 if (go.name.StartsWith("BanditSwingTest")) Destroy(go);
         }
+    }
+
+    // B-83: состояние теста взмаха героя (-heroswingtest)
+    private float[] _heroSwingDotsNormal = new float[4];   // dot по фазам обычного удара
+    private float[] _heroSwingDotsHeavy = new float[4];    // dot по фазам сильного удара
+    private float[] _heroSwingDotsComboA = new float[4];   // dot по фазам 1-го удара комбо
+    private float[] _heroSwingDotsComboB = new float[4];   // dot по фазам 2-го удара комбо
+    private float _heroSwingAttackAt = -1f;                // время начала текущего замера удара
+    private int _heroSwingAttackKind;                       // 0=обычный, 1=сильный, 2=комбоA, 3=комбоB
+    private float[] _heroSwingCurrentDots;                  // ссылка на массив замеров текущего удара
+
+    /// <summary>
+    /// B-83: тест взмаха героя — клинок впереди на всех фазах (замах/удар/проводка/возврат).
+    /// Шаги: 2 с — обычный удар; 4 с — сильный; 6 с — комбо (два удара подряд, обе стороны).
+    /// Критерий: для каждого удара замах>0.15, удар>=0.90, проводка>0.15, возврат>0.15.
+    /// </summary>
+    private void HeroSwingTick()
+    {
+        var player = GameObject.Find("Player");
+        if (player == null) return;
+        var combat = player.GetComponent<SwordCombat>();
+        if (combat == null) return;
+        var samurai = player.GetComponent<Samurai>();
+        if (samurai == null) return;
+
+        // Шаг 0: обычный удар в 2 с
+        if (_heroSwingStep == 0 && _t >= 2f)
+        {
+            _heroSwingStep = 1;
+            _heroSwingAttackKind = 0;
+            _heroSwingCurrentDots = _heroSwingDotsNormal;
+            _heroSwingAttackAt = _t;
+            combat.TryAttack(false, false);
+            Debug.Log("[HeroSwingTest] запущен обычный удар");
+        }
+        // Шаг 1: сильный удар в 4 с (обычный завершился — фиксируем его замеры)
+        else if (_heroSwingStep == 1 && _t >= 4f)
+        {
+            System.Array.Copy(Samurai.SwingPhaseDots, _heroSwingDotsNormal, 4);
+            _heroSwingStep = 2;
+            _heroSwingAttackKind = 1;
+            _heroSwingCurrentDots = _heroSwingDotsHeavy;
+            _heroSwingAttackAt = _t;
+            combat.TryAttack(false, true);
+            Debug.Log("[HeroSwingTest] запущен сильный удар");
+        }
+        // Шаг 2: комбо — первый удар в 6 с (сильный завершился — фиксируем замеры)
+        else if (_heroSwingStep == 2 && _t >= 6f)
+        {
+            System.Array.Copy(Samurai.SwingPhaseDots, _heroSwingDotsHeavy, 4);
+            _heroSwingStep = 3;
+            _heroSwingAttackKind = 2;
+            _heroSwingCurrentDots = _heroSwingDotsComboA;
+            _heroSwingAttackAt = _t;
+            combat.TryAttack(false, false);
+            Debug.Log("[HeroSwingTest] запущено комбо: удар 1");
+        }
+        else if (_heroSwingStep == 3 && _t >= 7f)
+        {
+            System.Array.Copy(Samurai.SwingPhaseDots, _heroSwingDotsComboA, 4);
+            _heroSwingStep = 4;
+            _heroSwingAttackKind = 3;
+            _heroSwingCurrentDots = _heroSwingDotsComboB;
+            _heroSwingAttackAt = _t;
+            combat.TryAttack(false, false);
+            Debug.Log("[HeroSwingTest] запущено комбо: удар 2");
+        }
+        // Шаг 4: сводка в 9 с (комбо-удар 2 завершился — фиксируем замеры)
+        else if (_heroSwingStep == 4 && _t >= 9f)
+        {
+            _heroSwingStep = 5;
+            System.Array.Copy(Samurai.SwingPhaseDots, _heroSwingDotsComboB, 4);
+
+            bool okNormal = CheckSwingDots(_heroSwingDotsNormal, "обычный");
+            bool okHeavy = CheckSwingDots(_heroSwingDotsHeavy, "сильный");
+            bool okComboA = CheckSwingDots(_heroSwingDotsComboA, "комбоA");
+            bool okComboB = CheckSwingDots(_heroSwingDotsComboB, "комбоB");
+            bool allOk = okNormal && okHeavy && okComboA && okComboB;
+
+            Debug.Log($"[HeroSwingTest] обычный: замах={_heroSwingDotsNormal[0]:0.00}, удар={_heroSwingDotsNormal[1]:0.00}, проводка={_heroSwingDotsNormal[2]:0.00}, возврат={_heroSwingDotsNormal[3]:0.00}; " +
+                      $"сильный: замах={_heroSwingDotsHeavy[0]:0.00}, удар={_heroSwingDotsHeavy[1]:0.00}, проводка={_heroSwingDotsHeavy[2]:0.00}, возврат={_heroSwingDotsHeavy[3]:0.00}; " +
+                      $"комбоA: замах={_heroSwingDotsComboA[0]:0.00}, удар={_heroSwingDotsComboA[1]:0.00}, проводка={_heroSwingDotsComboA[2]:0.00}, возврат={_heroSwingDotsComboA[3]:0.00}; " +
+                      $"комбоB: замах={_heroSwingDotsComboB[0]:0.00}, удар={_heroSwingDotsComboB[1]:0.00}, проводка={_heroSwingDotsComboB[2]:0.00}, возврат={_heroSwingDotsComboB[3]:0.00}; " +
+                      $"все_впереди={(allOk ? "да" : "нет")}, ok={allOk}");
+        }
+    }
+
+    private bool CheckSwingDots(float[] dots, string label)
+    {
+        // Критерий: замах>0.15, удар>=0.90, проводка>0.15, возврат>0.15
+        bool ok = dots[0] > 0.15f && dots[1] >= 0.90f && dots[2] > 0.15f && dots[3] > 0.15f;
+        if (!ok)
+            Debug.Log($"[HeroSwingTest] {label}: ФАЗЫ НЕ ВПЕРЕДИ — замах={dots[0]:0.00}, удар={dots[1]:0.00}, проводка={dots[2]:0.00}, возврат={dots[3]:0.00}");
+        return ok;
+    }
+
+    // B-84: состояние теста видимости воды (-watervisibilitytest)
+    private bool _waterVisMaterialOk, _waterVisObjectOk, _waterVisColorOk, _waterVisShaderOk;
+    private float _waterVisDepth;
+    private Vector3 _waterVisPoint;
+    private bool _waterVisPointFound;
+
+    /// <summary>
+    /// B-84: тест видимости воды — материал сине-бирюзовый (blue > red + 0.08, альфа 0.55–0.80),
+    /// шейдер KenshiLike/Water (не Diffuse), объект Water с MeshRenderer; сканированием мира
+    /// найдена точка с WaterDepthAt > 0.6, герой телепортирован туда, скриншот water_visible.png.
+    /// Шаги: 2 с — проверки материала/объекта/поиск точки; 6 с — скриншот и сводка.
+    /// </summary>
+    private void WaterVisTick()
+    {
+        var player = GameObject.Find("Player");
+        if (player == null) return;
+
+        if (_waterVisStep == 0 && _t >= 2f)
+        {
+            _waterVisStep = 1;
+
+            // 1) Материал воды: палитра и шейдер
+            var mat = GameShaders.CreateWaterMaterial();
+            Color c = mat.color; // _Color
+            string shaderName = mat.shader != null ? mat.shader.name : "null";
+            _waterVisColorOk = c.b > c.r + 0.08f && c.a >= 0.55f && c.a <= 0.80f;
+            _waterVisShaderOk = mat.shader != null && mat.shader.name == "KenshiLike/Water";
+            Object.DestroyImmediate(mat); // тестовый экземпляр не нужен — освобождаем
+
+            // 2) Объект Water с включённым MeshRenderer
+            var water = GameObject.Find("Water");
+            _waterVisObjectOk = water != null && water.GetComponent<MeshRenderer>() != null
+                                && water.GetComponent<MeshRenderer>().enabled;
+
+            // 3) Точка с водой: сканирование расширенной области (мир 240×240, но низины/болото могут
+            //    выходить за ±120 — сканируем ±300 с шагом 4 м). Берём самую глубокую точку,
+            //    БЛИЖАЙШУЮ к спавну, чтобы водоём попал в кадр.
+            var wg = WorldGenerator.Instance;
+            if (wg != null)
+            {
+                float bestDepth = 0f;
+                float bestDist = float.MaxValue;
+                int wet = 0;
+                for (float x = -300f; x <= 300f; x += 4f)
+                    for (float z = -300f; z <= 300f; z += 4f)
+                    {
+                        float d = wg.WaterDepthAt(x, z);
+                        if (d > 0.05f) wet++;
+                        if (d > 0.6f)
+                        {
+                            float dist = x * x + z * z; // квадрат дистанции от спавна (0,0)
+                            if (dist < bestDist) { bestDist = dist; bestDepth = d; _waterVisPoint = new Vector3(x, 0f, z); }
+                        }
+                    }
+                _waterVisDepth = bestDepth;
+                _waterVisPointFound = bestDepth > 0.6f;
+                Debug.Log($"[WaterTest] скан мира ±300: глубина_у_спавна={bestDepth:0.00}, точка={_waterVisPoint}, мокрых_ячеек={wet}");
+                if (_waterVisPointFound) MovePlayer(_waterVisPoint);
+            }
+
+            Debug.Log($"[WaterTest] цвет=({c.r:0.00},{c.g:0.00},{c.b:0.00},{c.a:0.00}), " +
+                      $"шейдер={shaderName}, " +
+                      $"объект_Water={(_waterVisObjectOk ? "да" : "нет")}, " +
+                      $"вода_найдена={(_waterVisPointFound ? "да" : "нет")} (глубина={_waterVisDepth:0.00})");
+        }
+        else if (_waterVisStep == 1 && _t >= 6f)
+        {
+            _waterVisStep = 2;
+
+            // Скриншот: герой стоит/плавает у водоёма, камера догнала
+            var camFinal = Camera.main;
+            if (camFinal != null)
+            {
+                var cp = camFinal.transform.position;
+                Debug.Log($"[WaterTest] камера перед скриншотом: ({cp.x:0.0},{cp.y:0.0},{cp.z:0.0}), герой=({player.transform.position.x:0.0},{player.transform.position.y:0.0},{player.transform.position.z:0.0})");
+            }
+            CaptureWaterFrame("E:/kenshi/unity-npc/Build/Screenshots/water_visible.png");
+
+            bool ok = _waterVisColorOk && _waterVisShaderOk && _waterVisObjectOk && _waterVisPointFound;
+            var ppFinal = player != null ? player.transform.position : Vector3.zero;
+            float depthFinal = WorldGenerator.Instance != null ? WorldGenerator.Instance.WaterDepthAt(ppFinal.x, ppFinal.z) : -1f;
+            Debug.Log($"[WaterTest] цвет=(OK/FAIL по критерию blue>red+0.08, альфа 0.55–0.80: {(_waterVisColorOk ? "да" : "нет")}), " +
+                      $"шейдер=KenshiLike/Water: {(_waterVisShaderOk ? "да" : "нет")}, " +
+                      $"объект_Water={(_waterVisObjectOk ? "да" : "нет")}, " +
+                      $"вода_найдена={(_waterVisPointFound ? "да" : "нет")} (глубина={_waterVisDepth:0.00}), " +
+                      $"герой=({ppFinal.x:0.0},{ppFinal.y:0.0},{ppFinal.z:0.0}), глубина_под_героем={depthFinal:0.00}, " +
+                      $"скриншот=water_visible.png, ok={ok}");
+        }
+    }
+
+    // B-84: съёмка кадра теста воды (ScreenCapture в Unity 6000.6 вынесен в отдельный модуль — рефлексия)
+    private static System.Reflection.MethodInfo _waterCaptureMethod;
+    private static bool _waterCaptureResolved;
+    private static void CaptureWaterFrame(string path)
+    {
+        try
+        {
+            if (!_waterCaptureResolved)
+            {
+                _waterCaptureResolved = true;
+                var asm = System.Reflection.Assembly.Load("UnityEngine.ScreenCaptureModule");
+                var t = asm?.GetType("UnityEngine.ScreenCapture");
+                _waterCaptureMethod = t?.GetMethod("CaptureScreenshot", new System.Type[] { typeof(string) });
+                if (_waterCaptureMethod == null) Debug.LogWarning("[WaterTest] ScreenCaptureModule недоступен, скриншот не снят");
+            }
+            _waterCaptureMethod?.Invoke(null, new object[] { path });
+        }
+        catch { /* съёмка кадров — вспомогательная диагностика, не роняет игру */ }
     }
 }

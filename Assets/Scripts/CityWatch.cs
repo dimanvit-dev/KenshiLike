@@ -18,6 +18,16 @@ public class CityWatch : MonoBehaviour
 
     public bool Alarmed => _alarmed;
 
+    /// <summary>B-80: стража города (для NightWatch: факелы ночью, гашение на рассвете).</summary>
+    public IReadOnlyList<Bandit> Guards => _guards;
+
+    private void Awake()
+    {
+        // B-80 (закрыт латентный дефект): список стражников городов не пополнялся —
+        // ReportCrime/тревога стражи (B-?) и факелы NightWatch не находили городов
+        if (!_all.Contains(this)) _all.Add(this);
+    }
+
     private void OnDestroy() { _all.Remove(this); }
 
     /// <summary>Стража города (регистрируется при постройке).</summary>

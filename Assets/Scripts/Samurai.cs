@@ -152,6 +152,7 @@ public class Samurai : MonoBehaviour
         SwingHitDot = 0f;
         SwingFollowDot = 0f;
         SwingReturnDot = 0f;
+        for (int i = 0; i < 4; i++) SwingPhaseDots[i] = -1f;
     }
 
     // M31: замеры направления клинка по фазам удара (для -heroswingtest и отладки).
@@ -161,6 +162,10 @@ public class Samurai : MonoBehaviour
     public float SwingReturnDot { get; private set; }
     public bool Attacking => _attackT >= 0f;
     public int ComboDirection => _comboDir > 0f ? 1 : -1;
+
+    // Совместимость с B-83: фазовые замеры последнего удара (0=замах,1=удар,2=проводка,3=возврат).
+    public static readonly float[] SwingPhaseDots = new float[] { -1f, -1f, -1f, -1f };
+    public static bool SwingCaptureFrames;
     private bool _windLogged, _followLogged, _returnLogged;
 
     private float SwordForwardDot()
@@ -780,6 +785,7 @@ public class Samurai : MonoBehaviour
                 {
                     _windLogged = true;
                     SwingWindupDot = fdot;
+                    SwingPhaseDots[0] = fdot;
                 }
 
                 // Диагностика направления удара: куда смотрит клинок относительно «вперёд»
@@ -787,6 +793,7 @@ public class Samurai : MonoBehaviour
                 {
                     _swingLogged = true;
                     SwingHitDot = fdot;
+                    SwingPhaseDots[1] = fdot;
                     Vector3 tip = _sword.TransformPoint(new Vector3(0f, 0.7f, 0f));
                     Vector3 rigLocal = _hips.InverseTransformPoint(tip);
                     Debug.Log($"[Rig] удар: клинок впереди = {fdot:0.00}, " +
@@ -799,12 +806,14 @@ public class Samurai : MonoBehaviour
                 {
                     _followLogged = true;
                     SwingFollowDot = fdot;
+                    SwingPhaseDots[2] = fdot;
                 }
 
                 if (!_returnLogged && t >= 0.80f)
                 {
                     _returnLogged = true;
                     SwingReturnDot = fdot;
+                    SwingPhaseDots[3] = fdot;
                 }
             }
         }

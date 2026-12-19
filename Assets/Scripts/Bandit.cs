@@ -137,6 +137,13 @@ public class Bandit : MonoBehaviour
 
     private float _health;
     private float _attackCooldown;
+    private float _nextBleedT = -1f;  // B-75: время следующего «капания крови» (-1 — не капает/сброс)
+    private static int _bleedIdSeq;   // B-75: счётчик детерминированных ID (GetInstanceID устарел в Unity 6)
+    private int _bleedId;             // B-75: уникальный ID бандита (фаза/интервал кровотечения, ключ бюджета)
+    private float _lastDamageTime;    // B-78: время последнего урона (regen спутника: 5 с задержки)
+
+    /// <summary>B-75: уникальный ID этого бандита — ключ бюджета кровотечения; для самопроверок.</summary>
+    public int BleedId => _bleedId;
     private float _fleeUntil;         // B-66: время, до которого раненый бандит убегает от героя
     private float _fleeCooldownUntil; // B-66: время, до которого новый побег запрещён (кулдаун 30 с после побега)
     private float _wanderTimer;
@@ -181,6 +188,9 @@ public class Bandit : MonoBehaviour
     private static bool _wasDowned;
     private static float _graceUntil;
 
+    // B-73: тревога лагеря — время последнего оповещения (кулдаун 5 с на бандита), защита от спама
+    private float _lastAlarmAlert = -999f;
+
     // B-12: спутник — следует за игроком, бьёт его врагов, не атакует игрока
     private bool _isCompanion;
     private bool _waitOrder; // B-48: приказ «ждать здесь» / «следовать»
@@ -192,6 +202,7 @@ public class Bandit : MonoBehaviour
     private void Awake()
     {
         SpawnIndex = KillRegistry.NextIndex("bandit");
+        _bleedId = ++_bleedIdSeq; // B-75: детерминированный ID (замена устаревшему GetInstanceID)
         _spawnPos = transform.position; // аудит B-1: ключ KillRegistry = тип + позиция спавна
         Level = _forcedLevel > 0 ? _forcedLevel : Random.Range(1, 11); // 1..10
         _forcedLevel = -1;
@@ -266,12 +277,13 @@ public class Bandit : MonoBehaviour
 
     public bool HasTorch => _torch != null;
 
-    /// <summary>B-19: зажечь (потушить) факел; свет включается бюджетом Torch.BudgetTick.</summary>
+    /// <summary>B-19: зажечь (потушить) факел; свет включается бюджетом Torch.BudgetTick.
+    /// B-80: при гашении ссылка сбрасывается — HasTorch становится false (утро у стражи городов).</summary>
     public void SetTorch(bool on)
     {
         if (!on)
         {
-            if (_torch != null) _torch.SetLit(false);
+            if (_torch != null) { _torch.SetLit(false); _torch = null; }
             return;
         }
         if (_torch == null) _torch = Torch.Attach(this);
@@ -709,6 +721,24 @@ public class Bandit : MonoBehaviour
         }
         fleeing = Time.time < _fleeUntil;
 
+        // B-75: кровотечение тяжелораненого — HP ≤ 25%, герой в 30 м, раз в 1.0–1.5 с маленькая
+        // капля крови (интервал/фаза детерминированы по _bleedId, без UnityEngine.Random).
+        // После смерти и при HP > 25% не капает; бюджет ≤ 8 «капающих» (BloodFX.TryBleed).
+        if (!IsDead && _healthMax > 0f && _health > 0f && _health <= 0.25f * _healthMax && distToPlayer <= 30f)
+        {
+            if (_nextBleedT < 0f) _nextBleedT = Time.time + (_bleedId % 10) * 0.1f;
+            if (Time.time >= _nextBleedT)
+            {
+                _nextBleedT = Time.time + (1.0f + 0.1f * (_bleedId % 6)); // интервал 1.0–1.5 с
+                if (BloodFX.TryBleed(_bleedId, transform.position, _player != null ? _player.position : transform.position))
+                    BloodFX.Burst(transform.position + Vector3.up * 0.8f, new Color(0.5f, 0.08f, 0.06f), 2, 0.6f);
+            }
+        }
+        else
+        {
+            _nextBleedT = -1f; // сброс: не ранен / мёртв / герой далеко
+        }
+
         // B-21: интерес к герою теряется, когда он упал (нокаут/смерть) — цель сбрасывается в
         // AcquireTarget, а после подъёма 12 с фора (как роботы, M19-2)
         if (Knockout.IsDowned || ControlsHint.IsGameOver) _wasDowned = true;
@@ -891,9 +921,30 @@ public class Bandit : MonoBehaviour
                 else
                 {
                     // Обычная логика: чужак-фракционер или игрок в ближнем бою
-                    if (dist > reach)
+                    Vector3 dir = toT.normalized;
+                    // B-76: обход с фланга — если игрока гонят 2+ бандита (в 12 м), идти не
+                    // прямо на героя, а к точке подхода сбоку: перпендикуляр вправо/влево на
+                    // 1.4–1.8 м; сторона детерминированно по порядку среди преследователей
+                    // (_bleedId: чётные — влево, нечётные — вправо). Вблизи (dist <= reach + 0.2)
+                    // и в одиночном преследовании — обычная атака, как раньше.
+                    if (_targetBandit == null && _player != null && _stagger <= 0f && dist > reach + 0.2f)
                     {
-                        moveDir = toT.normalized;
+                        int rank = FlankRank();
+                        if (rank >= 0 && toT.sqrMagnitude > 0.0001f)
+                        {
+                            Vector3 toH = toT.normalized;
+                            Vector3 perp = Vector3.Cross(Vector3.up, toH);
+                            float offset = 1.4f + 0.1f * (_bleedId % 5); // 1.4–1.8 м
+                            int side = (rank % 2 == 0) ? 1 : -1;
+                            Vector3 approach = _player.position + perp * side * offset;
+                            Vector3 fdir = approach - transform.position;
+                            fdir.y = 0f;
+                            if (fdir.sqrMagnitude > 0.0001f) dir = fdir.normalized;
+                        }
+                    }
+                    if (dir.sqrMagnitude > 0.0001f)
+                    {
+                        moveDir = dir;
                         speed = Mathf.Min(4.2f, 2.8f + 0.14f * Level);
                     }
                     else if (_attackCooldown <= 0f)
@@ -1002,6 +1053,25 @@ public class Bandit : MonoBehaviour
         bool inGrace = Time.time < _graceUntil;
         if (!inGrace && distToPlayer < detect) _state = State.Chase;
         else if (_state == State.Chase && (inGrace || distToPlayer > detect + 6f)) _state = State.Wander;
+    }
+
+    /// <summary>
+    /// B-76: порядок этого бандита среди других преследователей игрока в 12 м — сколько из
+    /// них имеют меньший _bleedId (детерминированная сторона фланга: чётные ранги — влево,
+    /// нечётные — вправо). -1 — других преследователя рядом нет (одиночная погоня, фланг не нужен).
+    /// </summary>
+    private int FlankRank()
+    {
+        if (!IsChasingPlayer) return -1;
+        int others = 0, smaller = 0;
+        foreach (var other in _all)
+        {
+            if (other == this || other.IsDead || !other.Hostile || !other.IsChasingPlayer) continue;
+            if (DistanceFlat(transform.position, other.transform.position) > 12f) continue;
+            others++;
+            if (other._bleedId < _bleedId) smaller++;
+        }
+        return others == 0 ? -1 : smaller;
     }
 
     // ==================== B-72: фазы замаха (замах → проход → возврат) ====================
@@ -1155,6 +1225,7 @@ public class Bandit : MonoBehaviour
     {
         if (_state == State.Dead) return;
         _health -= amount;
+        _lastDamageTime = Time.time; // B-78: отсчёт 5 с до регена спутника
 
         // B-70: звук получения урона (FleshHit), кулдаун 0.15 с чтобы не спамить
         if (Time.time - _lastFleshHitSound >= 0.15f)
@@ -1183,6 +1254,7 @@ public class Bandit : MonoBehaviour
             IsDead = true;
             KillRegistry.Record("bandit", _spawnPos, Level);
             CheckCampFavor(); // B-67: репутация с фракцией лагеря за голову её врага (герой в 35 м от лагеря)
+            if (killedByPlayer) CampAlarm(transform.position); // B-73: тревога лагеря — оповестить соседей той же фракции
 
             // B-20: смерть главаря 3-го тира ломает лагерь
             if (_isChieftain)
@@ -1330,6 +1402,73 @@ public class Bandit : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// B-73: тревога лагеря — при смерти бойца от руки игрока оповестить всех живых враждебных
+    /// бандитов той же фракции в 25 м от пострадавшего (кроме убгающих B-66 и уже в драке с чужаком):
+    /// перевести их в погоню за игроком (Hostile=true, State.Chase, _targetBandit=null), вне зависимости
+    /// от скрытности/дистанции обнаружения (M24). Кулдаун 5 с на бандита. Нейтралы и чужие фракции — нет.
+    /// </summary>
+    private void CampAlarm(Vector3 victimPos)
+    {
+        if (Time.time - _lastAlarmAlert < 5f) return; // кулдаун 5 с на этого бандита
+
+        // B-73: свой лагерь — BanditCamp.Camps той же фракции в 35 м от жертвы
+        // либо лагерь, чей центр в 20 м от Home пострадавшего
+        Vector3 campCenter = new Vector3(0f, 0f, 99999f);
+        bool campFound = false;
+        var camps = BanditCamp.Camps;
+        if (camps != null)
+        {
+            foreach (var camp in camps)
+            {
+                if (camp.faction != _faction) continue;
+                if (DistanceFlat(victimPos, camp.center) <= 35f || DistanceFlat(_home, camp.center) <= 20f)
+                {
+                    campCenter = camp.center;
+                    campFound = true;
+                    break;
+                }
+            }
+        }
+        if (!campFound) return; // своего лагеря рядом нет — тревога не поднимается
+
+        // Б-73: если герой в 35 м от лагеря — оповестить соседей (иначе тревога не поднимается)
+        if (_player != null && DistanceFlat(_player.position, campCenter) > 35f) return;
+
+        _lastAlarmAlert = Time.time;
+
+        int alerted = 0;
+        foreach (var other in _all)
+        {
+            if (other == null || other == this) continue;
+            if (other.IsDead) continue;
+            if (other.IsFleeing) continue;              // B-66: раненый убегает — не оповещаем
+            if (other.FightingBandit) continue;         // уже в драке с чужаком — не сбиваем его ветку
+            if (other._faction != _faction) continue;   // только своя фракция
+            if (!other.Hostile) continue;              // нейтралов не оповещаем
+            if (DistanceFlat(other.transform.position, victimPos) > 25f) continue; // в 25 м от пострадавшего
+
+            other.AlertToPlayer();
+            alerted++;
+        }
+
+        if (alerted > 0)
+            Debug.Log($"[Camp] тревога у лагеря ({victimPos.x:0},{victimPos.z:0}): оповещено {alerted} бойцов");
+    }
+
+    /// <summary>
+    /// B-73: оповещена тревога — бандит переходит в погоню за игроком без проверки дистанции
+    /// обнаружения (M24) и скрытности: Hostile=true, State.Chase, _targetBandit=null, форы нет.
+    /// </summary>
+    public void AlertToPlayer()
+    {
+        if (IsDead) return;
+        Hostile = true;
+        _targetBandit = null;
+        _state = State.Chase;
+        _graceUntil = 0f; // тревога снимает форы B-21 — бандит сразу в погоне
+    }
+
     /// <summary>Смерть: падение на бок; труп с лутом лежит минуту (B-17), затем тонет в земле и исчезает.</summary>
     private void AnimateDeath()
     {
@@ -1387,6 +1526,20 @@ public class Bandit : MonoBehaviour
 
         _attackCooldown -= Time.deltaTime;
         float dt = Time.deltaTime;
+
+        // B-85: спутник-лекарь — тяжело раненый вне боя герой перевязывается бинтом
+        // (глобальный кулдаун 8 с; условия внутри TryAidHero)
+        Companion.TryAidHero();
+
+        // B-78: спутник вне боя залечивает раны — +2 HP/с до максимума, если 5 с не получал
+        // урона (в бою/сразу после урона не лечит: _lastDamageTime обновляется в TakeDamage).
+        // Update спутника уходит сюда ранним возвратом (B-12), поэтому реген живёт здесь,
+        // а не в основном пути Update; обычных бандитов/горожан не касается.
+        if (!IsDead && _healthMax > 0f && _health > 0f && _health < _healthMax &&
+            Time.time - _lastDamageTime >= 5f)
+        {
+            _health = Mathf.Min(_healthMax, _health + 2f * dt);
+        }
 
         // B-48: если приказ «ждать здесь» — не двигаться к игроку (но защищаться, если атакуют)
         Vector3 moveDir = Vector3.zero;

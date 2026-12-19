@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -12,11 +13,13 @@ public class WildBeast : MonoBehaviour
     private int _health = 40;
     public int Health => _health;
     public bool IsDead => _health <= 0;
+    public bool IsFleeing => _fleeTimer > 0f; // B-77: для самопроверок
 
     private Vector3 _home;
     private float _wanderRadius = 12f;
     private float _fleeTimer;
     private Vector3 _fleeDirection;
+    private bool _hasRetaliated; // B-77: ответный бодок уже сыгран (первый урон за жизнь)
     private static int _killCount; // для опыта как за волка
 
     public static int KillCount => _killCount;
@@ -94,6 +97,14 @@ public class WildBeast : MonoBehaviour
     public void TakeDamage(int amount)
     {
         _health -= amount;
+        // B-77: первый урон за жизнь, герой в 2.5 м и удар не смертельный — один ответный
+        // бодок через 0.35 с (8 урона герою). Последующие удары, удар издалека и смертельный
+        // удар — только побег, без ответа.
+        if (!_hasRetaliated)
+        {
+            _hasRetaliated = true;
+            if (!IsDead && HeroWithin2_5M()) StartCoroutine(RetaliateAfter035());
+        }
         // Убегание при уроне
         _fleeTimer = 5f;
         _fleeDirection = Random.onUnitSphere;
@@ -105,6 +116,38 @@ public class WildBeast : MonoBehaviour
             DropLoot();
             Destroy(gameObject);
         }
+    }
+
+    /// <summary>B-77: герой в 2.5 м от зверя (по горизонтали)?</summary>
+    private bool HeroWithin2_5M()
+    {
+        var p = GameObject.Find("Player");
+        if (p == null) return false;
+        Vector3 d = p.transform.position - transform.position;
+        d.y = 0f;
+        return d.magnitude <= 2.5f;
+    }
+
+    /// <summary>B-77: ответный бодок через 0.35 с после первого урона.</summary>
+    private IEnumerator RetaliateAfter035()
+    {
+        yield return new WaitForSeconds(0.35f);
+        // Если зверь успели убить вторым ударом — корутина остановлена вместе с объектом
+        RetaliateHeadbutt();
+    }
+
+    /// <summary>B-77: бодок обидчика — 8 урона герою через SwordCombat.TakeDamage (блок/парирование/уклонение/броня учитываются).</summary>
+    private void RetaliateHeadbutt()
+    {
+        var p = GameObject.Find("Player");
+        if (p != null)
+        {
+            var sc = p.GetComponent<SwordCombat>();
+            if (sc != null) sc.TakeDamage(8f, gameObject);
+        }
+        ThirdPersonCamera.Shake(0.06f); // лёгкая тряска камеры
+        GameAudio.PlayAt(transform.position, GameAudio.Thud, 0.35f, 1.4f);
+        Debug.Log("[Herd] зверь боднул обидчика (−8 HP)");
     }
 
     private void DropLoot()
@@ -134,6 +177,19 @@ public class WildHerd : MonoBehaviour
         if (_instance != null) return;
         var go = new GameObject("WildHerdManager");
         _instance = go.AddComponent<WildHerd>();
+    }
+
+    /// <summary>B-77: заспавнить дикого зверя в distFromHero метрах от героя (для -herddefendtest).</summary>
+    public static WildBeast DebugSpawnBeastNearHero(float distFromHero = 1.5f)
+    {
+        var player = GameObject.Find("Player");
+        if (player == null) return null;
+        var wg = WorldGenerator.Instance;
+        Vector3 pos = player.transform.position + Vector3.right * distFromHero;
+        float y = wg != null ? wg.GetHeight(pos.x, pos.z) : pos.y;
+        var go = new GameObject("DebugBeast");
+        go.transform.position = new Vector3(pos.x, y, pos.z);
+        return go.AddComponent<WildBeast>();
     }
 
     private void Awake()
