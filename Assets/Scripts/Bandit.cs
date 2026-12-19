@@ -140,6 +140,7 @@ public class Bandit : MonoBehaviour
     private float _nextBleedT = -1f;  // B-75: время следующего «капания крови» (-1 — не капает/сброс)
     private static int _bleedIdSeq;   // B-75: счётчик детерминированных ID (GetInstanceID устарел в Unity 6)
     private int _bleedId;             // B-75: уникальный ID бандита (фаза/интервал кровотечения, ключ бюджета)
+    private float _lastDamageTime;    // B-78: время последнего урона (regen спутника: 5 с задержки)
 
     /// <summary>B-75: уникальный ID этого бандита — ключ бюджета кровотечения; для самопроверок.</summary>
     public int BleedId => _bleedId;
@@ -1223,6 +1224,7 @@ public class Bandit : MonoBehaviour
     {
         if (_state == State.Dead) return;
         _health -= amount;
+        _lastDamageTime = Time.time; // B-78: отсчёт 5 с до регена спутника
 
         // B-70: звук получения урона (FleshHit), кулдаун 0.15 с чтобы не спамить
         if (Time.time - _lastFleshHitSound >= 0.15f)
@@ -1523,6 +1525,16 @@ public class Bandit : MonoBehaviour
 
         _attackCooldown -= Time.deltaTime;
         float dt = Time.deltaTime;
+
+        // B-78: спутник вне боя залечивает раны — +2 HP/с до максимума, если 5 с не получал
+        // урона (в бою/сразу после урона не лечит: _lastDamageTime обновляется в TakeDamage).
+        // Update спутника уходит сюда ранним возвратом (B-12), поэтому реген живёт здесь,
+        // а не в основном пути Update; обычных бандитов/горожан не касается.
+        if (!IsDead && _healthMax > 0f && _health > 0f && _health < _healthMax &&
+            Time.time - _lastDamageTime >= 5f)
+        {
+            _health = Mathf.Min(_healthMax, _health + 2f * dt);
+        }
 
         // B-48: если приказ «ждать здесь» — не двигаться к игроку (но защищаться, если атакуют)
         Vector3 moveDir = Vector3.zero;
