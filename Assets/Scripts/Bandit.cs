@@ -1273,11 +1273,12 @@ public class Bandit : MonoBehaviour
             }
 
             // B-17: у враждебного бандита остаётся труп с лутом (спутники и нейтралы лута не несут);
-            // B-20: в трупе главаря — 100–200 золота и редкое оружие/броня
+            // B-20: в трупе главаря — 100–200 золота и редкое оружие/броня;
+            // B-86: уровень бандита передаётся в CorpseLoot (золото/шанс предмета зависят от уровня)
             if (Hostile && !_isCompanion)
                 _corpse = _isChieftain
-                    ? CorpseLoot.Attach(gameObject, CorpseLoot.Kind.Chieftain, _chiefWeaponId, _chiefArmorId)
-                    : CorpseLoot.Attach(gameObject, CorpseLoot.Kind.Bandit);
+                    ? CorpseLoot.Attach(gameObject, CorpseLoot.Kind.Chieftain, _chiefWeaponId, _chiefArmorId, 10)
+                    : CorpseLoot.Attach(gameObject, CorpseLoot.Kind.Bandit, level: Level);
 
             if (_torch != null) _torch.SetLit(false); // B-19: выпавший из руки факел гаснет
 
