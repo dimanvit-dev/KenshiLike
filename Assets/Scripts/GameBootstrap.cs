@@ -273,8 +273,13 @@ public class GameBootstrap : MonoBehaviour
         // Стартовый запас бинтов (сохранение ниже перезапишет инвентарь)
         Inventory.Add(Healing.BandageItem, 3, false);
 
-        // Полоска здоровья игрока над головой (максимум растёт со статами)
-        var hb = go.AddComponent<HealthBar>();
+        // Полоска здоровья игрока над головой (максимум растёт со статами).
+        // Только на отдельном дочернем объекте: HealthBar — биллборд и в LateUpdate
+        // поворачивает свой transform к камере, поэтому на корне героя ему не место
+        // (иначе он разворачивал всего персонажа спиной к движению).
+        var hbGo = new GameObject("HealthBar");
+        hbGo.transform.SetParent(go.transform, false);
+        var hb = hbGo.AddComponent<HealthBar>();
         hb.Init(100f, () => combat.Health, new Vector3(0f, 2.35f, 0f));
         hb.SetMaxProvider(() => combat.MaxHealth);
 
