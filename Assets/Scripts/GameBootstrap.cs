@@ -258,6 +258,7 @@ public class GameBootstrap : MonoBehaviour
         go.AddComponent<AdventureStats>(); // P — статистика приключения
         go.AddComponent<FactionJournal>(); // J — журнал отношений фракций (T-009)
         go.AddComponent<SquadScreen>();   // O — экран отряда: роли и статы спутников (T-018)
+        go.AddComponent<StoryTeller>();  // I — лента событий рассказчика: напряжение и прогнозы (T-019)
         go.AddComponent<ContractsDriver>(); // L — доска контрактов (T-014)
         go.AddComponent<Healing>();   // H — перевязка бинтом (и обработка ран)
         go.AddComponent<Hunger>();    // B — еда, сытость и истощение
