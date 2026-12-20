@@ -171,6 +171,16 @@ public class Tutorial : MonoBehaviour
         Debug.Log($"[Tutorial] старт обучения: fresh={fresh}, mask={Mask}, шагов={DoneCount}/{TotalSteps}");
     }
 
+    /// <summary>M28: пропустить обучение (из стартового меню или паузы).</summary>
+    public static void Skip()
+    {
+        Mask = FullMask;
+        Active = false;
+        _panelVisible = false;
+        ControlsHint.Notice("Обучение пропущено — впереди большая пустошь");
+        Debug.Log($"[Tutorial] обучение пропущено: {DoneCount}/{TotalSteps}");
+    }
+
     /// <summary>M28: самопроверка — мгновенно пройти все шаги (без уведомлений).</summary>
     public static void DebugCompleteAll()
     {

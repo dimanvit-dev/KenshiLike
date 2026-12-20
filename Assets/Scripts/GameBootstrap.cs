@@ -78,35 +78,22 @@ public class GameBootstrap : MonoBehaviour
         // Poi.TollBridge.Initialize(_world, _world.Seed);
         // Poi.CaravanStop.Initialize(_world, _world.Seed);
 
+        // Стартовое меню: для тестов и автопилота — флаг -skipmenu
+        bool skipMenu = HasArg("-skipmenu") || HasArg("-autopilot") || HasArg("--autopilot") || HasArg("-newgame");
+
         // Загружаем сохранение, если оно есть (F5/F9 — вручную).
-        // С флагом -newgame (кнопка «Новая игра») прогресс гарантированно не грузится.
+        // С флагом -newgame (новая игра из командной строки) прогресс гарантированно не грузится.
+        // При обычном запуске с меню сейв не грузим до выбора игрока: «Новая игра» стартует
+        // в этом же окне без перезапуска процесса, а «Загрузить» вызывает SaveSystem.LoadFrom.
         bool newGame = HasArg("-newgame");
         if (newGame) SaveSystem.Delete();
-        bool loaded = !newGame && SaveSystem.Load();
 
-        if (loaded)
+        bool loaded = false;
+        if (skipMenu)
         {
-            ControlsHint.Notice("Сохранение загружено (F5 — сохранить)");
-            Tutorial.OnGameStart(false); // M28: обучение продолжается с сохранённой маски
-        }
-        else
-        {
-            // M28: новая игра начинается в Долине новичка — набор новичка для обучения еде и торговле
-            Tutorial.OnGameStart(true);
-            Inventory.Add("золото", 80, false);
-            Inventory.Add(Hunger.Bread, 2, false);
-            Inventory.Add(Hunger.DriedMeat, 1, false);
-            ControlsHint.Notice("Новая игра: Долина новичка. В рюкзаке набор новичка — 80 золота, еда и бинты");
-        }
-
-        // Побеждённый Страж руин не возвращается после загрузки сохранения
-        if (GameProgress.BossKilled)
-        {
-            int removedBosses = 0;
-            foreach (var robot in FindObjectsOfType<Robot>())
-                if (robot.IsBoss && !robot.IsDead) { robot.SilentRemove(); removedBosses++; }
-            if (removedBosses > 0)
-                Debug.Log("[Ruins] Страж руин уже побеждён — убран после загрузки сохранения");
+            loaded = !newGame && SaveSystem.Load();
+            if (loaded) ApplyLoadedGameState();
+            else ApplyNewGameState(HasArg("-skiptutorial"));
         }
 
         gameObject.AddComponent<ControlsHint>();
@@ -121,9 +108,61 @@ public class GameBootstrap : MonoBehaviour
         InvokeRepeating(nameof(AutoSave), 120f, 120f);
         InvokeRepeating(nameof(CampRespawn), 90f, 90f); // B-4: лагерь не вымирает
 
-        // Стартовое меню (новая игра / продолжить / выход). Для тестов и автопилота — флаг -skipmenu
-        bool skipMenu = HasArg("-skipmenu") || HasArg("-autopilot") || HasArg("--autopilot") || HasArg("-newgame");
+        // Стартовое меню (новая игра / загрузить / настройки / выход). Для тестов и автопилота — флаг -skipmenu
         if (!skipMenu) gameObject.AddComponent<MainMenu>();
+    }
+
+    private bool _gameStarted;
+
+    /// <summary>Старт новой игры (из меню или флагов -newgame/-skipmenu): свежие статы и набор новичка.</summary>
+    private void ApplyNewGameState(bool skipTutorial)
+    {
+        skipTutorial = skipTutorial || HasArg("-skiptutorial");
+        Debug.Log($"[Game] новая игра: skipTutorial={skipTutorial}, в том же процессе");
+        // M28: новая игра начинается в Долине новичка — набор новичка для обучения еде и торговле
+        Tutorial.OnGameStart(true);
+        Inventory.Add("золото", 80, false);
+        Inventory.Add(Hunger.Bread, 2, false);
+        Inventory.Add(Hunger.DriedMeat, 1, false);
+        if (skipTutorial) Tutorial.Skip();
+        ControlsHint.Notice(skipTutorial
+            ? "Новая игра: обучение пропущено. В рюкзаке набор новичка — 80 золота, еда и бинты"
+            : "Новая игра: Долина новичка. В рюкзаке набор новичка — 80 золота, еда и бинты");
+        _gameStarted = true;
+    }
+
+    /// <summary>Завершение загрузки сохранения (после SaveSystem.Load/LoadFrom).</summary>
+    private void ApplyLoadedGameState()
+    {
+        Debug.Log($"[Game] сохранение загружено: слот {SaveSystem.Slot}");
+        ControlsHint.Notice("Сохранение загружено (F5 — сохранить)");
+        Tutorial.OnGameStart(false); // M28: обучение продолжается с сохранённой маски
+
+        // Побеждённый Страж руин не возвращается после загрузки сохранения
+        if (GameProgress.BossKilled)
+        {
+            int removedBosses = 0;
+            foreach (var robot in FindObjectsOfType<Robot>())
+                if (robot.IsBoss && !robot.IsDead) { robot.SilentRemove(); removedBosses++; }
+            if (removedBosses > 0)
+                Debug.Log("[Ruins] Страж руин уже побеждён — убран после загрузки сохранения");
+        }
+        _gameStarted = true;
+    }
+
+    /// <summary>«Новая игра» из стартового меню: без перезапуска окна, мир уже построен.</summary>
+    public void StartNewGameFromMenu(bool skipTutorial)
+    {
+        SaveSystem.Delete();
+        ApplyNewGameState(skipTutorial);
+    }
+
+    /// <summary>«Загрузить» из стартового меню: слот 1..3.</summary>
+    public bool LoadFromMenu(int slot)
+    {
+        if (!SaveSystem.LoadFrom(slot)) return false;
+        ApplyLoadedGameState();
+        return true;
     }
 
     /// <summary>Есть ли такой флаг в командной строке процесса.</summary>
@@ -144,7 +183,7 @@ public class GameBootstrap : MonoBehaviour
     /// <summary>Автосохранение раз в две минуты: прогресс не теряется при закрытии игры.</summary>
     private void AutoSave()
     {
-        if (ControlsHint.IsGameOver) return;
+        if (!_gameStarted || MainMenu.IsOpen || ControlsHint.IsGameOver) return;
         SaveSystem.Save();
     }
 
