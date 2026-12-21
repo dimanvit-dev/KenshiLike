@@ -151,6 +151,21 @@ public static class Crafting
             Ingredients = new[] { new Ingredient("железо", 2) },
             Kind = ResultKind.Item, ResultId = "железная пластина", ResultCount = 1
         },
+        // T-050: бытовая импровизация — подручные предметы
+        new Recipe
+        {
+            Id = "torch", Name = "Факел", Description = "Промаслённая тряпка на палке: свет ночью, но привлекает врагов.",
+            MinLevel = 1, Station = CraftingStationKind.Workbench,
+            Ingredients = new[] { new Ingredient("ткань", 1), new Ingredient("верёвка", 1) },
+            Kind = ResultKind.Item, ResultId = "факел", ResultCount = 1
+        },
+        new Recipe
+        {
+            Id = "firestarter", Name = "Растопка", Description = "Сухая.traska и смола: розжиг костра без искр.",
+            MinLevel = 1, Station = CraftingStationKind.Workbench,
+            Ingredients = new[] { new Ingredient("ткань", 2) },
+            Kind = ResultKind.Item, ResultId = "растопка", ResultCount = 1
+        },
     };
 
     /// <summary>Имя результата для интерфейса и уведомлений.</summary>
