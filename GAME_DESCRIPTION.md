@@ -194,3 +194,16 @@ WASD — движение; Shift — бег; Space — прыжок; зажат�
 **Ночные мутанты (T-041)**: `Systems/NightMutants.cs` — ночью 3–5 мутантов (50–100 м от героя), идут на свет и звук; `WorldEventFeed` + `StoryTeller`. Тест `-nightmutanttest` ok=True ×2; selftests 15/15.
 
 Все 5 задач батча C08 закрыты, тесты ×2 ok, регрессии чисты.
+## Батч C09 (T-042, T-044, T-045, T-047, T-048)
+
+**Вредные участки биомов (T-042)**: `Systems/HazardZones.cs` — 3–5 зон (ядовитая вода/газ/топь) 200–600 м от старта, урон 3 HP/с при нахождении внутри (броня снижает); топь замедляет. Тест `-hazardtest` ok=True ×2.
+
+**Экспедиция за хабаром (T-044)**: `Systems/Expedition.cs` — отряд 3 бойцов раз в 5–10 минут; раздел через 60 с: +40 золота герою, напарник 20% погиб / 10% сбежал; `WorldEventFeed` + `StoryTeller` + `FactionJournal`. Тест `-expeditiontest` ok=True ×2.
+
+**Шум и привлекательность (T-045)**: `Systems/NoiseSystem.cs` — бег героя (>5 м/с) издаёт шум (радиус 20 м), бандиты в радиусе становятся враждебными (`SetHostile`); `WorldEventFeed`. Тест `-noisetest` ok=True ×2.
+
+**Болезни и инфекции (T-047)**: `Systems/Infections.cs` — рана (`Wounds.TryWound`) даёт инфекцию 25%; симптом: 1 HP/с; лечится у лекаря (`WanderingHealer` → `Infections.Cure`) или самостоятельно через 180 с. Тест `-infectiontest` ok=True ×2.
+
+**Обыск домов и контейнеров (T-048)**: `Systems/ContainerLoot.cs` — 5–10 контейнеров (200–600 м), подбор ≤2 м → случайный лут (еда/ткань/железо 1–3 шт). Тест `-containerloot` ok=True ×2; selftests 15/15.
+
+Все 5 задач батча C09 закрыты, тесты ×2 ok, регрессии чисты.
