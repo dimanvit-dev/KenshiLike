@@ -1070,8 +1070,19 @@ public class Trader : MonoBehaviour
     private string _rareItemId;
     private float _rareItemRestockTime;
 
+    /// <summary>T-022: есть ли у торговца редкий товар (для теста -caravanvisittest).</summary>
+    public bool HasRareItem => !string.IsNullOrEmpty(_rareItemId);
+
     /// <summary>Добавить редкий товар (1 оружие/броня, цена ×1.5).</summary>
     private void AddRareItem()
+    {
+        AddRareItemPublic();
+    }
+
+    /// <summary>T-022: публичный добавление редкого товара — для каравана-визитёра.</summary>
+    public void AddVisitorRareItem() => AddRareItemPublic();
+
+    private void AddRareItemPublic()
     {
         Debug.Log($"[Rare] AddRareItem вызван: _campTier={_campTier}");
         
