@@ -282,6 +282,7 @@ public class GameBootstrap : MonoBehaviour
         go.AddComponent<InfectionsDriver>(); // T-047: инфекции
         go.AddComponent<ContainerLootDriver>(); // T-048: обыск контейнеров
         go.AddComponent<WeatherDriver>(); // T-051: погода
+        go.AddComponent<SurvivorsDriver>(); // T-052: выжившие соседи
         go.AddComponent<ContractsDriver>(); // L — доска контрактов (T-014)
         go.AddComponent<Healing>();   // H — перевязка бинтом (и обработка ран)
         go.AddComponent<Hunger>();    // B — еда, сытость и истощение
@@ -311,6 +312,7 @@ public class GameBootstrap : MonoBehaviour
         ContainerLoot.ResetForNewGame();      // T-048: сброс контейнеров
         Weight.ResetForNewGame();              // T-049: сброс веса
         Weather.ResetForNewGame();             // T-051: сброс погоды
+        Survivors.ResetForNewGame();            // T-052: сброс выживших
         Wounds.EnsureTicker(gameObject);
         go.AddComponent<AutoPilot>(); // Y — автопилот-прокачка
         go.AddComponent<Ambience>();  // ветер, дрон и тревога рядом с врагом
