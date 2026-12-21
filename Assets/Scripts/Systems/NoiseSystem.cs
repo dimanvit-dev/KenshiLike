@@ -17,6 +17,8 @@ public static class NoiseSystem
         if (Time.time - _lastNoiseTime < NoiseCooldown) return;
         _lastNoiseTime = Time.time;
 
+        radius *= Weather.NoiseMultiplier; // T-051: дождь усиливает шум
+
         int alerted = 0;
         foreach (var bandit in Object.FindObjectsOfType<Bandit>())
         {

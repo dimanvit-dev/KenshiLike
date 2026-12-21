@@ -281,6 +281,7 @@ public class GameBootstrap : MonoBehaviour
         go.AddComponent<NoiseSystemDriver>(); // T-045: шум и привлекательность
         go.AddComponent<InfectionsDriver>(); // T-047: инфекции
         go.AddComponent<ContainerLootDriver>(); // T-048: обыск контейнеров
+        go.AddComponent<WeatherDriver>(); // T-051: погода
         go.AddComponent<ContractsDriver>(); // L — доска контрактов (T-014)
         go.AddComponent<Healing>();   // H — перевязка бинтом (и обработка ран)
         go.AddComponent<Hunger>();    // B — еда, сытость и истощение
@@ -308,6 +309,8 @@ public class GameBootstrap : MonoBehaviour
         NoiseSystem.ResetForNewGame();        // T-045: сброс шума
         Infections.ResetForNewGame();         // T-047: сброс инфекций
         ContainerLoot.ResetForNewGame();      // T-048: сброс контейнеров
+        Weight.ResetForNewGame();              // T-049: сброс веса
+        Weather.ResetForNewGame();             // T-051: сброс погоды
         Wounds.EnsureTicker(gameObject);
         go.AddComponent<AutoPilot>(); // Y — автопилот-прокачка
         go.AddComponent<Ambience>();  // ветер, дрон и тревога рядом с врагом
