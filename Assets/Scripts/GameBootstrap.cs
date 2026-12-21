@@ -265,6 +265,7 @@ public class GameBootstrap : MonoBehaviour
         go.AddComponent<CaravanVisitorDriver>(); // T-022: визиты караванов на стоянку
         go.AddComponent<BeggarsDriver>(); // T-023: просители и беженцы
         go.AddComponent<WorldEventFeedUI>(); // T-027: лента мировых событий (U)
+        go.AddComponent<ArtifactsDriver>(); // T-029: именные артефакты и реликвии
         go.AddComponent<ContractsDriver>(); // L — доска контрактов (T-014)
         go.AddComponent<Healing>();   // H — перевязка бинтом (и обработка ран)
         go.AddComponent<Hunger>();    // B — еда, сытость и истощение
@@ -276,6 +277,7 @@ public class GameBootstrap : MonoBehaviour
         Beggars.ResetForNewGame();
         WorldEventFeed.ResetForNewGame();
         RegionHistory.ResetForNewGame(); // T-028: сброс легенд региона
+        Artifacts.ResetForNewGame();     // T-029: сброс артефактов
         Wounds.EnsureTicker(gameObject);
         go.AddComponent<AutoPilot>(); // Y — автопилот-прокачка
         go.AddComponent<Ambience>();  // ветер, дрон и тревога рядом с врагом
