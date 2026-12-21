@@ -20,7 +20,7 @@ public static class NightMutants
     /// <summary>Вызывается каждый кадр из NightMutantsDriver.</summary>
     public static void Tick()
     {
-        if (_nextSpawnTime < 0f) _nextSpawnTime = Time.time + Random.Range(MinInterval, MaxInterval);
+        if (_nextSpawnTime < 0f) _nextSpawnTime = Time.time + Random.Range(MinInterval, MaxInterval) * Seasons.NightDangerMul; // T-060: зима опаснее
 
         // Только ночью
         if (!DayNightCycle.IsNight) return;
@@ -28,7 +28,7 @@ public static class NightMutants
         if (Time.time >= _nextSpawnTime)
         {
             SpawnMutants();
-            _nextSpawnTime = Time.time + Random.Range(MinInterval, MaxInterval);
+            _nextSpawnTime = Time.time + Random.Range(MinInterval, MaxInterval) * Seasons.NightDangerMul; // T-060
         }
     }
 
