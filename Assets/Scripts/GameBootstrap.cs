@@ -290,6 +290,7 @@ public class GameBootstrap : MonoBehaviour
         go.AddComponent<FactionMembershipDriver>(); // T-059: членство во фракции
         go.AddComponent<SquadSupplyDriver>(); // T-061: снабжение отряда
         go.AddComponent<ContrabandDriver>(); // T-063: контрабанда и блокады
+        go.AddComponent<SalvageDriver>(); // T-064: сальваж обломков
         go.AddComponent<ContractsDriver>(); // L — доска контрактов (T-014)
         go.AddComponent<Healing>();   // H — перевязка бинтом (и обработка ран)
         go.AddComponent<Hunger>();    // B — еда, сытость и истощение
@@ -328,6 +329,8 @@ public class GameBootstrap : MonoBehaviour
         Crafting.CraftCount = 0;                   // T-059: сброс счётчика крафта
         SquadSupply.ResetForNewGame();             // T-061: сброс снабжения
         Contraband.ResetForNewGame();              // T-063: сброс контрабанды
+        Salvage.ResetForNewGame();                 // T-064: сброс обломков
+        Salvage.GenerateForNewGame();              // T-064: генерация обломков
         Wounds.EnsureTicker(gameObject);
         go.AddComponent<AutoPilot>(); // Y — автопилот-прокачка
         go.AddComponent<Ambience>();  // ветер, дрон и тревога рядом с врагом
