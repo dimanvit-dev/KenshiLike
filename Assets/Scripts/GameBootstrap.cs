@@ -274,6 +274,7 @@ public class GameBootstrap : MonoBehaviour
         go.AddComponent<StashCachesDriver>(); // T-037: тайники с записками
         go.AddComponent<GuidesDriver>(); // T-038: проводники
         go.AddComponent<EmissionsDriver>(); // T-039: выбросы
+        go.AddComponent<StalkerCampsDriver>(); // T-040: стоянки сталкеров
         go.AddComponent<ContractsDriver>(); // L — доска контрактов (T-014)
         go.AddComponent<Healing>();   // H — перевязка бинтом (и обработка ран)
         go.AddComponent<Hunger>();    // B — еда, сытость и истощение
@@ -294,6 +295,7 @@ public class GameBootstrap : MonoBehaviour
         StashCaches.ResetForNewGame();     // T-037: сброс тайников
         Guides.ResetForNewGame();            // T-038: сброс проводников
         Emissions.ResetForNewGame();         // T-039: сброс выбросов
+        StalkerCamps.ResetForNewGame();      // T-040: сброс стоянок
         Wounds.EnsureTicker(gameObject);
         go.AddComponent<AutoPilot>(); // Y — автопилот-прокачка
         go.AddComponent<Ambience>();  // ветер, дрон и тревога рядом с врагом
