@@ -822,7 +822,7 @@ public class Trader : MonoBehaviour
     private int PriceOf(TraderItem item)
     {
         float scarcity = GetScarcity(item.name);
-        return Mathf.Max(1, Mathf.RoundToInt(item.price * Reputation.PriceMultiplier(TraderFaction) * _regionPriceMul * scarcity * _haggleMul));
+        return Mathf.Max(1, Mathf.RoundToInt(item.price * Reputation.PriceMultiplier(TraderFaction) * _regionPriceMul * scarcity * _haggleMul * FactionMembership.ShopMul)); // T-059: бандитская фракция −15%
     }
 
     /// <summary>Торг доступен: в этом визите ещё не было попытки и прошла пауза 60 с.</summary>

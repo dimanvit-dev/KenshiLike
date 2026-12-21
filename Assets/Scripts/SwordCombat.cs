@@ -199,6 +199,7 @@ public class SwordCombat : MonoBehaviour
     /// <summary>Лечение (перевязка): не поднимает здоровье выше текущего максимума.</summary>
     public void Heal(float amount)
     {
+        amount *= FactionMembership.HealMul; // T-059: отшельники +25% лечения
         Health = Mathf.Min(MaxHealth, Health + Mathf.Max(0f, amount));
     }
 

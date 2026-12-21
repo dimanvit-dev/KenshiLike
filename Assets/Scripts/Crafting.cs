@@ -10,6 +10,9 @@ public static class Crafting
 {
     public enum ResultKind { Weapon, Armor, Item }
 
+    /// <summary>T-059: сколько предметов создано (цепочка отшельников).</summary>
+    public static int CraftCount;
+
     public class Ingredient
     {
         public readonly string Item;
@@ -236,6 +239,8 @@ public static class Crafting
             ControlsHint.Notice($"Нельзя создать «{r.Name}»: {reason}");
             return false;
         }
+
+        CraftCount++; // T-059: цепочка отшельников
 
         foreach (var ing in r.Ingredients)
             Inventory.Remove(ing.Item, ing.Count);
