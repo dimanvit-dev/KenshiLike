@@ -53,6 +53,7 @@ public static class Temperature
         // Тёплая одежда (кожа и лучше: Reduction ≥ 0.15) медленно согревает
         var armor = Equipment.Armor;
         if (armor != null && armor.Reduction >= 0.15f) delta += 0.5f;
+        if (Equipment.ArmorId == "cloak") delta += 0.3f; // T-058: плащ — защита от холода
 
         // Днём тепло возвращается к 70
         if (!DayNightCycle.IsNight && _warmth < 70f) delta += 0.5f;

@@ -25,20 +25,27 @@ public static class Dampness
     /// <summary>Множитель регена от сырости (T-054): промокший ×0.5.</summary>
     public static float RegenMultiplier => IsDamp ? 0.5f : 1f;
 
+    /// <summary>
+    /// T-058: текущая скорость намокания от дождя (0 в ясную погоду).
+    /// Плащ (T-058) снижает её вдвое — защита от среды.
+    /// </summary>
+    public static float CurrentRainRate =>
+        Weather.Current == Weather.Kind.Rain ? RainRate * (Equipment.ArmorId == "cloak" ? 0.5f : 1f) : 0f;
+
     /// <summary>Вызывается каждый кадр из DampnessDriver.</summary>
     public static void Tick(float dt)
     {
-        float delta = 0f;
+        float rate = 0f; // изменение сырости в секунду
 
-        // Дождь намокает
-        if (Weather.Current == Weather.Kind.Rain) delta += RainRate * dt;
+        // Дождь намокает (T-058: плащ снижает вдвое)
+        rate += CurrentRainRate;
 
         // Костёр сушит
         var player = GameObject.Find("Player");
         if (player != null && Torch.TryGetNearestFire(player.transform.position, out _, out float fireDist) && fireDist <= 6f)
-            delta -= FireDryRate * dt;
+            rate -= FireDryRate;
 
-        _value = Mathf.Clamp(_value + delta * dt, 0f, 100f);
+        _value = Mathf.Clamp(_value + rate * dt, 0f, 100f);
     }
 
     /// <summary>T-054: детерминированная установка сырости (для теста -dampness).</summary>
