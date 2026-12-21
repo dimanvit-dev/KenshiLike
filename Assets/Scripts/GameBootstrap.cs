@@ -272,6 +272,7 @@ public class GameBootstrap : MonoBehaviour
         go.AddComponent<PoiCaptureDriver>(); // T-035: смена владельцев POI
         go.AddComponent<AnomalyZonesDriver>(); // T-036: аномальные зоны
         go.AddComponent<StashCachesDriver>(); // T-037: тайники с записками
+        go.AddComponent<GuidesDriver>(); // T-038: проводники
         go.AddComponent<ContractsDriver>(); // L — доска контрактов (T-014)
         go.AddComponent<Healing>();   // H — перевязка бинтом (и обработка ран)
         go.AddComponent<Hunger>();    // B — еда, сытость и истощение
@@ -290,6 +291,7 @@ public class GameBootstrap : MonoBehaviour
         PoiCapture.ResetForNewGame();       // T-035: сброс захватов
         AnomalyZones.ResetForNewGame();    // T-036: сброс аномальных зон
         StashCaches.ResetForNewGame();     // T-037: сброс тайников
+        Guides.ResetForNewGame();            // T-038: сброс проводников
         Wounds.EnsureTicker(gameObject);
         go.AddComponent<AutoPilot>(); // Y — автопилот-прокачка
         go.AddComponent<Ambience>();  // ветер, дрон и тревога рядом с врагом
