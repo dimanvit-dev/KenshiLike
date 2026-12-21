@@ -262,7 +262,13 @@ public class DialogueSystem : MonoBehaviour
 
         Inventory.Remove("золото", 10);
         Waypoint.Set(best);
-        ControlsHint.Notice($"Слух: {bestName}");
+
+        // T-028: процедурная история региона — случайная легенда рядом
+        string legend = RegionHistory.RandomLegendNear(new Vector2(best.x, best.z), 100f);
+        string msg = $"Слух: {bestName}";
+        if (!string.IsNullOrEmpty(legend))
+            msg += $". Легенда: {legend}";
+        ControlsHint.Notice(msg);
         Debug.Log($"[Rumor] {bestName} -> ({best.x:0},{best.z:0}), метка на карте");
     }
 

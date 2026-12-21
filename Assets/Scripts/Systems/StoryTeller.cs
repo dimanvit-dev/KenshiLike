@@ -131,6 +131,9 @@ public class StoryTeller : MonoBehaviour
         if (_tension > _peakTension) _peakTension = _tension;
     }
 
+    /// <summary>T-022: внешние системы (караван-визитёр) пишут новости в ленту без напряжения.</summary>
+    public static void ReportNews(string text) => Log(text);
+
     private static void Log(string text)
     {
         string day = $"Сутки {DayNightCycle.DayCount + 1}";

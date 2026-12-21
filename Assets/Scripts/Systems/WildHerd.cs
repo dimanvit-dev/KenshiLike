@@ -229,6 +229,7 @@ public class WildHerd : MonoBehaviour
     private static int _herdIdSeq; // B-87: счётчик id стад
     private List<Vector3> _herdCenters = new List<Vector3>();
     private float _nextHerdTime;
+    private float _nextMigrationTime; // T-024: время следующей миграции стад
 
     public static void Ensure()
     {
@@ -284,10 +285,18 @@ public class WildHerd : MonoBehaviour
         }
         _instance = this;
         _nextHerdTime = Time.time + 60f; // первые стада через минуту
+        _nextMigrationTime = Time.time + Random.Range(30f, 60f); // T-024: первая миграция через 30–60 с
     }
 
     private void Update()
     {
+        // T-024: миграции стад — дрейф центра стада на 5–15 м каждые 30–60 с
+        if (Time.time >= _nextMigrationTime && _herdCenters.Count > 0)
+        {
+            MigrateHerdCenters();
+            _nextMigrationTime = Time.time + Random.Range(30f, 60f);
+        }
+
         if (Time.time < _nextHerdTime) return;
 
         var player = GameObject.Find("Player");
@@ -311,6 +320,9 @@ public class WildHerd : MonoBehaviour
 
     private void SpawnHerd(Vector3 heroPos)
     {
+        // T-024: фауна по биомам — в джунглях/болоте стада реже
+        if (!BiomeFauna.ShouldSpawnHerdHere(heroPos)) return;
+
         // 2–3 стада
         int herdCount = Random.Range(2, 4);
         for (int h = 0; h < herdCount; h++)
@@ -334,5 +346,36 @@ public class WildHerd : MonoBehaviour
             _herdCenters.Add(herdCenter);
             Debug.Log($"[WildHerd] стадо #{h + 1}: {beastCount} животных в {dist:0} м от героя");
         }
+    }
+
+    /// <summary>T-024: миграция стад — дрейф центра каждого стада на 5–15 м в случайном направлении.</summary>
+    private void MigrateHerdCenters()
+    {
+        for (int i = 0; i < _herdCenters.Count; i++)
+        {
+            float angle = Random.Range(0f, Mathf.PI * 2f);
+            float drift = Random.Range(5f, 15f);
+            Vector3 oldCenter = _herdCenters[i];
+            Vector3 newCenter = oldCenter + new Vector3(Mathf.Cos(angle) * drift, 0f, Mathf.Sin(angle) * drift);
+            _herdCenters[i] = newCenter;
+
+            // Двигаем всех животных этого стада к новому центру (плавно, за 2 с)
+            // Упрощённо: телепортируем на 20% пути сразу (остальное доедет бродением)
+            var wg = WorldGenerator.Instance;
+            foreach (var beast in FindObjectsOfType<WildBeast>())
+            {
+                if (beast.HerdId < 0) continue; // не стадо
+                // Какое это стадо? Индекс в _herdCenters — приблизительный; упростим: все стада drift-ят одинаково
+                Vector3 toNew = (newCenter - beast.transform.position) * 0.2f;
+                toNew.y = 0f;
+                beast.transform.position += toNew;
+                if (wg != null)
+                {
+                    float y = wg.GetHeight(beast.transform.position.x, beast.transform.position.z);
+                    beast.transform.position = new Vector3(beast.transform.position.x, y, beast.transform.position.z);
+                }
+            }
+        }
+        Debug.Log($"[WildHerd] миграция: {_herdCenters.Count} стад дрейфанули на 5–15 м");
     }
 }

@@ -107,6 +107,7 @@ public class Caravan : MonoBehaviour
                     var trader = ngo.AddComponent<Trader>();
                     trader.SetMobile();
                     trader.Init(Trader.TraderType.General, Faction.Neutral);
+                    if (Random.value < 0.30f) trader.MakeArtisan(); // T-034: 30% — мастер-ремесленник
                 }
             }
             _groups.Add(group);

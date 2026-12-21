@@ -135,7 +135,7 @@ public class SwordCombat : MonoBehaviour
         // Естественное заживление: медленно восстанавливается, если долго не били.
         // На голодный желудок раны не затягиваются (Hunger).
         if (Health > 0f && Health < MaxHealth && Time.time - _lastDamageTime > regenDelay)
-            Health = Mathf.Min(MaxHealth, Health + regenPerSecond * Hunger.RegenMultiplier * Time.deltaTime);
+            Health = Mathf.Min(MaxHealth, Health + regenPerSecond * Hunger.RegenMultiplier * Temperature.RegenMultiplier * Artifacts.RegenMultiplier * Time.deltaTime); // T-021: простуда ×0.5; T-029: артефакты
 
         // Проверка попадания, когда меч проходит сквозь цель
         if (_pendingHit >= 0f)
@@ -211,7 +211,7 @@ public class SwordCombat : MonoBehaviour
         Vector3 origin = transform.position + Vector3.up * 0.9f;
         Vector3 forward = Quaternion.Euler(0f, transform.eulerAngles.y, 0f) * Vector3.forward;
 
-        float damage = AttackDamage * (_heavy ? 1.8f : 1f) * HeroMood.DamageMultiplier; // T-020: ярость ×1.3
+        float damage = AttackDamage * (_heavy ? 1.8f : 1f) * HeroMood.DamageMultiplier * Artifacts.DamageMultiplier; // T-020: ярость ×1.3; T-029: артефакты
         float range = AttackRange + (_heavy ? 0.95f : 0.65f);   // сильный удар шире
 
         foreach (var wolf in FindObjectsOfType<Wolf>())

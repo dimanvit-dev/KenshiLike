@@ -60,6 +60,8 @@ public static class ItemIcons
             case "факел": DrawTorch(px); break;
             case "железо": DrawIron(px); break;
             case "ткань": DrawCloth(px); break;
+            case "кожа": DrawPelt(px); break; // T-025: выделанная кожа (используем иконку шкуры)
+            case "железная пластина": DrawIron(px); break; // T-025: сплющенное железо (используем иконку железа)
 
             default: // неизвестный предмет — вопросительный силуэт
                 Rect(px, 18, 14, 46, 22, SteelDark);

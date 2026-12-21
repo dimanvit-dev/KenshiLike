@@ -155,6 +155,20 @@ public static class Equipment
         return true;
     }
 
+    /// <summary>T-034: бесплатная заточка мастером (без железа/золота, кулдаун на стороне Trader).</summary>
+    public static bool SharpenEquippedFree(bool silent = false)
+    {
+        if (WeaponSharpen >= MaxSharpen)
+        {
+            if (!silent) ControlsHint.Notice($"{Weapon.Name} уже заточено до предела (+{MaxSharpen * 5}%)");
+            return false;
+        }
+        _weaponSharp[WeaponId] = WeaponSharpen + 1;
+        GameAudio.PlayAt(PlayerPos(), GameAudio.Hit, 0.45f, 1.5f);
+        if (!silent) ControlsHint.Notice($"Мастер заточил {Weapon.Name}: +{WeaponSharpen * 5}% урона");
+        return true;
+    }
+
     /// <summary>Ремонт надетого снаряжения за 2 железа (наковальня/верстак).</summary>
     public static bool RepairEquipped(bool silent = false)
     {

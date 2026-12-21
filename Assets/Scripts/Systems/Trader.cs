@@ -252,6 +252,48 @@ public class Trader : MonoBehaviour
     /// <summary>B-59: мобильный торговец (лидер каравана) — для тестов.</summary>
     public bool IsMobile => Mobile;
 
+    // T-034: караванная мастерская — торговец-мастер улучшает снаряжение и продаёт уникальные рецепты
+    private bool _isArtisan;
+    private float _artisanSharpenCooldown; // кулдаун Заточки мастера (60 с)
+
+    /// <summary>T-034: торговец — мастер (ремесленник).</summary>
+    public bool IsArtisan => _isArtisan;
+
+    /// <summary>T-034: сделать торговца мастером (вызывается при спавне лидера каравана, шанс 30%).</summary>
+    public void MakeArtisan()
+    {
+        _isArtisan = true;
+        Debug.Log("[Artisan] торговец-мастер появился в караване");
+        WorldEventFeed.Report("Мастер-ремесленник в караване: улучшает снаряжение", 0);
+    }
+
+    /// <summary>T-034: Заточка мастера — бесплатно +1 уровень (кулдаун 60 с).</summary>
+    public bool TryArtisanSharpen()
+    {
+        if (!_isArtisan) return false;
+        if (Time.time < _artisanSharpenCooldown) { ControlsHint.Notice("Мастер занят — подождите"); return false; }
+        if (Equipment.WeaponSharpen >= Equipment.MaxSharpen) { ControlsHint.Notice("Оружие уже заточено до предела"); return false; }
+
+        Equipment.SharpenEquippedFree();
+        _artisanSharpenCooldown = Time.time + 60f;
+        ControlsHint.Notice($"Мастер заточил оружие: +{Equipment.WeaponSharpen * 5}% урона (бесплатно)");
+        StoryTeller.ReportNews("Мастер каравана бесплатно заточил ваше оружие");
+        return true;
+    }
+
+    /// <summary>T-034: Ремонт мастера — 40 золота (полная починка оружия и брони).</summary>
+    public bool TryArtisanRepair()
+    {
+        if (!_isArtisan) return false;
+        if (Inventory.Get("золото") < 40) { ControlsHint.Notice("Нужно 40 золота"); return false; }
+
+        Inventory.Remove("золото", 40);
+        Equipment.RepairEquipped(); // если есть такой метод — проверим
+        ControlsHint.Notice("Мастер отремонтировал снаряжение (40 золота)");
+        StoryTeller.ReportNews("Мастер каравана починил ваше снаряжение");
+        return true;
+    }
+
     private void SpawnGuard()
     {
         // Нейтральный охранник: не преследует игрока, живёт вокруг торговца
@@ -454,6 +496,16 @@ public class Trader : MonoBehaviour
             TiedBanditTrade.HandIn();
         GUI.enabled = true;
         y += 38f;
+
+        // T-034: услуги мастера-ремесленника (караванные мастерские)
+        if (_isArtisan)
+        {
+            if (GUI.Button(new Rect(panel.x + 16f, y, (pw - 40f) * 0.5f, 32f), "Мастерская: Заточить оружие (бесплатно)", btnStyle))
+                TryArtisanSharpen();
+            if (GUI.Button(new Rect(panel.x + 24f + (pw - 40f) * 0.5f, y, (pw - 40f) * 0.5f, 32f), "Мастерская: Ремонт (40 золота)", btnStyle))
+                TryArtisanRepair();
+            y += 38f;
+        }
 
         // Цепочное поручение (этапы нарастают, как работа за торговца в Kenshi)
         string chainId = (traderType == TraderType.Weapon || traderType == TraderType.Armor)
@@ -1070,8 +1122,19 @@ public class Trader : MonoBehaviour
     private string _rareItemId;
     private float _rareItemRestockTime;
 
+    /// <summary>T-022: есть ли у торговца редкий товар (для теста -caravanvisittest).</summary>
+    public bool HasRareItem => !string.IsNullOrEmpty(_rareItemId);
+
     /// <summary>Добавить редкий товар (1 оружие/броня, цена ×1.5).</summary>
     private void AddRareItem()
+    {
+        AddRareItemPublic();
+    }
+
+    /// <summary>T-022: публичный добавление редкого товара — для каравана-визитёра.</summary>
+    public void AddVisitorRareItem() => AddRareItemPublic();
+
+    private void AddRareItemPublic()
     {
         Debug.Log($"[Rare] AddRareItem вызван: _campTier={_campTier}");
         

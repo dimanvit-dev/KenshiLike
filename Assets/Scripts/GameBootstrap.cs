@@ -26,6 +26,7 @@ public class GameBootstrap : MonoBehaviour
         Equipment.EnsureDefaults();
         Stats.ResetForNewGame();
         GameProgress.ResetForNewGame(); // M30: классический опыт — сброс уровня/очков
+        RegionHistory.GenerateForNewGame(); // T-028: процедурная история региона
 
         SetupLighting();
 
@@ -299,11 +300,31 @@ public class GameBootstrap : MonoBehaviour
         go.AddComponent<SquadScreen>();   // O — экран отряда: роли и статы спутников (T-018)
         go.AddComponent<StoryTeller>();  // I — лента событий рассказчика: напряжение и прогнозы (T-019)
         go.AddComponent<HeroMoodDriver>(); // T-020: драйвер настроения и срывов
+        go.AddComponent<TemperatureDriver>(); // T-021: драйвер температуры и простуды
+        go.AddComponent<CaravanVisitorDriver>(); // T-022: визиты караванов на стоянку
+        go.AddComponent<BeggarsDriver>(); // T-023: просители и беженцы
+        go.AddComponent<WorldEventFeedUI>(); // T-027: лента мировых событий (U)
+        go.AddComponent<ArtifactsDriver>(); // T-029: именные артефакты и реликвии
+        go.AddComponent<RuinsBooksDriver>(); // T-030: книги и летописи в руинах
+        go.AddComponent<FactionVengeanceDriver>(); // T-032: отряды мстителей фракций
+        go.AddComponent<BiomeAnomaliesDriver>(); // T-033: редкие малые биомы-аномалии
+        go.AddComponent<PoiCaptureDriver>(); // T-035: смена владельцев POI
         go.AddComponent<ContractsDriver>(); // L — доска контрактов (T-014)
         go.AddComponent<Healing>();   // H — перевязка бинтом (и обработка ран)
         go.AddComponent<Hunger>();    // B — еда, сытость и истощение
         Wounds.Clear();               // новая игра: герой без ран
         Hunger.ResetForNewGame();
+        HeroMood.ResetForNewGame();
+        Temperature.ResetForNewGame();
+        CaravanVisitor.ResetForNewGame();
+        Beggars.ResetForNewGame();
+        WorldEventFeed.ResetForNewGame();
+        RegionHistory.ResetForNewGame(); // T-028: сброс легенд региона
+        Artifacts.ResetForNewGame();     // T-029: сброс артефактов
+        RuinsBooks.ResetForNewGame();    // T-030: сброс книг
+        FactionVengeance.ResetForNewGame(); // T-032: сброс мстителей
+        BiomeAnomalies.ResetForNewGame();   // T-033: сброс аномалий
+        PoiCapture.ResetForNewGame();       // T-035: сброс захватов
         Wounds.EnsureTicker(gameObject);
         go.AddComponent<AutoPilot>(); // Y — автопилот-прокачка
         go.AddComponent<Ambience>();  // ветер, дрон и тревога рядом с врагом

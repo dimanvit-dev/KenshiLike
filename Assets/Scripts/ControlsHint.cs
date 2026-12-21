@@ -226,7 +226,7 @@ public class ControlsHint : MonoBehaviour
                 hpStyle.normal.textColor = hpColor;
                 string auto = AutoPilot.Active ? $"   |   АВТОПИЛОТ: {AutoPilot.Goal}" : "";
                 GUI.Label(new Rect(16f, 12f, 1080f, 28f),
-                    $"Здоровье: {hp}   |   Сытость: {Hunger.Value:0}   |   Настроение: {HeroMood.Mood:0}   |   Волков убито: {Wolf.KillCount}   |   Уровень: {GameProgress.PlayerLevel} (опыт: {GameProgress.Xp}/{GameProgress.XpForNext})   |   Бандитов: {GameProgress.BanditsKilled}   |   Роботов: {Robot.KillCount}   |   Спутники: {Companion.AliveCount}/2{auto}", hpStyle);
+                    $"Здоровье: {hp}   |   Сытость: {Hunger.Value:0}   |   Тепло: {Temperature.Warmth:0}   |   Настроение: {HeroMood.Mood:0}   |   Волков убито: {Wolf.KillCount}   |   Уровень: {GameProgress.PlayerLevel} (опыт: {GameProgress.Xp}/{GameProgress.XpForNext})   |   Бандитов: {GameProgress.BanditsKilled}   |   Роботов: {Robot.KillCount}   |   Спутники: {Companion.AliveCount}/2{auto}", hpStyle);
 
                 // Полоска здоровья под строкой: цифры хороши, но глазами быстрее по бару
                 float ratio = combat != null ? Mathf.Clamp01(combat.Health / Mathf.Max(1f, combat.MaxHealth)) : 0f;
@@ -280,6 +280,15 @@ public class ControlsHint : MonoBehaviour
                     var moodStyle = new GUIStyle(_labelStyle) { alignment = TextAnchor.UpperLeft, fontSize = 14, fontStyle = FontStyle.Bold };
                     moodStyle.normal.textColor = new Color(0.95f, 0.35f, 0.3f);
                     GUI.Label(new Rect(16f, 74f, 900f, 22f), moodStatus, moodStyle);
+                }
+
+                // T-021: простуда/обморожение — строка под срывами
+                string tempStatus = Temperature.StatusText;
+                if (tempStatus.Length > 0)
+                {
+                    var tempStyle = new GUIStyle(_labelStyle) { alignment = TextAnchor.UpperLeft, fontSize = 14, fontStyle = FontStyle.Bold };
+                    tempStyle.normal.textColor = new Color(0.45f, 0.7f, 0.95f);
+                    GUI.Label(new Rect(16f, 90f, 900f, 22f), tempStatus, tempStyle);
                 }
 
                 // Метка с большой карты: куда идти и сколько осталось
