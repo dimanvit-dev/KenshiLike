@@ -64,6 +64,12 @@ public class DayNightCycle : MonoBehaviour
 
     /// <summary>B-5: ночь (20:00-06:00) — danger-time: ночью волки подходят к игроку.</summary>
     public static bool IsNight { get; private set; }
+
+    /// <summary>T-001: счётчик игровых суток (инкремент при полночи; 1 — первый день).</summary>
+    public static int DayCount { get; private set; } = 1;
+
+    /// <summary>T-004: принудительно сменить сутки (для тестов жалованья спутников).</summary>
+    public static void ForceNewDay() { DayCount++; }
     public float StormIntensity => _stormActive ? 1f : 0f;
 
     /// <summary>Солнце задаётся явно из GameBootstrap (D-03: FindObjectOfType<Light>
@@ -99,7 +105,7 @@ public class DayNightCycle : MonoBehaviour
     {
         float dt = Time.deltaTime * timeScale;
         _timeOfDay += (dt / dayLengthSeconds) * 24f;
-        if (_timeOfDay >= 24f) _timeOfDay -= 24f;
+        if (_timeOfDay >= 24f) { _timeOfDay -= 24f; DayCount++; } // T-001: новые сутки
         IsNight = _timeOfDay < 6f || _timeOfDay > 20f;
 
         if (_player == null)
@@ -188,6 +194,16 @@ public class DayNightCycle : MonoBehaviour
         _stormTimer = stormDuration;
         ControlsHint.Notice("Надвигается пыльная буря — видимость падает");
         Debug.Log("[Storm] буря: обнаружение ×0.6");
+
+        // T-002: буря повышает дефицит ресурсов в регионе (торговля между регионами выгоднее)
+        string[] scarceRes = { "железо", "ткань", "верёвка" };
+        foreach (var res in scarceRes)
+        {
+            float cur = Trader.GetScarcity(res);
+            Trader.SetScarcity(res, Mathf.Min(cur * 1.2f, 3f));
+        }
+        Debug.Log("[T-002] буря: дефицит ресурсов повышен");
+
         if (_dustParticles != null) _dustParticles.Play();
     }
 

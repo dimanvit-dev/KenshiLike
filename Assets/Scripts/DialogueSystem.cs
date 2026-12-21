@@ -198,6 +198,15 @@ public class DialogueSystem : MonoBehaviour
                 Action = AskRumor
             });
 
+        // T-006: сдача связанного бандита страже/горожанину за награду
+        if (TiedBanditTrade.Count > 0)
+            lines.Add(new Line
+            {
+                Text = TiedBanditTrade.DialogueText,
+                Button = "Сдать",
+                Action = () => TiedBanditTrade.HandIn()
+            });
+
         if (lines.Count == 0)
             lines.Add(new Line { Text = "Мне нечего тебе предложить, путник.", Dim = true });
 

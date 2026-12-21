@@ -1,6 +1,9 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>T-018: роль спутника в строю отряда — позиция следования за героем.</summary>
+public enum CompanionRole { Front, Rear, Archer }
+
 /// <summary>
 /// Бандит: процедурный гуманоид (рваная одежда, соломенная шляпа, дубина)
 /// с уровнем от 1 до 10; уровень светится над головой (LevelLabel).
@@ -70,13 +73,62 @@ public class Bandit : MonoBehaviour
     /// <summary>B-60: дальность удара копейщика по игроку (м).</summary>
     public const float SpearReach = 2.8f;
 
+    // T-010: боевые роли бандитов — щитоносец, двуручник, сержант
+    private bool _isShieldbearer;   // щитоносец: HP×1.3, урон×0.8, щит в левой руке, держится группы
+    private bool _isTwoHander;      // двуручник: урон×1.4, замах медленнее, двуручный меч
+    private bool _isSergeant;       // сержант: знамя, бафф морали союзникам в 15 м, целит в лучников
+    public bool IsShieldbearer => _isShieldbearer;
+    public bool IsTwoHander => _isTwoHander;
+    public bool IsSergeant => _isSergeant;
+    private static bool _forcedShieldbearer;
+    public static void ForceNextShieldbearer() { _forcedShieldbearer = true; }
+    private static bool _forcedTwoHander;
+    public static void ForceNextTwoHander() { _forcedTwoHander = true; }
+    private static bool _forcedSergeant;
+    public static void ForceNextSergeant() { _forcedSergeant = true; }
+
     // B-70: кулдаун звука FleshHit при получении урона (чтобы не спамить при множественных попаданиях)
     private static float _lastFleshHitSound = -999f;
+
+    // T-011: счётчик блокированных ударов щитоносцев (для теста)
+    private int _blocksCount;
+    /// <summary>T-011: сколько ударов заблокировал щитоносец (0 — не щитоносец).</summary>
+    public int BlocksCount => _blocksCount;
 
     // B-30: бывший пленник — можно нанять бесплатно, уровень = тир лагеря + 1
     private bool _exPrisoner;
     public bool ExPrisoner => _exPrisoner;
     public void SetExPrisoner(bool on) { _exPrisoner = on; }
+
+    // T-015: именные наёмники с чертами характера — уникальные бойцы с прозвищем, чертой и своей ценой.
+    // Храбрец: HP×1.2, не убегает и не паникует. Жадина: дороже найм, но с шансом добыть доп. золото при убийстве.
+    // Снайпер: ×1.3 урона на дистанции. Цена найма индивидуальна (NamedPrice) и учитывается при найме по G.
+    public enum NamedTrait { None, Brave, Greedy, Sniper }
+    private NamedTrait _namedTrait = NamedTrait.None;
+    private string _namedTitle = "";   // прозвище/имя именного наёмника
+    private int _namedPrice;            // цена найма (0 — не именной наёмник)
+    public NamedTrait Trait => _namedTrait;
+    public string NamedTitle => _namedTitle;
+    public int NamedPrice => _namedPrice;
+    public bool IsNamed => _namedTrait != NamedTrait.None;
+    /// <summary>T-015: храбрец не убегает (B-66) и не паникует (T-013) — сражается до смерти.</summary>
+    public bool BraveImmune => _namedTrait == NamedTrait.Brave;
+    // следующий спавн — именной наёмник с указанной чертой (для теста/спавна); читается в Awake (HP×1.2 у храбреца)
+    private static NamedTrait _forcedNamedTrait = NamedTrait.None;
+    public static void ForceNextNamedTrait(NamedTrait t) { _forcedNamedTrait = t; }
+    /// <summary>T-015: задать прозвание и цену найма (вызывается после AddComponent).</summary>
+    public void SetNamedMeta(string title, int price) { _namedTitle = title; _namedPrice = price; }
+    /// <summary>T-015: русское название черты характера.</summary>
+    public static string TraitRus(NamedTrait t)
+    {
+        switch (t)
+        {
+            case NamedTrait.Brave: return "храбрец";
+            case NamedTrait.Greedy: return "жадина";
+            case NamedTrait.Sniper: return "снайпер";
+            default: return "";
+        }
+    }
 
     // B-31: публичный сеттер уровня (для освобождённого пленника: уровень = тир лагеря + 1)
     public void SetLevel(int level) { Level = level; }
@@ -92,11 +144,13 @@ public class Bandit : MonoBehaviour
             Debug.Log($"[Prisoner] освобождённый пленник нанят бесплатно, уровень={Level}");
             return true;
         }
-        if (Inventory.Get("золото") >= 50)
+        // T-015: именной наёмник — своя цена; обычный — 50 золота
+        int cost = _namedPrice > 0 ? _namedPrice : 50;
+        if (Inventory.Get("золото") >= cost)
         {
-            Inventory.Remove("золото", 50);
+            Inventory.Remove("золото", cost);
             SetCompanion(true);
-            Debug.Log($"[Recruit] наёмник нанят, уровень={Level}, -50 золота");
+            Debug.Log($"[Recruit] {(IsNamed ? $"{_namedTitle} ({TraitRus(_namedTrait)})" : "наёмник")} нанят, уровень={Level}, -{cost} золота");
             return true;
         }
         return false;
@@ -108,6 +162,15 @@ public class Bandit : MonoBehaviour
 
     /// <summary>Все живые и мёртвые бандиты сессии (B-16: набор отрядов без FindObjectsOfType).</summary>
     public static IReadOnlyList<Bandit> All => _all;
+
+    /// <summary>T-017: сколько живых бандитов своей фракции несут факел (для «строй разваливается без факела»).</summary>
+    public static int TorchBearersOf(Faction f)
+    {
+        int n = 0;
+        foreach (var b in _all)
+            if (b != null && !b.IsDead && b.Hostile && b.CurrentFaction == f && b.HasTorch) n++;
+        return n;
+    }
 
     private static readonly Dictionary<Color, Material> _materials = new Dictionary<Color, Material>();
 
@@ -141,6 +204,34 @@ public class Bandit : MonoBehaviour
     private static int _bleedIdSeq;   // B-75: счётчик детерминированных ID (GetInstanceID устарел в Unity 6)
     private int _bleedId;             // B-75: уникальный ID бандита (фаза/интервал кровотечения, ключ бюджета)
     private float _lastDamageTime;    // B-78: время последнего урона (regen спутника: 5 с задержки)
+
+    // T-016: ранения частей тела врагов — попадания в руку/ногу снижают урон/скорость; сильная рана → кровотечение.
+    private int _armSev;   // рука: 0-2 (severity); урон бандита ×WoundDmgMul
+    private int _legSev;   // нога: 0-2; скорость бандита ×WoundMoveMul
+    private float _nextBleedWoundT = -1f; // T-016: время следующего тика кровотечения от сильной раны (-1 — нет)
+    private float _bleedWoundUntil;        // T-016: время окончания кровотечения от сильной раны
+    public int ArmSev => _armSev;
+    public int LegSev => _legSev;
+    /// <summary>T-016: множитель урона бандита от ран руки: 1 → 0.78 (sev1) → 0.58 (sev2).</summary>
+    public float WoundDmgMul => _armSev <= 0 ? 1f : (_armSev == 1 ? 0.78f : 0.58f);
+    /// <summary>T-016: множитель скорости бандита от раны ноги: 1 → 0.62 (sev1) → 0.38 (sev2).</summary>
+    public float WoundMoveMul => _legSev <= 0 ? 1f : (_legSev == 1 ? 0.62f : 0.38f);
+    /// <summary>T-016: детерминированная установка ранений частей тела (для теста -bodywoundtest).</summary>
+    public void DebugSetWounds(int arm, int leg)
+    {
+        _armSev = Mathf.Clamp(arm, 0, 2);
+        _legSev = Mathf.Clamp(leg, 0, 2);
+        if (_armSev >= 2 || _legSev >= 2)
+        {
+            _bleedWoundUntil = Time.time + 8f;
+            if (_nextBleedWoundT < 0f) _nextBleedWoundT = Time.time + 1f;
+        }
+        else
+        {
+            _nextBleedWoundT = -1f;
+            _bleedWoundUntil = 0f;
+        }
+    }
 
     /// <summary>B-75: уникальный ID этого бандита — ключ бюджета кровотечения; для самопроверок.</summary>
     public int BleedId => _bleedId;
@@ -182,6 +273,8 @@ public class Bandit : MonoBehaviour
 
     // B-8: лучник — держит дистанцию 7-16 м, стреляет раз в 2.2-3 с
     private bool _isArcher;
+    /// <summary>T-010: является ли бандит лучником (для приоритета целей сержанта).</summary>
+    public bool IsArcher => _isArcher;
     private float _shootCooldown;
 
     // B-21: интерес к лежащему/мёртвому герою — цель сбрасывается, после подъёма фора 12 с
@@ -194,7 +287,10 @@ public class Bandit : MonoBehaviour
     // B-12: спутник — следует за игроком, бьёт его врагов, не атакует игрока
     private bool _isCompanion;
     private bool _waitOrder; // B-48: приказ «ждать здесь» / «следовать»
+    private CompanionRole _role = CompanionRole.Front; // T-018: роль спутника в строю (фронт/тыл/стрелок)
     private Transform _playerTransform;
+    private bool _heroEscort; // T-005: наёмный боец конвоя перехода — та же логика сопровождения, что у спутника
+    private bool _surrendered; // T-006: сдавшийся бандит — стоит, не воюет; G в 3 м — связать
 
     private readonly Transform[] _hipPivots = new Transform[2];
     private readonly Transform[] _armPivots = new Transform[2];
@@ -214,8 +310,19 @@ public class Bandit : MonoBehaviour
         // B-60: 15–20% бандитов — копейщики (кроме лучников и главарей); детерминированно от уровня
         // Уровни 5, 9 из 10 = 20% (в тесте из 30 бандитов ожидаем 4-7 копейщиков с учётом случайности)
         _isSpearman = !_isArcher && !_isBoss && (Level == 5 || Level == 9);
+        // T-010: боевые роли — щитоносец/двуручник/сержант (кроме лучников и главарей).
+        // Детерминированно от уровня: 3, 7 — щитоносец; 4, 8 — двуручник; 6 — сержант (20% каждой из 10 уровней ≈ 2 на 10 бандитов)
+        _isShieldbearer = !_isArcher && !_isBoss && !_isSpearman && (Level == 3 || Level == 7);
+        _isTwoHander = !_isArcher && !_isBoss && !_isSpearman && (Level == 4 || Level == 8);
+        _isSergeant = !_isArcher && !_isBoss && !_isSpearman && Level == 6;
+        if (_forcedShieldbearer) { _forcedShieldbearer = false; _isShieldbearer = true; }
+        if (_forcedTwoHander) { _forcedTwoHander = false; _isTwoHander = true; }
+        if (_forcedSergeant) { _forcedSergeant = false; _isSergeant = true; }
+        if (_forcedNamedTrait != NamedTrait.None) { _namedTrait = _forcedNamedTrait; _forcedNamedTrait = NamedTrait.None; } // T-015
         _bossWeaponId = Level >= 7 ? "naginata" : Level >= 4 ? "katana" : "wakizashi";
         float hpMul = _isChieftain ? 1.6f : (_isBoss ? 1.5f : 1f);
+        if (_isShieldbearer) hpMul *= 1.3f; // T-010: щитоносец живуче
+        if (_namedTrait == NamedTrait.Brave) hpMul *= 1.2f; // T-015: храбрец живуче
         if (_demoralized) hpMul *= DemoralizedMul;
         _healthMax = (40f + 20f * Level) * hpMul;
 
@@ -256,6 +363,12 @@ public class Bandit : MonoBehaviour
 
     /// <summary>B-66: убегает ли раненый бандит (побег 12 с при HP &lt; 18%); для -banditfleettest.</summary>
     public bool IsFleeing => Time.time < _fleeUntil;
+
+    /// <summary>T-003: метка турнира — если true, при смерти игроку даётся награда турнира.</summary>
+    public bool TournamentTag { get; set; }
+
+    /// <summary>T-004: включить/выключить подавленность (мораль спутника &lt; 50 — боевые качества ×0.8).</summary>
+    public void SetDemoralized(bool on) { _demoralized = on; }
 
     /// <summary>B-16: ведёт ли бандит отряд налёта (RaidManager).</summary>
     public bool IsRaider => _raid != null;
@@ -323,6 +436,18 @@ public class Bandit : MonoBehaviour
         Debug.Log($"[Companion] приказ: {msg}");
     }
 
+    /// <summary>T-018: роль спутника в строю отряда (фронт/тыл/стрелок).</summary>
+    public CompanionRole Role => _role;
+    /// <summary>T-018: назначить роль спутнику (влияет на позицию следования за героем).</summary>
+    public void SetRole(CompanionRole role)
+    {
+        if (!_isCompanion) return;
+        _role = role;
+        string msg = role == CompanionRole.Front ? "фронт" : (role == CompanionRole.Rear ? "тыл" : "стрелок");
+        ControlsHint.Notice($"[Companion] роль: {msg}");
+        Debug.Log($"[Companion] роль спутника: {msg}");
+    }
+
     // M25 (Agent A): «дикий» — заспавнен SpawnDirector для плотности населения; только таких
     // и можно выгружать вдали (> 260 м). Караваны, охрана лагерей/POI, пленники, спутники и
     // охотники за головами не «дикие» и вдали не исчезают.
@@ -351,6 +476,44 @@ public class Bandit : MonoBehaviour
             Companion.Remove(this);
             _playerTransform = null;
         }
+    }
+
+    /// <summary>T-005: является ли бандит наёмным бойцом конвоя перехода героя.</summary>
+    public bool IsHeroEscort => _heroEscort;
+
+    /// <summary>T-006: сдался ли бандит (капитуляция раненого, HP &lt; 12%).</summary>
+    public bool HasSurrendered => _surrendered;
+
+    /// <summary>
+    /// T-005: включить/выключить сопровождение героя (конвой перехода). Включено — та же
+    /// логика, что у спутника (следует за игроком, бьёт его врагов); выключено — обычный AI.
+    /// </summary>
+    public void SetHeroEscort(bool on)
+    {
+        _heroEscort = on;
+        if (on)
+        {
+            var player = GameObject.Find("Player");
+            if (player != null) _playerTransform = player.transform;
+            SetHostile(false); // конвой не враждебен игроку
+        }
+        else
+        {
+            _playerTransform = null; // расформирование — обычный нейтральный бродячий режим
+        }
+    }
+
+    /// <summary>
+    /// T-006: связать сдавшегося бандита — «связанный бандит» в инвентаре, объект уничтожен
+    /// (не смерть: лут/счётчик убийств не начисляются). Публичный — вызов из -surrendertest.
+    /// </summary>
+    public void TieUp()
+    {
+        Inventory.Add(TiedBanditTrade.ItemName, 1);
+        ControlsHint.Notice("Бандит связан! Сдайте страже или караванщику за награду");
+        GameAudio.PlayAt(transform.position, GameAudio.Hit, 0.5f, 1.0f);
+        Debug.Log($"[T-006] бандит связан: ур.{Level}, связанных={Inventory.Get(TiedBanditTrade.ItemName)}");
+        Destroy(gameObject);
     }
 
     private static Material Mat(Color c)
@@ -518,6 +681,8 @@ public class Bandit : MonoBehaviour
 
         // B-20: знамя за спиной главаря лагеря 3-го тира
         if (_isChieftain) BuildBanner(root, Factions.Accent(fac));
+        // T-010: сержант — знамя фракции (компактное, за спиной)
+        if (_isSergeant && !_isChieftain) BuildSergeantBanner(root, Factions.Accent(fac));
 
         // Светящийся уровень + полоска здоровья над головой (вне масштабированного тела)
         float labelY = 2.10f * hm;
@@ -643,6 +808,17 @@ public class Bandit : MonoBehaviour
                     hilt.AddComponent<MeshRenderer>().sharedMaterial = Mat(new Color(0.3f, 0.08f, 0.08f));
                 }
             }
+
+            if (i == 1 && _isShieldbearer) // T-010: щит в левой руке (левая = -X)
+            {
+                var shield = new GameObject("Shield");
+                shield.transform.SetParent(elbow, false);
+                shield.transform.localPosition = new Vector3(0f, -0.20f, 0.06f);
+                shield.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                shield.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.Prim(PrimitiveType.Cube);
+                shield.AddComponent<MeshRenderer>().sharedMaterial = MetalMat(new Color(0.45f, 0.42f, 0.38f));
+                shield.transform.localScale = new Vector3(0.34f, 0.05f, 0.44f);
+            }
         }
 
         // Ноги: бедро -> колено -> голень -> ступня
@@ -677,6 +853,24 @@ public class Bandit : MonoBehaviour
         cloth.transform.localScale = new Vector3(0.52f, 0.40f, 0.03f);
     }
 
+    /// <summary>T-010: знамя сержанта — компактное полотнище в цветах фракции за спиной.</summary>
+    private void BuildSergeantBanner(Transform root, Color color)
+    {
+        var pole = new GameObject("SergeantPole");
+        pole.transform.SetParent(root, false);
+        pole.transform.localPosition = new Vector3(0.10f, 0.95f, -0.18f);
+        pole.transform.localRotation = Quaternion.Euler(10f, 0f, 0f);
+        pole.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.TaperedCylinder(5, 0.018f, 0.018f, 1.4f, 1);
+        pole.AddComponent<MeshRenderer>().sharedMaterial = Mat(Wood);
+
+        var cloth = new GameObject("SergeantCloth");
+        cloth.transform.SetParent(pole.transform, false);
+        cloth.transform.localPosition = new Vector3(0f, 1.05f, 0f);
+        cloth.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.Prim(PrimitiveType.Cube);
+        cloth.AddComponent<MeshRenderer>().sharedMaterial = Mat(color * 0.85f);
+        cloth.transform.localScale = new Vector3(0.38f, 0.30f, 0.03f);
+    }
+
     private void Update()
     {
         if (_state == State.Dead)
@@ -685,8 +879,13 @@ public class Bandit : MonoBehaviour
             return;
         }
 
+        // T-008: осадные действия героя — таран ворота (E), лестница/вышка (F)
+        // Вызывается для каждого бандита, но работает только если герой рядом с соответствующим объектом
+        TickSiegeActions();
+
         // B-12: спутник — отдельная логика (следует за игроком, бьёт врагов)
-        if (_isCompanion)
+        // T-005: боец конвоя перехода — та же логика сопровождения
+        if (_isCompanion || _heroEscort)
         {
             UpdateCompanion();
             return;
@@ -707,12 +906,20 @@ public class Bandit : MonoBehaviour
         float dt = Time.deltaTime;
         ProcessSwing(); // B-72: фазы замаха — урон в фазе прохода, а не мгновенно
 
+        // T-010: сержант — знамя поднимает дух: раз в 30 с, если рядом 2+ союзных бандитов,
+        // +1 репутации своей фракции (до +25, как CheckCampFavor B-67)
+        if (_isSergeant) TickSergeantAura();
+
+        // T-011: щитоносец держит строй — не уходит дальше 8 м от ближайшего союзника своей
+        // фракции; союзники прикрывают раненого (HP < 30%) — идут к нему в 3 м
+        if (!_isCompanion && !_heroEscort) TickFormation();
+
         float distToPlayer = _player != null ? DistanceFlat(transform.position, _player.position) : 999f;
 
         // B-66: раненый бандит убегает из боя — HP < 18% (не главарь/босс), герой в 10 м, кулдаун 30 с:
         // 12 с убегает от героя (к точке в 18 м от него), не бьёт; потом возвращается к обычному поведению
         bool fleeing = false;
-        if (!_isBoss && !_isChieftain && _healthMax > 0f && _health > 0f &&
+        if (!_isBoss && !_isChieftain && !BraveImmune && _healthMax > 0f && _health > 0f &&
             _health < 0.18f * _healthMax && distToPlayer <= 10f && Time.time >= _fleeCooldownUntil)
         {
             _fleeUntil = Time.time + 12f;
@@ -720,6 +927,38 @@ public class Bandit : MonoBehaviour
             Debug.Log($"[Bandit] раненый бежит: hp={_health:0}/{_healthMax:0}, ур.{Level}");
         }
         fleeing = Time.time < _fleeUntil;
+
+        // T-013: паника фракции — бандиты дрожат (×0.8 урон через Morale.PanicDamageMul в PowerMul)
+        // и бегут от героя (как B-66, но без условия HP: любой боец фракции в панике)
+        if (Morale.IsPanicked(_faction) && !_isBoss && !_isChieftain && !BraveImmune && _healthMax > 0f && _health > 0f &&
+            distToPlayer <= 12f && Time.time >= _fleeCooldownUntil)
+        {
+            _fleeUntil = Mathf.Max(_fleeUntil, Time.time + 8f); // паника: 8 с бегства
+            _fleeCooldownUntil = _fleeUntil + 15f;               // кулдаун 15 с
+        }
+
+        // T-006: капитуляция раненого — HP < 12% (не главарь/босс), герой в 10 м:
+        // бандит перестаёт воевать и стоит с поднятыми руками; G в 3 м — связать
+        if (!_surrendered && !_isBoss && !_isChieftain && _healthMax > 0f && _health > 0f &&
+            _health < 0.12f * _healthMax && distToPlayer <= 10f)
+        {
+            _surrendered = true;
+            SetHostile(false);
+            ControlsHint.Notice("Бандит сдаётся! G в 3 м — связать и сдать властям");
+            Debug.Log($"[T-006] бандит сдался: hp={_health:0}/{_healthMax:0}, ур.{Level}");
+        }
+
+        // T-006: сдавшийся бандит — стоит, не атакует; G в 3 м — связать (уход из Update)
+        if (_surrendered)
+        {
+            if (distToPlayer < 3f && Input.GetKeyDown(KeyCode.G))
+            {
+                TieUp();
+                return; // объект уничтожен
+            }
+            Animate(0f, dt);
+            return;
+        }
 
         // B-75: кровотечение тяжелораненого — HP ≤ 25%, герой в 30 м, раз в 1.0–1.5 с маленькая
         // капля крови (интервал/фаза детерминированы по _bleedId, без UnityEngine.Random).
@@ -737,6 +976,22 @@ public class Bandit : MonoBehaviour
         else
         {
             _nextBleedT = -1f; // сброс: не ранен / мёртв / герой далеко
+        }
+
+        // T-016: кровотечение от сильной раны (severity 2 руки/ноги) — потеря HP со временем (2 HP/с, 8 с).
+        // Кровотечение останавливается само через 8 с; при смерти сбрасывается.
+        if (!IsDead && _health > 0f && (_armSev >= 2 || _legSev >= 2) && Time.time < _bleedWoundUntil)
+        {
+            if (_nextBleedWoundT < 0f) _nextBleedWoundT = Time.time + 1f;
+            if (Time.time >= _nextBleedWoundT)
+            {
+                _nextBleedWoundT = Time.time + 1f; // тик раз в 1 с
+                TakeDamage(2f, Vector3.zero, true); // T-016: потеря HP от кровопотери (смерть обрабатывается в TakeDamage)
+            }
+        }
+        else if (_nextBleedWoundT >= 0f && (IsDead || _health <= 0f || Time.time >= _bleedWoundUntil))
+        {
+            _nextBleedWoundT = -1f; // кровотечение остановилось
         }
 
         // B-21: интерес к герою теряется, когда он упал (нокаут/смерть) — цель сбрасывается в
@@ -769,16 +1024,23 @@ public class Bandit : MonoBehaviour
                     GameAudio.PlayAt(transform.position, GameAudio.Hit, 0.5f, 1.0f);
                     Debug.Log($"[Prisoner] освобождённый пленник нанят бесплатно, уровень={Level}");
                 }
-                else if (Inventory.Get("золото") >= 50)
-                {
-                    Inventory.Remove("золото", 50);
-                    SetCompanion(true);
-                    ControlsHint.Notice("Наёмник нанят! (-50 золота)");
-                    GameAudio.PlayAt(transform.position, GameAudio.Hit, 0.5f, 1.0f);
-                }
                 else
                 {
-                    ControlsHint.Notice("Нужно 50 золота для найма");
+                    // T-015: именной наёмник — своя цена (учитывает черту и уровень); обычный наёмник — 50 золота
+                    int cost = _namedPrice > 0 ? _namedPrice : 50;
+                    if (Inventory.Get("золото") >= cost)
+                    {
+                        Inventory.Remove("золото", cost);
+                        SetCompanion(true);
+                        string who = !string.IsNullOrEmpty(_namedTitle) ? $"{_namedTitle} ({TraitRus(_namedTrait)})" : "Наёмник";
+                        ControlsHint.Notice($"{who} нанят! (-{cost} золота)");
+                        GameAudio.PlayAt(transform.position, GameAudio.Hit, 0.5f, 1.0f);
+                        Debug.Log($"[Recruit] {who} нанят, уровень={Level}, -{cost} золота");
+                    }
+                    else
+                    {
+                        ControlsHint.Notice($"Нужно {cost} золота для найма");
+                    }
                 }
             }
         }
@@ -1000,6 +1262,7 @@ public class Bandit : MonoBehaviour
             targetYaw = Mathf.Atan2(moveDir.x, moveDir.z) * Mathf.Rad2Deg;
 
         Vector3 move = moveDir * speed + sep * 2.2f;
+        move *= WoundMoveMul; // T-016: рана ноги снижает скорость
         if (move.sqrMagnitude > 0.0001f)
         {
             move = Vector3.ClampMagnitude(move, 4.5f);
@@ -1037,7 +1300,13 @@ public class Bandit : MonoBehaviour
             if (other == this || other.IsDead || !other.Hostile) continue;
             if (!FactionRelations.AreHostile(_faction, other._faction)) continue;
             float d = DistanceFlat(transform.position, other.transform.position);
-            if (d < bestDist) { bestDist = d; best = other; }
+            // T-010: приоритет целей — сержант целит во вражеских лучников (бонус «престижа»:
+            // лучник считается «ближе» на 6 м), двуручник — в слабых (уровень ниже на 2+:
+            // «ближе» на 4 м). Остальные — как раньше (ближайший).
+            float effective = d;
+            if (_isSergeant && other.IsArcher) effective -= 6f;
+            if (_isTwoHander && other.Level <= Level - 2) effective -= 4f;
+            if (effective < bestDist) { bestDist = effective; best = other; }
         }
 
         if (best != null)
@@ -1049,7 +1318,11 @@ public class Bandit : MonoBehaviour
 
         // M24 (Agent A): из скрытности героя замечают позже — спереди ~6 м, со спины ~3,6 м
         // B-50: пыльная буря снижает обнаружение (×0.6)
+        // T-017: ночью бандиты видят дальше (×1.5), в джунглях/болоте — хуже обзор (×0.7)
         float detect = Stealth.DetectRange(14f * DayNightCycle.StormMul, transform);
+        if (DayNightCycle.IsNight) detect *= 1.5f;
+        Biome biome = BiomeMap.At(transform.position.x, transform.position.z);
+        if (biome == Biome.Jungle || biome == Biome.Swamp) detect *= 0.7f;
         bool inGrace = Time.time < _graceUntil;
         if (!inGrace && distToPlayer < detect) _state = State.Chase;
         else if (_state == State.Chase && (inGrace || distToPlayer > detect + 6f)) _state = State.Wander;
@@ -1086,8 +1359,9 @@ public class Bandit : MonoBehaviour
         _swingPending = true;
         _swingTargetBandit = targetBandit;
         bool heavy = _isSpearman || _isChieftain;
-        _swingDur = heavy ? 0.55f : 0.45f;
-        _swingHitAt = heavy ? 0.24f : 0.18f;
+        // T-010: двуручник — замах медленнее (0.65 с), щитоносец — обычный
+        _swingDur = _isTwoHander ? 0.65f : (heavy ? 0.55f : 0.45f);
+        _swingHitAt = _isTwoHander ? 0.30f : (heavy ? 0.24f : 0.18f);
         // тихий свист замаха (B-70 звук уже был — теперь только на замахе, проход даст отдельный звук)
         GameAudio.PlayAt(transform.position + Vector3.up, GameAudio.Swing,
             _isChieftain ? 0.30f : (_isSpearman ? 0.24f : 0.26f),
@@ -1211,8 +1485,16 @@ public class Bandit : MonoBehaviour
 
     public float Health => Mathf.Max(0f, _health);
 
-    /// <summary>Множитель силы удара: оружие × деморализация (B-20: новичок сломленного лагеря бьёт на 20% слабее).</summary>
-    private float PowerMul => _weaponMul * (_demoralized ? DemoralizedMul : 1f);
+    /// <summary>Множитель силы удара: оружие × деморализация (B-20: новичок сломленного лагеря бьёт на 20% слабее);
+    /// T-010: двуручник ×1.4 (тяжёлый замах), щитоносец ×0.8 (бьёт щитом);
+    /// T-013: паника фракции ×0.8 (дрожат); T-015: снайпер ×1.3 (меткий выстрел).</summary>
+    private float PowerMul => _weaponMul * (_demoralized ? DemoralizedMul : 1f) * RoleDamageMul * TraitDamageMul * WoundDmgMul * Morale.PanicDamageMul(_faction);
+
+    /// <summary>T-015: множитель урона черты: снайпер ×1.3 (меткий выстрел с дистанции), прочие 1.</summary>
+    private float TraitDamageMul => _namedTrait == NamedTrait.Sniper ? 1.3f : 1f;
+
+    /// <summary>T-010: множитель урона роли: двуручник 1.4, щитоносец 0.8, прочие 1.</summary>
+    private float RoleDamageMul => _isTwoHander ? 1.4f : (_isShieldbearer ? 0.8f : 1f);
 
     /// <summary>Оглушение от парирования: атакующий теряет равновесие.</summary>
     public void Stagger(float seconds) => _stagger = Mathf.Max(_stagger, seconds);
@@ -1224,8 +1506,55 @@ public class Bandit : MonoBehaviour
     public void TakeDamage(float amount, Vector3 fromPos = default, bool killedByPlayer = false)
     {
         if (_state == State.Dead) return;
+
+        // T-011: щитоносец блокирует удары спереди — 35% шанс, урон ×0.5
+        // (атака «спереди»: атакующий в конусе взгляда ±60°)
+        if (_isShieldbearer && fromPos != Vector3.zero && amount > 0f)
+        {
+            Vector3 toAttacker = fromPos - transform.position;
+            toAttacker.y = 0f;
+            if (toAttacker.sqrMagnitude > 0.0001f)
+            {
+                Vector3 fwd = transform.forward;
+                fwd.y = 0f;
+                float dot = Vector3.Dot(toAttacker.normalized, fwd);
+                if (dot > 0.5f && Random.value < 0.35f)
+                {
+                    amount *= 0.5f;
+                    _blocksCount++; // T-011: счётчик блоков (для теста)
+                    GameAudio.PlayAt(transform.position + Vector3.up, GameAudio.Hit, 0.25f, 1.3f);
+                    Debug.Log($"[T-011] щитоносец заблокировал удар: урон {amount:0} (было ×2)");
+                }
+            }
+        }
+
         _health -= amount;
         _lastDamageTime = Time.time; // B-78: отсчёт 5 с до регена спутника
+
+        // T-016: ранения частей тела — попадание с шансом clamp(amount/60, 0.1, 0.5) ранит руку или ногу (50/50),
+        // severity +1 (макс 2). Сильная рана (severity 2) вызывает кровотечение (потеря HP со временем).
+        if (amount > 0f && _health > 0f)
+        {
+            float woundChance = Mathf.Clamp(amount / 60f, 0.1f, 0.5f);
+            if (Random.value < woundChance)
+            {
+                bool hitArm = Random.value < 0.5f;
+                if (hitArm)
+                {
+                    if (_armSev < 2) _armSev++;
+                }
+                else
+                {
+                    if (_legSev < 2) _legSev++;
+                }
+                // сильная рана (severity 2) → кровотечение: потеря HP со временем (8 с)
+                if (_armSev >= 2 || _legSev >= 2)
+                {
+                    _bleedWoundUntil = Time.time + 8f; // кровотечение длится 8 с (обновляется при новой сильной ране)
+                    if (_nextBleedWoundT < 0f) _nextBleedWoundT = Time.time + 1f;
+                }
+            }
+        }
 
         // B-70: звук получения урона (FleshHit), кулдаун 0.15 с чтобы не спамить
         if (Time.time - _lastFleshHitSound >= 0.15f)
@@ -1282,6 +1611,10 @@ public class Bandit : MonoBehaviour
 
             if (_torch != null) _torch.SetLit(false); // B-19: выпавший из руки факел гаснет
 
+            // T-013: мораль фракции падает при гибели бойца (главарь — сильнее)
+            if (Hostile && !_isCompanion)
+                Morale.OnBanditDeath(_faction, _isChieftain);
+
             if (killedByPlayer)
             {
                 // B-88: убийство нейтрала — преступление (−2 в Reputation.OnBanditKilled);
@@ -1322,6 +1655,10 @@ public class Bandit : MonoBehaviour
             // B-14: если это караванщик — выбросить груз и дать репутацию
             if (!Hostile && _faction == Faction.Neutral)
                 Caravan.OnMemberKilled(this, killedByPlayer);
+
+            // T-003: если это противник турнира — дать награду
+            if (TournamentTag && killedByPlayer)
+                Tournament.OnTournamentVictory(transform.position);
         }
     }
 
@@ -1459,6 +1796,10 @@ public class Bandit : MonoBehaviour
 
         if (alerted > 0)
             Debug.Log($"[Camp] тревога у лагеря ({victimPos.x:0},{victimPos.z:0}): оповещено {alerted} бойцов");
+
+        // T-007: союзные подкрепления при штурме лагеря — фракции с репутацией ≥ 25,
+        // враждебные фракции лагеря, шлют помощь герою
+        AlliedReinforcements.NotifySiege(_faction, _player != null ? _player.position : victimPos);
     }
 
     /// <summary>
@@ -1519,6 +1860,122 @@ public class Bandit : MonoBehaviour
         stringGo.AddComponent<MeshRenderer>().sharedMaterial = Mat(new Color(0.9f, 0.9f, 0.85f));
     }
 
+    /// <summary>
+    /// T-011: строй и прикрытие — щитоносец держит фронт: если ближайший союзник своей
+    /// фракции дальше 8 м, щитоносец возвращается к нему (forced target). Все бандиты
+    /// прикрывают раненого союзника (HP < 30%) в 15 м — идут к нему в 3 м.
+    /// T-017: без факела ночью строй рвётся — щитоносец держит 12 м вместо 8 м.
+    /// </summary>
+    private void TickFormation()
+    {
+        // T-017: без факела ночью строй рвётся — радиус 12 м вместо 8 м
+        float formRadius = 8f;
+        if (DayNightCycle.IsNight && TorchBearersOf(_faction) == 0) formRadius = 12f;
+
+        // Прикрытие раненого: союзник своей фракции с HP < 30% в 15 м
+        Bandit woundedAlly = null;
+        float woundedDist = 15f;
+        foreach (var other in _all)
+        {
+            if (other == this || other.IsDead || other._state == State.Dead) continue;
+            if (other._faction != _faction) continue;
+            if (other.Health >= 0.30f * other.HealthMax) continue;
+            float d = DistanceFlat(transform.position, other.transform.position);
+            if (d < woundedDist) { woundedDist = d; woundedAlly = other; }
+        }
+
+        if (_isShieldbearer)
+        {
+            // Щитоносец держит строй: не дальше formRadius м от ближайшего союзника.
+            // Дальше — насильственная точка к союзнику; ближе — стоит на месте (forced target = своя позиция).
+            Bandit nearestAlly = null;
+            float nearestDist = float.MaxValue;
+            foreach (var other in _all)
+            {
+                if (other == this || other.IsDead || other._state == State.Dead) continue;
+                if (other._faction != _faction) continue;
+                float d = DistanceFlat(transform.position, other.transform.position);
+                if (d < nearestDist) { nearestDist = d; nearestAlly = other; }
+            }
+            if (nearestAlly != null && nearestDist > formRadius)
+            {
+                // Возвращается к строю: насильственная точка — позиция союзника
+                SetForcedTarget(nearestAlly.transform.position);
+            }
+            else if (nearestAlly != null && nearestDist <= formRadius && _forcedTarget.HasValue)
+            {
+                // Строй сомкнулся — стоит на месте (forced target = своя позиция, speed=0 в Wander)
+                SetForcedTarget(transform.position);
+            }
+        }
+
+        // Прикрытие раненого: все идут к раненому союзнику в 3 м (если он не сам щитоносец-строитель)
+        if (woundedAlly != null && woundedDist > 3f && !_isShieldbearer)
+        {
+            SetForcedTarget(woundedAlly.transform.position);
+        }
+    }
+
+    /// <summary>
+    /// T-010: аура сержанта — раз в 30 с, если рядом 2+ живых союзных бандитов своей фракции
+    /// (в 15 м), +1 репутации своей фракции (до +25). Знамя поднимает дух группы.
+    /// </summary>
+    private float _lastSergeantAura;
+    private void TickSergeantAura()
+    {
+        if (Time.time - _lastSergeantAura < 30f) return;
+        _lastSergeantAura = Time.time;
+
+        int allies = 0;
+        foreach (var other in _all)
+        {
+            if (other == this || other.IsDead) continue;
+            if (other._faction != _faction) continue;
+            if (DistanceFlat(transform.position, other.transform.position) > 15f) continue;
+            allies++;
+            if (allies >= 2) break;
+        }
+        if (allies < 2) return;
+        if (Reputation.Get(_faction) >= 25) return; // не выше +25 (как B-67)
+
+        Reputation.Add(_faction, 1);
+        Debug.Log($"[T-010] сержант {Factions.Russian(_faction)} поднял дух группы: репутация {Reputation.Get(_faction)}");
+    }
+
+    /// <summary>
+    /// T-008: осадные действия героя — таран ворота (E), лестница/вышка (F).
+    /// Вызывается из Update каждого бандита, но работает только если герой рядом с объектом.
+    /// </summary>
+    private void TickSiegeActions()
+    {
+        var player = GameObject.Find("Player");
+        if (player == null) return;
+
+        // Таран ворота: E в 4 м от ворот
+        if (Input.GetKeyDown(KeyCode.E) && CampSiege.GateCount > 0)
+        {
+            CampSiege.TryRamGate(player.transform.position);
+        }
+
+        // Лестница/вышка: F в 3 м от частокола/вышки
+        if (Input.GetKeyDown(KeyCode.F))
+        {
+            // Приоритет: вышка > частокол
+            if (CampSiege.TryClimbWatchtower(player.transform.position))
+            {
+                // Успех — выходим
+            }
+            else if (CampSiege.TryClimbFence(player.transform.position))
+            {
+                // Успех — выходим
+            }
+        }
+
+        // Тикер лезания через частокол
+        CampSiege.TickClimb();
+        CampSiege.TickWatchtower();
+    }
+
     /// <summary>B-12: логика спутника — следует за игроком на 2.2-3.5 м, бьёт враждебных Bandit/Wolf/Robot в 12 м от игрока.</summary>
     private void UpdateCompanion()
     {
@@ -1553,21 +2010,41 @@ public class Bandit : MonoBehaviour
 
         if (!_waitOrder)
         {
-            // Держаться на дистанции 2.2-3.5 м от игрока
-            Vector3 toPlayer = _playerTransform.position - transform.position;
-            toPlayer.y = 0f;
-            float dist = toPlayer.magnitude;
+            // T-018: роль спутника задаёт целевую позицию вокруг героя:
+            // фронт — впереди по взгляду героя (3 м), тыл — сзади (3 м), стрелок — позади и дальше (6 м).
+            // Без роли (обычный спутник) — держаться 2.2-3.5 м от игрока, как раньше.
+            Vector3 anchor = _playerTransform.position;
+            float near = 2.2f, far = 3.5f;
+            if (_role == CompanionRole.Front)
+            {
+                anchor = _playerTransform.position + new Vector3(_playerTransform.forward.x, 0f, _playerTransform.forward.z) * 3f;
+                near = 1.6f; far = 3.0f;
+            }
+            else if (_role == CompanionRole.Rear)
+            {
+                anchor = _playerTransform.position - new Vector3(_playerTransform.forward.x, 0f, _playerTransform.forward.z) * 3f;
+                near = 1.6f; far = 3.0f;
+            }
+            else if (_role == CompanionRole.Archer)
+            {
+                anchor = _playerTransform.position - new Vector3(_playerTransform.forward.x, 0f, _playerTransform.forward.z) * 6f;
+                near = 4.0f; far = 7.0f;
+            }
 
-            if (dist > 3.5f)
+            Vector3 toAnchor = anchor - transform.position;
+            toAnchor.y = 0f;
+            float dist = toAnchor.magnitude;
+
+            if (dist > far)
             {
                 // Слишком далеко — приближаемся
-                moveDir = toPlayer.normalized;
+                moveDir = toAnchor.normalized;
                 speed = 3.5f;
             }
-            else if (dist < 2.2f)
+            else if (dist < near)
             {
                 // Слишком близко — отступаем
-                moveDir = -toPlayer.normalized;
+                moveDir = -toAnchor.normalized;
                 speed = 2.0f;
             }
 
@@ -1579,6 +2056,19 @@ public class Bandit : MonoBehaviour
                 d.y = 0f;
                 float m = d.magnitude;
                 if (m < 1.2f && m > 0.001f) sep += d / m * (1.2f - m);
+            }
+
+            // T-005: расталкивание с другими бойцами конвоя перехода
+            if (_heroEscort)
+            {
+                foreach (var other in HeroConvoy.Convoy)
+                {
+                    if (other == this || other == null || other.IsDead) continue;
+                    Vector3 d = transform.position - other.transform.position;
+                    d.y = 0f;
+                    float m = d.magnitude;
+                    if (m < 1.2f && m > 0.001f) sep += d / m * (1.2f - m);
+                }
             }
         }
 
@@ -1608,6 +2098,7 @@ public class Bandit : MonoBehaviour
 
         // Движение
         Vector3 move = moveDir * speed + sep * 2.2f;
+        move *= WoundMoveMul; // T-016: рана ноги снижает скорость
         if (move.sqrMagnitude > 0.0001f)
         {
             move = Vector3.ClampMagnitude(move, 4.5f);

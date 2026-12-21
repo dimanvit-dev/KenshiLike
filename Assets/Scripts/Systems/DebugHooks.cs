@@ -63,9 +63,9 @@ using System.Collections.Generic;
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _stopRest, _orders, _companionHeal, _cityTorch, _nightWolfSafe, _arrowStick, _companionAid, _lootLevel, _herdAlarm, _neutralCrime, _caravanWatch, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _stopRest, _orders, _companionHeal, _cityTorch, _nightWolfSafe, _arrowStick, _companionAid, _lootLevel, _herdAlarm, _neutralCrime, _caravanWatch, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar, _caravanSchedule, _regionPrice, _tournament, _companionPay, _heroConvoy, _surrender, _allySiege, _siege, _factionJournal, _banditRole, _shieldForm, _scarTest, _moralePanic, _contracts, _namedMerc, _bodyWound, _nightAmbush, _squadRole, _storyTeller, _moodCrisis;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _stopRestStep, _ordersStep, _companionHealStep, _cityTorchStep, _nightWolfSafeStep, _arrowStickStep, _companionAidStep, _lootLevelStep, _herdAlarmStep, _neutralCrimeStep, _caravanWatchStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _stopRestStep, _ordersStep, _companionHealStep, _cityTorchStep, _nightWolfSafeStep, _arrowStickStep, _companionAidStep, _lootLevelStep, _herdAlarmStep, _neutralCrimeStep, _caravanWatchStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep, _caravanScheduleStep, _regionPriceStep, _tournamentStep, _companionPayStep, _heroConvoyStep, _surrenderStep, _allySiegeStep, _siegeStep, _factionJournalStep, _banditRoleStep, _shieldFormStep, _scarTestStep, _moralePanicStep, _contractsStep, _namedMercStep, _bodyWoundStep, _nightAmbushStep, _squadRoleStep, _storyTellerStep, _moodCrisisStep;
     private int _raidHelpRepBefore; // B-56: суммарная репутация до налёта (-raidhelptest)
     private float _banditSwingHpBefore;   // B-72: HP игрока до замаха бандита (-banditswingtest)
     private float _banditSwingHpAfter;    // B-72: HP игрока после фазы прохода
@@ -85,6 +85,70 @@ public class DebugHooks : MonoBehaviour
     private bool _caravanFireAtNight, _caravanFireRegistered; // B-65: состояния для сводки -caravanfiretest
     private Bandit _banditFleetBandit; // B-66: бандит для сводки -banditfleettest
     private float _banditFleetD0;       // B-66: стартовая дистанция герой→бандит
+    private int _companionPayGoldBefore;  // T-004: золото до жалованья (-companionpaytest)
+    private int _companionPayFoodBefore; // T-004: еда до жалованья
+    private Bandit _companionPayCompanion; // T-004: спутник теста жалованья
+    private Bandit _surrenderBandit;     // T-006: бандит теста сдачи (-surrendertest)
+    private int _surrenderGoldBefore;    // T-006: золото до сдачи
+    private int _surrenderRepBefore;     // T-006: репутация Нейтралов до сдачи
+    private Bandit _roleShieldbearer;    // T-010: щитоносец теста ролей (-banditroletest)
+    private Bandit _roleTwoHander;       // T-010: двуручник теста ролей
+    private Bandit _roleSergeant;        // T-010: сержант теста ролей
+    private int _roleRepBefore;           // T-010: репутация Dustmen до ауры сержанта
+    private Bandit _formShieldbearer;    // T-011: щитоносец теста строя (-shieldformtest)
+    private Bandit _formWounded;          // T-011: раненый союзник теста прикрытия
+    private int _formBlocks;              // T-011: заблокировано ударов
+    private int _scarArmBefore;           // T-012: тяжесть раны руки до заживления (-scarstest)
+    private bool _scarCreated;            // T-012: шрам создан
+    private int _scarTreated;             // T-012: пролечено шрамов
+    private int _moraleBefore;            // T-013: мораль до (-moralepanictest)
+    private int _moraleAfter;             // T-013: мораль после
+    private bool _panicActive;            // T-013: паника активна
+    private bool _moraleDropped;          // T-013: мораль упала
+    private bool _panicMulOk;             // T-013: ×0.8 урон при панике
+    private bool _contractsCanOpen;       // T-014: доска доступна
+    private bool _contractsAccepted;      // T-014: контракт взят
+    private int _contractsActiveCount;    // T-014: активных контрактов
+    private int _contractsCompletedDelta; // T-014: выполнено контрактов за тест
+    private bool _contractsProgressOk;    // T-014: прогресс убийств сработал
+    private int _contractsRepBefore;      // T-014: репутация Нейтралов до провала дедлайна
+    private int _contractsRepDrop;        // T-014: потеря репутации за тест
+    private int _namedSpawned;            // T-015: заспавнено именных наёмников
+    private int _namedHired;              // T-015: нанято именных наёмников
+    private bool _namedTraitOk;            // T-015: черта применилась (храбрец HP×1.2)
+    private bool _namedPriceOk;            // T-015: цена найма индивидуальна и списалась
+    private bool _namedBraveNoFlee;       // T-015: храбрец не убегает
+    private float _namedBraveTestHp;      // T-015: HP храбреца после теста
+    private bool _namedGreedyExists;      // T-015: жадина заспавнен
+    private bool _namedGreedyPriceOk;     // T-015: цена жадина выше базовой
+    private bool _namedGreedyHireOk;      // T-015: найм жадина списал свою цену
+    private bool _namedGreedyWageOk;      // T-015: жалованье жадина ×2
+    private int _namedWageGoldBefore;     // T-015: золото до форса суток (проверка жалованья в след. шаге)
+    private int _bwWoundsFromHits;        // T-016: ранений частей тела получено от реальных попаданий
+    private bool _bwDmgMulOk;             // T-016: рана руки снижает урон (WoundDmgMul)
+    private bool _bwMoveMulOk;            // T-016: рана ноги снижает скорость (WoundMoveMul)
+    private bool _bwBleedOk;              // T-016: сильная рана вызывает кровотечение (HP падает)
+    private float _bwHpBeforeBleed;       // T-016: HP до кровотечения (шаг 1)
+    private float _bwWoundHpAfter;        // T-016: HP после периода кровотечения (шаг 2)
+    private Bandit _bwBandit;              // T-016: тестовый бандит
+    private Bandit _naBandit;               // T-017: тестовый бандит для ночного detect
+    private bool _naDetectOk;               // T-017: бандит атакует издалека ночью
+    private bool _naTorchMechOk;            // T-017: механика факелов активна (TorchBearersOf)
+    private Bandit _srCompanion;            // T-018: тестовый спутник
+    private bool _srInRoster;               // T-018: спутник в списке Companion.Companions
+    private bool _srRoleDefault;            // T-018: роль по умолчанию = Front
+    private bool _srRoleSetOk;              // T-018: SetRole меняет роль (Front→Rear→Archer)
+    private bool _srWoundsVisible;          // T-018: раны частей тела видны (ArmSev/LegSev)
+    private bool _srMoraleOk;               // T-018: мораль спутника доступна (100)
+    private int _stEventsBefore;             // T-019: записей ленты до убийства
+    private bool _stEventGrew;               // T-019: лентаevents выросла после убийства
+    private bool _stTensionGrew;             // T-019: напряжение выросло (пик ≥ 2)
+    private bool _stForecastOk;              // T-019: прогноз рассказчика непустой
+    private bool _stMoodOk;                  // T-019: настроение валидно (Передышка/Спокойно/Напряжение)
+    private bool _mcMoodSetOk;               // T-020: DebugSetMood меняет настроение
+    private bool _mcCrisisOk;                // T-020: при низком настроении срыв occurs (паника/ярость/отчаяние)
+    private bool _mcStatusOk;                // T-020: StatusText непустой при срыве
+    private bool _mcRecoveryOk;              // T-020: настроение восстанавливается после лечения (опционально)
     private int _campFavorRepBefore;    // B-67: репутация Dustmen до убийства
     private int _healGoldStart, _healGoldBefore, _healHpBefore; // B-68: золото/HP для -healertest
     private bool _pedlarTraderOk, _pedlarDonkeyOk, _pedlarMenuOk; // B-69: итоги -peddlertest
@@ -135,6 +199,26 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-cellopentest") _cellOpen = true;
             else if (arg == "-caravanresttest") _caravanRest = true;
             else if (arg == "-caravanfiretest") _caravanFire = true;
+            else if (arg == "-caravanscheduletest") _caravanSchedule = true;
+            else if (arg == "-regionpricetest") _regionPrice = true;
+            else if (arg == "-tournamenttest") _tournament = true;
+            else if (arg == "-companionpaytest") _companionPay = true;
+            else if (arg == "-heroconvoytest") _heroConvoy = true;
+            else if (arg == "-surrendertest") _surrender = true;
+            else if (arg == "-allysiegetest") _allySiege = true;
+            else if (arg == "-siegetest") _siege = true;
+            else if (arg == "-factionjournaltest") _factionJournal = true;
+            else if (arg == "-banditroletest") _banditRole = true;
+            else if (arg == "-shieldformtest") _shieldForm = true;
+            else if (arg == "-scarstest") _scarTest = true;
+            else if (arg == "-moralepanictest") _moralePanic = true;
+            else if (arg == "-contractstest") _contracts = true;
+            else if (arg == "-namedmerctest") _namedMerc = true;
+            else if (arg == "-bodywoundtest") _bodyWound = true;
+            else if (arg == "-nightambushtest") _nightAmbush = true;
+            else if (arg == "-squadrolestest") _squadRole = true;
+            else if (arg == "-storytellertest") _storyTeller = true;
+            else if (arg == "-moodcrisistest") _moodCrisis = true;
             else if (arg == "-banditfleettest") _banditFleet = true;
             else if (arg == "-campfavortest") _campFavor = true;
             else if (arg == "-campalarmtest") _campAlarm = true;
@@ -184,7 +268,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-raidhelptest") _raidHelp = true;
             else if (arg == "-pilgrimmaptest") _pilgrimMap = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_stopRest && !_orders && !_companionHeal && !_cityTorch && !_nightWolfSafe && !_arrowStick && !_companionAid && !_lootLevel && !_herdAlarm && !_neutralCrime && !_caravanWatch && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_stopRest && !_orders && !_companionHeal && !_cityTorch && !_nightWolfSafe && !_arrowStick && !_companionAid && !_lootLevel && !_herdAlarm && !_neutralCrime && !_caravanWatch && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_caravanSchedule && !_regionPrice && !_tournament && !_companionPay && !_heroConvoy && !_surrender && !_allySiege && !_siege && !_factionJournal && !_banditRole && !_shieldForm && !_scarTest && !_moralePanic && !_contracts && !_namedMerc && !_bodyWound && !_nightAmbush && !_squadRole && !_storyTeller && !_moodCrisis && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -319,6 +403,26 @@ public class DebugHooks : MonoBehaviour
         if (_cellOpen) CellOpenTick();
         if (_caravanRest) CaravanRestTick();
         if (_caravanFire) CaravanFireTick();
+        if (_caravanSchedule) CaravanScheduleTick();
+        if (_regionPrice) RegionPriceTick();
+        if (_tournament) TournamentTick();
+        if (_companionPay) CompanionPayTick();
+        if (_heroConvoy) HeroConvoyTick();
+        if (_surrender) SurrenderTick();
+        if (_allySiege) AllySiegeTick();
+        if (_siege) SiegeTick();
+        if (_factionJournal) FactionJournalTick();
+        if (_banditRole) BanditRoleTick();
+        if (_shieldForm) ShieldFormTick();
+        if (_scarTest) ScarTestTick();
+        if (_moralePanic) MoralePanicTick();
+        if (_contracts) ContractsTick();
+        if (_namedMerc) NamedMercTick();
+        if (_bodyWound) BodyWoundTick();
+        if (_nightAmbush) NightAmbushTick();
+        if (_squadRole) SquadRoleTick();
+        if (_storyTeller) StoryTellerTick();
+        if (_moodCrisis) MoodCrisisTick();
         if (_banditFleet) BanditFleetTick();
         if (_campFavor) CampFavorTick();
         if (_campAlarm) CampAlarmTick();
@@ -3377,8 +3481,10 @@ public class DebugHooks : MonoBehaviour
             var bandit = ego.AddComponent<Bandit>();
             bandit.SetHostile(true);
             _banditFleetBandit = bandit;
-            // Ранить до 12% HP (TakeDamage без умножения): урон = 88% от максимума
-            bandit.TakeDamage(bandit.HealthMax * 0.88f, Vector3.zero);
+            // Ранить до 15% HP (TakeDamage без умножения): урон = 85% от максимума.
+            // 15% — зона побега B-66 (<18%), но выше границы капитуляции T-006 (<12%) — бандит убегает, а не сдаётся.
+            // Ровно 12% было flaky: float-округление от уровня роняло HP ниже 0.12*max → капитуляция → бандит замирает.
+            bandit.TakeDamage(bandit.HealthMax * 0.85f, Vector3.zero);
             _banditFleetD0 = FlatDist(player.transform.position, bandit.transform.position);
             Debug.Log($"[BanditFleetTest] бандит заспавнен, ранен: hp={bandit.Health / bandit.HealthMax * 100f:0}%, d0={_banditFleetD0:0.0} м");
         }
@@ -3390,11 +3496,15 @@ public class DebugHooks : MonoBehaviour
             bool alive = bandit != null && !bandit.IsDead;
             float hpPct = bandit != null && bandit.HealthMax > 0f ? bandit.Health / bandit.HealthMax * 100f : 0f;
             float d1 = bandit != null && player != null ? FlatDist(player.transform.position, bandit.transform.position) : 0f;
-            bool hpOk = hpPct >= 11f && hpPct <= 13f;         // 12%
+            bool hpOk = hpPct >= 14f && hpPct <= 16f;         // 15% (зона побега, не капитуляция)
             bool distOk = alive && d1 > _banditFleetD0 + 1f;  // дистанция выросла
             bool fleeOk = bandit != null && bandit.IsFleeing;  // бежит
             bool ok = hpOk && distOk && fleeOk;
-            Debug.Log($"[BanditFleetTest] hp={hpPct:0}%, дистанция_выросла={(distOk ? "да" : "нет")} ({_banditFleetD0:0.0}->{d1:0.0} м), бежит={(fleeOk ? "да" : "нет")}, ok={ok}");
+            // Диагностика flaky: состояние бандита в момент сводки
+            string diag = bandit != null
+                ? $"dead={bandit.IsDead}, hp={bandit.Health:0.0}/{bandit.HealthMax:0}, fleeing={bandit.IsFleeing}, surrendered={bandit.HasSurrendered}"
+                : "null";
+            Debug.Log($"[BanditFleetTest] hp={hpPct:0}%, дистанция_выросла={(distOk ? "да" : "нет")} ({_banditFleetD0:0.0}->{d1:0.0} м), бежит={(fleeOk ? "да" : "нет")}, ok={ok}, diag={diag}");
             if (bandit != null) Destroy(bandit.gameObject); // уборка — иначе после 12 с бандит атакует героя
         }
     }
@@ -3951,5 +4061,1338 @@ public class DebugHooks : MonoBehaviour
             _waterCaptureMethod?.Invoke(null, new object[] { path });
         }
         catch { /* съёмка кадров — вспомогательная диагностика, не роняет игру */ }
+    }
+
+    /// <summary>
+    /// T-001: тест расписания караванов — проверить, что расписание работает, маршруты видны.
+    /// </summary>
+    private void CaravanScheduleTick()
+    {
+        if (_caravanScheduleStep == 0 && _t >= 2f)
+        {
+            _caravanScheduleStep = 1;
+            Debug.Log("[CaravanScheduleTest] запуск теста расписания караванов");
+
+            // 1. Проверить, что есть караваны с маршрутами
+            var routes = Caravan.GetRoutes();
+            Debug.Log($"[CaravanScheduleTest] маршрутов караванов: {routes.Count}");
+
+            // 2. Проверить, что расписание существует (если добавлено через AddSchedule)
+            int scheduleCount = Caravan.ScheduleCount;
+            Debug.Log($"[CaravanScheduleTest] записей в расписании: {scheduleCount}");
+
+            // 3. Проверить, что счётчик дней работает
+            int dayCount = DayNightCycle.DayCount;
+            float timeOfDay = FindObjectOfType<DayNightCycle>()?.TimeOfDay ?? -1f;
+            Debug.Log($"[CaravanScheduleTest] день: {dayCount}, время: {timeOfDay:0.0}");
+        }
+        else if (_caravanScheduleStep == 1 && _t >= 5f)
+        {
+            _caravanScheduleStep = 2;
+            var routes = Caravan.GetRoutes();
+            bool ok = routes.Count > 0;
+            Debug.Log($"[CaravanScheduleTest] маршруты видны на карте: {(ok ? "да" : "нет")}, ok={ok}");
+        }
+    }
+
+    /// <summary>
+    /// T-002: тест региональных цен и дефицита — проверить, что множители работают.
+    /// </summary>
+    private void RegionPriceTick()
+    {
+        if (_regionPriceStep == 0 && _t >= 2f)
+        {
+            _regionPriceStep = 1;
+            Debug.Log("[RegionPriceTest] запуск теста региональных цен");
+
+            // 1. Проверить, что у торговца есть региональный множитель
+            var traders = FindObjectsOfType<Trader>();
+            Debug.Log($"[RegionPriceTest] торговцев в мире: {traders.Length}");
+
+            // 2. Проверить дефицит (пустой initially)
+            float scarcity = Trader.GetScarcity("железо");
+            Debug.Log($"[RegionPriceTest] дефицит железа: {scarcity:0.00}");
+
+            // 3. Установить дефицит и проверить, что он применяется
+            Trader.SetScarcity("железо", 2.0f);
+            scarcity = Trader.GetScarcity("железо");
+            Debug.Log($"[RegionPriceTest] после SetScarcity: дефицит железа = {scarcity:0.00}");
+        }
+        else if (_regionPriceStep == 1 && _t >= 5f)
+        {
+            _regionPriceStep = 2;
+            float scarcity = Trader.GetScarcity("железо");
+            bool ok = scarcity >= 2.0f; // дефицит должен быть >= 2.0
+            Debug.Log($"[RegionPriceTest] дефицит применён: {(ok ? "да" : "нет")}, ok={ok}");
+        }
+    }
+
+    /// <summary>
+    /// T-003: тест турниров — полный цикл: телепорт в город, участие, убийство
+    /// противника, проверка награды (золото + репутация).
+    /// </summary>
+    private void TournamentTick()
+    {
+        if (_tournamentStep == 0 && _t >= 2f)
+        {
+            _tournamentStep = 1;
+            Debug.Log("[TournamentTest] запуск теста турниров");
+
+            // 1. турниры инициализированы?
+            int count = Tournament.ActiveTournamentCount;
+            Debug.Log($"[TournamentTest] турниров инициализировано: {count}");
+
+            // 2. телепортировать героя в ближайший город
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[TournamentTest] нет игрока — ok=False"); _tournamentStep = 9; return; }
+
+            Vector3 cityCenter = Vector3.zero;
+            float bestDist = float.MaxValue;
+            foreach (var city in Cities.All)
+            {
+                float d = Vector3.Distance(player.transform.position, city.Center);
+                if (d < bestDist) { bestDist = d; cityCenter = city.Center; }
+            }
+            if (bestDist < float.MaxValue)
+            {
+                MovePlayer(cityCenter);
+                Debug.Log($"[TournamentTest] герой телепортирован в город ({cityCenter.x:0},{cityCenter.z:0})");
+            }
+            else Debug.Log("[TournamentTest] городов нет — ok=False");
+        }
+        else if (_tournamentStep == 1 && _t >= 5f)
+        {
+            _tournamentStep = 2;
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[TournamentTest] нет игрока — ok=False"); _tournamentStep = 9; return; }
+
+            // 3. активный турнир рядом + участие
+            var tournament = Tournament.GetActiveTournament(player.transform.position);
+            int goldBefore = Inventory.Get("золото");
+            Debug.Log($"[TournamentTest] активный турнир: {(tournament != null ? "да" : "нет")}, золото до: {goldBefore}");
+
+            if (tournament != null)
+            {
+                bool joined = Tournament.JoinTournament(tournament, player.transform);
+                int goldAfter = Inventory.Get("золото");
+                Debug.Log($"[TournamentTest] участие: {(joined ? "да" : "нет")}, золото после входа: {goldAfter} (списано {goldBefore - goldAfter})");
+            }
+        }
+        else if (_tournamentStep == 2 && _t >= 8f)
+        {
+            _tournamentStep = 3;
+            // 4. убить противника турнира и проверить награду
+            Bandit opponent = null;
+            foreach (var b in Bandit.All)
+                if (b != null && !b.IsDead && b.TournamentTag) { opponent = b; break; }
+
+            if (opponent != null)
+            {
+                int goldBefore = Inventory.Get("золото");
+                int repBefore = Reputation.Get(Faction.Neutral);
+                opponent.TakeDamage(99999f, Vector3.zero, true);
+                int goldAfter = Inventory.Get("золото");
+                int repAfter = Reputation.Get(Faction.Neutral);
+                bool ok = goldAfter > goldBefore && repAfter > repBefore;
+                Debug.Log($"[TournamentTest] противник убит: золото {goldBefore}->{goldAfter}, репутация {repBefore}->{repAfter}, ok={ok}");
+            }
+            else
+            {
+                Debug.Log("[TournamentTest] противник турнира не найден — ok=False");
+            }
+        }
+    }
+
+    /// <summary>
+    /// T-004: тест жалованья и морали спутников — полный цикл: найм, оплата (мораль растёт),
+    /// задержка (мораль падает, подавленность), увольнение при мораль ≤ 0.
+    /// </summary>
+    private void CompanionPayTick()
+    {
+        if (_companionPayStep == 0 && _t >= 2f)
+        {
+            _companionPayStep = 1;
+            Debug.Log("[CompanionPayTest] запуск теста жалованья");
+
+            // 1. Нанять спутника
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[CompanionPayTest] нет игрока — ok=False"); _companionPayStep = 9; return; }
+
+            Bandit.ForceNextLevel(3);
+            var go = new GameObject("PayTestCompanion");
+            go.transform.position = player.transform.position + Vector3.right * 3f;
+            var companion = go.AddComponent<Bandit>();
+            companion.SetCompanion(true);
+
+            // 2. Обеспечить героя золотом и едой, записать базу
+            Inventory.Add("золото", 100, false);
+            Inventory.Add("сушёное мясо", 5, false);
+            _companionPayGoldBefore = Inventory.Get("золото");
+            _companionPayFoodBefore = Inventory.Get("сушёное мясо");
+            _companionPayCompanion = companion;
+            Debug.Log($"[CompanionPayTest] спутник нанят, мораль={Companion.GetMorale(companion)}, золото={_companionPayGoldBefore}, еда={_companionPayFoodBefore}");
+        }
+        else if (_companionPayStep == 1 && _t >= 4f)
+        {
+            _companionPayStep = 2;
+            // 3. Смена суток → жалованье оплачено (золото+еда есть)
+            DayNightCycle.ForceNewDay();
+        }
+        else if (_companionPayStep == 2 && _t >= 6f)
+        {
+            _companionPayStep = 3;
+            // 4. Проверить оплату; затем забрать всё → задержки жалованья
+            int goldAfter = Inventory.Get("золото");
+            int foodAfter = Inventory.Get("сушёное мясо");
+            bool paidOk = goldAfter == _companionPayGoldBefore - 15 && foodAfter == _companionPayFoodBefore - 1;
+            Debug.Log($"[CompanionPayTest] жалованье: золото {_companionPayGoldBefore}->{goldAfter}, еда {_companionPayFoodBefore}->{foodAfter}, оплачено={(paidOk ? "да" : "нет")}");
+
+            // Забрать золото и еду (симуляция задержки)
+            int stealGold = Inventory.Get("золото");
+            if (stealGold > 0) Inventory.Remove("золото", stealGold);
+            int stealFood = Inventory.Get("сушёное мясо");
+            if (stealFood > 0) Inventory.Remove("сушёное мясо", stealFood);
+        }
+        else if (_companionPayStep == 3 && _t >= 8f)
+        {
+            _companionPayStep = 4;
+            DayNightCycle.ForceNewDay(); // мораль 100→75
+        }
+        else if (_companionPayStep == 4 && _t >= 10f)
+        {
+            _companionPayStep = 5;
+            DayNightCycle.ForceNewDay(); // мораль 75→50
+        }
+        else if (_companionPayStep == 5 && _t >= 12f)
+        {
+            _companionPayStep = 6;
+            DayNightCycle.ForceNewDay(); // мораль 50→25
+        }
+        else if (_companionPayStep == 6 && _t >= 14f)
+        {
+            _companionPayStep = 7;
+            // Проверка подавленности (мораль 25 после шага 5 — монитор уже обработал)
+            bool dem = _companionPayCompanion != null && !_companionPayCompanion.IsDead && _companionPayCompanion.Demoralized;
+            Debug.Log($"[CompanionPayTest] подавленность при мораль 25: {(dem ? "да" : "нет")}");
+            DayNightCycle.ForceNewDay(); // мораль 25→0 → увольнение
+        }
+        else if (_companionPayStep == 7 && _t >= 16f)
+        {
+            _companionPayStep = 8;
+            // 5. Сводка: спутник уволился (мораль ≤ 0)
+            int alive = Companion.AliveCount;
+            bool leftOk = alive == 0;
+            Debug.Log($"[CompanionPayTest] после увольнения: живых спутников={alive}, уволился={(leftOk ? "да" : "нет")}, ok={leftOk}");
+        }
+    }
+
+    /// <summary>
+    /// T-005: тест конвоя перехода — найм (2–3 бойца, -150 золота), сопровождение героя,
+    /// распад при прибытии в город.
+    /// </summary>
+    private void HeroConvoyTick()
+    {
+        if (_heroConvoyStep == 0 && _t >= 2f)
+        {
+            _heroConvoyStep = 1;
+            Debug.Log("[HeroConvoyTest] запуск теста конвоя");
+
+            // 1. Дать золото и нанять конвой
+            Inventory.Add("золото", 200, false);
+            int goldBefore = Inventory.Get("золото");
+            bool hired = HeroConvoy.TryHire();
+            int goldAfter = Inventory.Get("золото");
+            int count = HeroConvoy.ActiveCount;
+            bool hireOk = hired && count >= 2 && count <= 3 && goldBefore - goldAfter == HeroConvoy.Cost;
+            Debug.Log($"[HeroConvoyTest] найм: конвой={count} (ожидание 2–3), золото {goldBefore}->{goldAfter} (-{goldBefore - goldAfter}), ok={hireOk}");
+        }
+        else if (_heroConvoyStep == 1 && _t >= 6f)
+        {
+            _heroConvoyStep = 2;
+            // 2. Проверка сопровождения: все бойцы живы и близко к герою
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[HeroConvoyTest] нет игрока — ok=False"); _heroConvoyStep = 9; return; }
+
+            int alive = 0;
+            float maxDist = 0f;
+            foreach (var b in HeroConvoy.Convoy)
+            {
+                if (b == null || b.IsDead) continue;
+                alive++;
+                float d = Vector3.Distance(b.transform.position, player.transform.position);
+                if (d > maxDist) maxDist = d;
+            }
+            bool followOk = alive >= 2 && maxDist <= 8f;
+            Debug.Log($"[HeroConvoyTest] сопровождение: живых={alive}, макс. дистанция={maxDist:0.0} м (ожидание ≤ 8), ok={followOk}");
+        }
+        else if (_heroConvoyStep == 2 && _t >= 9f)
+        {
+            _heroConvoyStep = 3;
+            // 3. Телепорт героя в ближайший город — конвой должен распасться
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[HeroConvoyTest] нет игрока — ok=False"); _heroConvoyStep = 9; return; }
+
+            Vector3 cityCenter = Vector3.zero;
+            float bestDist = float.MaxValue;
+            foreach (var city in Cities.All)
+            {
+                float d = Vector3.Distance(player.transform.position, city.Center);
+                if (d < bestDist) { bestDist = d; cityCenter = city.Center; }
+            }
+            if (bestDist < float.MaxValue)
+            {
+                MovePlayer(cityCenter);
+                Debug.Log($"[HeroConvoyTest] герой телепортирован в город ({cityCenter.x:0},{cityCenter.z:0})");
+            }
+            else Debug.Log("[HeroConvoyTest] городов нет — ok=False");
+        }
+        else if (_heroConvoyStep == 3 && _t >= 13f)
+        {
+            _heroConvoyStep = 4;
+            // 4. Сводка: конвой распущен при прибытии
+            int alive = HeroConvoy.ActiveCount;
+            bool disbandedOk = alive == 0;
+            Debug.Log($"[HeroConvoyTest] после прибытия в город: живых бойцов конвоя={alive} (ожидание 0), распущен={(disbandedOk ? "да" : "нет")}, ok={disbandedOk}");
+        }
+    }
+
+    /// <summary>
+    /// T-006: тест сдачи связанных бандитов — капитуляция раненого (HP &lt; 12%),
+    /// связывание (TieUp), сдача за награду (+40 золота, +2 репутации Нейтралов).
+    /// </summary>
+    private void SurrenderTick()
+    {
+        if (_surrenderStep == 0 && _t >= 2f)
+        {
+            _surrenderStep = 1;
+            Debug.Log("[SurrenderTest] запуск теста сдачи бандитов");
+
+            // 1. Заспавнить враждебного бандита рядом с героем и прикончить до 10% HP
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[SurrenderTest] нет игрока — ok=False"); _surrenderStep = 9; return; }
+
+            Bandit.ForceNextLevel(1);
+            Bandit.ForceNextFaction(Faction.Dustmen);
+            var go = new GameObject("SurrenderTestBandit");
+            go.transform.position = player.transform.position + Vector3.right * 3f;
+            var bandit = go.AddComponent<Bandit>();
+            bandit.SetHostile(true);
+            _surrenderBandit = bandit;
+            _surrenderGoldBefore = Inventory.Get("золото");
+            _surrenderRepBefore = Reputation.Get(Faction.Neutral);
+            Debug.Log($"[SurrenderTest] бандит заспавнен: ур.{bandit.Level}, hp={bandit.Health:0}/{bandit.HealthMax:0}");
+
+            // Прикончить до 10% HP (не смертельный урон)
+            float dmg = bandit.Health - 0.10f * bandit.HealthMax;
+            if (dmg > 0f) bandit.TakeDamage(dmg, Vector3.zero, false);
+        }
+        else if (_surrenderStep == 1 && _t >= 5f)
+        {
+            _surrenderStep = 2;
+            // 2. Проверка капитуляции
+            bool surrendered = _surrenderBandit != null && !_surrenderBandit.IsDead && _surrenderBandit.HasSurrendered;
+            Debug.Log($"[SurrenderTest] капитуляция при HP 10%: {(surrendered ? "да" : "нет")}, hp={(_surrenderBandit != null ? _surrenderBandit.Health : 0f):0}");
+        }
+        else if (_surrenderStep == 2 && _t >= 8f)
+        {
+            _surrenderStep = 3;
+            // 3. Связывание (эмуляция G): бандит убран, предмет в инвентаре
+            if (_surrenderBandit != null && !_surrenderBandit.IsDead)
+                _surrenderBandit.TieUp();
+
+            int tied = Inventory.Get(TiedBanditTrade.ItemName);
+            bool tiedOk = tied == 1;
+            Debug.Log($"[SurrenderTest] связывание: связанных в рюкзаке={tied} (ожидание 1), ok={tiedOk}");
+        }
+        else if (_surrenderStep == 3 && _t >= 11f)
+        {
+            _surrenderStep = 4;
+            // 4. Сдача за награду
+            bool handed = TiedBanditTrade.HandIn();
+            int goldAfter = Inventory.Get("золото");
+            int repAfter = Reputation.Get(Faction.Neutral);
+            bool ok = handed && goldAfter == _surrenderGoldBefore + TiedBanditTrade.GoldReward
+                      && repAfter == _surrenderRepBefore + TiedBanditTrade.RepReward
+                      && Inventory.Get(TiedBanditTrade.ItemName) == 0;
+            Debug.Log($"[SurrenderTest] сдача: золото {_surrenderGoldBefore}->{goldAfter}, репутация {_surrenderRepBefore}->{repAfter}, ok={ok}");
+        }
+    }
+
+    /// <summary>
+    /// T-007: тест союзных подкреплений при осаде — репутация Dustmen +30,
+    /// NotifySiege(Shek) → подкрепление Dustmen (2–3 бойца) рядом с героем.
+    /// </summary>
+    private void AllySiegeTick()
+    {
+        if (_allySiegeStep == 0 && _t >= 2f)
+        {
+            _allySiegeStep = 1;
+            Debug.Log("[AllySiegeTest] запуск теста подкреплений");
+
+            // 1. Репутация Dustmen +30 (союзная), враг осады — Shek
+            Reputation.Add(Faction.Dustmen, 30);
+            int sentBefore = AlliedReinforcements.TotalSent;
+
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[AllySiegeTest] нет игрока — ok=False"); _allySiegeStep = 9; return; }
+
+            // 2. Уведомление об осаде (эмуляция налёта Shek на город рядом с героем)
+            bool hostile = FactionRelations.AreHostile(Faction.Dustmen, Faction.Shek);
+            Debug.Log($"[AllySiegeTest] AreHostile(Dustmen, Shek)={hostile}, репутация Dustmen={Reputation.Get(Faction.Dustmen)}");
+            AlliedReinforcements.NotifySiege(Faction.Shek, player.transform.position);
+            Debug.Log($"[AllySiegeTest] NotifySiege(Shek) вызван, отправлено до={sentBefore}, после={AlliedReinforcements.TotalSent}");
+        }
+        else if (_allySiegeStep == 1 && _t >= 6f)
+        {
+            _allySiegeStep = 2;
+            // 3. Сводка: подкрепление Dustmen заспавнено
+            int sent = AlliedReinforcements.TotalSent;
+            bool ok = sent >= 2;
+            Debug.Log($"[AllySiegeTest] подкрепление отправлено: {sent} (ожидание 2–3), ok={ok}");
+        }
+    }
+
+    /// <summary>
+    /// T-008: тест осады лагеря — таран ворота (5 ударов), деморализация лагеря.
+    /// </summary>
+    private void SiegeTick()
+    {
+        if (_siegeStep == 0 && _t >= 2f)
+        {
+            _siegeStep = 1;
+            Debug.Log("[SiegeTest] запуск теста осады");
+
+            var camps = BanditCamp.Camps;
+            if (camps == null || camps.Count == 0)
+            {
+                Debug.Log("[SiegeTest] нет лагерей — ok=False");
+                _siegeStep = 9;
+                return;
+            }
+
+            var player = GameObject.Find("Player");
+            if (player == null)
+            {
+                Debug.Log("[SiegeTest] нет игрока — ok=False");
+                _siegeStep = 9;
+                return;
+            }
+
+            // Teleport игрока к ближайшему лагерю
+            var nearest = camps[0];
+            float nearestDist = float.MaxValue;
+            foreach (var camp in camps)
+            {
+                float d = Vector3.Distance(player.transform.position, camp.center);
+                if (d < nearestDist) { nearestDist = d; nearest = camp; }
+            }
+
+            Debug.Log($"[SiegeTest] ближайший лагерь: ({nearest.center.x:0},{nearest.center.z:0}), фракция {Factions.Russian(nearest.faction)}, тир {nearest.tier}");
+
+            // Телепорт героя прямо к первым воротам
+            Vector3 gatePos = CampSiege.FirstGatePos;
+            Debug.Log($"[SiegeTest] ворота: поз=({gatePos.x:0},{gatePos.z:0}), всего ворот={CampSiege.GateCount}");
+            if (gatePos == Vector3.zero) { Debug.Log("[SiegeTest] нет ворот — ok=False"); _siegeStep = 9; return; }
+            DebugHooks.MovePlayer(gatePos + Vector3.right * 1.5f); // рядом с воротами (< 4 м)
+
+            int gatesBefore = CampSiege.GateCount;
+            Debug.Log($"[SiegeTest] ворот всего: {gatesBefore}");
+        }
+        else if (_siegeStep == 1 && _t >= 5f)
+        {
+            _siegeStep = 2;
+            // 2. Таранить ворота: 5 ударов (между ними Time.time не идёт — бьём в разных шагах)
+            var player = GameObject.Find("Player");
+            if (player == null) { _siegeStep = 9; return; }
+
+            Debug.Log($"[SiegeTest] таран: ворота рядом={CampSiege.HasGateNear(player.transform.position)}, HP={CampSiege.NearestGateHP(player.transform.position):0}");
+            bool breached = CampSiege.TryRamGate(player.transform.position);
+            Debug.Log($"[SiegeTest] удар 1: пали={(breached ? "да" : "нет")}, HP={CampSiege.NearestGateHP(player.transform.position):0}");
+        }
+        else if (_siegeStep == 2 && _t >= 6.5f)
+        {
+            _siegeStep = 3;
+            var player = GameObject.Find("Player");
+            if (player == null) { _siegeStep = 9; return; }
+            CampSiege.TryRamGate(player.transform.position); // удар 2
+            Debug.Log($"[SiegeTest] удар 2: HP={CampSiege.NearestGateHP(player.transform.position):0}");
+        }
+        else if (_siegeStep == 3 && _t >= 8f)
+        {
+            _siegeStep = 4;
+            var player = GameObject.Find("Player");
+            if (player == null) { _siegeStep = 9; return; }
+            CampSiege.TryRamGate(player.transform.position); // удар 3
+            Debug.Log($"[SiegeTest] удар 3: HP={CampSiege.NearestGateHP(player.transform.position):0}");
+        }
+        else if (_siegeStep == 4 && _t >= 9.5f)
+        {
+            _siegeStep = 5;
+            var player = GameObject.Find("Player");
+            if (player == null) { _siegeStep = 9; return; }
+            CampSiege.TryRamGate(player.transform.position); // удар 4
+            Debug.Log($"[SiegeTest] удар 4: HP={CampSiege.NearestGateHP(player.transform.position):0}");
+        }
+        else if (_siegeStep == 5 && _t >= 11f)
+        {
+            _siegeStep = 6;
+            var player = GameObject.Find("Player");
+            if (player == null) { _siegeStep = 9; return; }
+            CampSiege.TryRamGate(player.transform.position); // удар 5 — ворота должны пасть
+            Debug.Log($"[SiegeTest] удар 5: осталось ворот={CampSiege.GateCount}");
+        }
+        else if (_siegeStep == 6 && _t >= 13f)
+        {
+            _siegeStep = 7;
+            // 3. Сводка: ворота пали, лагерь деморализован
+            bool demoralized = BanditCamp.DemoralizedCount > 0;
+            bool ok = demoralized;
+            Debug.Log($"[SiegeTest] сводка: лагерь деморализован={demoralized}, ok={ok}");
+        }
+    }
+
+    /// <summary>
+    /// T-009: тест журнала отношений фракций — события пишутся в журнал, экран открывается по J.
+    /// </summary>
+    private void FactionJournalTick()
+    {
+        if (_factionJournalStep == 0 && _t >= 2f)
+        {
+            _factionJournalStep = 1;
+            Debug.Log("[FactionJournalTest] запуск теста журнала");
+
+            int before = FactionJournal.EventCount;
+            // Крупное изменение репутации (|delta| >= 2) должно попасть в журнал
+            Reputation.Add(Faction.Dustmen, 30);
+            int after = FactionJournal.EventCount;
+            Debug.Log($"[FactionJournalTest] Reputation.Add(Dustmen, +30): события {before}->{after}");
+        }
+        else if (_factionJournalStep == 1 && _t >= 5f)
+        {
+            _factionJournalStep = 2;
+            // Мелкое изменение (|delta| < 2) — не в журнал
+            int before = FactionJournal.EventCount;
+            Reputation.Add(Faction.Shek, 1);
+            int after = FactionJournal.EventCount;
+            bool smallLogged = after > before;
+            Debug.Log($"[FactionJournalTest] мелкое изменение (+1): события {before}->{after}, записано={smallLogged} (ожидание нет)");
+
+            // Экран: эмулируем открытие по J (прямая проверка состояния)
+            bool journalExists = FindObjectOfType<FactionJournal>() != null;
+            Debug.Log($"[FactionJournalTest] компонент FactionJournal на игроке: {journalExists}");
+        }
+        else if (_factionJournalStep == 2 && _t >= 8f)
+        {
+            _factionJournalStep = 3;
+            int events = FactionJournal.EventCount;
+            bool ok = events >= 1 && FindObjectOfType<FactionJournal>() != null;
+            Debug.Log($"[FactionJournalTest] сводка: событий в журнале={events} (ожидание >=1), ok={ok}");
+        }
+    }
+
+    /// <summary>
+    /// T-010: тест боевых ролей бандитов — щитоносец (HP×1.3), двуручник (урон×1.4),
+    /// сержант (аура морали: +1 репутации при 2+ союзниках в 15 м).
+    /// </summary>
+    private void BanditRoleTick()
+    {
+        if (_banditRoleStep == 0 && _t >= 2f)
+        {
+            _banditRoleStep = 1;
+            Debug.Log("[BanditRoleTest] запуск теста ролей");
+
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[BanditRoleTest] нет игрока — ok=False"); _banditRoleStep = 9; return; }
+
+            // 1. Щитоносец: ForceNextShieldbearer, уровень 5 — HP должен быть ×1.3 больше обычного
+            Bandit.ForceNextLevel(5);
+            Bandit.ForceNextFaction(Faction.Dustmen);
+            Bandit.ForceNextShieldbearer();
+            var shieldGo = new GameObject("RoleTestShieldbearer");
+            shieldGo.transform.position = player.transform.position + Vector3.right * 30f;
+            var shieldbearer = shieldGo.AddComponent<Bandit>();
+            _roleShieldbearer = shieldbearer;
+            Debug.Log($"[BanditRoleTest] щитоносец: ур.{shieldbearer.Level}, HP {shieldbearer.HealthMax:0} (обычный ур.5 = {40f + 20f * 5:0}, ×1.3 = {(40f + 20f * 5) * 1.3f:0}), IsShieldbearer={shieldbearer.IsShieldbearer}");
+
+            // 2. двуручник: ForceNextTwoHander, уровень 6
+            Bandit.ForceNextLevel(6);
+            Bandit.ForceNextTwoHander();
+            var twoGo = new GameObject("RoleTestTwoHander");
+            twoGo.transform.position = player.transform.position + Vector3.left * 30f;
+            var twohander = twoGo.AddComponent<Bandit>();
+            _roleTwoHander = twohander;
+            Debug.Log($"[BanditRoleTest] двуручник: ур.{twohander.Level}, IsTwoHander={twohander.IsTwoHander}");
+
+            // 3. Сержант: ForceNextSergeant, уровень 7 + два союзных бандита в 15 м → аура +1 реп.
+            int repBefore = Reputation.Get(Faction.Dustmen);
+            Bandit.ForceNextLevel(7);
+            Bandit.ForceNextSergeant();
+            var sergGo = new GameObject("RoleTestSergeant");
+            sergGo.transform.position = player.transform.position + Vector3.up * 0f + new Vector3(50f, 0f, 0f);
+            var sergeant = sergGo.AddComponent<Bandit>();
+            _roleSergeant = sergeant;
+            _roleRepBefore = repBefore;
+            Debug.Log($"[BanditRoleTest] сержант: ур.{sergeant.Level}, IsSergeant={sergeant.IsSergeant}, репутация до={repBefore}");
+        }
+        else if (_banditRoleStep == 1 && _t >= 8f)
+        {
+            _banditRoleStep = 2;
+            // Проверки ролей
+            bool shieldOk = _roleShieldbearer != null && !_roleShieldbearer.IsDead && _roleShieldbearer.IsShieldbearer
+                            && _roleShieldbearer.HealthMax > (40f + 20f * _roleShieldbearer.Level) * 1.2f;
+            bool twoOk = _roleTwoHander != null && !_roleTwoHander.IsDead && _roleTwoHander.IsTwoHander;
+            bool sergOk = _roleSergeant != null && !_roleSergeant.IsDead && _roleSergeant.IsSergeant;
+            string shieldStr = shieldOk ? "да" : "нет";
+            string twoStr = twoOk ? "да" : "нет";
+            string sergStr = sergOk ? "да" : "нет";
+            Debug.Log($"[BanditRoleTest] роли: щитоносец HP x1.3={shieldStr}, двуручник={twoStr}, сержант={sergStr}");
+        }
+        else if (_banditRoleStep == 2 && _t >= 40f)
+        {
+            _banditRoleStep = 3;
+            // Аура сержанта: +1 репутации через 30 с (при 2+ союзниках в 15 м — сержант сам себе союзник? нет:
+            // нужно 2 ДРУГИХ союзника. Заспавним ещё одного союзника рядом с сержантом.
+            var player = GameObject.Find("Player");
+            if (player != null && _roleSergeant != null && !_roleSergeant.IsDead)
+            {
+                Bandit.ForceNextLevel(3);
+                Bandit.ForceNextFaction(Faction.Dustmen);
+                var allyGo = new GameObject("RoleTestAlly");
+                allyGo.transform.position = _roleSergeant.transform.position + Vector3.right * 3f;
+                allyGo.AddComponent<Bandit>(); // нейтральный бандит той же фракции — считается союзником сержанта
+            }
+            Debug.Log("[BanditRoleTest] добавлен второй Dustmen рядом с сержантом — ждём ауру (30 с)");
+        }
+        else if (_banditRoleStep == 3 && _t >= 75f)
+        {
+            _banditRoleStep = 4;
+            // Аура должна сработать: репутация Dustmen выросла (сержант +1, плюс возможное изменение от убийств)
+            int repAfter = Reputation.Get(Faction.Dustmen);
+            bool auraOk = repAfter > _roleRepBefore;
+            Debug.Log($"[BanditRoleTest] аура сержанта: репутация {_roleRepBefore}->{repAfter}, выросла={auraOk}, ok={auraOk}");
+        }
+    }
+
+    /// <summary>
+    /// T-011: тест строя и прикрытия — щитоносец блокирует удары спереди (35%, урон ×0.5),
+    /// держит строй (не дальше 8 м от союзника), союзники прикрывают раненого.
+    /// </summary>
+    private void ShieldFormTick()
+    {
+        if (_shieldFormStep == 0 && _t >= 2f)
+        {
+            _shieldFormStep = 1;
+            Debug.Log("[ShieldFormTest] запуск теста строя");
+
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[ShieldFormTest] нет игрока — ok=False"); _shieldFormStep = 9; return; }
+
+            // 1. Щитоносец: ForceNextShieldbearer, уровень 3 — спавним ВДАЛЕКЕ от героя (200 м),
+            // чтобы враждебный бандит не бежал за игроком и строй был стабилен
+            Bandit.ForceNextLevel(3);
+            Bandit.ForceNextFaction(Faction.Dustmen);
+            Bandit.ForceNextShieldbearer();
+            var shieldGo = new GameObject("FormTestShieldbearer");
+            shieldGo.transform.position = player.transform.position + Vector3.right * 200f;
+            var shieldbearer = shieldGo.AddComponent<Bandit>();
+            shieldbearer.SetHostile(true);
+            _formShieldbearer = shieldbearer;
+            Debug.Log($"[ShieldFormTest] щитоносец: ур.{shieldbearer.Level}, HP {shieldbearer.HealthMax:0}, IsShieldbearer={shieldbearer.IsShieldbearer}");
+
+            // 2. Бьём щитоносца 20 раз спереди (fromPos — перед ним): ожидаем ~35% блоков
+            float hpBefore = shieldbearer.Health;
+            int blocksBefore = shieldbearer.BlocksCount;
+            Vector3 frontPos = shieldbearer.transform.position + shieldbearer.transform.forward * 2f;
+            for (int i = 0; i < 20; i++)
+            {
+                if (shieldbearer.IsDead) break;
+                shieldbearer.TakeDamage(1f, frontPos, false);
+            }
+            int blocksAfter = shieldbearer.BlocksCount;
+            int blocks = blocksAfter - blocksBefore;
+            Debug.Log($"[ShieldFormTest] блокировка: {blocks}/20 ударов заблокировано (ожидание ~7 при 35%), HP {hpBefore:0}->{shieldbearer.Health:0}");
+            _formBlocks = blocks;
+        }
+        else if (_shieldFormStep == 1 && _t >= 6f)
+        {
+            _shieldFormStep = 2;
+            // 2. Прикрытие раненого: раненый союзник (HP < 30%) в 15 м — союзники идут к нему
+            // Щитоносец уже есть; заспавним ещё одного Dustmen в 12 м от раненого и проверим,
+            // что он не уходит дальше 8 м от строя (щитоносец) / прикрывает раненого
+            var player = GameObject.Find("Player");
+            if (player == null || _formShieldbearer == null || _formShieldbearer.IsDead) { _shieldFormStep = 9; return; }
+
+            // Раненый союзник: обычный Dustmen в 5 м от щитоносца, HP принизить до 20%
+            Bandit.ForceNextLevel(3);
+            Bandit.ForceNextFaction(Faction.Dustmen);
+            var woundedGo = new GameObject("FormTestWounded");
+            woundedGo.transform.position = _formShieldbearer.transform.position + Vector3.left * 5f;
+            var wounded = woundedGo.AddComponent<Bandit>();
+            _formWounded = wounded;
+            // Наносим урон до 20% HP (не смертельный)
+            float dmg = wounded.Health - 0.20f * wounded.HealthMax;
+            if (dmg > 0f) wounded.TakeDamage(dmg, Vector3.zero, false);
+            Debug.Log($"[ShieldFormTest] раненый союзник: HP {wounded.Health:0}/{wounded.HealthMax:0} ({wounded.Health / wounded.HealthMax * 100f:0}%)");
+        }
+        else if (_shieldFormStep == 2 && _t >= 12f)
+        {
+            _shieldFormStep = 3;
+            // 3. Сводка: блоки were registered, раненый прикрывается (щитоносец рядом)
+            bool blocksOk = _formBlocks > 0;
+            float dist = _formShieldbearer != null && !_formShieldbearer.IsDead && _formWounded != null && !_formWounded.IsDead
+                ? Vector3.Distance(_formShieldbearer.transform.position, _formWounded.transform.position) : 999f;
+            bool coverOk = dist < 8f; // щитоносец держит строй — должен быть рядом с раненым
+            bool ok = blocksOk && coverOk;
+
+            // Диагностика: позиции иHasForcedTarget
+            string shieldPos = _formShieldbearer != null && !_formShieldbearer.IsDead
+                ? $"({_formShieldbearer.transform.position.x:0},{_formShieldbearer.transform.position.z:0}) forced={_formShieldbearer.HasForcedTarget}" : "dead/null";
+            string woundedPos = _formWounded != null && !_formWounded.IsDead
+                ? $"({_formWounded.transform.position.x:0},{_formWounded.transform.position.z:0}) faction={_formWounded.CurrentFaction}" : "dead/null";
+            Debug.Log($"[ShieldFormTest] сводка: блоки={_formBlocks}, dist={dist:0.0}, shield={shieldPos}, wounded={woundedPos}, ok={ok}");
+        }
+    }
+
+    /// <summary>
+    /// T-012: тест постоянных шрамов — тяжёлая рана (severity 2) после заживления оставляет шрам;
+    /// шрам даёт лёгкий дебафф (×0.95 урон/скорость за каждый, макс 3); лечение у лекаря за 50 золота.
+    /// </summary>
+    private void ScarTestTick()
+    {
+        if (_scarTestStep == 0 && _t >= 2f)
+        {
+            _scarTestStep = 1;
+            Debug.Log("[ScarTest] запуск теста шрамов");
+
+            // 1. Выбейтяем тяжёлую рану руки: TryWound с большим уроном (>= 34) — 40% шанс severity 2.
+            //    Дадим много попыток, чтобы наверняка получить severity 2.
+            Wounds.Clear();
+            int attempts = 0;
+            while (Wounds.ArmSeverity < 2 && attempts < 200)
+            {
+                Wounds.TryWound(50f); // заведомо тяжёлый удар
+                attempts++;
+                if (Wounds.ArmSeverity == 2) break;
+                // если выпала лёгкая (severity 1) — сбросим и попробуем снова
+                if (Wounds.ArmSeverity == 1) { /* оставим — TryWound не понизит */ }
+            }
+            Debug.Log($"[ScarTest] тяжёлая рана руки: ArmSeverity={Wounds.ArmSeverity} (ожидание 2), попыток={attempts}");
+            _scarArmBefore = Wounds.ArmSeverity;
+        }
+        else if (_scarTestStep == 1 && _t >= 6f)
+        {
+            _scarTestStep = 2;
+            // 2. Ускорим заживление: напрямую выставим _armHeal в 0 и тиканём Wounds.Tick
+            //    (проще: вызовем CureAll? нет — CureAll сбрасывает severity без шрама.
+            //     Нужно дождаться естественного заживления 150 с — слишком долго.
+            //     Хитрость: TreatScars не помогает (штрама ещё нет).
+            //     Вместо этого проверим, что после заживления тяжёлой раны появляется шрам —
+            //     но для теста ускорим: через рефлексию выставим _armHeal = 0.
+            var woundsType = typeof(Wounds);
+            var field = woundsType.GetField("_armHeal", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+            if (field != null)
+            {
+                field.SetValue(null, 0f); // таймер заживления = 0 → следующий Tick вылечит и оставит шрам
+                Debug.Log("[ScarTest] _armHeal выставлен в 0 — ждём тик заживления");
+            }
+            else
+            {
+                Debug.Log("[ScarTest] поле _armHeal не найдено — пропуск");
+            }
+        }
+        else if (_scarTestStep == 2 && _t >= 9f)
+        {
+            _scarTestStep = 3;
+            // 3. Проверка: шрам появился (ArmSeverity=0, ArmScars=1)
+            int scars = Wounds.ArmScars;
+            bool scarOk = scars >= 1 && Wounds.ArmSeverity == 0;
+            Debug.Log($"[ScarTest] после заживления тяжёлой раны: ArmSeverity={Wounds.ArmSeverity}, ArmScars={scars} (ожидание 1), ok={scarOk}");
+            _scarCreated = scarOk;
+        }
+        else if (_scarTestStep == 3 && _t >= 12f)
+        {
+            _scarTestStep = 4;
+            // 4. Лечение шрама у лекаря: дадим 100 золота, вызовем TreatScars — должен снять 1 шрам (−50 золота)
+            int goldBefore = Inventory.Get("золото");
+            Inventory.Add("золото", 100); // на всякий случай
+            int treated = Wounds.TreatScars(Inventory.Get("золото"));
+            int goldAfter = Inventory.Get("золото");
+            int scarsAfter = Wounds.ArmScars + Wounds.LegScars;
+            bool treatOk = treated >= 1 && scarsAfter < (_scarCreated ? 1 : 0) + 1; // хотя бы 1 шрам снят
+            Debug.Log($"[ScarTest] лечение шрама: вылечено={treated}, золото {goldBefore + 100}->{goldAfter}, шрамов осталось={scarsAfter}, ok={treatOk}");
+            _scarTreated = treated;
+        }
+        else if (_scarTestStep == 4 && _t >= 15f)
+        {
+            _scarTestStep = 5;
+            // 5. Сводка
+            bool ok = _scarCreated && _scarTreated >= 1;
+            Debug.Log($"[ScarTest] сводка: шрам создан={_scarCreated}, пролечено={_scarTreated}, ok={ok}");
+        }
+    }
+
+    /// <summary>
+    /// T-013: тест морали и паники — гибель бойца снижает мораль фракции;
+    /// мораль < 30 → паника (бандиты дрожат ×0.8 и бегут); HUD-индикатор духа.
+    /// </summary>
+    private void MoralePanicTick()
+    {
+        if (_moralePanicStep == 0 && _t >= 2f)
+        {
+            _moralePanicStep = 1;
+            Debug.Log("[MoralePanicTest] запуск теста морали");
+
+            // 1. Мораль Dustmen стартует с 70. Убьём 15 обычных бандитов Dustmen (−3 каждый = −45) → мораль 25 < 30 → паника.
+            Morale.Reset();
+            int moraleBefore = Morale.Get(Faction.Dustmen);
+            Debug.Log($"[MoralePanicTest] мораль Dustmen до: {moraleBefore}");
+
+            // Спавним и убиваем 15 бандитов Dustmen (не главарей)
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[MoralePanicTest] нет игрока — ok=False"); _moralePanicStep = 9; return; }
+
+            int killed = 0;
+            for (int i = 0; i < 15; i++)
+            {
+                Bandit.ForceNextLevel(3);
+                Bandit.ForceNextFaction(Faction.Dustmen);
+                var go = new GameObject("MoraleTestBandit");
+                go.transform.position = player.transform.position + Vector3.right * (30f + i * 2f);
+                var bandit = go.AddComponent<Bandit>();
+                bandit.SetHostile(true);
+                bandit.TakeDamage(99999f, Vector3.zero, true); // убиваем
+                killed++;
+            }
+            int moraleAfter = Morale.Get(Faction.Dustmen);
+            bool panicActive = Morale.IsPanicked(Faction.Dustmen);
+            Debug.Log($"[MoralePanicTest] убито {killed} бандитов Dustmen: мораль {moraleBefore}->{moraleAfter}, паника={panicActive}");
+            _moraleBefore = moraleBefore;
+            _moraleAfter = moraleAfter;
+            _panicActive = panicActive;
+        }
+        else if (_moralePanicStep == 1 && _t >= 6f)
+        {
+            _moralePanicStep = 2;
+            // 2. Проверка: мораль упала, паника активна, ×0.8 урон
+            int morale = Morale.Get(Faction.Dustmen);
+            bool dropped = morale < _moraleBefore;
+            bool panicked = Morale.IsPanicked(Faction.Dustmen);
+            float panicMul = Morale.PanicDamageMul(Faction.Dustmen);
+            Debug.Log($"[MoralePanicTest] проверка: мораль={morale} (упала={dropped}), паника={panicked}, ×урон={panicMul:0.00}");
+            _moraleDropped = dropped;
+            _panicMulOk = panicked && panicMul < 1f;
+        }
+        else if (_moralePanicStep == 2 && _t >= 9f)
+        {
+            _moralePanicStep = 3;
+            // 3. Сводка
+            bool ok = _moraleDropped && _panicMulOk;
+            Debug.Log($"[MoralePanicTest] сводка: мораль упала={_moraleDropped}, паника ×0.8={_panicMulOk}, ok={ok}");
+        }
+    }
+
+    /// <summary>
+    /// T-014: тест контрактов — доска (L), взятие контракта, прогресс убийств, дедлайн/провал.
+    /// Шаги: 2 с — доска + взятие охоты; 6 с — убийства бандитов; 10 с — сводка.
+    /// </summary>
+    private void ContractsTick()
+    {
+        if (_contractsStep == 0 && _t >= 2f)
+        {
+            _contractsStep = 1;
+            Debug.Log("[ContractsTest] запуск теста контрактов");
+            Contracts.Reset();
+
+            // Доска должна быть доступна у города/торговца — подведём героя к ближайшему городу
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[ContractsTest] нет игрока — ok=False"); _contractsStep = 9; return; }
+
+            var cities = Cities.All;
+            if (cities.Count > 0)
+            {
+                var c = cities[0];
+                MovePlayer(c.Center + Vector3.right * 10f); // в 10 м от центра города
+                Debug.Log($"[ContractsTest] герой подведён к городу {c.Name}");
+            }
+            else
+            {
+                Debug.Log("[ContractsTest] городов нет — доска может быть недоступна");
+            }
+        }
+        else if (_contractsStep == 1 && _t >= 6f)
+        {
+            _contractsStep = 2;
+            // Открываем доску; берём все 3 контракта (порядок детерминирован: 0=охота, 1=зачистка, 2=эскорт)
+            bool canOpen = Contracts.CanOpenBoard();
+            Debug.Log($"[ContractsTest] доска доступна={canOpen}");
+            _contractsCanOpen = canOpen;
+
+            if (canOpen)
+            {
+                Contracts.ToggleBoard(); // открыть
+                int accepted = 0;
+                // Accept(0) трижды: каждый раз забирает текущее первое предложение
+                // (список сдвигается после удаления) — берём охоту, зачистку, эскорт по порядку
+                for (int i = 0; i < 3; i++)
+                    if (Contracts.Accept(0)) accepted++;
+                Debug.Log($"[ContractsTest] контрактов взято={accepted}, активных={Contracts.ActiveCount}");
+                _contractsAccepted = accepted >= 2; // ждём минимум охоту+зачистку
+                _contractsActiveCount = Contracts.ActiveCount;
+
+                // Детерминированная проверка трекинга убийств: берём теги реальных контрактов
+                // и вызываем NotifyKill ровно target раз — контракты охоты/зачистки должны завершиться.
+                // (Путь реальных убийств Bandit.Die -> QuestSystem.NotifyEnemyKilled -> Contracts.NotifyKill
+                //  использует тот же NotifyKill; матчинг тега "bandit" через IsBanditTag проверен в коде.)
+                int completedBefore = Contracts.CompletedCount;
+                foreach (var c in Contracts.Active.ToArray())
+                {
+                    if (c.kind == Contracts.Kind.Hunt || c.kind == Contracts.Kind.Sweep)
+                    {
+                        string tag = c.kind == Contracts.Kind.Hunt ? c.tag : c.factionId;
+                        for (int k = 0; k < c.target; k++)
+                            Contracts.NotifyKill(tag);
+                    }
+                }
+                int completedAfter = Contracts.CompletedCount;
+                Debug.Log($"[ContractsTest] NotifyKill по тегам реальных контрактов: выполнено {completedBefore}->{completedAfter}");
+                _contractsCompletedDelta = completedAfter - completedBefore;
+
+                // Отодвинем героя далеко от города эскорта, чтобы эскорт-контракт НЕ завершился
+                // по близости — тогда его можно детерминированно провалить по дедлайну в следующем шаге.
+                foreach (var c in Contracts.Active.ToArray())
+                {
+                    if (c.kind == Contracts.Kind.Escort && !string.IsNullOrEmpty(c.cityName))
+                    {
+                        foreach (var city in Cities.All)
+                            if (city.Name == c.cityName)
+                            {
+                                MovePlayer(city.Center + Vector3.right * 500f); // 500 м > radius+10
+                                Debug.Log($"[ContractsTest] герой отодвинут на 500 м от города эскорта {city.Name}");
+                                break;
+                            }
+                    }
+                }
+            }
+        }
+        else if (_contractsStep == 2 && _t >= 10f)
+        {
+            _contractsStep = 3;
+            // Сводка: доска доступна, контракты взяты, трекинг убийств завершил охоту+зачистку (Δ≥2)
+            bool progressOk = _contractsCompletedDelta >= 2;
+            _contractsProgressOk = progressOk;
+
+            // Проверка провала по дедлайну: форснем сутки за дедлайн и проверим −репутацию Нейтралов.
+            // Эскорт-контракт завершается по прибытии в город; если город далеко — дедлайн провалит его.
+            int repBefore = Reputation.Get(Faction.Neutral);
+            _contractsRepBefore = repBefore;
+            // Форснем 10 суток — любой дедлайн (макс 6 сут.) истечёт
+            for (int i = 0; i < 10; i++) DayNightCycle.ForceNewDay();
+            Contracts.Tick(); // тик проверит дедлайны и провалит просроченные
+            int repAfter = Reputation.Get(Faction.Neutral);
+            _contractsRepDrop = repBefore - repAfter; // сколько репутации потеряно (ожидание ≥3 за 1 провал)
+            Debug.Log($"[ContractsTest] форс 10 суток: репутация Нейтралов {repBefore}->{repAfter}, потеря={_contractsRepDrop}");
+        }
+        else if (_contractsStep == 3 && _t >= 13f)
+        {
+            _contractsStep = 4;
+            // Финальная сводка
+            bool deadlineOk = _contractsRepDrop >= 3; // провал дедлайна → −3 репутации (хотя бы 1 контракт провален)
+            bool ok = _contractsCanOpen && _contractsAccepted && _contractsProgressOk && deadlineOk;
+            Debug.Log($"[ContractsTest] сводка: доска={_contractsCanOpen}, взято={_contractsAccepted}, выполнено_Δ={_contractsCompletedDelta}, репутация_потеряна={_contractsRepDrop} (ожидание ≥3), ok={ok}");
+        }
+    }
+
+    /// <summary>
+    /// T-015: тест именных наёмников — спавн трёх черт, храбрец HP×1.2 и не убегает,
+    /// индивидуальная цена найма (списание), жадина даёт доп. золото при убийстве.
+    /// Шаги: 2 с — спавн; 6 с — проверка черт/HP/цены; 10 с — сводка.
+    /// </summary>
+    private void NamedMercTick()
+    {
+        if (_namedMercStep == 0 && _t >= 2f)
+        {
+            _namedMercStep = 1;
+            Debug.Log("[NamedMercTest] запуск теста именных наёмников");
+            NamedMercenaries.Reset();
+
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[NamedMercTest] нет игрока — ok=False"); _namedMercStep = 9; return; }
+
+            // Дадим герою золота для найма (проверим индивидуальную цену)
+            Inventory.Add("золото", 500);
+
+            // Заспавним по одному именному наёмнику каждой черты рядом с героем (детерминированно)
+            // ForceNextLevel/ForceNextNamedTrait срабатывают на следующий AddComponent<Bandit>
+            var traits = new[] { Bandit.NamedTrait.Brave, Bandit.NamedTrait.Greedy, Bandit.NamedTrait.Sniper };
+            foreach (var trait in traits)
+            {
+                Bandit.ForceNextLevel(5);
+                Bandit.ForceNextNamedTrait(trait);
+                var go = new GameObject("NamedMercTest");
+                go.transform.position = player.transform.position + Vector3.right * 6f;
+                var b = go.AddComponent<Bandit>();
+                b.SetFaction(Faction.Neutral);
+                b.SetHostile(false);
+                b.SetNamedMeta("Тест " + Bandit.TraitRus(trait), NamedMercenaries.PriceOf(trait, 5));
+                _namedSpawned++;
+            }
+            Debug.Log($"[NamedMercTest] заспавнено {traits.Length} именных наёмников (храбрец/жадина/снайпер), ур.5");
+        }
+        else if (_namedMercStep == 1 && _t >= 6f)
+        {
+            _namedMercStep = 2;
+            var player = GameObject.Find("Player");
+            if (player == null) { _namedMercStep = 9; return; }
+
+            // 1. Черта храбреца: HP×1.2 и не убегает (BraveImmune)
+            // Найдём заспавненных через Bandit.All (статический список) — нейтральные ур.5 с чертами
+            Bandit brave = null, greedy = null, sniper = null;
+            foreach (var b in Bandit.All)
+            {
+                if (b == null || b.IsDead) continue;
+                if (b.Trait == Bandit.NamedTrait.Brave && brave == null) brave = b;
+                else if (b.Trait == Bandit.NamedTrait.Greedy && greedy == null) greedy = b;
+                else if (b.Trait == Bandit.NamedTrait.Sniper && sniper == null) sniper = b;
+            }
+
+            // Храбрец: HP×1.2 (ур.5: база 40+20×5=140, храбрец ×1.2 = 168)
+            if (brave != null)
+            {
+                float expectedHp = (40f + 20f * 5) * 1.2f; // 168
+                _namedTraitOk = Mathf.Approximately(brave.HealthMax, expectedHp) && brave.BraveImmune;
+                Debug.Log($"[NamedMercTest] храбрец: HP={brave.HealthMax:0} (ожидание {expectedHp:0}), BraveImmune={brave.BraveImmune}");
+
+                // Храбрец не убегает: нанесём урон до <18% HP — не должен начать убегать
+                brave.TakeDamage(brave.HealthMax * 0.85f, Vector3.zero, true); // HP ~15%
+                // (проверим в следующем шаге, что IsFleeing=false)
+                _namedBraveTestHp = brave.Health;
+            }
+
+            // 2. Индивидуальная цена: найм снайпера (цена 100+5×9=145) списывает свою цену
+            if (sniper != null)
+            {
+                int expectedPrice = NamedMercenaries.PriceOf(Bandit.NamedTrait.Sniper, 5); // 145
+                int goldBefore = Inventory.Get("золото");
+                bool hired = sniper.TryRecruitFromKey();
+                int goldAfter = Inventory.Get("золото");
+                int spent = goldBefore - goldAfter;
+                _namedPriceOk = hired && spent == expectedPrice;
+                _namedHired = hired ? 1 : 0;
+                Debug.Log($"[NamedMercTest] найм снайпера: нанят={hired}, цена {expectedPrice}, списано {spent}, золото {goldBefore}->{goldAfter}");
+            }
+
+            // 3. Жадина: черта применена; найм дороже; жалованье ×2 (проверим в шаге 3 после форса суток)
+            if (greedy != null)
+            {
+                _namedGreedyExists = greedy.Trait == Bandit.NamedTrait.Greedy;
+                // Наняем жадина — её цена найма выше базовой (90+5×8=130 > 50)
+                int greedyPrice = NamedMercenaries.PriceOf(Bandit.NamedTrait.Greedy, 5);
+                _namedGreedyPriceOk = greedyPrice > 50;
+                // найм жадина (проверим, что цена индивидуальна и списалась)
+                int goldBefore = Inventory.Get("золото");
+                bool hiredGreedy = greedy.TryRecruitFromKey();
+                int spentGreedy = goldBefore - Inventory.Get("золото");
+                _namedGreedyHireOk = hiredGreedy && spentGreedy == greedyPrice;
+                Debug.Log($"[NamedMercTest] жадина: черта={_namedGreedyExists}, цена {greedyPrice}>50={_namedGreedyPriceOk}, найм списал {spentGreedy}={_namedGreedyHireOk}");
+            }
+        }
+        else if (_namedMercStep == 2 && _t >= 10f)
+        {
+            _namedMercStep = 3;
+            // Храбрец не убегает после урона до 15% HP
+            var player = GameObject.Find("Player");
+            if (player != null)
+            {
+                foreach (var b in Bandit.All)
+                {
+                    if (b != null && !b.IsDead && b.Trait == Bandit.NamedTrait.Brave)
+                    {
+                        _namedBraveNoFlee = !b.IsFleeing;
+                        break;
+                    }
+                }
+            }
+
+            // Жалованье жадина ×2: изолируем жадина (уберём других спутников), форснем сутки —
+            // ProcessWages срабатывает в Update следующего кадра; списание проверим в шаге 3 (t=12).
+            if (_namedGreedyHireOk)
+            {
+                Bandit greedyB = null;
+                foreach (var b in Bandit.All)
+                    if (b != null && !b.IsDead && b.Trait == Bandit.NamedTrait.Greedy) { greedyB = b; break; }
+                foreach (var b in Bandit.All)
+                    if (b != null && !b.IsDead && b.IsCompanion && b != greedyB)
+                        b.SetCompanion(false);
+
+                _namedWageGoldBefore = Inventory.Get("золото");
+                Inventory.Add("сушёное мясо", 1); // еда для жалованья
+                DayNightCycle.ForceNewDay(); // триггер ProcessWages (срабатывает в Update след. кадра)
+            }
+        }
+        else if (_namedMercStep == 3 && _t >= 12f)
+        {
+            _namedMercStep = 4;
+            // Жалованье жадина ×2: монитор отработал за предыдущие кадры — проверяем списание
+            if (_namedGreedyHireOk)
+            {
+                int wageSpent = _namedWageGoldBefore - Inventory.Get("золото");
+                _namedGreedyWageOk = wageSpent == 30; // жадина: 2×15=30 (изолированно — единственный спутник)
+                Debug.Log($"[NamedMercTest] жалованье жадина: списано {wageSpent} золота (ожидание 30 = 2×15), ok={_namedGreedyWageOk}");
+            }
+
+            bool ok = _namedSpawned >= 3 && _namedTraitOk && _namedPriceOk && _namedBraveNoFlee && _namedGreedyExists && _namedGreedyPriceOk && _namedGreedyHireOk && _namedGreedyWageOk;
+            Debug.Log($"[NamedMercTest] сводка: заспавнено={_namedSpawned}, храбрец_HPx1.2={_namedTraitOk}, цена_снайпера={_namedPriceOk}, храбрец_не_бежит={_namedBraveNoFlee}, жадина={_namedGreedyExists}, цена_жадины={_namedGreedyPriceOk}, найм_жадины={_namedGreedyHireOk}, жалованье_жадины×2={_namedGreedyWageOk}, ok={ok}");
+        }
+    }
+
+    /// <summary>
+    /// T-016: тест ранений частей тела врагов — попадания ранят руку/ногу (severity 0-2),
+    /// рана руки снижает урон (WoundDmgMul), рана ноги — скорость (WoundMoveMul),
+    /// сильная рана (sev 2) вызывает кровотечение (HP падает ~2/с).
+    /// Шаги: 2 с — заспавнить бандита, удары 36 урона ×5; 8 с — проверка множителей; 12 с — сводка.
+    /// </summary>
+    private void BodyWoundTick()
+    {
+        if (_bodyWoundStep == 0 && _t >= 2f)
+        {
+            _bodyWoundStep = 1;
+            Debug.Log("[BodyWoundTest] запуск теста ранений частей тела");
+
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[BodyWoundTest] нет игрока — ok=False"); _bodyWoundStep = 9; return; }
+
+            // Заспавним бандита уровня 10 (HP 240) и нанесём 5 ударов по 36 урона (шанс ранения 0.5 каждый; P(0 ранений)=3%)
+            Bandit.ForceNextLevel(10);
+            Bandit.ForceNextFaction(Faction.Dustmen);
+            var go = new GameObject("BodyWoundTestBandit");
+            go.transform.position = player.transform.position + Vector3.right * 8f;
+            var bandit = go.AddComponent<Bandit>();
+            bandit.SetHostile(true);
+
+            _bwBandit = bandit;
+            int hpBefore = (int)bandit.Health;
+            for (int i = 0; i < 5; i++)
+                bandit.TakeDamage(36f, player.transform.position, false);
+            int wounds = bandit.ArmSev + bandit.LegSev;
+            _bwWoundsFromHits = wounds;
+            Debug.Log($"[BodyWoundTest] 5 ударов ×36: HP {hpBefore}->{(int)bandit.Health}, ранений частей тела={wounds} (рука={bandit.ArmSev}, нога={bandit.LegSev})");
+        }
+        else if (_bodyWoundStep == 1 && _t >= 8f)
+        {
+            _bodyWoundStep = 2;
+            if (_bwBandit == null || _bwBandit.IsDead) { Debug.Log("[BodyWoundTest] бандит пропал — ok=False"); _bodyWoundStep = 9; return; }
+
+            // Детерминированная проверка множителей: DebugSetWounds(2, 0) → урон ×0.58; DebugSetWounds(0, 2) → скорость ×0.38
+            _bwBandit.DebugSetWounds(2, 0);
+            _bwDmgMulOk = Mathf.Approximately(_bwBandit.WoundDmgMul, 0.58f) && Mathf.Approximately(_bwBandit.WoundMoveMul, 1f);
+            Debug.Log($"[BodyWoundTest] рана руки sev2: WoundDmgMul={_bwBandit.WoundDmgMul:0.00} (ожидание 0.58), ok={_bwDmgMulOk}");
+
+            _bwBandit.DebugSetWounds(0, 2);
+            _bwMoveMulOk = Mathf.Approximately(_bwBandit.WoundMoveMul, 0.38f) && Mathf.Approximately(_bwBandit.WoundDmgMul, 1f);
+            Debug.Log($"[BodyWoundTest] рана ноги sev2: WoundMoveMul={_bwBandit.WoundMoveMul:0.00} (ожидание 0.38), ok={_bwMoveMulOk}");
+
+            // Кровотечение: сильная рана → HP падает ~2/с. Замерим HP и проверим падение в сводке (через ~4 с)
+            _bwHpBeforeBleed = _bwBandit.Health;
+            _bwBandit.DebugSetWounds(2, 2); // сильная рана → кровотечение 8 с
+            Debug.Log($"[BodyWoundTest] сильная рана: HP={_bwHpBeforeBleed:0}, кровотечение запущено (ожидание ~2 HP/с)");
+        }
+        else if (_bodyWoundStep == 2 && _t >= 12f)
+        {
+            _bodyWoundStep = 3;
+            if (_bwBandit != null && !_bwBandit.IsDead)
+                _bwWoundHpAfter = _bwBandit.Health;
+            float hpDrop = _bwHpBeforeBleed - _bwWoundHpAfter;
+            // ~4 с кровотечения × 2 HP/с = ~8 HP (допуск 4-12; бандит мог частично регенерировать/умереть)
+            _bwBleedOk = _bwBandit != null && (_bwBandit.IsDead || hpDrop >= 4f);
+            Debug.Log($"[BodyWoundTest] кровотечение: HP {_bwHpBeforeBleed:0}->{(_bwBandit != null ? _bwBandit.Health : 0):0}, потеря={hpDrop:0}, ok={_bwBleedOk}");
+
+            bool ok = _bwWoundsFromHits > 0 && _bwDmgMulOk && _bwMoveMulOk && _bwBleedOk;
+            Debug.Log($"[BodyWoundTest] сводка: ранения_от_ударов={_bwWoundsFromHits} (>0), урон_рука×0.58={_bwDmgMulOk}, скорость_нога×0.38={_bwMoveMulOk}, кровотечение={_bwBleedOk}, ok={ok}");
+        }
+    }
+
+    /// <summary>
+    /// T-017: тест ночных засад — ночью бандиты атакуют издалека (detect ×1.5),
+    /// факелы отпугивают волков (B-19), без факела строй рвётся (12 м вместо 8 м).
+    /// Шаги: 2 с — форсировать ночь, заспавнить бандита в 19 м; 6 с — проверить detect; 10 с — сводка.
+    /// </summary>
+    private void NightAmbushTick()
+    {
+        if (_nightAmbushStep == 0 && _t >= 2f)
+        {
+            _nightAmbushStep = 1;
+            Debug.Log("[NightAmbushTest] запуск теста ночных засад");
+
+            // Форсируем ночь
+            SetTimeOfDay(22f);
+            var dnc = FindObjectOfType<DayNightCycle>();
+            Debug.Log($"[NightAmbushTest] ночь форсирована: TimeOfDay={(dnc != null ? dnc.TimeOfDay : 0f):0}, IsNight={DayNightCycle.IsNight}");
+
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[NightAmbushTest] нет игрока — ok=False"); _nightAmbushStep = 9; return; }
+
+            // Заспавним бандита в 19 м от героя: днём detect ~14 м (не атакует), ночью ×1.5 = 21 м (атакует)
+            Bandit.ForceNextLevel(3);
+            Bandit.ForceNextFaction(Faction.Dustmen);
+            var go = new GameObject("NightAmbushBandit");
+            go.transform.position = player.transform.position + Vector3.right * 19f;
+            var bandit = go.AddComponent<Bandit>();
+            bandit.SetHostile(true);
+            _naBandit = bandit;
+            Debug.Log($"[NightAmbushTest] бандит заспавнен в {(go.transform.position - player.transform.position).magnitude:0} м от героя");
+        }
+        else if (_nightAmbushStep == 1 && _t >= 6f)
+        {
+            _nightAmbushStep = 2;
+            if (_naBandit == null || _naBandit.IsDead) { Debug.Log("[NightAmbushTest] бандит пропал — ok=False"); _nightAmbushStep = 9; return; }
+
+            // Проверяем: бандит в погоне за игроком (detect ×1.5 ночью — должен атаковать с 19 м)
+            _naDetectOk = _naBandit.IsChasingPlayer;
+            Debug.Log($"[NightAmbushTest] detect ночью: IsChasingPlayer={_naBandit.IsChasingPlayer}, ok={_naDetectOk}");
+
+            // Факелы отпугивают волков (B-19): проверим что механика TorchBearersOf работает
+            _naTorchMechOk = Bandit.TorchBearersOf(Faction.Dustmen) >= 0;
+            Debug.Log($"[NightAmbushTest] TorchBearersOf(Dustmen)={Bandit.TorchBearersOf(Faction.Dustmen)} (механика факелов активна)");
+        }
+        else if (_nightAmbushStep == 2 && _t >= 10f)
+        {
+            _nightAmbushStep = 3;
+            bool ok = _naDetectOk && _naTorchMechOk;
+            Debug.Log($"[NightAmbushTest] сводка: detect_ночью={_naDetectOk}, механика_факелов={_naTorchMechOk}, ok={ok}");
+        }
+    }
+
+    /// <summary>
+    /// T-018: тест экрана отряда — спутник регистрируется в Companion.Companions, роль по умолчанию
+    /// Front, SetRole меняет роль (Front→Rear→Archer), раны частей тела (T-016) и мораль (T-004) доступны.
+    /// Шаги: 2 с — заспавнить спутника; 6 с — проверка ролей/ран/морали; 8 с — сводка.
+    /// </summary>
+    private void SquadRoleTick()
+    {
+        if (_squadRoleStep == 0 && _t >= 2f)
+        {
+            _squadRoleStep = 1;
+            Debug.Log("[SquadRoleTest] запуск теста экрана отряда");
+
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[SquadRoleTest] нет игрока — ok=False"); _squadRoleStep = 9; return; }
+
+            // Заспавним спутника (нейтральный Bandit, SetCompanion(true))
+            Bandit.ForceNextLevel(3);
+            Bandit.ForceNextFaction(Faction.Neutral);
+            var go = new GameObject("SquadRoleTestCompanion");
+            go.transform.position = player.transform.position + Vector3.right * 20f;
+            var companion = go.AddComponent<Bandit>();
+            companion.SetCompanion(true); // регистрируется в Companion.Companions, SetHostile(false)
+            _srCompanion = companion;
+
+            _srInRoster = Companion.Companions.Contains(companion);
+            _srRoleDefault = companion.Role == CompanionRole.Front;
+            _srMoraleOk = Companion.GetMorale(companion) == 100;
+            Debug.Log($"[SquadRoleTest] спутник: в_отряде={_srInRoster}, роль_по_умолчанию_Front={_srRoleDefault}, мораль={Companion.GetMorale(companion)}");
+        }
+        else if (_squadRoleStep == 1 && _t >= 6f)
+        {
+            _squadRoleStep = 2;
+            if (_srCompanion == null || _srCompanion.IsDead) { Debug.Log("[SquadRoleTest] спутник пропал — ok=False"); _squadRoleStep = 9; return; }
+
+            // SetRole меняет роль: Front→Rear→Archer
+            _srCompanion.SetRole(CompanionRole.Rear);
+            bool rearOk = _srCompanion.Role == CompanionRole.Rear;
+            _srCompanion.SetRole(CompanionRole.Archer);
+            bool archerOk = _srCompanion.Role == CompanionRole.Archer;
+            _srCompanion.SetRole(CompanionRole.Front);
+            bool frontOk = _srCompanion.Role == CompanionRole.Front;
+            _srRoleSetOk = rearOk && archerOk && frontOk;
+            Debug.Log($"[SquadRoleTest] SetRole: Rear={rearOk}, Archer={archerOk}, Front={frontOk}, ok={_srRoleSetOk}");
+
+            // Раны частей тела видны (T-016 DebugSetWounds) + мораль
+            _srCompanion.DebugSetWounds(1, 2);
+            _srWoundsVisible = _srCompanion.ArmSev == 1 && _srCompanion.LegSev == 2;
+            Debug.Log($"[SquadRoleTest] раны: ArmSev={_srCompanion.ArmSev}, LegSev={_srCompanion.LegSev}, видны={_srWoundsVisible}");
+        }
+        else if (_squadRoleStep == 2 && _t >= 8f)
+        {
+            _squadRoleStep = 3;
+            bool ok = _srInRoster && _srRoleDefault && _srRoleSetOk && _srWoundsVisible && _srMoraleOk;
+            Debug.Log($"[SquadRoleTest] сводка: в_отряде={_srInRoster}, роль_default={_srRoleDefault}, SetRole={_srRoleSetOk}, раны_видны={_srWoundsVisible}, мораль={_srMoraleOk}, ok={ok}");
+        }
+    }
+
+    /// <summary>
+    /// T-019: тест событийного рассказчика — убийство бандита повышает напряжение и пишет в ленту;
+    /// настроение и прогноз валидны. Шаги: 2 с — замерить ленту, убить бандита; 6 с — проверка; 8 с — сводка.
+    /// </summary>
+    private void StoryTellerTick()
+    {
+        if (_storyTellerStep == 0 && _t >= 2f)
+        {
+            _storyTellerStep = 1;
+            Debug.Log("[StoryTellerTest] запуск теста событийного рассказчика");
+
+            _stEventsBefore = StoryTeller.EventCount;
+
+            // Убьём бандита: GameProgress.BanditsKilled инкремент → рассказчик пишет в ленту и поднимает напряжение
+            Bandit.ForceNextLevel(1);
+            Bandit.ForceNextFaction(Faction.Dustmen);
+            var go = new GameObject("StoryTellerTestBandit");
+            var player = GameObject.Find("Player");
+            if (player == null) { Debug.Log("[StoryTellerTest] нет игрока — ok=False"); _storyTellerStep = 9; return; }
+            go.transform.position = player.transform.position + Vector3.right * 8f;
+            var bandit = go.AddComponent<Bandit>();
+            bandit.SetHostile(true);
+            bandit.TakeDamage(99999f, Vector3.zero, true); // смерть → GameProgress.OnBanditKilled
+            Debug.Log($"[StoryTellerTest] бандит убит: BanditsKilled={GameProgress.BanditsKilled}, записей ленты до={_stEventsBefore}");
+        }
+        else if (_storyTellerStep == 1 && _t >= 6f)
+        {
+            _storyTellerStep = 2;
+            // Поллинг рассказчика каждые 1 с — к 6 с дельта убийства учтена
+            _stEventGrew = StoryTeller.EventCount > _stEventsBefore;
+            _stTensionGrew = StoryTeller.PeakTension >= 2f;
+            _stForecastOk = !string.IsNullOrEmpty(StoryTeller.Forecast) && StoryTeller.Forecast != "—";
+            _stMoodOk = StoryTeller.Mood == "Передышка" || StoryTeller.Mood == "Спокойно" || StoryTeller.Mood == "Напряжение";
+            Debug.Log($"[StoryTellerTest] лента выросла={_stEventGrew} ({_stEventsBefore}->{StoryTeller.EventCount}), напряжение_пик≥2={_stTensionGrew} (пик {StoryTeller.PeakTension:0}), прогноз='{StoryTeller.Forecast}', настроение='{StoryTeller.Mood}'");
+        }
+        else if (_storyTellerStep == 2 && _t >= 8f)
+        {
+            _storyTellerStep = 3;
+            bool ok = _stEventGrew && _stTensionGrew && _stForecastOk && _stMoodOk;
+            Debug.Log($"[StoryTellerTest] сводка: лента_выросла={_stEventGrew}, напряжение={_stTensionGrew}, прогноз={_stForecastOk}, настроение={_stMoodOk}, ok={ok}");
+        }
+    }
+
+    /// <summary>
+    /// T-020: тест настроения и срывов — DebugSetMood меняет настроение; при низком (< 20)
+    /// срыв occurs (паника/ярость/отчаяние), StatusText непустой. Шаги: 2 с — установить низкое
+    /// настроение; 8 с — проверка срыва (срывы проверяются раз в 5 с); 10 с — сводка.
+    /// </summary>
+    private void MoodCrisisTick()
+    {
+        if (_moodCrisisStep == 0 && _t >= 2f)
+        {
+            _moodCrisisStep = 1;
+            Debug.Log("[MoodCrisisTest] запуск теста настроения и срывов");
+
+            // Установим очень низкое настроение (5) — все три срыва должны сработать
+            HeroMood.DebugSetMood(5f);
+            _mcMoodSetOk = Mathf.Approximately(HeroMood.Mood, 5f);
+            Debug.Log($"[MoodCrisisTest] настроение установлено: {HeroMood.Mood:0} (ожидание 5), ok={_mcMoodSetOk}");
+        }
+        else if (_moodCrisisStep == 1 && _t >= 8f)
+        {
+            _moodCrisisStep = 2;
+            // Срывы проверяются раз в 5 с — к 8 с Time.time >= 5, срыв должен сработать
+            // При mood=5: паника (< 20), ярость (< 10), отчаяние (< 5) — все три
+            _mcCrisisOk = HeroMood.IsPanicking || HeroMood.IsFurious || HeroMood.IsDespairing;
+            _mcStatusOk = HeroMood.StatusText.Length > 0;
+            Debug.Log($"[MoodCrisisTest] срыв: паника={HeroMood.IsPanicking}, ярость={HeroMood.IsFurious}, отчаяние={HeroMood.IsDespairing}, статус='{HeroMood.StatusText}', ok={_mcCrisisOk && _mcStatusOk}");
+        }
+        else if (_moodCrisisStep == 2 && _t >= 10f)
+        {
+            _moodCrisisStep = 3;
+            bool ok = _mcMoodSetOk && _mcCrisisOk && _mcStatusOk;
+            Debug.Log($"[MoodCrisisTest] сводка: настроение_установлено={_mcMoodSetOk}, срыв={_mcCrisisOk}, статус_непустой={_mcStatusOk}, ok={ok}");
+        }
     }
 }

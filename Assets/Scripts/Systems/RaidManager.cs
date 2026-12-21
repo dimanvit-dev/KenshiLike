@@ -323,6 +323,16 @@ public class RaidManager : MonoBehaviour
         _squads.Add(s);
 
         Debug.Log($"[Raid] отряд фракции {Factions.Russian(home.faction)} ({want}) выступил к ({target.x:0},{target.z:0}) — {targetName}, из лагеря ({home.center.x:0},{home.center.z:0})");
+
+        // T-002: налёт повышает дефицит ресурсов в регионе цели (железо, ткань, верёвка)
+        string[] scarceRes = { "железо", "ткань", "верёвка" };
+        foreach (var res in scarceRes)
+        {
+            float cur = Trader.GetScarcity(res);
+            Trader.SetScarcity(res, Mathf.Min(cur * 1.3f, 3f)); // растёт до ×3, затухает со временем
+        }
+        Debug.Log($"[T-002] налёт: дефицит ресурсов повышен в регионе ({target.x:0},{target.z:0})");
+
         return true;
     }
 

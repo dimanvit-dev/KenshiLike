@@ -86,6 +86,10 @@ public class CityRaidManager : MonoBehaviour
 
         Debug.Log($"[CityRaid] отряд {count} бойцов фракции {Factions.Russian(raidFaction)} выступил к городу {_raidTargetName}");
         ControlsHint.Notice($"Налёт на город {_raidTargetName}: {count} бандитов");
+
+        // T-007: союзные подкрепления при защите города — фракции с репутацией ≥ 25,
+        // враждебные налётчикам, шлют помощь герою
+        AlliedReinforcements.NotifySiege(raidFaction, player.transform.position);
     }
 
     private void LateUpdate()

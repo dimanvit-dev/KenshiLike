@@ -52,6 +52,7 @@ public class GameBootstrap : MonoBehaviour
         SpawnCamps();
         SpawnRuinsRobots();
         Cities.BuildAll(_world, _world.Seed); // города: стены, дома, рынок, стража и торговцы
+        Tournament.Initialize(); // T-003: турниры на арене в городах
         Caravan.SpawnAll(3); // караваны между городами (или лагерями, если городов нет)
         NightWatch.Ensure();  // B-5: ночные стаи волков
         BountyHunters.Ensure(); // B-23: охотники за головами (месть фракций при репутации ≤ −25)
@@ -63,6 +64,9 @@ public class GameBootstrap : MonoBehaviour
         WorldSounds.Ensure(); // B-71: звуки мира (костры, наковальни, добыча, стрелы)
         WanderingHealer.Ensure(); // B-68: странствующий лекарь (случайное событие)
         WanderingPedlar.Ensure(); // B-69: странствующий торговец-коробейник с ослом
+        Contracts.Reset();         // T-014: новая игра — контракты сброшены
+        NamedMercenaries.Reset();  // T-015: новая игра — именные наёмники сброшены
+        NamedMercenaries.Ensure(); // T-015: монитор периодического спавна у городов
         var treasureGo = new GameObject("TreasureMap"); treasureGo.AddComponent<TreasureMap>(); // B-36: карта сокровищ
 
         // Директор населения: подсеивает новые группы и стычки фракций за пределами видимости
@@ -291,6 +295,11 @@ public class GameBootstrap : MonoBehaviour
         go.AddComponent<Knockout>();  // должен быть до SwordCombat: тот кэширует ссылку
         var combat = go.AddComponent<SwordCombat>();
         go.AddComponent<AdventureStats>(); // P — статистика приключения
+        go.AddComponent<FactionJournal>(); // J — журнал отношений фракций (T-009)
+        go.AddComponent<SquadScreen>();   // O — экран отряда: роли и статы спутников (T-018)
+        go.AddComponent<StoryTeller>();  // I — лента событий рассказчика: напряжение и прогнозы (T-019)
+        go.AddComponent<HeroMoodDriver>(); // T-020: драйвер настроения и срывов
+        go.AddComponent<ContractsDriver>(); // L — доска контрактов (T-014)
         go.AddComponent<Healing>();   // H — перевязка бинтом (и обработка ран)
         go.AddComponent<Hunger>();    // B — еда, сытость и истощение
         Wounds.Clear();               // новая игра: герой без ран

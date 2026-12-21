@@ -226,7 +226,7 @@ public class ControlsHint : MonoBehaviour
                 hpStyle.normal.textColor = hpColor;
                 string auto = AutoPilot.Active ? $"   |   АВТОПИЛОТ: {AutoPilot.Goal}" : "";
                 GUI.Label(new Rect(16f, 12f, 1080f, 28f),
-                    $"Здоровье: {hp}   |   Сытость: {Hunger.Value:0}   |   Волков убито: {Wolf.KillCount}   |   Уровень: {GameProgress.PlayerLevel} (опыт: {GameProgress.Xp}/{GameProgress.XpForNext})   |   Бандитов: {GameProgress.BanditsKilled}   |   Роботов: {Robot.KillCount}   |   Спутники: {Companion.AliveCount}/2{auto}", hpStyle);
+                    $"Здоровье: {hp}   |   Сытость: {Hunger.Value:0}   |   Настроение: {HeroMood.Mood:0}   |   Волков убито: {Wolf.KillCount}   |   Уровень: {GameProgress.PlayerLevel} (опыт: {GameProgress.Xp}/{GameProgress.XpForNext})   |   Бандитов: {GameProgress.BanditsKilled}   |   Роботов: {Robot.KillCount}   |   Спутники: {Companion.AliveCount}/2{auto}", hpStyle);
 
                 // Полоска здоровья под строкой: цифры хороши, но глазами быстрее по бару
                 float ratio = combat != null ? Mathf.Clamp01(combat.Health / Mathf.Max(1f, combat.MaxHealth)) : 0f;
@@ -252,6 +252,16 @@ public class ControlsHint : MonoBehaviour
                 GUI.DrawTexture(new Rect(406f, 46f, 176f * GameProgress.XpProgress, 6f), Texture2D.whiteTexture);
                 GUI.color = Color.white;
 
+                // T-020: полоска настроения правее опыта (зелёная → жёлтая → красная)
+                float mood = Mathf.Clamp01(HeroMood.Mood / 100f);
+                GUI.color = new Color(0.08f, 0.08f, 0.09f, 0.75f);
+                GUI.DrawTexture(new Rect(596f, 44f, 124f, 10f), Texture2D.whiteTexture);
+                GUI.color = mood > 0.55f ? new Color(0.4f, 0.85f, 0.4f)
+                          : mood > 0.25f ? new Color(0.9f, 0.75f, 0.3f)
+                          : new Color(0.9f, 0.3f, 0.25f);
+                GUI.DrawTexture(new Rect(598f, 46f, 120f * mood, 6f), Texture2D.whiteTexture);
+                GUI.color = Color.white;
+
                 // Раны: перебитая конечность висит строкой под полосками, пока не заживёт
                 string wounds = Wounds.StatusText;
                 if (wounds.Length > 0)
@@ -261,6 +271,15 @@ public class ControlsHint : MonoBehaviour
                         ? new Color(0.95f, 0.45f, 0.35f)
                         : new Color(0.95f, 0.78f, 0.35f);
                     GUI.Label(new Rect(16f, 58f, 900f, 22f), wounds, woundStyle);
+                }
+
+                // T-020: срывы настроения (паника/ярость/отчаяние) — строка под ранами
+                string moodStatus = HeroMood.StatusText;
+                if (moodStatus.Length > 0)
+                {
+                    var moodStyle = new GUIStyle(_labelStyle) { alignment = TextAnchor.UpperLeft, fontSize = 14, fontStyle = FontStyle.Bold };
+                    moodStyle.normal.textColor = new Color(0.95f, 0.35f, 0.3f);
+                    GUI.Label(new Rect(16f, 74f, 900f, 22f), moodStatus, moodStyle);
                 }
 
                 // Метка с большой карты: куда идти и сколько осталось
@@ -340,6 +359,8 @@ public class ControlsHint : MonoBehaviour
         { "R / T", "следующее оружие / броня" },
         { "F", "торговля рядом с торговцем" },
         { "J", "журнал квестов" },
+        { "O", "экран отряда: роли спутников, статы, раны (T-018)" },
+        { "I", "лента событий рассказчика: напряжение и прогнозы (T-019)" },
         { "E", "разговор с NPC: взять или сдать поручение" },
         { "F2", "редактор квестов и диалогов" },
         { "F5 / F9", "сохранить / загрузить" },
