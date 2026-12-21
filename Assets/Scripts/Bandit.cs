@@ -103,7 +103,8 @@ public class Bandit : MonoBehaviour
     // T-015: именные наёмники с чертами характера — уникальные бойцы с прозвищем, чертой и своей ценой.
     // Храбрец: HP×1.2, не убегает и не паникует. Жадина: дороже найм, но с шансом добыть доп. золото при убийстве.
     // Снайпер: ×1.3 урона на дистанции. Цена найма индивидуальна (NamedPrice) и учитывается при найме по G.
-    public enum NamedTrait { None, Brave, Greedy, Sniper }
+    // T-062: черты есть у всех спутников; добавлены Осторожный (HP×1.15) и Жестокий (×1.15 урона).
+    public enum NamedTrait { None, Brave, Greedy, Sniper, Cautious, Cruel }
     private NamedTrait _namedTrait = NamedTrait.None;
     private string _namedTitle = "";   // прозвище/имя именного наёмника
     private int _namedPrice;            // цена найма (0 — не именной наёмник)
@@ -126,8 +127,17 @@ public class Bandit : MonoBehaviour
             case NamedTrait.Brave: return "храбрец";
             case NamedTrait.Greedy: return "жадина";
             case NamedTrait.Sniper: return "снайпер";
+            case NamedTrait.Cautious: return "осторожный";
+            case NamedTrait.Cruel: return "жестокий";
             default: return "";
         }
+    }
+
+    /// <summary>T-062: случайная черта характера для спутника без черты (вызывается из Companion.Add).</summary>
+    public void AssignRandomTrait()
+    {
+        if (_namedTrait != NamedTrait.None) return;
+        _namedTrait = (NamedTrait)Random.Range(1, 6); // 1..5: Brave..Cruel
     }
 
     // B-31: публичный сеттер уровня (для освобождённого пленника: уровень = тир лагеря + 1)
@@ -323,6 +333,7 @@ public class Bandit : MonoBehaviour
         float hpMul = _isChieftain ? 1.6f : (_isBoss ? 1.5f : 1f);
         if (_isShieldbearer) hpMul *= 1.3f; // T-010: щитоносец живуче
         if (_namedTrait == NamedTrait.Brave) hpMul *= 1.2f; // T-015: храбрец живуче
+        if (_namedTrait == NamedTrait.Cautious) hpMul *= 1.15f; // T-062: осторожный воюет бережливо
         if (_demoralized) hpMul *= DemoralizedMul;
         _healthMax = (40f + 20f * Level) * hpMul;
 
@@ -1491,7 +1502,7 @@ public class Bandit : MonoBehaviour
     private float PowerMul => _weaponMul * (_demoralized ? DemoralizedMul : 1f) * RoleDamageMul * TraitDamageMul * WoundDmgMul * Morale.PanicDamageMul(_faction);
 
     /// <summary>T-015: множитель урона черты: снайпер ×1.3 (меткий выстрел с дистанции), прочие 1.</summary>
-    private float TraitDamageMul => _namedTrait == NamedTrait.Sniper ? 1.3f : 1f;
+    private float TraitDamageMul => _namedTrait == NamedTrait.Sniper ? 1.3f : (_namedTrait == NamedTrait.Cruel ? 1.15f : 1f); // T-015/T-062: снайпер ×1.3, жестокий ×1.15
 
     /// <summary>T-010: множитель урона роли: двуручник 1.4, щитоносец 0.8, прочие 1.</summary>
     private float RoleDamageMul => _isTwoHander ? 1.4f : (_isShieldbearer ? 0.8f : 1f);

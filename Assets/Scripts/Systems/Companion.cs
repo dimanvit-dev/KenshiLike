@@ -102,6 +102,7 @@ public static class Companion
     {
         if (_companions.Count >= 2) return;
         if (companion == null || companion.IsDead) return;
+        companion.AssignRandomTrait(); // T-062: черта характера у каждого спутника
         _companions.Add(companion);
         _morale[companion] = 100; // T-004: мораль нового спутника
         EnsurePayMonitor();        // T-004: монитор жалованья
