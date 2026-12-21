@@ -288,6 +288,7 @@ public class GameBootstrap : MonoBehaviour
         go.AddComponent<WildCampDriver>(); // T-055: привалы в дикой местности
         go.AddComponent<FogOfWarDriver>(); // T-057: туман войны
         go.AddComponent<FactionMembershipDriver>(); // T-059: членство во фракции
+        go.AddComponent<SquadSupplyDriver>(); // T-061: снабжение отряда
         go.AddComponent<ContractsDriver>(); // L — доска контрактов (T-014)
         go.AddComponent<Healing>();   // H — перевязка бинтом (и обработка ран)
         go.AddComponent<Hunger>();    // B — еда, сытость и истощение
@@ -324,6 +325,7 @@ public class GameBootstrap : MonoBehaviour
         FogOfWar.ResetForNewGame();               // T-057: сброс тумана войны
         FactionMembership.ResetForNewGame();       // T-059: сброс членства
         Crafting.CraftCount = 0;                   // T-059: сброс счётчика крафта
+        SquadSupply.ResetForNewGame();             // T-061: сброс снабжения
         Wounds.EnsureTicker(gameObject);
         go.AddComponent<AutoPilot>(); // Y — автопилот-прокачка
         go.AddComponent<Ambience>();  // ветер, дрон и тревога рядом с врагом
