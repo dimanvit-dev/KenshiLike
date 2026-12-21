@@ -26,6 +26,7 @@ public class GameBootstrap : MonoBehaviour
         Equipment.EnsureDefaults();
         Stats.ResetForNewGame();
         GameProgress.ResetForNewGame(); // M30: классический опыт — сброс уровня/очков
+        RegionHistory.GenerateForNewGame(); // T-028: процедурная история региона
 
         SetupLighting();
 
@@ -274,6 +275,7 @@ public class GameBootstrap : MonoBehaviour
         CaravanVisitor.ResetForNewGame();
         Beggars.ResetForNewGame();
         WorldEventFeed.ResetForNewGame();
+        RegionHistory.ResetForNewGame(); // T-028: сброс легенд региона
         Wounds.EnsureTicker(gameObject);
         go.AddComponent<AutoPilot>(); // Y — автопилот-прокачка
         go.AddComponent<Ambience>();  // ветер, дрон и тревога рядом с врагом
