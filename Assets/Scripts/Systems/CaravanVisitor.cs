@@ -62,6 +62,7 @@ public static class CaravanVisitor
         trader.SetMobile();
         trader.Init(Trader.TraderType.General, Faction.Neutral);
         trader.AddVisitorRareItem(); // редкий товар визита (T-022)
+        if (Random.value < 0.30f) trader.MakeArtisan(); // T-034: 30% — мастер-ремесленник
 
         // 2 нейтральных охранника с разбросом
         for (int i = 0; i < 2; i++)
