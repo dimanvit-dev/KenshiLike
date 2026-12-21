@@ -277,6 +277,7 @@ public class GameBootstrap : MonoBehaviour
         go.AddComponent<StalkerCampsDriver>(); // T-040: стоянки сталкеров
         go.AddComponent<NightMutantsDriver>(); // T-041: ночные мутанты
         go.AddComponent<HazardZonesDriver>(); // T-042: вредные участки
+        go.AddComponent<ExpeditionDriver>(); // T-044: экспедиции
         go.AddComponent<ContractsDriver>(); // L — доска контрактов (T-014)
         go.AddComponent<Healing>();   // H — перевязка бинтом (и обработка ран)
         go.AddComponent<Hunger>();    // B — еда, сытость и истощение
@@ -300,6 +301,7 @@ public class GameBootstrap : MonoBehaviour
         StalkerCamps.ResetForNewGame();      // T-040: сброс стоянок
         NightMutants.ResetForNewGame();      // T-041: сброс ночных мутантов
         HazardZones.ResetForNewGame();        // T-042: сброс вредных зон
+        Expedition.ResetForNewGame();         // T-044: сброс экспедиций
         Wounds.EnsureTicker(gameObject);
         go.AddComponent<AutoPilot>(); // Y — автопилот-прокачка
         go.AddComponent<Ambience>();  // ветер, дрон и тревога рядом с врагом
