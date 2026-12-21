@@ -102,6 +102,22 @@ public static class AnomalyZones
 
     /// <summary>Сброс при новой игре.</summary>
     public static void ResetForNewGame() => _zones.Clear();
+
+    /// <summary>T-039: перемешать зоны после выброса (новые случайные позиции).</summary>
+    public static void ShuffleZones()
+    {
+        foreach (var zone in _zones)
+        {
+            float angle = Random.Range(0f, Mathf.PI * 2f);
+            float dist = Random.Range(200f, 600f);
+            Vector2 flat = new Vector2(Mathf.Cos(angle) * dist, Mathf.Sin(angle) * dist);
+
+            var wg = WorldGenerator.Instance;
+            float y = wg != null ? wg.GetHeight(flat.x, flat.y) : 0f;
+            zone.Center = new Vector3(flat.x, y, flat.y);
+        }
+        Debug.Log($"[AnomalyZones] зоны перемешаны после выброса: {_zones.Count}");
+    }
 }
 
 /// <summary>Драйвер аномальных зон.</summary>
