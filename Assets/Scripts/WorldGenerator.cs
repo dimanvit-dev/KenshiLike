@@ -499,6 +499,13 @@ public class WorldGenerator : MonoBehaviour
             {
                 var ruinSpots = RuinsScatter.AppendTo(batch, this, cx, cz, rng, chunkSize, ruinChance);
                 RuinLoot.Instance.RegisterSpots(cx, cz, ruinSpots);
+
+                // T-031: многоуровневые подземелья — спавним в руинах (шанс 30%)
+                if (biome == Biome.Ruins && RR(rng, 0.0, 1.0) < 0.30 && ruinSpots.Count > 0)
+                {
+                    var spot = ruinSpots[rng.Next(0, ruinSpots.Count)];
+                    Underground.SpawnDungeon(spot);
+                }
             }
         }
 
