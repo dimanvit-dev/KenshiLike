@@ -127,6 +127,9 @@ public class SpawnDirector : MonoBehaviour
 
     private void SpawnWolfPack(Vector3 center, int count)
     {
+        // T-024: фауна по биомам — в скалах/каньонах волки реже
+        if (!BiomeFauna.ShouldSpawnWolvesHere(center)) return;
+
         for (int i = 0; i < count; i++)
         {
             Vector3 pos = Jitter(center, 5f);
