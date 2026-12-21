@@ -263,6 +263,7 @@ public class GameBootstrap : MonoBehaviour
         go.AddComponent<TemperatureDriver>(); // T-021: драйвер температуры и простуды
         go.AddComponent<CaravanVisitorDriver>(); // T-022: визиты караванов на стоянку
         go.AddComponent<BeggarsDriver>(); // T-023: просители и беженцы
+        go.AddComponent<WorldEventFeedUI>(); // T-027: лента мировых событий (U)
         go.AddComponent<ContractsDriver>(); // L — доска контрактов (T-014)
         go.AddComponent<Healing>();   // H — перевязка бинтом (и обработка ран)
         go.AddComponent<Hunger>();    // B — еда, сытость и истощение
@@ -272,6 +273,7 @@ public class GameBootstrap : MonoBehaviour
         Temperature.ResetForNewGame();
         CaravanVisitor.ResetForNewGame();
         Beggars.ResetForNewGame();
+        WorldEventFeed.ResetForNewGame();
         Wounds.EnsureTicker(gameObject);
         go.AddComponent<AutoPilot>(); // Y — автопилот-прокачка
         go.AddComponent<Ambience>();  // ветер, дрон и тревога рядом с врагом
