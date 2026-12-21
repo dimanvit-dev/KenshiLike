@@ -136,6 +136,21 @@ public static class Crafting
             Ingredients = new[] { new Ingredient("железо", 12), new Ingredient("ткань", 5), new Ingredient("шкура волка", 3) },
             Kind = ResultKind.Armor, ResultId = "plate"
         },
+        // T-025: переработка ресурсов на стоянке
+        new Recipe
+        {
+            Id = "tanned_leather", Name = "Кожа (материал)", Description = "Выделанная шкура: материал для дорогой брони.",
+            MinLevel = 1, Station = CraftingStationKind.Workbench,
+            Ingredients = new[] { new Ingredient("шкура волка", 3) },
+            Kind = ResultKind.Item, ResultId = "кожа", ResultCount = 1
+        },
+        new Recipe
+        {
+            Id = "iron_plate", Name = "Железная пластина (материал)", Description = "Сплющенное железо: основа для тяжёлой брони.",
+            MinLevel = 3,
+            Ingredients = new[] { new Ingredient("железо", 2) },
+            Kind = ResultKind.Item, ResultId = "железная пластина", ResultCount = 1
+        },
     };
 
     /// <summary>Имя результата для интерфейса и уведомлений.</summary>
