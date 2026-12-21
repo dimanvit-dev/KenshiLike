@@ -268,6 +268,7 @@ public class GameBootstrap : MonoBehaviour
         go.AddComponent<ArtifactsDriver>(); // T-029: именные артефакты и реликвии
         go.AddComponent<RuinsBooksDriver>(); // T-030: книги и летописи в руинах
         go.AddComponent<FactionVengeanceDriver>(); // T-032: отряды мстителей фракций
+        go.AddComponent<BiomeAnomaliesDriver>(); // T-033: редкие малые биомы-аномалии
         go.AddComponent<ContractsDriver>(); // L — доска контрактов (T-014)
         go.AddComponent<Healing>();   // H — перевязка бинтом (и обработка ран)
         go.AddComponent<Hunger>();    // B — еда, сытость и истощение
@@ -282,6 +283,7 @@ public class GameBootstrap : MonoBehaviour
         Artifacts.ResetForNewGame();     // T-029: сброс артефактов
         RuinsBooks.ResetForNewGame();    // T-030: сброс книг
         FactionVengeance.ResetForNewGame(); // T-032: сброс мстителей
+        BiomeAnomalies.ResetForNewGame();   // T-033: сброс аномалий
         Wounds.EnsureTicker(gameObject);
         go.AddComponent<AutoPilot>(); // Y — автопилот-прокачка
         go.AddComponent<Ambience>();  // ветер, дрон и тревога рядом с врагом
