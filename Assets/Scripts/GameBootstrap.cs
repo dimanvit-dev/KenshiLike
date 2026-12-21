@@ -285,6 +285,7 @@ public class GameBootstrap : MonoBehaviour
         go.AddComponent<SurvivorsDriver>(); // T-052: выжившие соседи
         go.AddComponent<JourneyDriver>(); // T-053: дорога как испытание
         go.AddComponent<DampnessDriver>(); // T-054: сырость
+        go.AddComponent<WildCampDriver>(); // T-055: привалы в дикой местности
         go.AddComponent<ContractsDriver>(); // L — доска контрактов (T-014)
         go.AddComponent<Healing>();   // H — перевязка бинтом (и обработка ран)
         go.AddComponent<Hunger>();    // B — еда, сытость и истощение
@@ -317,6 +318,7 @@ public class GameBootstrap : MonoBehaviour
         Survivors.ResetForNewGame();            // T-052: сброс выживших
         Journey.ResetForNewGame();               // T-053: сброс путешествий
         Dampness.ResetForNewGame();              // T-054: сброс сырости
+        WildCamp.ResetForNewGame();               // T-055: сброс привалов
         Wounds.EnsureTicker(gameObject);
         go.AddComponent<AutoPilot>(); // Y — автопилот-прокачка
         go.AddComponent<Ambience>();  // ветер, дрон и тревога рядом с врагом
