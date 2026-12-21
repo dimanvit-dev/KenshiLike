@@ -280,6 +280,7 @@ public class GameBootstrap : MonoBehaviour
         go.AddComponent<ExpeditionDriver>(); // T-044: экспедиции
         go.AddComponent<NoiseSystemDriver>(); // T-045: шум и привлекательность
         go.AddComponent<InfectionsDriver>(); // T-047: инфекции
+        go.AddComponent<ContainerLootDriver>(); // T-048: обыск контейнеров
         go.AddComponent<ContractsDriver>(); // L — доска контрактов (T-014)
         go.AddComponent<Healing>();   // H — перевязка бинтом (и обработка ран)
         go.AddComponent<Hunger>();    // B — еда, сытость и истощение
@@ -306,6 +307,7 @@ public class GameBootstrap : MonoBehaviour
         Expedition.ResetForNewGame();         // T-044: сброс экспедиций
         NoiseSystem.ResetForNewGame();        // T-045: сброс шума
         Infections.ResetForNewGame();         // T-047: сброс инфекций
+        ContainerLoot.ResetForNewGame();      // T-048: сброс контейнеров
         Wounds.EnsureTicker(gameObject);
         go.AddComponent<AutoPilot>(); // Y — автопилот-прокачка
         go.AddComponent<Ambience>();  // ветер, дрон и тревога рядом с врагом
