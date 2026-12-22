@@ -466,6 +466,11 @@ public class GameBootstrap : MonoBehaviour
         Radio.ResetForNewGame();                   // T-153: сброс радио
         ClothingRepair.ResetForNewGame();          // T-154: сброс одежды
         RaiderRaid.ResetForNewGame();             // T-155: сброс набегов
+        Stamina.ResetForNewGame();                 // T-156: сброс выносливости
+        Compass.ResetForNewGame();                  // T-157: сброс компаса
+        Courier.ResetForNewGame();                  // T-158: сброс курьера
+        Experiments.ResetForNewGame();              // T-159: сброс экспериментов
+        RuinsPuzzles.ResetForNewGame();            // T-160: сброс руин
         PredatorTracks.ResetForNewGame();           // T-096: сброс следов хищников
         FallInjuries.ResetForNewGame();             // T-097: сброс травм
         ImprovisedShelter.ResetForNewGame();        // T-098: сброс убежищ
