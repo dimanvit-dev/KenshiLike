@@ -294,6 +294,7 @@ public class GameBootstrap : MonoBehaviour
         go.AddComponent<IntelDriver>(); // T-065: разведка и слухи
         go.AddComponent<RoadblocksDriver>(); // T-067: патрули и блокпосты
         go.AddComponent<VerticalLocationsDriver>(); // T-070: вертикальные локации
+        go.AddComponent<SkillTrainersDriver>(); // T-072: учителя навыков
         go.AddComponent<ContractsDriver>(); // L — доска контрактов (T-014)
         go.AddComponent<Healing>();   // H — перевязка бинтом (и обработка ран)
         go.AddComponent<Hunger>();    // B — еда, сытость и истощение
@@ -338,6 +339,8 @@ public class GameBootstrap : MonoBehaviour
         Roadblocks.ResetForNewGame();                // T-067: сброс блокпостов
         VerticalLocations.ResetForNewGame();          // T-070: сброс вертикальных локаций
         VerticalLocations.GenerateForNewGame();       // T-070: генерация вертикальных локаций
+        SkillTrainers.ResetForNewGame();              // T-072: сброс учителей
+        SkillTrainers.GenerateForNewGame();           // T-072: генерация учителей
         Wounds.EnsureTicker(gameObject);
         go.AddComponent<AutoPilot>(); // Y — автопилот-прокачка
         go.AddComponent<Ambience>();  // ветер, дрон и тревога рядом с врагом
