@@ -481,6 +481,11 @@ public class GameBootstrap : MonoBehaviour
         Factory.ResetForNewGame();                  // T-168: сброс факторий
         NightGates.ResetForNewGame();               // T-169: сброс ворот
         CompanionQuests.ResetForNewGame();          // T-170: сброс квестов
+        ReputationBonus.ResetForNewGame();          // T-171: сброс репутации
+        Shrines.ResetForNewGame();                  // T-172: сброс святилищ
+        BowCrafting.ResetForNewGame();              // T-173: сброс луков
+        Gangs.ResetForNewGame();                    // T-174: сброс банд
+        CityProjects.ResetForNewGame();             // T-175: сброс проектов
         PredatorTracks.ResetForNewGame();           // T-096: сброс следов хищников
         FallInjuries.ResetForNewGame();             // T-097: сброс травм
         ImprovisedShelter.ResetForNewGame();        // T-098: сброс убежищ
