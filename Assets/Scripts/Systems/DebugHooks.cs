@@ -7850,10 +7850,11 @@ public class DebugHooks : MonoBehaviour
             Debug.Log("[MarksTest] запуск теста ручных меток");
 
             MapMarks.PlaceMark();
-            MapMarks.PlaceMark();
+            MapMarks.PlaceMark("ресурс");
+            MapMarks.PlaceMark("опасность");
 
-            _mmMarkOk = MapMarks.Count >= 2;
-            Debug.Log($"[MarksTest] меток={MapMarks.Count}, ok={_mmMarkOk}");
+            _mmMarkOk = MapMarks.Count >= 3 && MapMarks.CountOfLabel("ресурс") >= 1 && MapMarks.CountOfLabel("опасность") >= 1;
+            Debug.Log($"[MarksTest] меток={MapMarks.Count}, ресурс={MapMarks.CountOfLabel("ресурс")}, опасность={MapMarks.CountOfLabel("опасность")}, ok={_mmMarkOk}");
         }
         else if (_marksStep == 1 && _t >= 4f)
         {
