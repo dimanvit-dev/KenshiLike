@@ -1060,3 +1060,16 @@ KillRegistry, чанкенный WorldGenerator, изменения Bandit/Wolf/
 **B-159 (T-095)**: Ручные метки — ``Systems/MapMarks.cs``: клавиша M. Тест ``-markstest`` ok ×2; selftests 15/15.
 
 Батч C18 закрыт, все 5 задач DONE, тесты ×2 ok, документация обновлена.
+## B-160..B-164: Батч C19 (T-096..T-100)
+
+**B-160 (T-096)**: Следы хищников — ``Systems/PredatorTracks.cs``: следы/вой/отпугивание. Тест ``-predatortest`` ok ×2. Грабли: ``Torch.HasTorch`` не существует → упрощено до костра.
+
+**B-161 (T-097)**: Травмы — ``Systems/FallInjuries.cs``: NoteFall/NoteFrost/NoteHealed. Тест ``-falltest`` ok ×2.
+
+**B-162 (T-098)**: Убежище — ``Systems/ImprovisedShelter.cs``: BuildShelter. Тест ``-sheltertest`` ok ×2. Грабли: CJK-артефакты «简易» в комментариях → заменено.
+
+**B-163 (T-099)**: Сигнальный дым — ``Systems/SignalSmoke.cs``: SendSignal (клавиша G). Тест ``-signaltest`` ok ×2.
+
+**B-164 (T-100)**: Метки на карте — расширение ``MapMarks``: Label + CountOfLabel. Тест ``-markstest`` ok ×2; selftests 15/15.
+
+Батч C19 закрыт, все 5 задач DONE, тесты ×2 ok. Линейка C (C10–C19) полностью завершена: 50 задач, 10 батчей.

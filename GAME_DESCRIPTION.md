@@ -324,3 +324,16 @@ WASD — движение; Shift — бег; Space — прыжок; зажат�
 **Туман войны и ручные ориентиры (T-095)**: ``Systems/MapMarks.cs`` — ручные метки (клавиша M), PlaceMark/ClearAll. Тест ``-markstest`` ok=True ×2; selftests 15/15.
 
 Все 5 задач батча C18 закрыты, тесты ×2 ok, регрессии чисты.
+## Батч C19 (T-096..T-100) — финальный батч линейки C
+
+**Следы и повадки хищников (T-096)**: ``Systems/PredatorTracks.cs`` — следы (при хищнике ≤50 м), вой (раз в 30–60 с), отпугивание огнём (костёр ≤20 м); ForceTrack для теста. Тест ``-predatortest`` ok=True ×2.
+
+**Травмы от падения и обморожения (T-097)**: ``Systems/FallInjuries.cs`` — NoteFall (PlayerController: падение >5 м → урон 1 HP/м, макс 20), NoteFrost (Temperature при тепле 0), NoteHealed (Healing.Finish: бинты лечат). Тест ``-falltest`` ok=True ×2.
+
+**Импровизированное убежище и костёр (T-098)**: ``Systems/ImprovisedShelter.cs`` — BuildShelter (ткань 2 + верёвка 1), NoteFireLit/NoteWaterBoiled. Тест ``-sheltertest`` ok=True ×2.
+
+**Сигнальный дым и спасение (T-099)**: ``Systems/SignalSmoke.cs`` — SendSignal (дым/костёр/ракета, клавиша G); каждый 3-й сигнал привлекает караван, 4-й — врагов. Тест ``-signaltest`` ok=True ×2.
+
+**Метки и заметки на карте (T-100)**: расширение ``MapMarks`` — Label (подпись метки) + CountOfLabel (фильтр по типам). Тест ``-markstest`` ok=True ×2; selftests 15/15.
+
+Все 5 задач батча C19 закрыты, тесты ×2 ok, регрессии чисты. Линейка C (C10–C19, 50 задач) полностью закрыта.

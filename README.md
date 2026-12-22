@@ -443,6 +443,16 @@ powershell -ExecutionPolicy Bypass -File Tools\make_release.ps1 -Version v0.4
   хук Inventory.Add. `FoodSpoilage`. Флаги: `-spoiltest`.
 - **Туман войны и ручные ориентиры (T-095)**: ручные метки (клавиша M).
   `MapMarks`. Флаги: `-markstest`.
+- **Следы и повадки хищников (T-096)**: следы/вой/отпугивание огнём.
+  `PredatorTracks`. Флаги: `-predatortest`.
+- **Травмы от падения и обморожения (T-097)**: NoteFall (PlayerController), NoteFrost
+  (Temperature), NoteHealed (Healing). `FallInjuries`. Флаги: `-falltest`.
+- **Импровизированное убежище и костёр (T-098)**: BuildShelter (ткань 2+верёвка 1).
+  `ImprovisedShelter`. Флаги: `-sheltertest`.
+- **Сигнальный дым и спасение (T-099)**: SendSignal (клавиша G); каждый 3-й сигнал → караван.
+  `SignalSmoke`. Флаги: `-signaltest`.
+- **Метки и заметки на карте (T-100)**: расширение MapMarks — Label + CountOfLabel фильтр.
+  Флаги: `-markstest`.
 - 5 лагерей фракций с торговцами и нейтральной охраной, респавн состава (мин. 3),
   нейтральные караваны между лагерями, ночные стаи волков; в каждом лагере у костра
   стоят наковальня и верстак (крафт под охраной бандитов).
