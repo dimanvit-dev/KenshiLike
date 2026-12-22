@@ -305,6 +305,7 @@ public class GameBootstrap : MonoBehaviour
         go.AddComponent<FoodSpoilageDriver>(); // T-094: порча продуктов
         go.AddComponent<MapMarksDriver>(); // T-095: ручные метки (клавиша M)
         go.AddComponent<PredatorTracksDriver>(); // T-096: следы хищников
+        go.AddComponent<SignalSmokeDriver>(); // T-099: сигнальный дым (клавиша G)
         go.AddComponent<ContractsDriver>(); // L — доска контрактов (T-014)
         go.AddComponent<Healing>();   // H — перевязка бинтом (и обработка ран)
         go.AddComponent<Hunger>();    // B — еда, сытость и истощение
@@ -376,6 +377,7 @@ public class GameBootstrap : MonoBehaviour
         PredatorTracks.ResetForNewGame();           // T-096: сброс следов хищников
         FallInjuries.ResetForNewGame();             // T-097: сброс травм
         ImprovisedShelter.ResetForNewGame();        // T-098: сброс убежищ
+        SignalSmoke.ResetForNewGame();              // T-099: сброс сигналов
         Wounds.EnsureTicker(gameObject);
         go.AddComponent<AutoPilot>(); // Y — автопилот-прокачка
         go.AddComponent<Ambience>();  // ветер, дрон и тревога рядом с врагом
