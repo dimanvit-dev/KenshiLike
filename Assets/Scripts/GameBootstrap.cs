@@ -413,6 +413,7 @@ public class GameBootstrap : MonoBehaviour
         BiomeClothing.ResetForNewGame();            // T-092: сброс комфорта одежды
         FoodSpoilage.ResetForNewGame();             // T-094: сброс порчи еды
         MapMarks.ResetForNewGame();                 // T-095: сброс ручных меток
+        Disarm.ResetForNewGame();                   // T-102: сброс обезоруживания
         PredatorTracks.ResetForNewGame();           // T-096: сброс следов хищников
         FallInjuries.ResetForNewGame();             // T-097: сброс травм
         ImprovisedShelter.ResetForNewGame();        // T-098: сброс убежищ

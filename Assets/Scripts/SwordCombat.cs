@@ -281,6 +281,10 @@ public class SwordCombat : MonoBehaviour
             bool backstab = Stealth.IsBackstab(transform, bandit.transform);
             if (backstab) dealt = Stealth.RegisterBackstab(dealt, bandit.transform);
 
+            // T-102: обезоруживание — сильный удар/крит могут выбить оружие
+            if (!bandit.IsDisarmed && Disarm.DisarmRoll(bandit.gameObject, gameObject, _heavy, false, crit))
+                dealt *= 0.7f; // обезоруженный бандит получает меньше урона (далее — кулаки)
+
             bool wasAlive = !bandit.IsDead;
             bandit.TakeDamage(dealt, transform.position, true);
             HitsLanded++;
