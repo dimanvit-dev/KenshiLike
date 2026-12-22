@@ -296,6 +296,7 @@ public class GameBootstrap : MonoBehaviour
         go.AddComponent<VerticalLocationsDriver>(); // T-070: вертикальные локации
         go.AddComponent<SkillTrainersDriver>(); // T-072: учителя навыков
         go.AddComponent<PoiStoriesDriver>(); // T-073: мини-истории в POI
+        go.AddComponent<SecretPassagesDriver>(); // T-075: секретные проходы
         go.AddComponent<ContractsDriver>(); // L — доска контрактов (T-014)
         go.AddComponent<Healing>();   // H — перевязка бинтом (и обработка ран)
         go.AddComponent<Hunger>();    // B — еда, сытость и истощение
@@ -344,6 +345,8 @@ public class GameBootstrap : MonoBehaviour
         SkillTrainers.GenerateForNewGame();           // T-072: генерация учителей
         PoiStories.ResetForNewGame();                 // T-073: сброс историй
         PoiStories.GenerateForNewGame();              // T-073: генерация историй
+        SecretPassages.ResetForNewGame();             // T-075: сброс секретов
+        SecretPassages.GenerateForNewGame();          // T-075: генерация секретов
         Wounds.EnsureTicker(gameObject);
         go.AddComponent<AutoPilot>(); // Y — автопилот-прокачка
         go.AddComponent<Ambience>();  // ветер, дрон и тревога рядом с врагом
