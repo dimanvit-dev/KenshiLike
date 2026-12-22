@@ -367,6 +367,7 @@ public class GameBootstrap : MonoBehaviour
         PackAnimals.ResetForNewGame();              // T-089: сброс вьючных животных
         MissingPersons.ResetForNewGame();          // T-090: сброс расследований
         HeroJournal.ResetForNewGame();              // T-091: сброс дневника героя
+        BiomeClothing.ResetForNewGame();            // T-092: сброс комфорта одежды
         Wounds.EnsureTicker(gameObject);
         go.AddComponent<AutoPilot>(); // Y — автопилот-прокачка
         go.AddComponent<Ambience>();  // ветер, дрон и тревога рядом с врагом
