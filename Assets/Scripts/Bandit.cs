@@ -41,6 +41,16 @@ public class Bandit : MonoBehaviour
     public const float DemoralizedMul = 0.8f;
     public float HealthMax => _healthMax;
 
+    /// <summary>T-102: обезоружен — дерётся кулаками (урон ×0.5) до подбора оружия.</summary>
+    public bool IsDisarmed { get; private set; }
+    /// <summary>T-102: обезоружить (вызывается из Disarm.DisarmRoll).</summary>
+    public void DisarmWeapon()
+    {
+        if (IsDisarmed || IsDead) return;
+        IsDisarmed = true;
+        Debug.Log($"[Bandit] обезоружен: ур.{Level}, ({transform.position.x:0}, {transform.position.z:0})");
+    }
+
     // Для бутстрапа: жёстко задать уровень следующему заспавненному бандиту
     // (гарантия слабых бандитов первого уровня на старте).
     private static int _forcedLevel = -1;
@@ -1482,7 +1492,11 @@ public class Bandit : MonoBehaviour
         if (_playerCombat == null && _player != null)
             _playerCombat = _player.GetComponent<SwordCombat>();
         if (_playerCombat != null)
-            _playerCombat.TakeDamage((6f + 2f * Level) * PowerMul, gameObject);
+        {
+            // T-102: обезоруженный бандит бьёт кулаками — урон ×0.5
+            float mul = IsDisarmed ? 0.5f : 1f;
+            _playerCombat.TakeDamage((6f + 2f * Level) * PowerMul * mul, gameObject);
+        }
     }
 
     /// <summary>B-8: выстрел стрелой из лука (лучник держит дистанцию 7-16 м).</summary>
