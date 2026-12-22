@@ -362,6 +362,7 @@ public class GameBootstrap : MonoBehaviour
         ChiefBoard.ResetForNewGame();                 // T-084: сброс доски слухов
         StrangerEncounters.ResetForNewGame();      // T-085: сброс встреч-незнакомцев
         Hunting.ResetForNewGame();                  // T-087: сброс охоты
+        BountyTracker.ResetForNewGame();            // T-088: сброс наград за голову
         Wounds.EnsureTicker(gameObject);
         go.AddComponent<AutoPilot>(); // Y — автопилот-прокачка
         go.AddComponent<Ambience>();  // ветер, дрон и тревога рядом с врагом

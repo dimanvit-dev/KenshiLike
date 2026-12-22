@@ -54,6 +54,7 @@ public static class Reputation
                 // B-88: убийство нейтрала — преступление: −2, уведомление (кулдаун 5 с), лог
                 int before = Get(Faction.Neutral);
                 Add(Faction.Neutral, -2);
+                BountyTracker.NoteCrime(); // T-088: растущая награда за голову
                 if (Time.time - _lastNeutralKillNotice >= 5f)
                 {
                     _lastNeutralKillNotice = Time.time;
