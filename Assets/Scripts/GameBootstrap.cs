@@ -366,6 +366,7 @@ public class GameBootstrap : MonoBehaviour
         BountyTracker.ResetForNewGame();            // T-088: сброс наград за голову
         PackAnimals.ResetForNewGame();              // T-089: сброс вьючных животных
         MissingPersons.ResetForNewGame();          // T-090: сброс расследований
+        HeroJournal.ResetForNewGame();              // T-091: сброс дневника героя
         Wounds.EnsureTicker(gameObject);
         go.AddComponent<AutoPilot>(); // Y — автопилот-прокачка
         go.AddComponent<Ambience>();  // ветер, дрон и тревога рядом с врагом
