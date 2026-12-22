@@ -18,6 +18,9 @@ public static class Inventory
         _items[item] = cur + count;
         if (notify) ControlsHint.Notice($"+{count} {item}");
 
+        // T-094: скоропортящаяся еда — запоминаем время для порчи
+        FoodSpoilage.NoteAcquired(item, count);
+
         // Квесты на сбор предметов продвигаются отсюда
         var qs = QuestSystem.Instance;
         if (qs != null) qs.NotifyItemCollected(item);
