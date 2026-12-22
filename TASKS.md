@@ -982,3 +982,16 @@ KillRegistry, чанкенный WorldGenerator, изменения Bandit/Wolf/
 **B-129 (T-064)**: Сальваж — ``Systems/Salvage.cs``: обломки дают железо; риски ловушки/тревоги. Тест ``-salvagetest`` ok ×2; selftests 15/15.
 
 Батч C12 закрыт, все 5 задач DONE, тесты ×2 ok, документация обновлена.
+## B-130..B-134: Батч C13 (T-065..T-069)
+
+**B-130 (T-065)**: Разведка — ``Systems/Intel.cs``: разведчик 2–4 мин; покупка 30 zł → направление до лагеря. Тест ``-inteltest`` ok ×2.
+
+**B-131 (T-066)**: Тактические приказы — ``CompanionOrder``; Attack ×1.2 скорость, Retreat ×0.8, Cover ×1.5 дистанция. Тест ``-tacticordertest`` ok ×2.
+
+**B-132 (T-067)**: Патрули и блокпосты — ``Systems/Roadblocks.cs``: 3–6 мин блокпост; пошлина 20 zł или прорыв/задержание. Тест ``-roadblocktest`` ok ×2.
+
+**B-133 (T-068)**: Сводка отряда — ``Systems/SquadSummary.cs``: Collect (запасы, спутники, репутация). Тест ``-summarytest`` ok ×2.
+
+**B-134 (T-069)**: Распорядок дня NPC — ``Systems/NpcSchedule.cs``: GetTargetPos (рынок/дом/костёр), IsAwake. Тест ``-scheduletest`` ok ×2; selftests 15/15.
+
+Батч C13 закрыт, все 5 задач DONE, тесты ×2 ok, документация обновлена.
