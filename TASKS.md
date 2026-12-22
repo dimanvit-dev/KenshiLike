@@ -1047,3 +1047,16 @@ KillRegistry, чанкенный WorldGenerator, изменения Bandit/Wolf/
 **B-154 (T-090)**: Расследования — ``Systems/MissingPersons.cs``: пропавший + 1–3 улики; все улики → найден. Тест ``-missingtest`` ok ×2; selftests 15/15.
 
 Батч C17 закрыт, все 5 задач DONE (T-086 исключена), тесты ×2 ok, документация обновлена.
+## B-155..B-159: Батч C18 (T-091..T-095)
+
+**B-155 (T-091)**: Дневник героя — ``Systems/HeroJournal.cs``: записи (NPC/место/рецепт/легенда). Тест ``-journaltest`` ok ×2. Грабли: ``Time`` → ``TimeAdded``.
+
+**B-156 (T-092)**: Погода и одежда — ``Systems/BiomeClothing.cs``: Comfort/StealthMultiplier; читает ``Equipment.Armor.Reduction``. Тест ``-biometest`` ok ×2. Грабли: ``Stats`` — статический класс, не компонент.
+
+**B-157 (T-093)**: Холод — расширение T-021: при тепле 0 −1 HP раз в 5 с. Тест ``-tempcoldtest`` ok ×2.
+
+**B-158 (T-094)**: Порча — ``Systems/FoodSpoilage.cs``: хлеб 5 мин, сушёное мясо 15 мин; хук Inventory.Add. Тест ``-spoiltest`` ok ×2. Грабли: ForceSpoil сортировка списка.
+
+**B-159 (T-095)**: Ручные метки — ``Systems/MapMarks.cs``: клавиша M. Тест ``-markstest`` ok ×2; selftests 15/15.
+
+Батч C18 закрыт, все 5 задач DONE, тесты ×2 ok, документация обновлена.

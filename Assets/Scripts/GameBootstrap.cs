@@ -303,6 +303,7 @@ public class GameBootstrap : MonoBehaviour
         go.AddComponent<StrangerEncountersDriver>(); // T-085: случайные встречи-незнакомцы
         go.AddComponent<MissingPersonsDriver>(); // T-090: расследования и поиски пропавших
         go.AddComponent<FoodSpoilageDriver>(); // T-094: порча продуктов
+        go.AddComponent<MapMarksDriver>(); // T-095: ручные метки (клавиша M)
         go.AddComponent<ContractsDriver>(); // L — доска контрактов (T-014)
         go.AddComponent<Healing>();   // H — перевязка бинтом (и обработка ран)
         go.AddComponent<Hunger>();    // B — еда, сытость и истощение
@@ -370,6 +371,7 @@ public class GameBootstrap : MonoBehaviour
         HeroJournal.ResetForNewGame();              // T-091: сброс дневника героя
         BiomeClothing.ResetForNewGame();            // T-092: сброс комфорта одежды
         FoodSpoilage.ResetForNewGame();             // T-094: сброс порчи еды
+        MapMarks.ResetForNewGame();                 // T-095: сброс ручных меток
         Wounds.EnsureTicker(gameObject);
         go.AddComponent<AutoPilot>(); // Y — автопилот-прокачка
         go.AddComponent<Ambience>();  // ветер, дрон и тревога рядом с врагом

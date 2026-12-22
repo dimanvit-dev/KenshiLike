@@ -311,3 +311,16 @@ WASD — движение; Shift — бег; Space — прыжок; зажат�
 **Расследования и поиски пропавших (T-090)**: ``Systems/MissingPersons.cs`` — раз в 10–20 минут дело: NPC просит найти пропавшего (имя, последняя точка 100–300 м, 1–3 улики вдоль пути); все улики собраны → найден (+40 золота, +1 репутации). Тест ``-missingtest`` ok=True ×2; selftests 15/15.
 
 Все 5 задач батча C17 закрыты (T-086 исключена), тесты ×2 ok, регрессии чисты.
+## Батч C18 (T-091..T-095)
+
+**Дневник героя (T-091)**: ``Systems/HeroJournal.cs`` — записи (NPC/место/рецепт/легенда), CountOf фильтр по типу. Тест ``-journaltest`` ok=True ×2. Грабли: поле ``Time`` в Entry затеняет ``UnityEngine.Time`` → переименовал в ``TimeAdded``.
+
+**Погода и одежда по биомам (T-092)**: ``Systems/BiomeClothing.cs`` — Comfort (защита ×0.1 → комфорт 0.5–1.0), StealthMultiplier (защита ≥0.3 → ×0.9); читает ``Equipment.Armor.Reduction`` (не ``Stats`` — он статический). Тест ``-biometest`` ok=True ×2.
+
+**Холод и потеря тепла (T-093)**: расширение T-021 ``Temperature`` — при тепле 0 обморожение бьёт по здоровью (−1 HP раз в 5 с). Тест ``-tempcoldtest`` ok=True ×2.
+
+**Голод, порча и запасы (T-094)**: ``Systems/FoodSpoilage.cs`` — порча еды (хлеб 5 мин, сушёное мясо 15 мин); хук ``Inventory.Add`` → NoteAcquired; ForceSpoil для теста. Тест ``-spoiltest`` ok=True ×2. Грабли: ForceSpoil — сортировка списка (FIFO Order мешал, стартовые записи с Time.time=0 блокировали порчу).
+
+**Туман войны и ручные ориентиры (T-095)**: ``Systems/MapMarks.cs`` — ручные метки (клавиша M), PlaceMark/ClearAll. Тест ``-markstest`` ok=True ×2; selftests 15/15.
+
+Все 5 задач батча C18 закрыты, тесты ×2 ok, регрессии чисты.
