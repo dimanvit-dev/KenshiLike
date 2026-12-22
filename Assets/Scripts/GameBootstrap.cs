@@ -299,6 +299,7 @@ public class GameBootstrap : MonoBehaviour
         go.AddComponent<SecretPassagesDriver>(); // T-075: секретные проходы
         go.AddComponent<CitySiegeDriver>(); // T-076: осада города
         go.AddComponent<NemesisDriver>(); // T-077: немезида — именные главари
+        go.AddComponent<DuelsDriver>(); // T-078: дуэли с главарями
         go.AddComponent<ContractsDriver>(); // L — доска контрактов (T-014)
         go.AddComponent<Healing>();   // H — перевязка бинтом (и обработка ран)
         go.AddComponent<Hunger>();    // B — еда, сытость и истощение
@@ -351,6 +352,7 @@ public class GameBootstrap : MonoBehaviour
         SecretPassages.GenerateForNewGame();          // T-075: генерация секретов
         CitySiege.ResetForNewGame();                  // T-076: сброс осад
         Nemesis.ResetForNewGame();                    // T-077: сброс немезид
+        Duels.ResetForNewGame();                       // T-078: сброс дуэлей
         Wounds.EnsureTicker(gameObject);
         go.AddComponent<AutoPilot>(); // Y — автопилот-прокачка
         go.AddComponent<Ambience>();  // ветер, дрон и тревога рядом с врагом
