@@ -48,6 +48,10 @@ public static class Informants
 
         _intimidations++;
         _lastInfo = BuildInfo(bandit);
+
+        // T-081: запуганный бандит может предать свой лагерь (30% шанс)
+        Betrayal.NoteIntimidation(bandit);
+
         ControlsHint.Notice($"😨 Запугивание: {_lastInfo} (фракция помнит)");
         Debug.Log($"[Informants] запугивание #{_intimidations}: {_lastInfo}");
         return true;
