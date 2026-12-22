@@ -293,6 +293,7 @@ public class GameBootstrap : MonoBehaviour
         go.AddComponent<SalvageDriver>(); // T-064: сальваж обломков
         go.AddComponent<IntelDriver>(); // T-065: разведка и слухи
         go.AddComponent<RoadblocksDriver>(); // T-067: патрули и блокпосты
+        go.AddComponent<VerticalLocationsDriver>(); // T-070: вертикальные локации
         go.AddComponent<ContractsDriver>(); // L — доска контрактов (T-014)
         go.AddComponent<Healing>();   // H — перевязка бинтом (и обработка ран)
         go.AddComponent<Hunger>();    // B — еда, сытость и истощение
@@ -335,6 +336,8 @@ public class GameBootstrap : MonoBehaviour
         Salvage.GenerateForNewGame();              // T-064: генерация обломков
         Intel.ResetForNewGame();                    // T-065: сброс разведки
         Roadblocks.ResetForNewGame();                // T-067: сброс блокпостов
+        VerticalLocations.ResetForNewGame();          // T-070: сброс вертикальных локаций
+        VerticalLocations.GenerateForNewGame();       // T-070: генерация вертикальных локаций
         Wounds.EnsureTicker(gameObject);
         go.AddComponent<AutoPilot>(); // Y — автопилот-прокачка
         go.AddComponent<Ambience>();  // ветер, дрон и тревога рядом с врагом
