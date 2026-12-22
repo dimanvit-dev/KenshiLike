@@ -450,6 +450,16 @@ public class GameBootstrap : MonoBehaviour
         Caves.ResetForNewGame();                     // T-134: сброс пещер
         Smelting.ResetForNewGame();                  // T-135: сброс плавки
         Trials.ResetForNewGame();                    // T-136: сброс судов
+        StormDamage.ResetForNewGame();               // T-137: сброс разрушений
+        Gems.ResetForNewGame();                     // T-138: сброс самоцветов
+        Mines.ResetForNewGame();                    // T-139: сброс шахт
+        Idols.ResetForNewGame();                    // T-140: сброс идолов
+        NobleHouses.ResetForNewGame();              // T-141: сброс дворянских домов
+        Barter.ResetForNewGame();                   // T-146: сброс бартера
+        MutantLairs.ResetForNewGame();             // T-147: сброс логов мутантов
+        Technician.ResetForNewGame();               // T-148: сброс техника
+        OldMaps.ResetForNewGame();                 // T-149: сброс старых карт
+        Barricades.ResetForNewGame();              // T-150: сброс баррикад
         PredatorTracks.ResetForNewGame();           // T-096: сброс следов хищников
         FallInjuries.ResetForNewGame();             // T-097: сброс травм
         ImprovisedShelter.ResetForNewGame();        // T-098: сброс убежищ
