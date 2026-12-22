@@ -300,6 +300,7 @@ public class GameBootstrap : MonoBehaviour
         go.AddComponent<CitySiegeDriver>(); // T-076: осада города
         go.AddComponent<NemesisDriver>(); // T-077: немезида — именные главари
         go.AddComponent<DuelsDriver>(); // T-078: дуэли с главарями
+        go.AddComponent<StrangerEncountersDriver>(); // T-085: случайные встречи-незнакомцы
         go.AddComponent<ContractsDriver>(); // L — доска контрактов (T-014)
         go.AddComponent<Healing>();   // H — перевязка бинтом (и обработка ран)
         go.AddComponent<Hunger>();    // B — еда, сытость и истощение
@@ -359,6 +360,7 @@ public class GameBootstrap : MonoBehaviour
         ChiefStyles.ResetForNewGame();                 // T-082: сброс стилей главарей
         AssaultArmy.ResetForNewGame();                 // T-083: сброс армии штурма
         ChiefBoard.ResetForNewGame();                 // T-084: сброс доски слухов
+        StrangerEncounters.ResetForNewGame();      // T-085: сброс встреч-незнакомцев
         Wounds.EnsureTicker(gameObject);
         go.AddComponent<AutoPilot>(); // Y — автопилот-прокачка
         go.AddComponent<Ambience>();  // ветер, дрон и тревога рядом с врагом
