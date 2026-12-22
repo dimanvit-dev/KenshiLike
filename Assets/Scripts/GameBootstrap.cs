@@ -357,6 +357,7 @@ public class GameBootstrap : MonoBehaviour
         Informants.ResetForNewGame();                  // T-080: сброс информаторов
         Betrayal.ResetForNewGame();                    // T-081: сброс предательств
         ChiefStyles.ResetForNewGame();                 // T-082: сброс стилей главарей
+        AssaultArmy.ResetForNewGame();                 // T-083: сброс армии штурма
         Wounds.EnsureTicker(gameObject);
         go.AddComponent<AutoPilot>(); // Y — автопилот-прокачка
         go.AddComponent<Ambience>();  // ветер, дрон и тревога рядом с врагом
