@@ -375,6 +375,7 @@ public class GameBootstrap : MonoBehaviour
         MapMarks.ResetForNewGame();                 // T-095: сброс ручных меток
         PredatorTracks.ResetForNewGame();           // T-096: сброс следов хищников
         FallInjuries.ResetForNewGame();             // T-097: сброс травм
+        ImprovisedShelter.ResetForNewGame();        // T-098: сброс убежищ
         Wounds.EnsureTicker(gameObject);
         go.AddComponent<AutoPilot>(); // Y — автопилот-прокачка
         go.AddComponent<Ambience>();  // ветер, дрон и тревога рядом с врагом
