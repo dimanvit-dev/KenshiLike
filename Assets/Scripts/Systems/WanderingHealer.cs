@@ -99,6 +99,7 @@ public class WanderingHealer : MonoBehaviour
         Inventory.Remove("золото", Price);
         combat.RefillHealth();
         Wounds.CureAll();
+        Infections.Cure(); // T-047: лекарь лечит инфекцию
         // T-012: лекарь лечит шрамы — 50 золота за шрам (TreatScars списывает золото сам)
         int goldBeforeScars = Inventory.Get("золото");
         int scarsTreated = Wounds.TreatScars(goldBeforeScars);

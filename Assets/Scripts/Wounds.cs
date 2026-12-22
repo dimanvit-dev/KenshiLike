@@ -119,6 +119,9 @@ public static class Wounds
 
         _lastWoundTime = Time.time;
         GameAudio.PlayAt(PlayerPos(), GameAudio.Thud, 0.5f, 0.8f);
+
+        // T-047: рана может дать инфекцию (25%)
+        Infections.TryInfect();
     }
 
     /// <summary>Перевязка лечит все раны (бинт расходуется в Healing).</summary>

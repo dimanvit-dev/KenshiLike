@@ -45,7 +45,7 @@ public class Forage : MonoBehaviour
             {
                 SpawnBushes(player.transform.position);
             }
-            _nextSpawnTime = Time.time + Random.Range(60f, 90f);
+            _nextSpawnTime = Time.time + Random.Range(60f, 90f) * Seasons.ForageMul; // T-060: зимой кустов вдвое меньше
         }
 
         // Удаление дальних кустов (> 150 м от героя)

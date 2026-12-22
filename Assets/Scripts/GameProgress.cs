@@ -57,7 +57,7 @@ public static class GameProgress
     {
         if (amount <= 0) return 0;
 
-        Xp += amount;
+        Xp += Mathf.RoundToInt(amount * FactionMembership.XpMul); // T-059: стража +10% опыта
         int levels = 0;
         while (Xp >= XpToNextLevel(PlayerLevel))
         {

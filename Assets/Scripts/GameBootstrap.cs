@@ -309,6 +309,42 @@ public class GameBootstrap : MonoBehaviour
         go.AddComponent<FactionVengeanceDriver>(); // T-032: отряды мстителей фракций
         go.AddComponent<BiomeAnomaliesDriver>(); // T-033: редкие малые биомы-аномалии
         go.AddComponent<PoiCaptureDriver>(); // T-035: смена владельцев POI
+        go.AddComponent<AnomalyZonesDriver>(); // T-036: аномальные зоны
+        go.AddComponent<StashCachesDriver>(); // T-037: тайники с записками
+        go.AddComponent<GuidesDriver>(); // T-038: проводники
+        go.AddComponent<EmissionsDriver>(); // T-039: выбросы
+        go.AddComponent<StalkerCampsDriver>(); // T-040: стоянки сталкеров
+        go.AddComponent<NightMutantsDriver>(); // T-041: ночные мутанты
+        go.AddComponent<HazardZonesDriver>(); // T-042: вредные участки
+        go.AddComponent<ExpeditionDriver>(); // T-044: экспедиции
+        go.AddComponent<NoiseSystemDriver>(); // T-045: шум и привлекательность
+        go.AddComponent<InfectionsDriver>(); // T-047: инфекции
+        go.AddComponent<ContainerLootDriver>(); // T-048: обыск контейнеров
+        go.AddComponent<WeatherDriver>(); // T-051: погода
+        go.AddComponent<SurvivorsDriver>(); // T-052: выжившие соседи
+        go.AddComponent<JourneyDriver>(); // T-053: дорога как испытание
+        go.AddComponent<DampnessDriver>(); // T-054: сырость
+        go.AddComponent<WildCampDriver>(); // T-055: привалы в дикой местности
+        go.AddComponent<FogOfWarDriver>(); // T-057: туман войны
+        go.AddComponent<FactionMembershipDriver>(); // T-059: членство во фракции
+        go.AddComponent<SquadSupplyDriver>(); // T-061: снабжение отряда
+        go.AddComponent<ContrabandDriver>(); // T-063: контрабанда и блокады
+        go.AddComponent<SalvageDriver>(); // T-064: сальваж обломков
+        go.AddComponent<IntelDriver>(); // T-065: разведка и слухи
+        go.AddComponent<RoadblocksDriver>(); // T-067: патрули и блокпосты
+        go.AddComponent<VerticalLocationsDriver>(); // T-070: вертикальные локации
+        go.AddComponent<SkillTrainersDriver>(); // T-072: учителя навыков
+        go.AddComponent<PoiStoriesDriver>(); // T-073: мини-истории в POI
+        go.AddComponent<SecretPassagesDriver>(); // T-075: секретные проходы
+        go.AddComponent<CitySiegeDriver>(); // T-076: осада города
+        go.AddComponent<NemesisDriver>(); // T-077: немезида — именные главари
+        go.AddComponent<DuelsDriver>(); // T-078: дуэли с главарями
+        go.AddComponent<StrangerEncountersDriver>(); // T-085: случайные встречи-незнакомцы
+        go.AddComponent<MissingPersonsDriver>(); // T-090: расследования и поиски пропавших
+        go.AddComponent<FoodSpoilageDriver>(); // T-094: порча продуктов
+        go.AddComponent<MapMarksDriver>(); // T-095: ручные метки (клавиша M)
+        go.AddComponent<PredatorTracksDriver>(); // T-096: следы хищников
+        go.AddComponent<SignalSmokeDriver>(); // T-099: сигнальный дым (клавиша G)
         go.AddComponent<ContractsDriver>(); // L — доска контрактов (T-014)
         go.AddComponent<Healing>();   // H — перевязка бинтом (и обработка ран)
         go.AddComponent<Hunger>();    // B — еда, сытость и истощение
@@ -325,6 +361,62 @@ public class GameBootstrap : MonoBehaviour
         FactionVengeance.ResetForNewGame(); // T-032: сброс мстителей
         BiomeAnomalies.ResetForNewGame();   // T-033: сброс аномалий
         PoiCapture.ResetForNewGame();       // T-035: сброс захватов
+        AnomalyZones.ResetForNewGame();    // T-036: сброс аномальных зон
+        StashCaches.ResetForNewGame();     // T-037: сброс тайников
+        Guides.ResetForNewGame();            // T-038: сброс проводников
+        Emissions.ResetForNewGame();         // T-039: сброс выбросов
+        StalkerCamps.ResetForNewGame();      // T-040: сброс стоянок
+        NightMutants.ResetForNewGame();      // T-041: сброс ночных мутантов
+        HazardZones.ResetForNewGame();        // T-042: сброс вредных зон
+        Expedition.ResetForNewGame();         // T-044: сброс экспедиций
+        NoiseSystem.ResetForNewGame();        // T-045: сброс шума
+        Infections.ResetForNewGame();         // T-047: сброс инфекций
+        ContainerLoot.ResetForNewGame();      // T-048: сброс контейнеров
+        Weight.ResetForNewGame();              // T-049: сброс веса
+        Weather.ResetForNewGame();             // T-051: сброс погоды
+        Survivors.ResetForNewGame();            // T-052: сброс выживших
+        Journey.ResetForNewGame();               // T-053: сброс путешествий
+        Dampness.ResetForNewGame();              // T-054: сброс сырости
+        WildCamp.ResetForNewGame();               // T-055: сброс привалов
+        FogOfWar.ResetForNewGame();               // T-057: сброс тумана войны
+        FactionMembership.ResetForNewGame();       // T-059: сброс членства
+        Crafting.CraftCount = 0;                   // T-059: сброс счётчика крафта
+        SquadSupply.ResetForNewGame();             // T-061: сброс снабжения
+        Contraband.ResetForNewGame();              // T-063: сброс контрабанды
+        Salvage.ResetForNewGame();                 // T-064: сброс обломков
+        Salvage.GenerateForNewGame();              // T-064: генерация обломков
+        Intel.ResetForNewGame();                    // T-065: сброс разведки
+        Roadblocks.ResetForNewGame();                // T-067: сброс блокпостов
+        VerticalLocations.ResetForNewGame();          // T-070: сброс вертикальных локаций
+        VerticalLocations.GenerateForNewGame();       // T-070: генерация вертикальных локаций
+        SkillTrainers.ResetForNewGame();              // T-072: сброс учителей
+        SkillTrainers.GenerateForNewGame();           // T-072: генерация учителей
+        PoiStories.ResetForNewGame();                 // T-073: сброс историй
+        PoiStories.GenerateForNewGame();              // T-073: генерация историй
+        SecretPassages.ResetForNewGame();             // T-075: сброс секретов
+        SecretPassages.GenerateForNewGame();          // T-075: генерация секретов
+        CitySiege.ResetForNewGame();                  // T-076: сброс осад
+        Nemesis.ResetForNewGame();                    // T-077: сброс немезид
+        Duels.ResetForNewGame();                       // T-078: сброс дуэлей
+        CampHierarchy.ResetForNewGame();               // T-079: сброс иерархии лагеря
+        Informants.ResetForNewGame();                  // T-080: сброс информаторов
+        Betrayal.ResetForNewGame();                    // T-081: сброс предательств
+        ChiefStyles.ResetForNewGame();                 // T-082: сброс стилей главарей
+        AssaultArmy.ResetForNewGame();                 // T-083: сброс армии штурма
+        ChiefBoard.ResetForNewGame();                 // T-084: сброс доски слухов
+        StrangerEncounters.ResetForNewGame();      // T-085: сброс встреч-незнакомцев
+        Hunting.ResetForNewGame();                  // T-087: сброс охоты
+        BountyTracker.ResetForNewGame();            // T-088: сброс наград за голову
+        PackAnimals.ResetForNewGame();              // T-089: сброс вьючных животных
+        MissingPersons.ResetForNewGame();          // T-090: сброс расследований
+        HeroJournal.ResetForNewGame();              // T-091: сброс дневника героя
+        BiomeClothing.ResetForNewGame();            // T-092: сброс комфорта одежды
+        FoodSpoilage.ResetForNewGame();             // T-094: сброс порчи еды
+        MapMarks.ResetForNewGame();                 // T-095: сброс ручных меток
+        PredatorTracks.ResetForNewGame();           // T-096: сброс следов хищников
+        FallInjuries.ResetForNewGame();             // T-097: сброс травм
+        ImprovisedShelter.ResetForNewGame();        // T-098: сброс убежищ
+        SignalSmoke.ResetForNewGame();              // T-099: сброс сигналов
         Wounds.EnsureTicker(gameObject);
         go.AddComponent<AutoPilot>(); // Y — автопилот-прокачка
         go.AddComponent<Ambience>();  // ветер, дрон и тревога рядом с врагом

@@ -54,6 +54,7 @@ public static class Equipment
         new ArmorDef { Id = "scale",   Name = "Чешуйчатая броня",   Reduction = 0.36f, CooldownMul = 1.14f, MoveMul = 0.94f },
         new ArmorDef { Id = "lacquer", Name = "Лакированная броня", Reduction = 0.42f, CooldownMul = 1.18f, MoveMul = 0.92f },
         new ArmorDef { Id = "plate",   Name = "Самурайские латы",   Reduction = 0.52f, CooldownMul = 1.28f, MoveMul = 0.88f },
+        new ArmorDef { Id = "cloak",   Name = "Плащ",                 Reduction = 0.10f, CooldownMul = 1.00f, MoveMul = 1.00f }, // T-058: защита от среды
     };
 
     private static readonly List<string> _ownedWeapons = new List<string>();

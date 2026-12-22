@@ -132,7 +132,7 @@ public class PlayerController : MonoBehaviour
     {
         var armor = Equipment.Armor;
         float armorMul = armor != null ? Mathf.Clamp(armor.MoveMul, 0.7f, 1.1f) : 1f;
-        return armorMul * Wounds.MoveMultiplier * Hunger.MoveMultiplier * HeroMood.MoveMultiplier * Temperature.MoveMultiplier * Artifacts.SpeedMultiplier; // T-020: отчаяние ×0.7; T-021: холод ×0.85/0.7; T-029: артефакты
+        return armorMul * Wounds.MoveMultiplier * Hunger.MoveMultiplier * HeroMood.MoveMultiplier * Temperature.MoveMultiplier * Artifacts.SpeedMultiplier * Weight.SpeedMultiplier * Dampness.MoveMultiplier; // T-020: отчаяние ×0.7; T-021: холод ×0.85/0.7; T-029: артефакты; T-049: перегруз; T-054: сырость
     }
 
     /// <summary>Брод замедляет: по щиколотку почти нет, по пояс — вдвое (Kenshi без плавания).</summary>
@@ -362,6 +362,8 @@ public class PlayerController : MonoBehaviour
 
         // Гравитация и прыжок (из скрытности не прыгают — сначала выпрямиться)
         if (_controller.isGrounded)        {
+            // T-097: падение с высоты — травма (если падали с большой высоты)
+            if (_verticalVelocity < -15f) FallInjuries.NoteFall(-_verticalVelocity * -_verticalVelocity / (2f * -gravity));
             if (!mapOpen && !Stealth.IsSneaking && (Input.GetButtonDown("Jump") || _externalJump))
             {
                 Jumps++; // M28: шаг обучения «Прыжок»

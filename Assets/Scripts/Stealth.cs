@@ -81,7 +81,7 @@ public static class Stealth
     /// </summary>
     public static float DetectRange(float baseRange, Transform observer)
     {
-        if (!IsSneaking || !_hasPlayerPos || observer == null) return baseRange;
+        if (!IsSneaking || !_hasPlayerPos || observer == null) return baseRange * Weather.DetectMultiplier; // T-051: погода
 
         Vector3 toHero = _playerPos - observer.position;
         toHero.y = 0f;
@@ -91,7 +91,7 @@ public static class Stealth
             float facing = Vector3.Dot(observer.forward, toHero.normalized);
             mul = facing > 0.15f ? FrontDetectMul : BackDetectMul;
         }
-        return Mathf.Max(MinDetectRange, baseRange * mul);
+        return Mathf.Max(MinDetectRange, baseRange * mul * Weather.DetectMultiplier);
     }
 
     /// <summary>Бьёт ли герой в спину: он крадётся, а цель смотрит в другую сторону (не на него).</summary>

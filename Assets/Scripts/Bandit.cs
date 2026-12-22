@@ -4,6 +4,9 @@ using UnityEngine;
 /// <summary>T-018: роль спутника в строю отряда — позиция следования за героем.</summary>
 public enum CompanionRole { Front, Rear, Archer }
 
+/// <summary>T-066: тактические приказы спутникам (Starsector).</summary>
+public enum CompanionOrder { Follow, Wait, Attack, Retreat, Cover }
+
 /// <summary>
 /// Бандит: процедурный гуманоид (рваная одежда, соломенная шляпа, дубина)
 /// с уровнем от 1 до 10; уровень светится над головой (LevelLabel).
@@ -103,7 +106,8 @@ public class Bandit : MonoBehaviour
     // T-015: именные наёмники с чертами характера — уникальные бойцы с прозвищем, чертой и своей ценой.
     // Храбрец: HP×1.2, не убегает и не паникует. Жадина: дороже найм, но с шансом добыть доп. золото при убийстве.
     // Снайпер: ×1.3 урона на дистанции. Цена найма индивидуальна (NamedPrice) и учитывается при найме по G.
-    public enum NamedTrait { None, Brave, Greedy, Sniper }
+    // T-062: черты есть у всех спутников; добавлены Осторожный (HP×1.15) и Жестокий (×1.15 урона).
+    public enum NamedTrait { None, Brave, Greedy, Sniper, Cautious, Cruel }
     private NamedTrait _namedTrait = NamedTrait.None;
     private string _namedTitle = "";   // прозвище/имя именного наёмника
     private int _namedPrice;            // цена найма (0 — не именной наёмник)
@@ -126,8 +130,17 @@ public class Bandit : MonoBehaviour
             case NamedTrait.Brave: return "храбрец";
             case NamedTrait.Greedy: return "жадина";
             case NamedTrait.Sniper: return "снайпер";
+            case NamedTrait.Cautious: return "осторожный";
+            case NamedTrait.Cruel: return "жестокий";
             default: return "";
         }
+    }
+
+    /// <summary>T-062: случайная черта характера для спутника без черты (вызывается из Companion.Add).</summary>
+    public void AssignRandomTrait()
+    {
+        if (_namedTrait != NamedTrait.None) return;
+        _namedTrait = (NamedTrait)Random.Range(1, 6); // 1..5: Brave..Cruel
     }
 
     // B-31: публичный сеттер уровня (для освобождённого пленника: уровень = тир лагеря + 1)
@@ -288,6 +301,7 @@ public class Bandit : MonoBehaviour
     private bool _isCompanion;
     private bool _waitOrder; // B-48: приказ «ждать здесь» / «следовать»
     private CompanionRole _role = CompanionRole.Front; // T-018: роль спутника в строю (фронт/тыл/стрелок)
+    private CompanionOrder _order = CompanionOrder.Follow; // T-066: тактический приказ
     private Transform _playerTransform;
     private bool _heroEscort; // T-005: наёмный боец конвоя перехода — та же логика сопровождения, что у спутника
     private bool _surrendered; // T-006: сдавшийся бандит — стоит, не воюет; G в 3 м — связать
@@ -304,6 +318,7 @@ public class Bandit : MonoBehaviour
         _forcedLevel = -1;
         if (_forcedBoss) { _forcedBoss = false; _isBoss = true; }   // N-1: главарь
         if (_forcedChieftain) { _forcedChieftain = false; _isChieftain = true; _isBoss = true; } // B-20: главарь 3-го тира
+        if (_isBoss) ChiefStyles.Assign(this); // T-082: уникальный стиль главаря (щит/яд/парные клинки/двуруки/цитель)
         _demoralized = _forcedDemoralized;
         _forcedDemoralized = false;
         if (_forcedArcher) { _forcedArcher = false; _isArcher = true; } // B-26: лучник для башни
@@ -323,6 +338,7 @@ public class Bandit : MonoBehaviour
         float hpMul = _isChieftain ? 1.6f : (_isBoss ? 1.5f : 1f);
         if (_isShieldbearer) hpMul *= 1.3f; // T-010: щитоносец живуче
         if (_namedTrait == NamedTrait.Brave) hpMul *= 1.2f; // T-015: храбрец живуче
+        if (_namedTrait == NamedTrait.Cautious) hpMul *= 1.15f; // T-062: осторожный воюет бережливо
         if (_demoralized) hpMul *= DemoralizedMul;
         _healthMax = (40f + 20f * Level) * hpMul;
 
@@ -438,6 +454,8 @@ public class Bandit : MonoBehaviour
 
     /// <summary>T-018: роль спутника в строю отряда (фронт/тыл/стрелок).</summary>
     public CompanionRole Role => _role;
+    /// <summary>T-066: тактический приказ спутнику.</summary>
+    public CompanionOrder Order => _order;
     /// <summary>T-018: назначить роль спутнику (влияет на позицию следования за героем).</summary>
     public void SetRole(CompanionRole role)
     {
@@ -446,6 +464,30 @@ public class Bandit : MonoBehaviour
         string msg = role == CompanionRole.Front ? "фронт" : (role == CompanionRole.Rear ? "тыл" : "стрелок");
         ControlsHint.Notice($"[Companion] роль: {msg}");
         Debug.Log($"[Companion] роль спутника: {msg}");
+    }
+
+    /// <summary>T-066: тактический приказ спутнику (следовать/ждать/атаковать/отступить/прикрывать).</summary>
+    public void SetOrder(CompanionOrder order)
+    {
+        if (!_isCompanion) return;
+        _order = order;
+        _waitOrder = order == CompanionOrder.Wait; // синхронизация со старым приказом
+        string msg = OrderRus(order);
+        ControlsHint.Notice($"[Companion] приказ: {msg}");
+        Debug.Log($"[Companion] тактический приказ: {msg}");
+    }
+
+    /// <summary>T-066: русское название приказа.</summary>
+    public static string OrderRus(CompanionOrder order)
+    {
+        switch (order)
+        {
+            case CompanionOrder.Wait: return "ждать здесь";
+            case CompanionOrder.Attack: return "атаковать цель";
+            case CompanionOrder.Retreat: return "отступить к герою";
+            case CompanionOrder.Cover: return "прикрывать героя";
+            default: return "следовать";
+        }
     }
 
     // M25 (Agent A): «дикий» — заспавнен SpawnDirector для плотности населения; только таких
@@ -1491,7 +1533,7 @@ public class Bandit : MonoBehaviour
     private float PowerMul => _weaponMul * (_demoralized ? DemoralizedMul : 1f) * RoleDamageMul * TraitDamageMul * WoundDmgMul * Morale.PanicDamageMul(_faction);
 
     /// <summary>T-015: множитель урона черты: снайпер ×1.3 (меткий выстрел с дистанции), прочие 1.</summary>
-    private float TraitDamageMul => _namedTrait == NamedTrait.Sniper ? 1.3f : 1f;
+    private float TraitDamageMul => _namedTrait == NamedTrait.Sniper ? 1.3f : (_namedTrait == NamedTrait.Cruel ? 1.15f : 1f); // T-015/T-062: снайпер ×1.3, жестокий ×1.15
 
     /// <summary>T-010: множитель урона роли: двуручник 1.4, щитоносец 0.8, прочие 1.</summary>
     private float RoleDamageMul => _isTwoHander ? 1.4f : (_isShieldbearer ? 0.8f : 1f);
@@ -2008,6 +2050,13 @@ public class Bandit : MonoBehaviour
         float speed = 0f;
         Vector3 sep = Vector3.zero;
 
+        // T-066: модификаторы скорости от тактического приказа
+        float speedMul = 1f;
+        float distMul = 1f;
+        if (_order == CompanionOrder.Attack) speedMul = 1.2f;
+        else if (_order == CompanionOrder.Retreat) speedMul = 0.8f;
+        else if (_order == CompanionOrder.Cover) distMul = 1.5f;
+
         if (!_waitOrder)
         {
             // T-018: роль спутника задаёт целевую позицию вокруг героя:
@@ -2031,6 +2080,10 @@ public class Bandit : MonoBehaviour
                 near = 4.0f; far = 7.0f;
             }
 
+            // T-066: приказ Cover → дальше от героя
+            near *= distMul;
+            far *= distMul;
+
             Vector3 toAnchor = anchor - transform.position;
             toAnchor.y = 0f;
             float dist = toAnchor.magnitude;
@@ -2039,13 +2092,13 @@ public class Bandit : MonoBehaviour
             {
                 // Слишком далеко — приближаемся
                 moveDir = toAnchor.normalized;
-                speed = 3.5f;
+                speed = 3.5f * speedMul; // T-066: приказ Attack ×1.2, Retreat ×0.8
             }
             else if (dist < near)
             {
                 // Слишком близко — отступаем
                 moveDir = -toAnchor.normalized;
-                speed = 2.0f;
+                speed = 2.0f * speedMul; // T-066
             }
 
             // Расталкивание с другими спутниками, чтобы не сваливаться в кучу

@@ -135,7 +135,7 @@ public class SwordCombat : MonoBehaviour
         // Естественное заживление: медленно восстанавливается, если долго не били.
         // На голодный желудок раны не затягиваются (Hunger).
         if (Health > 0f && Health < MaxHealth && Time.time - _lastDamageTime > regenDelay)
-            Health = Mathf.Min(MaxHealth, Health + regenPerSecond * Hunger.RegenMultiplier * Temperature.RegenMultiplier * Artifacts.RegenMultiplier * Time.deltaTime); // T-021: простуда ×0.5; T-029: артефакты
+            Health = Mathf.Min(MaxHealth, Health + regenPerSecond * Hunger.RegenMultiplier * Temperature.RegenMultiplier * Artifacts.RegenMultiplier * Dampness.RegenMultiplier * Time.deltaTime); // T-021: простуда ×0.5; T-029: артефакты; T-054: сырость
 
         // Проверка попадания, когда меч проходит сквозь цель
         if (_pendingHit >= 0f)
@@ -199,6 +199,7 @@ public class SwordCombat : MonoBehaviour
     /// <summary>Лечение (перевязка): не поднимает здоровье выше текущего максимума.</summary>
     public void Heal(float amount)
     {
+        amount *= FactionMembership.HealMul; // T-059: отшельники +25% лечения
         Health = Mathf.Min(MaxHealth, Health + Mathf.Max(0f, amount));
     }
 
