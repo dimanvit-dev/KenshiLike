@@ -419,6 +419,37 @@ public class GameBootstrap : MonoBehaviour
         Traps.ResetForNewGame();                    // T-104: сброс ловушек
         CampBase.ResetForNewGame();                  // T-105: сброс лагеря-базы
         Overlook.ResetForNewGame();                  // T-106: сброс точек обзора
+        Stances.ResetForNewGame();                   // T-107: сброс стоек
+        Investments.ResetForNewGame();               // T-108: сброс инвестиций
+        Pickpocket.ResetForNewGame();                // T-109: сброс краж
+        FactionWar.ResetForNewGame();                // T-110: сброс войн фракций
+        RivalMercs.ResetForNewGame();                // T-111: сброс наёмников
+        HeroTitles.ResetForNewGame();                // T-112: сброс титулов
+        Hostages.ResetForNewGame();                  // T-113: сброс заложников
+        SquadMedic.ResetForNewGame();                // T-114: сброс лекаря
+        SquadBanner.ResetForNewGame();               // T-115: сброс знамени
+        PrisonerRecruit.ResetForNewGame();           // T-116: сброс вербовки
+        Fords.ResetForNewGame();                     // T-117: сброс переправ
+        ShieldBreak.ResetForNewGame();               // T-118: сброс щитов
+        ShieldRepair.ResetForNewGame();              // T-118: сброс ремонта щитов
+        WarCry.ResetForNewGame();                    // T-119: сброс клича
+        Stun.ResetForNewGame();                      // T-120: сброс оглушения
+        Helmet.ResetForNewGame();                    // T-121: сброс шлема
+        AlarmHorn.ResetForNewGame();                 // T-122: сброс рога тревоги
+        Specialists.ResetForNewGame();               // T-123: сброс специалистов
+        CompanionWounds.ResetForNewGame();           // T-124: сброс ран спутников
+        AimedStrike.ResetForNewGame();               // T-125: сброс прицельных ударов
+        Delegations.ResetForNewGame();               // T-126: сброс делегаций
+        Festivals.ResetForNewGame();                 // T-127: сброс ярмарок
+        Fatigue.ResetForNewGame();                   // T-128: сброс усталости
+        Mentorship.ResetForNewGame();                // T-129: сброс наставничества
+        SettlementEmergencies.ResetForNewGame();     // T-130: сброс ЧП
+        Pets.ResetForNewGame();                      // T-131: сброс питомцев
+        Epidemics.ResetForNewGame();                 // T-132: сброс эпидемий
+        Calendar.ResetForNewGame();                   // T-133: сброс календаря
+        Caves.ResetForNewGame();                     // T-134: сброс пещер
+        Smelting.ResetForNewGame();                  // T-135: сброс плавки
+        Trials.ResetForNewGame();                    // T-136: сброс судов
         PredatorTracks.ResetForNewGame();           // T-096: сброс следов хищников
         FallInjuries.ResetForNewGame();             // T-097: сброс травм
         ImprovisedShelter.ResetForNewGame();        // T-098: сброс убежищ

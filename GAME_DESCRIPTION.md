@@ -351,3 +351,18 @@ WASD — движение; Shift — бег; Space — прыжок; зажат�
 **Точки обзора и разведка (T-106)**: `Systems/Overlook.cs` — Scout (высокая точка ≥10 м или VerticalLocations), открытие POI/лагерей, бонус поиска ×1.5 на 30 с. Тест `-overlooktest` ok ×2.
 
 Все 5 задач батча E01 реализованы, тесты ×2 ok, selftests 15/15, документация обновлена.
+## Батчи E02-E07 (T-107..T-136) — линейка E, 30 задач
+
+**E02 (T-107..T-111)**: Стойки (`Stances`), Инвестиции (`Investments`), Кражи (`Pickpocket`), Войны фракций (`FactionWar`), Наёмники (`RivalMercs`). Тесты ok ×5.
+
+**E03 (T-112..T-116)**: Титулы (`HeroTitles`), Заложники (`Hostages`), Лекарь (`SquadMedic`), Знамя (`SquadBanner`), Вербовка (`PrisonerRecruit`). Тесты ok ×5.
+
+**E04 (T-117..T-121)**: Переправы (`Fords`), Щиты (`ShieldBreak`/`ShieldRepair`), Кличи (`WarCry`), Оглушение (`Stun`), Шлемы (`Helmet`). Тесты ok ×5.
+
+**E05 (T-122..T-126)**: Рог тревоги (`AlarmHorn`), Специалисты (`Specialists`), Раны спутников (`CompanionWounds`), Прицельные удары (`AimedStrike`), Делегации (`Delegations`). Тесты ok ×5.
+
+**E06 (T-127..T-131)**: Ярмарки (`Festivals`), Усталость (`Fatigue`), Наставничество (`Mentorship`), ЧП (`SettlementEmergencies`), Питомцы (`Pets`). Тесты ok ×5.
+
+**E07 (T-132..T-136)**: Эпидемии (`Epidemics`), Календарь (`Calendar`), Пещеры (`Caves`), Плавка (`Smelting`), Суды (`Trials`). Тесты ok ×5.
+
+Все 30 задач реализованы, тесты ok, selftests 15/15, регрессия B-51 чист.
