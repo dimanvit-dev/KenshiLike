@@ -374,6 +374,7 @@ public class GameBootstrap : MonoBehaviour
         FoodSpoilage.ResetForNewGame();             // T-094: сброс порчи еды
         MapMarks.ResetForNewGame();                 // T-095: сброс ручных меток
         PredatorTracks.ResetForNewGame();           // T-096: сброс следов хищников
+        FallInjuries.ResetForNewGame();             // T-097: сброс травм
         Wounds.EnsureTicker(gameObject);
         go.AddComponent<AutoPilot>(); // Y — автопилот-прокачка
         go.AddComponent<Ambience>();  // ветер, дрон и тревога рядом с врагом

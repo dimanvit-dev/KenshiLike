@@ -108,6 +108,9 @@ public class Healing : MonoBehaviour
         }
         else
             ControlsHint.Notice($"Раны перевязаны (+{healAmount:0} HP)");
+
+        // T-097: травма от падения/обморожения вылечена бинтами
+        FallInjuries.NoteHealed();
     }
 
     /// <summary>Полоска перевязки внизу экрана: видно, что герой занят лечением.</summary>

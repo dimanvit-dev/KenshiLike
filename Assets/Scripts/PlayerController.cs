@@ -362,6 +362,8 @@ public class PlayerController : MonoBehaviour
 
         // Гравитация и прыжок (из скрытности не прыгают — сначала выпрямиться)
         if (_controller.isGrounded)        {
+            // T-097: падение с высоты — травма (если падали с большой высоты)
+            if (_verticalVelocity < -15f) FallInjuries.NoteFall(-_verticalVelocity * -_verticalVelocity / (2f * -gravity));
             if (!mapOpen && !Stealth.IsSneaking && (Input.GetButtonDown("Jump") || _externalJump))
             {
                 Jumps++; // M28: шаг обучения «Прыжок»

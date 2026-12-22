@@ -67,6 +67,7 @@ public static class Temperature
         if (_warmth <= 0f && Time.time - _lastFreezeDamage >= 5f)
         {
             _lastFreezeDamage = Time.time;
+            FallInjuries.NoteFrost(); // T-097: травма от обморожения
             var playerGo = GameObject.Find("Player");
             var combat = playerGo != null ? playerGo.GetComponent<SwordCombat>() : null;
             if (combat != null) combat.TakeDamage(1f);
