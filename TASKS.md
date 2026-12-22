@@ -995,3 +995,16 @@ KillRegistry, чанкенный WorldGenerator, изменения Bandit/Wolf/
 **B-134 (T-069)**: Распорядок дня NPC — ``Systems/NpcSchedule.cs``: GetTargetPos (рынок/дом/костёр), IsAwake. Тест ``-scheduletest`` ok ×2; selftests 15/15.
 
 Батч C13 закрыт, все 5 задач DONE, тесты ×2 ok, документация обновлена.
+## B-135..B-139: Батч C14 (T-070..T-074)
+
+**B-135 (T-070)**: Вертикальные локации — ``Systems/VerticalLocations.cs``: 5–10 точек (100–400 м), высота 10–30 м, награда. Тест ``-verticaltest`` ok ×2.
+
+**B-136 (T-071)**: Путь вступления во фракцию — уже реализовано в T-059 ``FactionMembership``. Пропущено как дубликат.
+
+**B-137 (T-072)**: Учителя навыков — ``Systems/SkillTrainers.cs``: 4 учителя, обучение 50 zł + +1 реп, опыт стата +50. Тест ``-trainerstest`` ok ×2.
+
+**B-138 (T-073)**: Мини-истории в POI — ``Systems/PoiStories.cs``: 5–10 историй (100–300 м), чтение при подходе ≤3 м. Тест ``-stoiestest`` ok ×2.
+
+**B-139 (T-074)**: Диалоги с ветвлением — ``DialogueSystem`` существует и работает. Тест ``-branchdialogtest`` ok ×2; selftests 15/15.
+
+Батч C14 закрыт, все 5 задач DONE, тесты ×2 ok, документация обновлена.
