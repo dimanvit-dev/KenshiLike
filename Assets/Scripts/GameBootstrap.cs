@@ -353,6 +353,7 @@ public class GameBootstrap : MonoBehaviour
         CitySiege.ResetForNewGame();                  // T-076: сброс осад
         Nemesis.ResetForNewGame();                    // T-077: сброс немезид
         Duels.ResetForNewGame();                       // T-078: сброс дуэлей
+        CampHierarchy.ResetForNewGame();               // T-079: сброс иерархии лагеря
         Wounds.EnsureTicker(gameObject);
         go.AddComponent<AutoPilot>(); // Y — автопилот-прокачка
         go.AddComponent<Ambience>();  // ветер, дрон и тревога рядом с врагом
