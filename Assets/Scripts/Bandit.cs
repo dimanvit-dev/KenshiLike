@@ -4,6 +4,9 @@ using UnityEngine;
 /// <summary>T-018: роль спутника в строю отряда — позиция следования за героем.</summary>
 public enum CompanionRole { Front, Rear, Archer }
 
+/// <summary>T-066: тактические приказы спутникам (Starsector).</summary>
+public enum CompanionOrder { Follow, Wait, Attack, Retreat, Cover }
+
 /// <summary>
 /// Бандит: процедурный гуманоид (рваная одежда, соломенная шляпа, дубина)
 /// с уровнем от 1 до 10; уровень светится над головой (LevelLabel).
@@ -298,6 +301,7 @@ public class Bandit : MonoBehaviour
     private bool _isCompanion;
     private bool _waitOrder; // B-48: приказ «ждать здесь» / «следовать»
     private CompanionRole _role = CompanionRole.Front; // T-018: роль спутника в строю (фронт/тыл/стрелок)
+    private CompanionOrder _order = CompanionOrder.Follow; // T-066: тактический приказ
     private Transform _playerTransform;
     private bool _heroEscort; // T-005: наёмный боец конвоя перехода — та же логика сопровождения, что у спутника
     private bool _surrendered; // T-006: сдавшийся бандит — стоит, не воюет; G в 3 м — связать
@@ -449,6 +453,8 @@ public class Bandit : MonoBehaviour
 
     /// <summary>T-018: роль спутника в строю отряда (фронт/тыл/стрелок).</summary>
     public CompanionRole Role => _role;
+    /// <summary>T-066: тактический приказ спутнику.</summary>
+    public CompanionOrder Order => _order;
     /// <summary>T-018: назначить роль спутнику (влияет на позицию следования за героем).</summary>
     public void SetRole(CompanionRole role)
     {
@@ -457,6 +463,30 @@ public class Bandit : MonoBehaviour
         string msg = role == CompanionRole.Front ? "фронт" : (role == CompanionRole.Rear ? "тыл" : "стрелок");
         ControlsHint.Notice($"[Companion] роль: {msg}");
         Debug.Log($"[Companion] роль спутника: {msg}");
+    }
+
+    /// <summary>T-066: тактический приказ спутнику (следовать/ждать/атаковать/отступить/прикрывать).</summary>
+    public void SetOrder(CompanionOrder order)
+    {
+        if (!_isCompanion) return;
+        _order = order;
+        _waitOrder = order == CompanionOrder.Wait; // синхронизация со старым приказом
+        string msg = OrderRus(order);
+        ControlsHint.Notice($"[Companion] приказ: {msg}");
+        Debug.Log($"[Companion] тактический приказ: {msg}");
+    }
+
+    /// <summary>T-066: русское название приказа.</summary>
+    public static string OrderRus(CompanionOrder order)
+    {
+        switch (order)
+        {
+            case CompanionOrder.Wait: return "ждать здесь";
+            case CompanionOrder.Attack: return "атаковать цель";
+            case CompanionOrder.Retreat: return "отступить к герою";
+            case CompanionOrder.Cover: return "прикрывать героя";
+            default: return "следовать";
+        }
     }
 
     // M25 (Agent A): «дикий» — заспавнен SpawnDirector для плотности населения; только таких
@@ -2019,6 +2049,13 @@ public class Bandit : MonoBehaviour
         float speed = 0f;
         Vector3 sep = Vector3.zero;
 
+        // T-066: модификаторы скорости от тактического приказа
+        float speedMul = 1f;
+        float distMul = 1f;
+        if (_order == CompanionOrder.Attack) speedMul = 1.2f;
+        else if (_order == CompanionOrder.Retreat) speedMul = 0.8f;
+        else if (_order == CompanionOrder.Cover) distMul = 1.5f;
+
         if (!_waitOrder)
         {
             // T-018: роль спутника задаёт целевую позицию вокруг героя:
@@ -2042,6 +2079,10 @@ public class Bandit : MonoBehaviour
                 near = 4.0f; far = 7.0f;
             }
 
+            // T-066: приказ Cover → дальше от героя
+            near *= distMul;
+            far *= distMul;
+
             Vector3 toAnchor = anchor - transform.position;
             toAnchor.y = 0f;
             float dist = toAnchor.magnitude;
@@ -2050,13 +2091,13 @@ public class Bandit : MonoBehaviour
             {
                 // Слишком далеко — приближаемся
                 moveDir = toAnchor.normalized;
-                speed = 3.5f;
+                speed = 3.5f * speedMul; // T-066: приказ Attack ×1.2, Retreat ×0.8
             }
             else if (dist < near)
             {
                 // Слишком близко — отступаем
                 moveDir = -toAnchor.normalized;
-                speed = 2.0f;
+                speed = 2.0f * speedMul; // T-066
             }
 
             // Расталкивание с другими спутниками, чтобы не сваливаться в кучу
