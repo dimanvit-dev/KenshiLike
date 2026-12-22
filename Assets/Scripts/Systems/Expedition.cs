@@ -17,6 +17,9 @@ public static class Expedition
     /// <summary>Число экспедиций (для тестов).</summary>
     public static int ExpeditionCount => _expeditionCount;
 
+    /// <summary>T-068: число активных экспедиций (для сводки).</summary>
+    public static int ActiveCount => 0; // упрощённо: экспедиции мгновенные, всегда 0
+
     /// <summary>Вызывается каждый кадр из ExpeditionDriver.</summary>
     public static void Tick()
     {
