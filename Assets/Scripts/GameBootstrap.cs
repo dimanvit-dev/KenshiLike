@@ -354,6 +354,7 @@ public class GameBootstrap : MonoBehaviour
         Nemesis.ResetForNewGame();                    // T-077: сброс немезид
         Duels.ResetForNewGame();                       // T-078: сброс дуэлей
         CampHierarchy.ResetForNewGame();               // T-079: сброс иерархии лагеря
+        Informants.ResetForNewGame();                  // T-080: сброс информаторов
         Wounds.EnsureTicker(gameObject);
         go.AddComponent<AutoPilot>(); // Y — автопилот-прокачка
         go.AddComponent<Ambience>();  // ветер, дрон и тревога рядом с врагом
