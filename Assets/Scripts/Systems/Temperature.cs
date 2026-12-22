@@ -6,12 +6,14 @@ using UnityEngine;
 /// возвращают. Дебаффы: холод (&lt; 25: «простуда» — скорость ×0.85, реген ×0.5),
 /// обморожение (&lt; 10: скорость ×0.7). Согревание у костра лечит простуду само.
 /// Жара днём (+0.5/с к теплу до 70) — комфортна, штрафа нет.
+/// T-093 (The Long Dark): при тепле 0 — обморожение бьёт по здоровью (−1 HP раз в 5 с).
 /// </summary>
 public static class Temperature
 {
     private static float _warmth = 70f;      // 0..100
     private static float _coldSince;          // время с момента похолодания (< 25)
     private static bool _wasCooled;           // для уведомления
+    private static float _lastFreezeDamage;   // T-093: время последнего урона от обморожения
 
     /// <summary>Текущее тепло 0..100.</summary>
     public static float Warmth => _warmth;
@@ -61,6 +63,16 @@ public static class Temperature
 
         _warmth = Mathf.Clamp(_warmth + delta * dt, 0f, 100f);
 
+        // T-093: полное обморожение бьёт по здоровью — −1 HP раз в 5 с
+        if (_warmth <= 0f && Time.time - _lastFreezeDamage >= 5f)
+        {
+            _lastFreezeDamage = Time.time;
+            var playerGo = GameObject.Find("Player");
+            var combat = playerGo != null ? playerGo.GetComponent<SwordCombat>() : null;
+            if (combat != null) combat.TakeDamage(1f);
+            Debug.Log($"[Temperature] обморожение: −1 HP (тепло {_warmth:0})");
+        }
+
         // Уведомление о похолодании (один раз)
         if (IsChilled && !_wasCooled)
         {
@@ -82,6 +94,7 @@ public static class Temperature
     {
         _warmth = 70f;
         _wasCooled = false;
+        _lastFreezeDamage = 0f; // T-093
     }
 
     /// <summary>T-021: детерминированная установка тепла (для теста -tempcoldtest).</summary>
