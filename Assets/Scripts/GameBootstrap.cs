@@ -460,6 +460,12 @@ public class GameBootstrap : MonoBehaviour
         Technician.ResetForNewGame();               // T-148: сброс техника
         OldMaps.ResetForNewGame();                 // T-149: сброс старых карт
         Barricades.ResetForNewGame();              // T-150: сброс баррикад
+        Generator.ResetForNewGame();                // T-151: сброс генератора
+        Fishing.ResetForNewGame();                  // T-152: сброс рыбалки
+        Cooking.ResetForNewGame();                  // T-152: сброс готовки
+        Radio.ResetForNewGame();                   // T-153: сброс радио
+        ClothingRepair.ResetForNewGame();          // T-154: сброс одежды
+        RaiderRaid.ResetForNewGame();             // T-155: сброс набегов
         PredatorTracks.ResetForNewGame();           // T-096: сброс следов хищников
         FallInjuries.ResetForNewGame();             // T-097: сброс травм
         ImprovisedShelter.ResetForNewGame();        // T-098: сброс убежищ
