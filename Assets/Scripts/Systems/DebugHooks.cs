@@ -63,9 +63,9 @@ using System.Collections.Generic;
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _stopRest, _orders, _companionHeal, _cityTorch, _nightWolfSafe, _arrowStick, _companionAid, _lootLevel, _herdAlarm, _neutralCrime, _caravanWatch, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar, _caravanSchedule, _regionPrice, _tournament, _companionPay, _heroConvoy, _surrender, _allySiege, _siege, _citySiege, _factionJournal, _banditRole, _shieldForm, _scarTest, _moralePanic, _contracts, _namedMerc, _bodyWound, _nightAmbush, _squadRole, _storyTeller, _moodCrisis, _tempCold, _caravanVisit, _beggars, _biomeFauna, _recraft, _worldEvents, _regionHistory, _artifacts, _ruinsBooks, _underground, _vengeance, _anomaly, _workshop, _poiCapture, _anomZone, _stashCache, _guide, _emission, _stalkerCamp, _nightMutant, _hazard, _expedition, _noise, _infection, _containerLoot, _weight, _improvise, _weather, _survivor, _journey, _dampness, _wildCamp, _fogOfWar, _suit, _faction, _seasons, _squad, _traits, _contraband, _salvage, _intel, _tacticOrder, _roadblock, _summary, _schedule, _vertical, _trainers, _stories, _branchDialog, _secret, _nemesis, _duel, _hierarchy, _informant, _betrayal, _styles, _army, _board, _strangers, _hunt, _bountyTrack, _pack, _missing, _journal, _biome, _spoil, _marks, _predator, _fall, _shelter, _signal, _disarm, _alchemy, _traps, _campbase, _overlook, _stances, _invest, _pickpocket, _factionwar, _rivalmercs, _titles, _hostages, _medic, _squadbanner, _recruit, _fords, _shield, _warcry, _stun, _helmet, _horn, _specialists, _companionwounds, _aimed, _delegations, _festivals, _fatigue, _mentorship, _emergencies, _pets, _epidemics, _calendar, _caves, _smelting, _trials, _stormdamage, _gems, _mines, _idols, _noblehouses, _barter, _mutantlairs, _technician, _oldmaps, _barricades, _generator, _fishing, _cooking, _radio, _clothing, _raider, _stamina, _compass, _courier, _experiments, _ruins;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _stopRest, _orders, _companionHeal, _cityTorch, _nightWolfSafe, _arrowStick, _companionAid, _lootLevel, _herdAlarm, _neutralCrime, _caravanWatch, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar, _caravanSchedule, _regionPrice, _tournament, _companionPay, _heroConvoy, _surrender, _allySiege, _siege, _citySiege, _factionJournal, _banditRole, _shieldForm, _scarTest, _moralePanic, _contracts, _namedMerc, _bodyWound, _nightAmbush, _squadRole, _storyTeller, _moodCrisis, _tempCold, _caravanVisit, _beggars, _biomeFauna, _recraft, _worldEvents, _regionHistory, _artifacts, _ruinsBooks, _underground, _vengeance, _anomaly, _workshop, _poiCapture, _anomZone, _stashCache, _guide, _emission, _stalkerCamp, _nightMutant, _hazard, _expedition, _noise, _infection, _containerLoot, _weight, _improvise, _weather, _survivor, _journey, _dampness, _wildCamp, _fogOfWar, _suit, _faction, _seasons, _squad, _traits, _contraband, _salvage, _intel, _tacticOrder, _roadblock, _summary, _schedule, _vertical, _trainers, _stories, _branchDialog, _secret, _nemesis, _duel, _hierarchy, _informant, _betrayal, _styles, _army, _board, _strangers, _hunt, _bountyTrack, _pack, _missing, _journal, _biome, _spoil, _marks, _predator, _fall, _shelter, _signal, _disarm, _alchemy, _traps, _campbase, _overlook, _stances, _invest, _pickpocket, _factionwar, _rivalmercs, _titles, _hostages, _medic, _squadbanner, _recruit, _fords, _shield, _warcry, _stun, _helmet, _horn, _specialists, _companionwounds, _aimed, _delegations, _festivals, _fatigue, _mentorship, _emergencies, _pets, _epidemics, _calendar, _caves, _smelting, _trials, _stormdamage, _gems, _mines, _idols, _noblehouses, _barter, _mutantlairs, _technician, _oldmaps, _barricades, _generator, _fishing, _cooking, _radio, _clothing, _raider, _stamina, _compass, _courier, _experiments, _ruins, _housing, _tradepacts, _auctions, _debts, _priceexchange, _officers, _disinfo, _factory, _gates, _compquests;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _stopRestStep, _ordersStep, _companionHealStep, _cityTorchStep, _nightWolfSafeStep, _arrowStickStep, _companionAidStep, _lootLevelStep, _herdAlarmStep, _neutralCrimeStep, _caravanWatchStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep, _caravanScheduleStep, _regionPriceStep, _tournamentStep, _companionPayStep, _heroConvoyStep, _surrenderStep, _allySiegeStep, _siegeStep, _citySiegeStep, _factionJournalStep, _banditRoleStep, _shieldFormStep, _scarTestStep, _moralePanicStep, _contractsStep, _namedMercStep, _bodyWoundStep, _nightAmbushStep, _squadRoleStep, _storyTellerStep, _moodCrisisStep, _tempColdStep, _caravanVisitStep, _beggarsStep, _biomeFaunaStep, _recraftStep, _worldEventsStep, _regionHistoryStep, _artifactsStep, _ruinsBooksStep, _undergroundStep, _vengeanceStep, _anomalyStep, _workshopStep, _poiCaptureStep, _anomZoneStep, _stashCacheStep, _guideStep, _emissionStep, _stalkerCampStep, _nightMutantStep, _hazardStep, _expeditionStep, _noiseStep, _infectionStep, _containerLootStep, _weightStep, _improviseStep, _weatherStep, _survivorStep, _journeyStep, _dampnessStep, _wildCampStep, _fogOfWarStep, _suitStep, _factionStep, _seasonsStep, _squadStep, _traitsStep, _contrabandStep, _salvageStep, _intelStep, _tacticOrderStep, _roadblockStep, _summaryStep, _scheduleStep, _verticalStep, _trainersStep, _storiesStep, _branchDialogStep, _secretStep, _nemesisStep, _duelStep, _hierarchyStep, _informantStep, _betrayalStep, _stylesStep, _armyStep, _boardStep, _strangersStep, _huntStep, _bountyTrackStep, _packStep, _missingStep, _journalStep, _biomeStep, _spoilStep, _marksStep, _predatorStep, _fallStep, _shelterStep, _signalStep, _disarmStep, _alchemyStep, _trapsStep, _campbaseStep, _overlookStep, _stancesStep, _investStep, _pickpocketStep, _factionwarStep, _rivalmercsStep, _titlesStep, _hostagesStep, _medicStep, _squadbannerStep, _recruitStep, _fordsStep, _shieldStep, _warcryStep, _stunStep, _helmetStep, _hornStep, _specialistsStep, _companionwoundsStep, _aimedStep, _delegationsStep, _festivalsStep, _fatigueStep, _mentorshipStep, _emergenciesStep, _petsStep, _epidemicsStep, _calendarStep, _cavesStep, _smeltingStep, _trialsStep, _stormdamageStep, _gemsStep, _minesStep, _idolsStep, _noblehousesStep, _barterStep, _mutantlairsStep, _technicianStep, _oldmapsStep, _barricadesStep, _generatorStep, _fishingStep, _cookingStep, _radioStep, _clothingStep, _raiderStep, _staminaStep, _compassStep, _courierStep, _experimentsStep, _ruinsStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _stopRestStep, _ordersStep, _companionHealStep, _cityTorchStep, _nightWolfSafeStep, _arrowStickStep, _companionAidStep, _lootLevelStep, _herdAlarmStep, _neutralCrimeStep, _caravanWatchStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep, _caravanScheduleStep, _regionPriceStep, _tournamentStep, _companionPayStep, _heroConvoyStep, _surrenderStep, _allySiegeStep, _siegeStep, _citySiegeStep, _factionJournalStep, _banditRoleStep, _shieldFormStep, _scarTestStep, _moralePanicStep, _contractsStep, _namedMercStep, _bodyWoundStep, _nightAmbushStep, _squadRoleStep, _storyTellerStep, _moodCrisisStep, _tempColdStep, _caravanVisitStep, _beggarsStep, _biomeFaunaStep, _recraftStep, _worldEventsStep, _regionHistoryStep, _artifactsStep, _ruinsBooksStep, _undergroundStep, _vengeanceStep, _anomalyStep, _workshopStep, _poiCaptureStep, _anomZoneStep, _stashCacheStep, _guideStep, _emissionStep, _stalkerCampStep, _nightMutantStep, _hazardStep, _expeditionStep, _noiseStep, _infectionStep, _containerLootStep, _weightStep, _improviseStep, _weatherStep, _survivorStep, _journeyStep, _dampnessStep, _wildCampStep, _fogOfWarStep, _suitStep, _factionStep, _seasonsStep, _squadStep, _traitsStep, _contrabandStep, _salvageStep, _intelStep, _tacticOrderStep, _roadblockStep, _summaryStep, _scheduleStep, _verticalStep, _trainersStep, _storiesStep, _branchDialogStep, _secretStep, _nemesisStep, _duelStep, _hierarchyStep, _informantStep, _betrayalStep, _stylesStep, _armyStep, _boardStep, _strangersStep, _huntStep, _bountyTrackStep, _packStep, _missingStep, _journalStep, _biomeStep, _spoilStep, _marksStep, _predatorStep, _fallStep, _shelterStep, _signalStep, _disarmStep, _alchemyStep, _trapsStep, _campbaseStep, _overlookStep, _stancesStep, _investStep, _pickpocketStep, _factionwarStep, _rivalmercsStep, _titlesStep, _hostagesStep, _medicStep, _squadbannerStep, _recruitStep, _fordsStep, _shieldStep, _warcryStep, _stunStep, _helmetStep, _hornStep, _specialistsStep, _companionwoundsStep, _aimedStep, _delegationsStep, _festivalsStep, _fatigueStep, _mentorshipStep, _emergenciesStep, _petsStep, _epidemicsStep, _calendarStep, _cavesStep, _smeltingStep, _trialsStep, _stormdamageStep, _gemsStep, _minesStep, _idolsStep, _noblehousesStep, _barterStep, _mutantlairsStep, _technicianStep, _oldmapsStep, _barricadesStep, _generatorStep, _fishingStep, _cookingStep, _radioStep, _clothingStep, _raiderStep, _staminaStep, _compassStep, _courierStep, _experimentsStep, _ruinsStep, _housingStep, _tradepactsStep, _auctionsStep, _debtsStep, _priceexchangeStep, _officersStep, _disinfoStep, _factoryStep, _gatesStep, _compquestsStep;
     private int _raidHelpRepBefore; // B-56: суммарная репутация до налёта (-raidhelptest)
     private float _banditSwingHpBefore;   // B-72: HP игрока до замаха бандита (-banditswingtest)
     private float _banditSwingHpAfter;    // B-72: HP игрока после фазы прохода
@@ -290,6 +290,16 @@ public class DebugHooks : MonoBehaviour
     private bool _crDeliverOk;                                                                   // T-158: Courier → доставка (Delivered +1)
     private bool _exTryOk;                                                                   // T-159: Experiments → эксперимент (Tried +1)
     private bool _rpSolveOk;                                                                   // T-160: RuinsPuzzles → загадка (Solved +1)
+    private bool _hsRentOk;                                                                   // T-161: Housing → аренда (Rented +1)
+    private bool _tpSignOk;                                                                   // T-162: TradePacts → пакт (Pacts +1)
+    private bool _auBidOk;                                                                   // T-163: Auctions → ставка (Bids +1)
+    private bool _dbBorrowOk;                                                                   // T-164: Debts → кредит (Borrowed +1)
+    private bool _peRecordOk;                                                                   // T-165: PriceExchange → запись (Records +1)
+    private bool _ofHireOk;                                                                   // T-166: CaravanOfficers → найм (Hired +1)
+    private bool _diSpreadOk;                                                                   // T-167: Disinformation → слух (Spread +1)
+    private bool _faBuildOk;                                                                   // T-168: Factory → фактория (Built +1)
+    private bool _gaEnterOk;                                                                   // T-169: NightGates → вход (Entered +1)
+    private bool _cqAcceptOk;                                                                   // T-170: CompanionQuests → просьба (Accepted +1)
     private int _campFavorRepBefore;    // B-67: репутация Dustmen до убийства
     private int _healGoldStart, _healGoldBefore, _healHpBefore; // B-68: золото/HP для -healertest
     private bool _pedlarTraderOk, _pedlarDonkeyOk, _pedlarMenuOk; // B-69: итоги -peddlertest
@@ -488,6 +498,16 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-couriertest") _courier = true;
             else if (arg == "-experimentstest") _experiments = true;
             else if (arg == "-ruinstest") _ruins = true;
+            else if (arg == "-housingtest") _housing = true;
+            else if (arg == "-tradepactstest") _tradepacts = true;
+            else if (arg == "-auctionstest") _auctions = true;
+            else if (arg == "-debtest") _debts = true;
+            else if (arg == "-priceexchangetest") _priceexchange = true;
+            else if (arg == "-officertest") _officers = true;
+            else if (arg == "-disinfotest") _disinfo = true;
+            else if (arg == "-factorytest") _factory = true;
+            else if (arg == "-gatestest") _gates = true;
+            else if (arg == "-compqueststest") _compquests = true;
             else if (arg == "-banditfleettest") _banditFleet = true;
             else if (arg == "-campfavortest") _campFavor = true;
             else if (arg == "-campalarmtest") _campAlarm = true;
@@ -537,7 +557,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-raidhelptest") _raidHelp = true;
             else if (arg == "-pilgrimmaptest") _pilgrimMap = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_stopRest && !_orders && !_companionHeal && !_cityTorch && !_nightWolfSafe && !_arrowStick && !_companionAid && !_lootLevel && !_herdAlarm && !_neutralCrime && !_caravanWatch && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_caravanSchedule && !_regionPrice && !_tournament && !_companionPay && !_heroConvoy && !_surrender && !_allySiege && !_siege && !_citySiege && !_factionJournal && !_banditRole && !_shieldForm && !_scarTest && !_moralePanic && !_contracts && !_namedMerc && !_bodyWound && !_nightAmbush && !_squadRole && !_storyTeller && !_moodCrisis && !_tempCold && !_caravanVisit && !_beggars && !_biomeFauna && !_recraft && !_worldEvents && !_regionHistory && !_artifacts && !_ruinsBooks && !_underground && !_vengeance && !_anomaly && !_workshop && !_poiCapture && !_anomZone && !_stashCache && !_guide && !_emission && !_stalkerCamp && !_nightMutant && !_hazard && !_expedition && !_noise && !_infection && !_containerLoot && !_weight && !_improvise && !_weather && !_survivor && !_journey && !_dampness && !_wildCamp && !_fogOfWar && !_suit && !_faction && !_seasons && !_squad && !_traits && !_contraband && !_salvage && !_intel && !_tacticOrder && !_roadblock && !_summary && !_schedule && !_vertical && !_trainers && !_stories && !_branchDialog && !_secret && !_nemesis && !_duel && !_hierarchy && !_informant && !_betrayal && !_styles && !_army && !_board && !_strangers && !_hunt && !_bountyTrack && !_pack && !_missing && !_journal && !_biome && !_spoil && !_marks && !_predator && !_fall && !_shelter && !_signal && !_disarm && !_alchemy && !_traps && !_campbase && !_overlook && !_stances && !_invest && !_pickpocket && !_factionwar && !_rivalmercs && !_titles && !_hostages && !_medic && !_banner && !_squadbanner && !_recruit && !_fords && !_shield && !_warcry && !_stun && !_helmet && !_horn && !_specialists && !_companionwounds && !_aimed && !_delegations && !_festivals && !_fatigue && !_mentorship && !_emergencies && !_pets && !_epidemics && !_calendar && !_caves && !_smelting && !_trials && !_stormdamage && !_gems && !_mines && !_idols && !_noblehouses && !_barter && !_mutantlairs && !_technician && !_oldmaps && !_barricades && !_generator && !_fishing && !_cooking && !_radio && !_clothing && !_raider && !_stamina && !_compass && !_courier && !_experiments && !_ruins && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_stopRest && !_orders && !_companionHeal && !_cityTorch && !_nightWolfSafe && !_arrowStick && !_companionAid && !_lootLevel && !_herdAlarm && !_neutralCrime && !_caravanWatch && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_caravanSchedule && !_regionPrice && !_tournament && !_companionPay && !_heroConvoy && !_surrender && !_allySiege && !_siege && !_citySiege && !_factionJournal && !_banditRole && !_shieldForm && !_scarTest && !_moralePanic && !_contracts && !_namedMerc && !_bodyWound && !_nightAmbush && !_squadRole && !_storyTeller && !_moodCrisis && !_tempCold && !_caravanVisit && !_beggars && !_biomeFauna && !_recraft && !_worldEvents && !_regionHistory && !_artifacts && !_ruinsBooks && !_underground && !_vengeance && !_anomaly && !_workshop && !_poiCapture && !_anomZone && !_stashCache && !_guide && !_emission && !_stalkerCamp && !_nightMutant && !_hazard && !_expedition && !_noise && !_infection && !_containerLoot && !_weight && !_improvise && !_weather && !_survivor && !_journey && !_dampness && !_wildCamp && !_fogOfWar && !_suit && !_faction && !_seasons && !_squad && !_traits && !_contraband && !_salvage && !_intel && !_tacticOrder && !_roadblock && !_summary && !_schedule && !_vertical && !_trainers && !_stories && !_branchDialog && !_secret && !_nemesis && !_duel && !_hierarchy && !_informant && !_betrayal && !_styles && !_army && !_board && !_strangers && !_hunt && !_bountyTrack && !_pack && !_missing && !_journal && !_biome && !_spoil && !_marks && !_predator && !_fall && !_shelter && !_signal && !_disarm && !_alchemy && !_traps && !_campbase && !_overlook && !_stances && !_invest && !_pickpocket && !_factionwar && !_rivalmercs && !_titles && !_hostages && !_medic && !_banner && !_squadbanner && !_recruit && !_fords && !_shield && !_warcry && !_stun && !_helmet && !_horn && !_specialists && !_companionwounds && !_aimed && !_delegations && !_festivals && !_fatigue && !_mentorship && !_emergencies && !_pets && !_epidemics && !_calendar && !_caves && !_smelting && !_trials && !_stormdamage && !_gems && !_mines && !_idols && !_noblehouses && !_barter && !_mutantlairs && !_technician && !_oldmaps && !_barricades && !_generator && !_fishing && !_cooking && !_radio && !_clothing && !_raider && !_stamina && !_compass && !_courier && !_experiments && !_ruins && !_housing && !_tradepacts && !_auctions && !_debts && !_priceexchange && !_officers && !_disinfo && !_factory && !_gates && !_compquests && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -819,6 +839,16 @@ public class DebugHooks : MonoBehaviour
         if (_courier) CourierTick();
         if (_experiments) ExperimentsTick();
         if (_ruins) RuinsTick();
+        if (_housing) HousingTick();
+        if (_tradepacts) TradePactsTick();
+        if (_auctions) AuctionsTick();
+        if (_debts) DebtsTick();
+        if (_priceexchange) PriceExchangeTick();
+        if (_officers) OfficersTick();
+        if (_disinfo) DisinfoTick();
+        if (_factory) FactoryTick();
+        if (_gates) GatesTick();
+        if (_compquests) CompQuestsTick();
         if (_citySiege) CitySiegeTick();
         if (_banditFleet) BanditFleetTick();
         if (_campFavor) CampFavorTick();
@@ -9182,5 +9212,166 @@ public class DebugHooks : MonoBehaviour
             Debug.Log($"[RuinsTest] решено={RuinsPuzzles.PuzzlesSolved}, ловушек={RuinsPuzzles.TrapsTriggered}, стражей={RuinsPuzzles.GuardiansAwake}, ok={_rpSolveOk}");
         }
         else if (_ruinsStep == 1 && _t >= 4f) { _ruinsStep = 2; Debug.Log($"[RuinsTest] сводка: руины={_rpSolveOk}, ok={_rpSolveOk}"); }
+    }
+
+    /// <summary>T-161: тест жилья — Rent → Rented +1.</summary>
+    private void HousingTick()
+    {
+        if (_housingStep == 0 && _t >= 2f)
+        {
+            _housingStep = 1;
+            Debug.Log("[HousingTest] запуск теста жилья");
+            Inventory.Add("золото", 500, false);
+            int before = Housing.Rented;
+            Housing.Rent();
+            _hsRentOk = Housing.Rented >= before + 1;
+            Debug.Log($"[HousingTest] снято={Housing.Rented}, потрачено={Housing.GoldSpent}, ok={_hsRentOk}");
+        }
+        else if (_housingStep == 1 && _t >= 4f) { _housingStep = 2; Debug.Log($"[HousingTest] сводка: жильё={_hsRentOk}, ok={_hsRentOk}"); }
+    }
+
+    /// <summary>T-162: тест пактов — Sign → Pacts +1.</summary>
+    private void TradePactsTick()
+    {
+        if (_tradepactsStep == 0 && _t >= 2f)
+        {
+            _tradepactsStep = 1;
+            Debug.Log("[TradePactsTest] запуск теста пактов");
+            int before = TradePacts.Pacts;
+            TradePacts.Sign("Город Пыли");
+            _tpSignOk = TradePacts.Pacts >= before + 1;
+            Debug.Log($"[TradePactsTest] пактов={TradePacts.Pacts}, ok={_tpSignOk}");
+        }
+        else if (_tradepactsStep == 1 && _t >= 4f) { _tradepactsStep = 2; Debug.Log($"[TradePactsTest] сводка: пакты={_tpSignOk}, ok={_tpSignOk}"); }
+    }
+
+    /// <summary>T-163: тест аукционов — Bid ×5 → Bids +5.</summary>
+    private void AuctionsTick()
+    {
+        if (_auctionsStep == 0 && _t >= 2f)
+        {
+            _auctionsStep = 1;
+            Debug.Log("[AuctionsTest] запуск теста аукционов");
+            Inventory.Add("золото", 500, false);
+            int before = Auctions.Bids;
+            for (int i = 0; i < 5; i++) Auctions.Bid();
+            _auBidOk = Auctions.Bids >= before + 5;
+            Debug.Log($"[AuctionsTest] ставок={Auctions.Bids}, ok={_auBidOk}");
+        }
+        else if (_auctionsStep == 1 && _t >= 4f) { _auctionsStep = 2; Debug.Log($"[AuctionsTest] сводка: аукционы={_auBidOk}, ok={_auBidOk}"); }
+    }
+
+    /// <summary>T-164: тест долгов — Borrow → Borrowed +1, Debt +120.</summary>
+    private void DebtsTick()
+    {
+        if (_debtsStep == 0 && _t >= 2f)
+        {
+            _debtsStep = 1;
+            Debug.Log("[DebtsTest] запуск теста долгов");
+            int before = Debts.Borrowed;
+            Debts.Borrow();
+            _dbBorrowOk = Debts.Borrowed >= before + 1 && Debts.Debt > 0;
+            Debug.Log($"[DebtsTest] взято={Debts.Borrowed}, долг={Debts.Debt}, ok={_dbBorrowOk}");
+        }
+        else if (_debtsStep == 1 && _t >= 4f) { _debtsStep = 2; Debug.Log($"[DebtsTest] сводка: долги={_dbBorrowOk}, ok={_dbBorrowOk}"); }
+    }
+
+    /// <summary>T-165: тест биржи — Record ×3 → Records +3.</summary>
+    private void PriceExchangeTick()
+    {
+        if (_priceexchangeStep == 0 && _t >= 2f)
+        {
+            _priceexchangeStep = 1;
+            Debug.Log("[PriceExchangeTest] запуск теста биржи");
+            int before = PriceExchange.Records;
+            PriceExchange.Record("железо", 30f);
+            PriceExchange.Record("ткань", 15f);
+            PriceExchange.Record("кристалл", 80f);
+            _peRecordOk = PriceExchange.Records >= before + 3;
+            Debug.Log($"[PriceExchangeTest] записей={PriceExchange.Records}, ok={_peRecordOk}");
+        }
+        else if (_priceexchangeStep == 1 && _t >= 4f) { _priceexchangeStep = 2; Debug.Log($"[PriceExchangeTest] сводка: биржа={_peRecordOk}, ok={_peRecordOk}"); }
+    }
+
+    /// <summary>T-166: тест офицеров — Hire(Trader) → Traders +1.</summary>
+    private void OfficersTick()
+    {
+        if (_officersStep == 0 && _t >= 2f)
+        {
+            _officersStep = 1;
+            Debug.Log("[OfficersTest] запуск теста офицеров");
+            Inventory.Add("золото", 500, false);
+            int before = CaravanOfficers.Traders;
+            CaravanOfficers.Hire(CaravanOfficers.OfficerType.Trader);
+            _ofHireOk = CaravanOfficers.Traders >= before + 1;
+            Debug.Log($"[OfficersTest] торговцев={CaravanOfficers.Traders}, ok={_ofHireOk}");
+        }
+        else if (_officersStep == 1 && _t >= 4f) { _officersStep = 2; Debug.Log($"[OfficersTest] сводка: офицеры={_ofHireOk}, ok={_ofHireOk}"); }
+    }
+
+    /// <summary>T-167: тест слухов — SpreadRumor → Spread +1.</summary>
+    private void DisinfoTick()
+    {
+        if (_disinfoStep == 0 && _t >= 2f)
+        {
+            _disinfoStep = 1;
+            Debug.Log("[DisinfoTest] запуск теста слухов");
+            Inventory.Add("золото", 200, false);
+            int before = Disinformation.Spread;
+            Disinformation.SpreadRumor("сокровище в пещере");
+            _diSpreadOk = Disinformation.Spread >= before + 1;
+            Debug.Log($"[DisinfoTest] слухов={Disinformation.Spread}, ok={_diSpreadOk}");
+        }
+        else if (_disinfoStep == 1 && _t >= 4f) { _disinfoStep = 2; Debug.Log($"[DisinfoTest] сводка: слухи={_diSpreadOk}, ok={_diSpreadOk}"); }
+    }
+
+    /// <summary>T-168: тест факторий — Build → Built +1.</summary>
+    private void FactoryTick()
+    {
+        if (_factoryStep == 0 && _t >= 2f)
+        {
+            _factoryStep = 1;
+            Debug.Log("[FactoryTest] запуск теста факторий");
+            Inventory.Add("дерево", 5, false);
+            Inventory.Add("камень", 5, false);
+            int before = Factory.Built;
+            Factory.Build();
+            _faBuildOk = Factory.Built >= before + 1;
+            Debug.Log($"[FactoryTest] факторий={Factory.Built}, ok={_faBuildOk}");
+        }
+        else if (_factoryStep == 1 && _t >= 4f) { _factoryStep = 2; Debug.Log($"[FactoryTest] сводка: фактории={_faBuildOk}, ok={_faBuildOk}"); }
+    }
+
+    /// <summary>T-169: тест ворот — Enter ×4 → Attempts +4.</summary>
+    private void GatesTick()
+    {
+        if (_gatesStep == 0 && _t >= 2f)
+        {
+            _gatesStep = 1;
+            Debug.Log("[GatesTest] запуск теста ворот");
+            int before = NightGates.Attempts;
+            NightGates.Enter("Город Пыли");
+            NightGates.Enter("Город Пыли");
+            NightGates.Enter("Город Пыли");
+            NightGates.Enter("Город Пыли");
+            _gaEnterOk = NightGates.Attempts >= before + 4;
+            Debug.Log($"[GatesTest] попыток={NightGates.Attempts}, ok={_gaEnterOk}");
+        }
+        else if (_gatesStep == 1 && _t >= 4f) { _gatesStep = 2; Debug.Log($"[GatesTest] сводка: ворота={_gaEnterOk}, ok={_gaEnterOk}"); }
+    }
+
+    /// <summary>T-170: тест квестов спутников — Accept → Accepted +1.</summary>
+    private void CompQuestsTick()
+    {
+        if (_compquestsStep == 0 && _t >= 2f)
+        {
+            _compquestsStep = 1;
+            Debug.Log("[CompQuestsTest] запуск теста квестов");
+            int before = CompanionQuests.Accepted;
+            CompanionQuests.Accept();
+            _cqAcceptOk = CompanionQuests.Accepted >= before + 1;
+            Debug.Log($"[CompQuestsTest] принято={CompanionQuests.Accepted}, ok={_cqAcceptOk}");
+        }
+        else if (_compquestsStep == 1 && _t >= 4f) { _compquestsStep = 2; Debug.Log($"[CompQuestsTest] сводка: квесты={_cqAcceptOk}, ok={_cqAcceptOk}"); }
     }
 }

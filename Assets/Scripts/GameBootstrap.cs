@@ -471,6 +471,16 @@ public class GameBootstrap : MonoBehaviour
         Courier.ResetForNewGame();                  // T-158: сброс курьера
         Experiments.ResetForNewGame();              // T-159: сброс экспериментов
         RuinsPuzzles.ResetForNewGame();            // T-160: сброс руин
+        Housing.ResetForNewGame();                  // T-161: сброс жилья
+        TradePacts.ResetForNewGame();              // T-162: сброс пактов
+        Auctions.ResetForNewGame();                  // T-163: сброс аукционов
+        Debts.ResetForNewGame();                    // T-164: сброс долгов
+        PriceExchange.ResetForNewGame();            // T-165: сброс биржи
+        CaravanOfficers.ResetForNewGame();          // T-166: сброс офицеров
+        Disinformation.ResetForNewGame();          // T-167: сброс слухов
+        Factory.ResetForNewGame();                  // T-168: сброс факторий
+        NightGates.ResetForNewGame();               // T-169: сброс ворот
+        CompanionQuests.ResetForNewGame();          // T-170: сброс квестов
         PredatorTracks.ResetForNewGame();           // T-096: сброс следов хищников
         FallInjuries.ResetForNewGame();             // T-097: сброс травм
         ImprovisedShelter.ResetForNewGame();        // T-098: сброс убежищ

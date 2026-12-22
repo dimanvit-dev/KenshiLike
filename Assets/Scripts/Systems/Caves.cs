@@ -17,7 +17,7 @@ public static class Caves
     public static int Entered => _entered;
     /// <summary>Ресурсов найдено.</summary>
     public static int ResourcesFound => _resourcesFound;
-    /// <summary>Опасностей遇到.</summary>
+    /// <summary>Опасностей (encounter).</summary>
     public static int Dangers => _dangers;
 
     /// <summary>T-134: войти в пещеру. Возвращает true, если вход успешен.</summary>
