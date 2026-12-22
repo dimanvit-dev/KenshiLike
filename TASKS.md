@@ -1021,3 +1021,16 @@ KillRegistry, чанкенный WorldGenerator, изменения Bandit/Wolf/
 **B-144 (T-079)**: Иерархия лагеря — ``Systems/CampHierarchy.cs``: ранги (вожак/капитан/рядовой); убийство капитана → деморализация. Тест ``-hierarchytest`` ok ×2; selftests 15/15.
 
 Батч C15 закрыт, все 5 задач DONE, тесты ×2 ok, документация обновлена.
+## B-145..B-149: Батч C16 (T-080..T-084)
+
+**B-145 (T-080)**: Информаторы — ``Systems/Informants.cs``: подкуп 20 zł → лагерь (направление/дистанция); запугивание. Тест ``-informanttest`` ok ×2.
+
+**B-146 (T-081)**: Предательства — ``Systems/Betrayal.cs``: 30% шанс предательства у запуганного бандита. Тест ``-betrayaltest`` ok ×2. Грабли: поле ``Time`` в классе затеняет ``UnityEngine.Time`` → переименовал в ``TimeAdded``.
+
+**B-147 (T-082)**: Стиль главарей — ``Systems/ChiefStyles.cs``: 5 стилей; Assign в Bandit Awake при _isBoss. Тест ``-stylestest`` ok ×2.
+
+**B-148 (T-083)**: Армия штурма — ``Systems/AssaultArmy.cs``: союзники/наёмники/пленные. Тест ``-armytest`` ok ×2.
+
+**B-149 (T-084)**: Доска слухов — ``Systems/ChiefBoard.cs``: Collect (немезиды, иерархия, слухи). Тест ``-boardtest`` ok ×2; selftests 15/15.
+
+Батч C16 закрыт, все 5 задач DONE, тесты ×2 ok, документация обновлена.
