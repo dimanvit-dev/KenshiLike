@@ -318,6 +318,7 @@ public class Bandit : MonoBehaviour
         _forcedLevel = -1;
         if (_forcedBoss) { _forcedBoss = false; _isBoss = true; }   // N-1: главарь
         if (_forcedChieftain) { _forcedChieftain = false; _isChieftain = true; _isBoss = true; } // B-20: главарь 3-го тира
+        if (_isBoss) ChiefStyles.Assign(this); // T-082: уникальный стиль главаря (щит/яд/парные клинки/двуруки/цитель)
         _demoralized = _forcedDemoralized;
         _forcedDemoralized = false;
         if (_forcedArcher) { _forcedArcher = false; _isArcher = true; } // B-26: лучник для башни

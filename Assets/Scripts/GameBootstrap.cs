@@ -356,6 +356,7 @@ public class GameBootstrap : MonoBehaviour
         CampHierarchy.ResetForNewGame();               // T-079: сброс иерархии лагеря
         Informants.ResetForNewGame();                  // T-080: сброс информаторов
         Betrayal.ResetForNewGame();                    // T-081: сброс предательств
+        ChiefStyles.ResetForNewGame();                 // T-082: сброс стилей главарей
         Wounds.EnsureTicker(gameObject);
         go.AddComponent<AutoPilot>(); // Y — автопилот-прокачка
         go.AddComponent<Ambience>();  // ветер, дрон и тревога рядом с врагом
