@@ -1034,3 +1034,16 @@ KillRegistry, чанкенный WorldGenerator, изменения Bandit/Wolf/
 **B-149 (T-084)**: Доска слухов — ``Systems/ChiefBoard.cs``: Collect (немезиды, иерархия, слухи). Тест ``-boardtest`` ok ×2; selftests 15/15.
 
 Батч C16 закрыт, все 5 задач DONE, тесты ×2 ok, документация обновлена.
+## B-150..B-154: Батч C17 (T-085, T-087..T-090)
+
+**B-150 (T-085)**: Случайные встречи — ``Systems/StrangerEncounters.cs``: повозка/раненый/ловушка в 30–100 м. Тест ``-strangerstest`` ok ×2.
+
+**B-151 (T-087)**: Охота — ``Systems/Hunting.cs``: качество туши от уровня оружия; разделка → шкуры+мясо. Тест ``-hunttest`` ok ×2.
+
+**B-152 (T-088)**: Растущая награда — ``Systems/BountyTracker.cs``: Bounty = 10+5×Crimes; SquadSize = 2+Crimes/10. Тест ``-bountytrackertest`` ok ×2.
+
+**B-153 (T-089)**: Вьючные животные — ``Systems/PackAnimals.cs``: CargoBonus +20, MoveMultiplier ×1.2. Тест ``-packtest`` ok ×2.
+
+**B-154 (T-090)**: Расследования — ``Systems/MissingPersons.cs``: пропавший + 1–3 улики; все улики → найден. Тест ``-missingtest`` ok ×2; selftests 15/15.
+
+Батч C17 закрыт, все 5 задач DONE (T-086 исключена), тесты ×2 ok, документация обновлена.

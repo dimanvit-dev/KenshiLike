@@ -301,6 +301,7 @@ public class GameBootstrap : MonoBehaviour
         go.AddComponent<NemesisDriver>(); // T-077: немезида — именные главари
         go.AddComponent<DuelsDriver>(); // T-078: дуэли с главарями
         go.AddComponent<StrangerEncountersDriver>(); // T-085: случайные встречи-незнакомцы
+        go.AddComponent<MissingPersonsDriver>(); // T-090: расследования и поиски пропавших
         go.AddComponent<ContractsDriver>(); // L — доска контрактов (T-014)
         go.AddComponent<Healing>();   // H — перевязка бинтом (и обработка ран)
         go.AddComponent<Hunger>();    // B — еда, сытость и истощение
@@ -364,6 +365,7 @@ public class GameBootstrap : MonoBehaviour
         Hunting.ResetForNewGame();                  // T-087: сброс охоты
         BountyTracker.ResetForNewGame();            // T-088: сброс наград за голову
         PackAnimals.ResetForNewGame();              // T-089: сброс вьючных животных
+        MissingPersons.ResetForNewGame();          // T-090: сброс расследований
         Wounds.EnsureTicker(gameObject);
         go.AddComponent<AutoPilot>(); // Y — автопилот-прокачка
         go.AddComponent<Ambience>();  // ветер, дрон и тревога рядом с врагом
