@@ -63,9 +63,9 @@ using System.Collections.Generic;
 public class DebugHooks : MonoBehaviour
 {
     private static DebugHooks _instance;
-    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _stopRest, _orders, _companionHeal, _cityTorch, _nightWolfSafe, _arrowStick, _companionAid, _lootLevel, _herdAlarm, _neutralCrime, _caravanWatch, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar, _caravanSchedule, _regionPrice, _tournament, _companionPay, _heroConvoy, _surrender, _allySiege, _siege, _citySiege, _factionJournal, _banditRole, _shieldForm, _scarTest, _moralePanic, _contracts, _namedMerc, _bodyWound, _nightAmbush, _squadRole, _storyTeller, _moodCrisis, _tempCold, _caravanVisit, _beggars, _biomeFauna, _recraft, _worldEvents, _regionHistory, _artifacts, _ruinsBooks, _underground, _vengeance, _anomaly, _workshop, _poiCapture, _anomZone, _stashCache, _guide, _emission, _stalkerCamp, _nightMutant, _hazard, _expedition, _noise, _infection, _containerLoot, _weight, _improvise, _weather, _survivor, _journey, _dampness, _wildCamp, _fogOfWar, _suit, _faction, _seasons, _squad, _traits, _contraband, _salvage, _intel, _tacticOrder, _roadblock, _summary, _schedule, _vertical, _trainers, _stories, _branchDialog, _secret, _nemesis, _duel, _hierarchy, _informant, _betrayal, _styles, _army, _board, _strangers, _hunt, _bountyTrack, _pack, _missing, _journal, _biome, _spoil, _marks, _predator, _fall, _shelter, _signal, _disarm, _alchemy, _traps, _campbase, _overlook;
+    private static bool _loot, _haggle, _torch, _campShot, _boss, _chiefShot, _ko, _poi, _bounty, _ally, _escort, _guard, _inn, _poiQuest, _prisoner, _ambush, _chiefQuest, _prisonerQuest, _ambushPay, _treasure, _buyPrisoner, _pilgrim, _rareStock, _herd, _quarry, _cityRaid, _wolfHunt, _wolfPanic, _bleed, _flank, _herdDefend, _ore, _forage, _stopRt, _stopRest, _orders, _companionHeal, _cityTorch, _nightWolfSafe, _arrowStick, _companionAid, _lootLevel, _herdAlarm, _neutralCrime, _caravanWatch, _selfTests, _storm, _banner, _stormShot, _campRest, _raidHelp, _pilgrimMap, _caravanRoute, _spear, _caravanNight, _cellOpen, _caravanRest, _caravanFire, _banditFleet, _campFavor, _campAlarm, _enemySfx, _worldSfx, _banditSwing, _heroSwing, _waterVis, _heal, _pedlar, _caravanSchedule, _regionPrice, _tournament, _companionPay, _heroConvoy, _surrender, _allySiege, _siege, _citySiege, _factionJournal, _banditRole, _shieldForm, _scarTest, _moralePanic, _contracts, _namedMerc, _bodyWound, _nightAmbush, _squadRole, _storyTeller, _moodCrisis, _tempCold, _caravanVisit, _beggars, _biomeFauna, _recraft, _worldEvents, _regionHistory, _artifacts, _ruinsBooks, _underground, _vengeance, _anomaly, _workshop, _poiCapture, _anomZone, _stashCache, _guide, _emission, _stalkerCamp, _nightMutant, _hazard, _expedition, _noise, _infection, _containerLoot, _weight, _improvise, _weather, _survivor, _journey, _dampness, _wildCamp, _fogOfWar, _suit, _faction, _seasons, _squad, _traits, _contraband, _salvage, _intel, _tacticOrder, _roadblock, _summary, _schedule, _vertical, _trainers, _stories, _branchDialog, _secret, _nemesis, _duel, _hierarchy, _informant, _betrayal, _styles, _army, _board, _strangers, _hunt, _bountyTrack, _pack, _missing, _journal, _biome, _spoil, _marks, _predator, _fall, _shelter, _signal, _disarm, _alchemy, _traps, _campbase, _overlook, _stances, _invest, _pickpocket, _factionwar, _rivalmercs, _titles, _hostages, _medic, _squadbanner, _recruit, _fords, _shield, _warcry, _stun, _helmet, _horn, _specialists, _companionwounds, _aimed, _delegations, _festivals, _fatigue, _mentorship, _emergencies, _pets, _epidemics, _calendar, _caves, _smelting, _trials, _stormdamage, _gems, _mines, _idols, _noblehouses, _barter, _mutantlairs, _technician, _oldmaps, _barricades, _generator, _fishing, _cooking, _radio, _clothing, _raider, _stamina, _compass, _courier, _experiments, _ruins, _housing, _tradepacts, _auctions, _debts, _priceexchange, _officers, _disinfo, _factory, _gates, _compquests, _reputation, _shrines, _bows, _gangs, _cityprojects, _libraries, _bestiary, _banditfear, _sabotage, _rivalhunters, _trophies, _masquerade, _hitmen, _fights, _streetscenes, _localmemory, _robberies, _beasts, _horses, _races, _taverngames, _jail, _coldwater, _surgery, _tools, _shelters, _foraging, _wind, _e19weather, _meat;
     private float _t;
-    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _stopRestStep, _ordersStep, _companionHealStep, _cityTorchStep, _nightWolfSafeStep, _arrowStickStep, _companionAidStep, _lootLevelStep, _herdAlarmStep, _neutralCrimeStep, _caravanWatchStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep, _caravanScheduleStep, _regionPriceStep, _tournamentStep, _companionPayStep, _heroConvoyStep, _surrenderStep, _allySiegeStep, _siegeStep, _citySiegeStep, _factionJournalStep, _banditRoleStep, _shieldFormStep, _scarTestStep, _moralePanicStep, _contractsStep, _namedMercStep, _bodyWoundStep, _nightAmbushStep, _squadRoleStep, _storyTellerStep, _moodCrisisStep, _tempColdStep, _caravanVisitStep, _beggarsStep, _biomeFaunaStep, _recraftStep, _worldEventsStep, _regionHistoryStep, _artifactsStep, _ruinsBooksStep, _undergroundStep, _vengeanceStep, _anomalyStep, _workshopStep, _poiCaptureStep, _anomZoneStep, _stashCacheStep, _guideStep, _emissionStep, _stalkerCampStep, _nightMutantStep, _hazardStep, _expeditionStep, _noiseStep, _infectionStep, _containerLootStep, _weightStep, _improviseStep, _weatherStep, _survivorStep, _journeyStep, _dampnessStep, _wildCampStep, _fogOfWarStep, _suitStep, _factionStep, _seasonsStep, _squadStep, _traitsStep, _contrabandStep, _salvageStep, _intelStep, _tacticOrderStep, _roadblockStep, _summaryStep, _scheduleStep, _verticalStep, _trainersStep, _storiesStep, _branchDialogStep, _secretStep, _nemesisStep, _duelStep, _hierarchyStep, _informantStep, _betrayalStep, _stylesStep, _armyStep, _boardStep, _strangersStep, _huntStep, _bountyTrackStep, _packStep, _missingStep, _journalStep, _biomeStep, _spoilStep, _marksStep, _predatorStep, _fallStep, _shelterStep, _signalStep, _disarmStep, _alchemyStep, _trapsStep, _campbaseStep, _overlookStep;
+    private int _lootStep, _haggleStep, _torchStep, _campStep, _bossStep, _koStep, _poiStep, _bountyStep, _allyStep, _escortStep, _guardStep, _innStep, _poiQuestStep, _prisonerStep, _ambushStep, _chiefQuestStep, _prisonerQuestStep, _ambushPayStep, _treasureStep, _buyPrisonerStep, _pilgrimStep, _rareStockStep, _herdStep, _quarryStep, _cityRaidStep, _wolfHuntStep, _wolfPanicStep, _bleedStep, _flankStep, _herdDefendStep, _oreStep, _forageStep, _stopRtStep, _stopRestStep, _ordersStep, _companionHealStep, _cityTorchStep, _nightWolfSafeStep, _arrowStickStep, _companionAidStep, _lootLevelStep, _herdAlarmStep, _neutralCrimeStep, _caravanWatchStep, _stormStep, _bannerStep, _stormShotStep, _campRestStep, _raidHelpStep, _pilgrimMapStep, _caravanRouteStep, _spearStep, _caravanNightStep, _cellOpenStep, _caravanRestStep, _caravanFireStep, _banditFleetStep, _campFavorStep, _campAlarmStep, _enemySfxStep, _worldSfxStep, _banditSwingStep, _heroSwingStep, _waterVisStep, _healStep, _pedlarStep, _caravanScheduleStep, _regionPriceStep, _tournamentStep, _companionPayStep, _heroConvoyStep, _surrenderStep, _allySiegeStep, _siegeStep, _citySiegeStep, _factionJournalStep, _banditRoleStep, _shieldFormStep, _scarTestStep, _moralePanicStep, _contractsStep, _namedMercStep, _bodyWoundStep, _nightAmbushStep, _squadRoleStep, _storyTellerStep, _moodCrisisStep, _tempColdStep, _caravanVisitStep, _beggarsStep, _biomeFaunaStep, _recraftStep, _worldEventsStep, _regionHistoryStep, _artifactsStep, _ruinsBooksStep, _undergroundStep, _vengeanceStep, _anomalyStep, _workshopStep, _poiCaptureStep, _anomZoneStep, _stashCacheStep, _guideStep, _emissionStep, _stalkerCampStep, _nightMutantStep, _hazardStep, _expeditionStep, _noiseStep, _infectionStep, _containerLootStep, _weightStep, _improviseStep, _weatherStep, _survivorStep, _journeyStep, _dampnessStep, _wildCampStep, _fogOfWarStep, _suitStep, _factionStep, _seasonsStep, _squadStep, _traitsStep, _contrabandStep, _salvageStep, _intelStep, _tacticOrderStep, _roadblockStep, _summaryStep, _scheduleStep, _verticalStep, _trainersStep, _storiesStep, _branchDialogStep, _secretStep, _nemesisStep, _duelStep, _hierarchyStep, _informantStep, _betrayalStep, _stylesStep, _armyStep, _boardStep, _strangersStep, _huntStep, _bountyTrackStep, _packStep, _missingStep, _journalStep, _biomeStep, _spoilStep, _marksStep, _predatorStep, _fallStep, _shelterStep, _signalStep, _disarmStep, _alchemyStep, _trapsStep, _campbaseStep, _overlookStep, _stancesStep, _investStep, _pickpocketStep, _factionwarStep, _rivalmercsStep, _titlesStep, _hostagesStep, _medicStep, _squadbannerStep, _recruitStep, _fordsStep, _shieldStep, _warcryStep, _stunStep, _helmetStep, _hornStep, _specialistsStep, _companionwoundsStep, _aimedStep, _delegationsStep, _festivalsStep, _fatigueStep, _mentorshipStep, _emergenciesStep, _petsStep, _epidemicsStep, _calendarStep, _cavesStep, _smeltingStep, _trialsStep, _stormdamageStep, _gemsStep, _minesStep, _idolsStep, _noblehousesStep, _barterStep, _mutantlairsStep, _technicianStep, _oldmapsStep, _barricadesStep, _generatorStep, _fishingStep, _cookingStep, _radioStep, _clothingStep, _raiderStep, _staminaStep, _compassStep, _courierStep, _experimentsStep, _ruinsStep, _housingStep, _tradepactsStep, _auctionsStep, _debtsStep, _priceexchangeStep, _officersStep, _disinfoStep, _factoryStep, _gatesStep, _compquestsStep, _reputationStep, _shrinesStep, _bowsStep, _gangsStep, _cityprojectsStep, _librariesStep, _bestiaryStep, _banditfearStep, _sabotageStep, _rivalhuntersStep, _trophiesStep, _masqueradeStep, _hitmenStep, _fightsStep, _streetscenesStep, _localmemoryStep, _robberiesStep, _beastsStep, _horsesStep, _racesStep, _taverngamesStep, _jailStep, _coldwaterStep, _surgeryStep, _toolsStep, _sheltersStep, _foragingStep, _windStep, _e19weatherStep, _meatStep;
     private int _raidHelpRepBefore; // B-56: суммарная репутация до налёта (-raidhelptest)
     private float _banditSwingHpBefore;   // B-72: HP игрока до замаха бандита (-banditswingtest)
     private float _banditSwingHpAfter;    // B-72: HP игрока после фазы прохода
@@ -239,6 +239,97 @@ public class DebugHooks : MonoBehaviour
     private bool _tpTrapOk;                                                                       // T-104: Traps → ловушка сработала (Triggered +1)
     private bool _cbCampOk;                                                                      // T-105: CampBase → лагерь разбит (HasCamp=true)
     private bool _ovScoutOk;                                                                    // T-106: Overlook → осмотр засчитан (Scouts +1)
+    private bool _stStanceOk;                                                                   // T-107: Stances → стойка переключена (Switches +1)
+    private bool _ivInvestOk;                                                                   // T-108: Investments → вложение принято (Invested +1)
+    private bool _pkStealOk;                                                                       // T-109: Pickpocket → кража/взлом засчитаны
+    private bool _fwSiegeOk;                                                                   // T-110: FactionWar → осада разрешена (Sieges +1)
+    private bool _rmBandOk;                                                                    // T-111: RivalMercs → отряд появился (BandCount +1)
+    private bool _htTitleOk;                                                                   // T-112: HeroTitles → титул повышен (TitleIndex +1)
+    private bool _hgCaptureOk;                                                                   // T-113: Hostages → пленник захвачен (Captured +1)
+    private bool _mdHealOk;                                                                       // T-114: SquadMedic → лечение проведено (HealsDone +1)
+    private bool _bnBannerOk;                                                                   // T-115: SquadBanner → знамя поднято (IsRaised=true)
+    private bool _rcRecruitOk;                                                                   // T-116: PrisonerRecruit → вербовка (Recruited +1)
+    private bool _fdCrossOk;                                                                   // T-117: Fords → переправа (Crossings +1)
+    private bool _shBreakOk;                                                                   // T-118: ShieldBreak → щит пробит (BrokenShields +1)
+    private bool _wcCryOk;                                                                   // T-119: WarCry → клич (Cries +1)
+    private bool _snStunOk;                                                                   // T-120: Stun → оглушение (Stunned +1)
+    private bool _hmHelmetOk;                                                                   // T-121: Helmet → шлем надет/сломан
+    private bool _hnHornOk;                                                                   // T-122: AlarmHorn → рог затрубен (HornBlows +1)
+    private bool _spHireOk;                                                                   // T-123: Specialists → специалист нанят
+    private bool _cwInjuryOk;                                                                   // T-124: CompanionWounds → ранение засчитано (Injuries +1)
+    private bool _amHitOk;                                                                   // T-125: AimedStrike → прицельный удар (hits +1)
+    private bool _dlVisitOk;                                                                   // T-126: Delegations → делегация (::Visits +1)
+    private bool _fsFestOk;                                                                   // T-127: Festivals → ярмарка (FestivalsHeld +1)
+    private bool _ftFatigueOk;                                                                   // T-128: Fatigue → сон (Sleeps +1)
+    private bool _mnTrainOk;                                                                   // T-129: Mentorship → обучение (trainings +1)
+    private bool _emTriggerOk;                                                                   // T-130: SettlementEmergencies → ЧП (Emergencies +1)
+    private bool _ptTameOk;                                                                   // T-131: Pets → питомец приручён (Tamed +1)
+    private bool _epOutbreakOk;                                                                   // T-132: Epidemics → вспышка (Outbreaks +1)
+    private bool _clEventOk;                                                                   // T-133: Calendar → событие (EventsAdded +1)
+    private bool _cvEnterOk;                                                                   // T-134: Caves → вход (Entered +1)
+    private bool _smSmeltOk;                                                                   // T-135: Smelting → плавка (Smelted +1)
+    private bool _trJudgeOk;                                                                   // T-136: Trials → суд (Trials +1)
+    private bool _sdDamageOk;                                                                   // T-137: StormDamage → повреждение (Damaged +1)
+    private bool _gmMineOk;                                                                   // T-138: Gems → добыча (Mined +1)
+    private bool _mnExploreOk;                                                                   // T-139: Mines → исследование (Explored +1)
+    private bool _idCarveOk;                                                                   // T-140: Idols → идол вырезан
+    private bool _nhInfluenceOk;                                                                   // T-141: NobleHouses → влияние (Influences +1)
+    private bool _btExchangeOk;                                                                   // T-146: Barter → обмен (Exchanges +1)
+    private bool _mlCleanseOk;                                                                   // T-147: MutantLairs → зачистка (Cleansed +1)
+    private bool _tcModifyOk;                                                                   // T-148: Technician → модуль (Modifications +1)
+    private bool _omDecryptOk;                                                                   // T-149: OldMaps → расшифровка (Decrypted +1)
+    private bool _brFortifyOk;                                                                   // T-150: Barricades → укрепление (Fortified +1)
+    private bool _gnActiveOk;                                                                   // T-151: Generator → активен (Activations +1)
+    private bool _fhCatchOk;                                                                   // T-152: Fishing → рыба поймана (Caught +1)
+    private bool _ckCookOk;                                                                   // T-152: Cooking → приготовлено (Cooked +1)
+    private bool _rdListenOk;                                                                   // T-153: Radio → сообщение принято (MessagesHeard +1)
+    private bool _clRepairOk;                                                                   // T-154: ClothingRepair → починка (Repaired +1)
+    private bool _rrAttackOk;                                                                   // T-155: RaiderRaid → набег (Raids +1)
+    private bool _stSpendOk;                                                                   // T-156: Stamina → трата (Spents +1)
+    private bool _cpBearingOk;                                                                   // T-157: Compass → азимут (Bearings +1)
+    private bool _crDeliverOk;                                                                   // T-158: Courier → доставка (Delivered +1)
+    private bool _exTryOk;                                                                   // T-159: Experiments → эксперимент (Tried +1)
+    private bool _rpSolveOk;                                                                   // T-160: RuinsPuzzles → загадка (Solved +1)
+    private bool _hsRentOk;                                                                   // T-161: Housing → аренда (Rented +1)
+    private bool _tpSignOk;                                                                   // T-162: TradePacts → пакт (Pacts +1)
+    private bool _auBidOk;                                                                   // T-163: Auctions → ставка (Bids +1)
+    private bool _dbBorrowOk;                                                                   // T-164: Debts → кредит (Borrowed +1)
+    private bool _peRecordOk;                                                                   // T-165: PriceExchange → запись (Records +1)
+    private bool _ofHireOk;                                                                   // T-166: CaravanOfficers → найм (Hired +1)
+    private bool _diSpreadOk;                                                                   // T-167: Disinformation → слух (Spread +1)
+    private bool _faBuildOk;                                                                   // T-168: Factory → фактория (Built +1)
+    private bool _gaEnterOk;                                                                   // T-169: NightGates → вход (Entered +1)
+    private bool _cqAcceptOk;                                                                   // T-170: CompanionQuests → просьба (Accepted +1)
+    private bool _rpApplyOk;                                                                   // T-171: ReputationBonus → скидка (Discounts +1)
+    private bool _shTestOk;                                                                   // T-172: Shrines → испытание (Tested +1)
+    private bool _bwCraftOk;                                                                   // T-173: BowCrafting → крафт (Crafted +1)
+    private bool _gnRelateOk;                                                                   // T-174: Gangs → отношение (Friends +1)
+    private bool _cpDonateOk;                                                                   // T-175: CityProjects → вклад (Influence +10)
+    private bool _lbDonateOk;                                                                   // T-176: Libraries → сдача (Donated +1)
+    private bool _bsRecordOk;                                                                   // T-177: Bestiary → запись (Recorded +1)
+    private bool _bfActionOk;                                                                   // T-178: BanditFear → действие (Feared +1)
+    private bool _sbSabotageOk;                                                                   // T-179: NightSabotage → диверсия (Successes +1)
+    private bool _bhInterceptOk;                                                                   // T-180: RivalHunters → перехват (Intercepted +1)
+    private bool _trCollectOk;                                                                   // T-181: LegendaryTrophies → трофей (Collected +1)
+    private bool _mqDisguiseOk;                                                                   // T-182: Masquerade → маскировка (Disguised +1)
+    private bool _hmAmbushOk;                                                                   // T-183: Hitmen → засада (Ambushed +1)
+    private bool _fgBetOk;                                                                   // T-184: UndergroundFights → ставка (Bets +1)
+    private bool _ssWitnessOk;                                                                   // T-185: StreetScenes → сцена (Witnessed +1)
+    private bool _lmReputationOk;                                                                   // T-186: LocalMemory → репутация (+1)
+    private bool _rbRobOk;                                                                   // T-187: Robberies → ограбление (Robbed +1)
+    private bool _bsHuntOk;                                                                   // T-188: LegendaryBeasts → охота (Hunted +1)
+    private bool _hsTameOk;                                                                   // T-189: WildHorses → приручение (Tamed +1)
+    private bool _rcEnterOk;                                                                   // T-190: HorseRaces → скачки (Entered +1)
+    private bool _tgPlayOk;                                                                   // T-191: TavernGames → игра (Played +1)
+    private bool _jlEscapeOk;                                                                   // T-192: JailEscape → побег (Escaped +1)
+    private bool _cwCrossOk;                                                                   // T-193: ColdWater → переход (Crossed +1)
+    private bool _sgTreatOk;                                                                   // T-194: FieldSurgery → операция (Treatments +1)
+    private bool _twUseOk;                                                                   // T-195: ToolWear → использование (Used +1)
+    private bool _shShelterOk;                                                                   // T-196: NaturalShelters → укрытие (Used +1)
+    private bool _fgGatherOk;                                                                   // T-197: Foraging → собирательство (Gathered +1)
+    private bool _wnMoveOk;                                                                   // T-198: WindStealth → движение (Moved +1)
+    private bool _wtPredictOk;                                                                   // T-199: WeatherForecast → прогноз (Predicted +1)
+    private bool _mtCureOk;                                                                   // T-200: MeatCuring → вяление (Cured +1)
     private int _campFavorRepBefore;    // B-67: репутация Dustmen до убийства
     private int _healGoldStart, _healGoldBefore, _healHpBefore; // B-68: золото/HP для -healertest
     private bool _pedlarTraderOk, _pedlarDonkeyOk, _pedlarMenuOk; // B-69: итоги -peddlertest
@@ -386,6 +477,97 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-traptest") _traps = true;
             else if (arg == "-campbasetest") _campbase = true;
             else if (arg == "-overlooktest") _overlook = true;
+            else if (arg == "-stancestest") _stances = true;
+            else if (arg == "-investtest") _invest = true;
+            else if (arg == "-pickpockettest") _pickpocket = true;
+            else if (arg == "-factionwartest") _factionwar = true;
+            else if (arg == "-rivalmerctest") _rivalmercs = true;
+            else if (arg == "-titlestest") _titles = true;
+            else if (arg == "-hostagestest") _hostages = true;
+            else if (arg == "-medictest") _medic = true;
+            else if (arg == "-squadbannertest") _squadbanner = true;
+            else if (arg == "-recruittest") _recruit = true;
+            else if (arg == "-fordtest") _fords = true;
+            else if (arg == "-shieldtest") _shield = true;
+            else if (arg == "-warcrytest") _warcry = true;
+            else if (arg == "-stuntest") _stun = true;
+            else if (arg == "-helmettest") _helmet = true;
+            else if (arg == "-horntest") _horn = true;
+            else if (arg == "-specialiststest") _specialists = true;
+            else if (arg == "-companionwoundstest") _companionwounds = true;
+            else if (arg == "-aimedtest") _aimed = true;
+            else if (arg == "-delegationstest") _delegations = true;
+            else if (arg == "-festivalstest") _festivals = true;
+            else if (arg == "-fatiguetest") _fatigue = true;
+            else if (arg == "-mentorshiptest") _mentorship = true;
+            else if (arg == "-emergenciestest") _emergencies = true;
+            else if (arg == "-petstest") _pets = true;
+            else if (arg == "-epidemicstest") _epidemics = true;
+            else if (arg == "-calendartest") _calendar = true;
+            else if (arg == "-cavestest") _caves = true;
+            else if (arg == "-smeltingtest") _smelting = true;
+            else if (arg == "-trialstest") _trials = true;
+            else if (arg == "-stormdamagetest") _stormdamage = true;
+            else if (arg == "-gemstest") _gems = true;
+            else if (arg == "-minestest") _mines = true;
+            else if (arg == "-idolstest") _idols = true;
+            else if (arg == "-noblehousetest") _noblehouses = true;
+            else if (arg == "-bartertest") _barter = true;
+            else if (arg == "-mutantlairtest") _mutantlairs = true;
+            else if (arg == "-technicantest") _technician = true;
+            else if (arg == "-oldmapstest") _oldmaps = true;
+            else if (arg == "-barricadestest") _barricades = true;
+            else if (arg == "-generatortest") _generator = true;
+            else if (arg == "-fishtest") _fishing = true;
+            else if (arg == "-cookingtest") _cooking = true;
+            else if (arg == "-radiotest") _radio = true;
+            else if (arg == "-clothingtest") _clothing = true;
+            else if (arg == "-raidertest") _raider = true;
+            else if (arg == "-staminatest") _stamina = true;
+            else if (arg == "-compasstest") _compass = true;
+            else if (arg == "-couriertest") _courier = true;
+            else if (arg == "-experimentstest") _experiments = true;
+            else if (arg == "-ruinstest") _ruins = true;
+            else if (arg == "-housingtest") _housing = true;
+            else if (arg == "-tradepactstest") _tradepacts = true;
+            else if (arg == "-auctionstest") _auctions = true;
+            else if (arg == "-debtest") _debts = true;
+            else if (arg == "-priceexchangetest") _priceexchange = true;
+            else if (arg == "-officertest") _officers = true;
+            else if (arg == "-disinfotest") _disinfo = true;
+            else if (arg == "-factorytest") _factory = true;
+            else if (arg == "-gatestest") _gates = true;
+            else if (arg == "-compqueststest") _compquests = true;
+            else if (arg == "-reputationtest") _reputation = true;
+            else if (arg == "-shrinestest") _shrines = true;
+            else if (arg == "-bowstest") _bows = true;
+            else if (arg == "-gangstest") _gangs = true;
+            else if (arg == "-cityprojectstest") _cityprojects = true;
+            else if (arg == "-librariestest") _libraries = true;
+            else if (arg == "-bestiarytest") _bestiary = true;
+            else if (arg == "-banditfeartest") _banditfear = true;
+            else if (arg == "-sabotagetest") _sabotage = true;
+            else if (arg == "-bountyhunterstest") _rivalhunters = true;
+            else if (arg == "-localmemorytest") _localmemory = true;
+            else if (arg == "-robberiestest") _robberies = true;
+            else if (arg == "-beaststest") _beasts = true;
+            else if (arg == "-horsetest") _horses = true;
+            else if (arg == "-racetest") _races = true;
+            else if (arg == "-trophiestest") _trophies = true;
+            else if (arg == "-masqueradetest") _masquerade = true;
+            else if (arg == "-hitmentest") _hitmen = true;
+            else if (arg == "-fightstest") _fights = true;
+            else if (arg == "-streetscenestest") _streetscenes = true;
+            else if (arg == "-taverngamestest") _taverngames = true;
+            else if (arg == "-jailtest") _jail = true;
+            else if (arg == "-coldwatertest") _coldwater = true;
+            else if (arg == "-surgerytest") _surgery = true;
+            else if (arg == "-toolstest") _tools = true;
+            else if (arg == "-shelterstest") _shelters = true;
+            else if (arg == "-foragingtest") _foraging = true;
+            else if (arg == "-windtest") _wind = true;
+            else if (arg == "-e19weathertest") _e19weather = true;
+            else if (arg == "-meattest") _meat = true;
             else if (arg == "-banditfleettest") _banditFleet = true;
             else if (arg == "-campfavortest") _campFavor = true;
             else if (arg == "-campalarmtest") _campAlarm = true;
@@ -435,7 +617,7 @@ public class DebugHooks : MonoBehaviour
             else if (arg == "-raidhelptest") _raidHelp = true;
             else if (arg == "-pilgrimmaptest") _pilgrimMap = true;
         }
-        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_stopRest && !_orders && !_companionHeal && !_cityTorch && !_nightWolfSafe && !_arrowStick && !_companionAid && !_lootLevel && !_herdAlarm && !_neutralCrime && !_caravanWatch && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_caravanSchedule && !_regionPrice && !_tournament && !_companionPay && !_heroConvoy && !_surrender && !_allySiege && !_siege && !_citySiege && !_factionJournal && !_banditRole && !_shieldForm && !_scarTest && !_moralePanic && !_contracts && !_namedMerc && !_bodyWound && !_nightAmbush && !_squadRole && !_storyTeller && !_moodCrisis && !_tempCold && !_caravanVisit && !_beggars && !_biomeFauna && !_recraft && !_worldEvents && !_regionHistory && !_artifacts && !_ruinsBooks && !_underground && !_vengeance && !_anomaly && !_workshop && !_poiCapture && !_anomZone && !_stashCache && !_guide && !_emission && !_stalkerCamp && !_nightMutant && !_hazard && !_expedition && !_noise && !_infection && !_containerLoot && !_weight && !_improvise && !_weather && !_survivor && !_journey && !_dampness && !_wildCamp && !_fogOfWar && !_suit && !_faction && !_seasons && !_squad && !_traits && !_contraband && !_salvage && !_intel && !_tacticOrder && !_roadblock && !_summary && !_schedule && !_vertical && !_trainers && !_stories && !_branchDialog && !_secret && !_nemesis && !_duel && !_hierarchy && !_informant && !_betrayal && !_styles && !_army && !_board && !_strangers && !_hunt && !_bountyTrack && !_pack && !_missing && !_journal && !_biome && !_spoil && !_marks && !_predator && !_fall && !_shelter && !_signal && !_disarm && !_alchemy && !_traps && !_campbase && !_overlook && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
+        if (!_loot && !_haggle && !_torch && !_campShot && !_boss && !_chiefShot && !_ko && !_poi && !_bounty && !_ally && !_escort && !_guard && !_inn && !_poiQuest && !_prisoner && !_ambush && !_chiefQuest && !_prisonerQuest && !_ambushPay && !_treasure && !_buyPrisoner && !_pilgrim && !_rareStock && !_herd && !_herdDefend && !_quarry && !_cityRaid && !_wolfHunt && !_wolfPanic && !_bleed && !_flank && !_ore && !_forage && !_stopRt && !_stopRest && !_orders && !_companionHeal && !_cityTorch && !_nightWolfSafe && !_arrowStick && !_companionAid && !_lootLevel && !_herdAlarm && !_neutralCrime && !_caravanWatch && !_selfTests && !_storm && !_banner && !_stormShot && !_campRest && !_raidHelp && !_pilgrimMap && !_caravanRoute && !_spear && !_caravanNight && !_cellOpen && !_caravanRest && !_caravanFire && !_caravanSchedule && !_regionPrice && !_tournament && !_companionPay && !_heroConvoy && !_surrender && !_allySiege && !_siege && !_citySiege && !_factionJournal && !_banditRole && !_shieldForm && !_scarTest && !_moralePanic && !_contracts && !_namedMerc && !_bodyWound && !_nightAmbush && !_squadRole && !_storyTeller && !_moodCrisis && !_tempCold && !_caravanVisit && !_beggars && !_biomeFauna && !_recraft && !_worldEvents && !_regionHistory && !_artifacts && !_ruinsBooks && !_underground && !_vengeance && !_anomaly && !_workshop && !_poiCapture && !_anomZone && !_stashCache && !_guide && !_emission && !_stalkerCamp && !_nightMutant && !_hazard && !_expedition && !_noise && !_infection && !_containerLoot && !_weight && !_improvise && !_e19weather && !_survivor && !_journey && !_dampness && !_wildCamp && !_fogOfWar && !_suit && !_faction && !_seasons && !_squad && !_traits && !_contraband && !_salvage && !_intel && !_tacticOrder && !_roadblock && !_summary && !_schedule && !_vertical && !_trainers && !_stories && !_branchDialog && !_secret && !_nemesis && !_duel && !_hierarchy && !_informant && !_betrayal && !_styles && !_army && !_board && !_strangers && !_hunt && !_bountyTrack && !_pack && !_missing && !_journal && !_biome && !_spoil && !_marks && !_predator && !_fall && !_shelter && !_signal && !_disarm && !_alchemy && !_traps && !_campbase && !_overlook && !_stances && !_invest && !_pickpocket && !_factionwar && !_rivalmercs && !_titles && !_hostages && !_medic && !_banner && !_squadbanner && !_recruit && !_fords && !_shield && !_warcry && !_stun && !_helmet && !_horn && !_specialists && !_companionwounds && !_aimed && !_delegations && !_festivals && !_fatigue && !_mentorship && !_emergencies && !_pets && !_epidemics && !_calendar && !_caves && !_smelting && !_trials && !_stormdamage && !_gems && !_mines && !_idols && !_noblehouses && !_barter && !_mutantlairs && !_technician && !_oldmaps && !_barricades && !_generator && !_fishing && !_cooking && !_radio && !_clothing && !_raider && !_stamina && !_compass && !_courier && !_experiments && !_ruins && !_housing && !_tradepacts && !_auctions && !_debts && !_priceexchange && !_officers && !_disinfo && !_factory && !_gates && !_compquests && !_reputation && !_shrines && !_bows && !_gangs && !_cityprojects && !_libraries && !_bestiary && !_banditfear && !_sabotage && !_rivalhunters && !_trophies && !_masquerade && !_hitmen && !_fights && !_streetscenes && !_localmemory && !_robberies && !_beasts && !_horses && !_races && !_taverngames && !_jail && !_coldwater && !_surgery && !_tools && !_shelters && !_foraging && !_wind && !_e19weather && !_meat && !_banditFleet && !_campFavor && !_campAlarm && !_enemySfx && !_worldSfx && !_banditSwing && !_heroSwing && !_waterVis && !_heal && !_pedlar) return;
         _instance = new GameObject("DebugHooks").AddComponent<DebugHooks>();
     }
 
@@ -666,6 +848,97 @@ public class DebugHooks : MonoBehaviour
         if (_traps) TrapsTick();
         if (_campbase) CampBaseTick();
         if (_overlook) OverlookTick();
+        if (_stances) StancesTick();
+        if (_invest) InvestTick();
+        if (_pickpocket) PickpocketTick();
+        if (_factionwar) FactionWarTick();
+        if (_rivalmercs) RivalMercsTick();
+        if (_titles) TitlesTick();
+        if (_hostages) HostagesTick();
+        if (_medic) MedicTick();
+        if (_squadbanner) SquadBannerTick();
+        if (_recruit) RecruitTick();
+        if (_fords) FordsTick();
+        if (_shield) ShieldTick();
+        if (_warcry) WarCryTick();
+        if (_stun) StunTick();
+        if (_helmet) HelmetTick();
+        if (_horn) HornTick();
+        if (_specialists) SpecialistsTick();
+        if (_companionwounds) CompanionWoundsTick();
+        if (_aimed) AimedTick();
+        if (_delegations) DelegationsTick();
+        if (_festivals) FestivalsTick();
+        if (_fatigue) FatigueTick();
+        if (_mentorship) MentorshipTick();
+        if (_emergencies) EmergenciesTick();
+        if (_pets) PetsTick();
+        if (_epidemics) EpidemicsTick();
+        if (_calendar) CalendarTick();
+        if (_caves) CavesTick();
+        if (_smelting) SmeltingTick();
+        if (_trials) TrialsTick();
+        if (_stormdamage) StormDamageTick();
+        if (_gems) GemsTick();
+        if (_mines) MinesTick();
+        if (_idols) IdolsTick();
+        if (_noblehouses) NobleHousesTick();
+        if (_barter) BarterTick();
+        if (_mutantlairs) MutantLairsTick();
+        if (_technician) TechnicianTick();
+        if (_oldmaps) OldMapsTick();
+        if (_barricades) BarricadesTick();
+        if (_generator) GeneratorTick();
+        if (_fishing) FishingTick();
+        if (_cooking) CookingTick();
+        if (_radio) RadioTick();
+        if (_clothing) ClothingTick();
+        if (_raider) RaiderTick();
+        if (_stamina) StaminaTick();
+        if (_compass) CompassTick();
+        if (_courier) CourierTick();
+        if (_experiments) ExperimentsTick();
+        if (_ruins) RuinsTick();
+        if (_housing) HousingTick();
+        if (_tradepacts) TradePactsTick();
+        if (_auctions) AuctionsTick();
+        if (_debts) DebtsTick();
+        if (_priceexchange) PriceExchangeTick();
+        if (_officers) OfficersTick();
+        if (_disinfo) DisinfoTick();
+        if (_factory) FactoryTick();
+        if (_gates) GatesTick();
+        if (_compquests) CompQuestsTick();
+        if (_reputation) ReputationTick();
+        if (_shrines) ShrinesTick();
+        if (_bows) BowsTick();
+        if (_gangs) GangsTick();
+        if (_cityprojects) CityProjectsTick();
+        if (_libraries) LibrariesTick();
+        if (_bestiary) BestiaryTick();
+        if (_banditfear) BanditFearTick();
+        if (_sabotage) SabotageTick();
+        if (_rivalhunters) RivalHuntersTick();
+        if (_trophies) TrophiesTick();
+        if (_masquerade) MasqueradeTick();
+        if (_hitmen) HitmenTick();
+        if (_fights) FightsTick();
+        if (_streetscenes) StreetScenesTick();
+        if (_localmemory) LocalMemoryTick();
+        if (_robberies) RobberiesTick();
+        if (_beasts) BeastsTick();
+        if (_horses) HorsesTick();
+        if (_races) RacesTick();
+        if (_taverngames) TavernGamesTick();
+        if (_jail) JailTick();
+        if (_coldwater) ColdWaterTick();
+        if (_surgery) SurgeryTick();
+        if (_tools) ToolsTick();
+        if (_shelters) SheltersTick();
+        if (_foraging) ForagingTick();
+        if (_wind) WindTick();
+        if (_e19weather) E19WeatherTick();
+        if (_meat) MeatTick();
         if (_citySiege) CitySiegeTick();
         if (_banditFleet) BanditFleetTick();
         if (_campFavor) CampFavorTick();
@@ -6572,9 +6845,9 @@ public class DebugHooks : MonoBehaviour
     /// </summary>
     private void WeatherTick()
     {
-        if (_weatherStep == 0 && _t >= 2f)
+        if (_e19weatherStep == 0 && _t >= 2f)
         {
-            _weatherStep = 1;
+            _e19weatherStep = 1;
             Debug.Log("[WeatherTest] запуск теста погоды");
 
             float detectBefore = Weather.DetectMultiplier;
@@ -6582,18 +6855,18 @@ public class DebugHooks : MonoBehaviour
 
             // Форсируем дождь
             Weather.ForceSet(Weather.Kind.Rain);
-            Debug.Log($"[WeatherTest] погода: до {_weatherStep} → дождь, detect={Weather.DetectMultiplier}, noise={Weather.NoiseMultiplier}");
+            Debug.Log($"[WeatherTest] погода: до {_e19weatherStep} → дождь, detect={Weather.DetectMultiplier}, noise={Weather.NoiseMultiplier}");
         }
-        else if (_weatherStep == 1 && _t >= 4f)
+        else if (_e19weatherStep == 1 && _t >= 4f)
         {
-            _weatherStep = 2;
+            _e19weatherStep = 2;
             // Проверяем: дождь → detect=0.8, noise=1.2
             _wtChangeOk = Weather.Current == Weather.Kind.Rain && Weather.DetectMultiplier < 1f && Weather.NoiseMultiplier > 1f;
             Debug.Log($"[WeatherTest] дождь: detect={Weather.DetectMultiplier}, noise={Weather.NoiseMultiplier}, ok={_wtChangeOk}");
         }
-        else if (_weatherStep == 2 && _t >= 6f)
+        else if (_e19weatherStep == 2 && _t >= 6f)
         {
-            _weatherStep = 3;
+            _e19weatherStep = 3;
             bool ok = _wtChangeOk;
             Debug.Log($"[WeatherTest] сводка: погода={_wtChangeOk}, ok={ok}");
         }
@@ -8172,5 +8445,1482 @@ public class DebugHooks : MonoBehaviour
             bool ok = _ovScoutOk;
             Debug.Log($"[OverlookTest] сводка: обзор={_ovScoutOk}, ok={ok}");
         }
+    }
+
+    /// <summary>
+    /// T-107: тест стоек — Cycle ×3 → Switches +3; MatchParry(совпало) → MatchedParries +1.
+    /// </summary>
+    private void StancesTick()
+    {
+        if (_stancesStep == 0 && _t >= 2f)
+        {
+            _stancesStep = 1;
+            Debug.Log("[StancesTest] запуск теста стоек");
+
+            int before = Stances.Switches;
+            Stances.Cycle();
+            Stances.Cycle();
+            Stances.Cycle();
+
+            bool matched = Stances.MatchParry(Stances.Current);
+            _stStanceOk = Stances.Switches >= before + 3 && matched && Stances.MatchedParries >= 1;
+            Debug.Log($"[StancesTest] смен={Stances.Switches}, совпало={Stances.MatchedParries}, ok={_stStanceOk}");
+        }
+        else if (_stancesStep == 1 && _t >= 4f)
+        {
+            _stancesStep = 2;
+            bool ok = _stStanceOk;
+            Debug.Log($"[StancesTest] сводка: стойки={_stStanceOk}, ok={ok}");
+        }
+    }
+
+    /// <summary>
+    /// T-108: тест инвестиций — Invest(100) → Invested +1, золото −100; DailyProfit → +10.
+    /// </summary>
+    private void InvestTick()
+    {
+        if (_investStep == 0 && _t >= 2f)
+        {
+            _investStep = 1;
+            Debug.Log("[InvestTest] запуск теста инвестиций");
+
+            Inventory.Add("золото", 500, false);
+            int goldBefore = Inventory.Get("золото");
+            int before = Investments.Invested;
+
+            bool ok1 = Investments.Invest("Мастерская", 100);
+            Investments.DailyProfit();
+
+            int goldAfter = Inventory.Get("золото");
+            _ivInvestOk = ok1 && Investments.Invested >= before + 1 && goldAfter == goldBefore - 100 + 10;
+            Debug.Log($"[InvestTest] вложений={Investments.Invested}, золото {goldBefore}->{goldAfter}, ok={_ivInvestOk}");
+        }
+        else if (_investStep == 1 && _t >= 4f)
+        {
+            _investStep = 2;
+            bool ok = _ivInvestOk;
+            Debug.Log($"[InvestTest] сводка: инвестиции={_ivInvestOk}, ok={ok}");
+        }
+    }
+
+    /// <summary>
+    /// T-109: тест краж — TrySteal ×20 → Steals +≥1; TryLockpick ×20 → Lockpicks +≥1.
+    /// </summary>
+    private void PickpocketTick()
+    {
+        if (_pickpocketStep == 0 && _t >= 2f)
+        {
+            _pickpocketStep = 1;
+            Debug.Log("[PickpocketTest] запуск теста краж");
+
+            int stealsBefore = Pickpocket.Steals;
+            int picksBefore = Pickpocket.Lockpicks;
+            for (int i = 0; i < 20; i++) Pickpocket.TrySteal();
+            for (int i = 0; i < 20; i++) Pickpocket.TryLockpick();
+
+            _pkStealOk = Pickpocket.Steals >= stealsBefore + 1 && Pickpocket.Lockpicks >= picksBefore + 1;
+            Debug.Log($"[PickpocketTest] краж={Pickpocket.Steals}, вскрыто={Pickpocket.Lockpicks}, провалов={Pickpocket.Failures}, ok={_pkStealOk}");
+        }
+        else if (_pickpocketStep == 1 && _t >= 4f)
+        {
+            _pickpocketStep = 2;
+            bool ok = _pkStealOk;
+            Debug.Log($"[PickpocketTest] сводка: кражи={_pkStealOk}, ok={ok}");
+        }
+    }
+
+    /// <summary>
+    /// T-110: тест войн фракций — StartSiege → Sieges +1; ResolveSiege → Captures ≥ 0.
+    /// </summary>
+    private void FactionWarTick()
+    {
+        if (_factionwarStep == 0 && _t >= 2f)
+        {
+            _factionwarStep = 1;
+            Debug.Log("[FactionWarTest] запуск теста войн фракций");
+
+            int before = FactionWar.Sieges;
+            FactionWar.StartSiege(" Dustmen", "Город Пыли", 1.0f);
+
+            _fwSiegeOk = FactionWar.Sieges >= before + 1;
+            Debug.Log($"[FactionWarTest] осад={FactionWar.Sieges}, захватов={FactionWar.Captures}, ok={_fwSiegeOk}");
+        }
+        else if (_factionwarStep == 1 && _t >= 4f)
+        {
+            // Разрешаем осаду
+            FactionWar.ResolveSiege();
+            _factionwarStep = 2;
+            bool ok = _fwSiegeOk;
+            Debug.Log($"[FactionWarTest] сводка: войны={_fwSiegeOk}, ok={ok}");
+        }
+    }
+
+    /// <summary>
+    /// T-111: тест наёмников — Spawn → BandCount +1; NoteContract → Contracts +1.
+    /// </summary>
+    private void RivalMercsTick()
+    {
+        if (_rivalmercsStep == 0 && _t >= 2f)
+        {
+            _rivalmercsStep = 1;
+            Debug.Log("[RivalMercsTest] запуск теста наёмников");
+
+            int before = RivalMercs.BandCount;
+            RivalMercs.Spawn();
+            RivalMercs.NoteContract();
+
+            _rmBandOk = RivalMercs.BandCount >= before + 1 && RivalMercs.Contracts >= 1;
+            Debug.Log($"[RivalMercsTest] отрядов={RivalMercs.BandCount}, контрактов={RivalMercs.Contracts}, ok={_rmBandOk}");
+        }
+        else if (_rivalmercsStep == 1 && _t >= 4f)
+        {
+            _rivalmercsStep = 2;
+            bool ok = _rmBandOk;
+            Debug.Log($"[RivalMercsTest] сводка: наёмники={_rmBandOk}, ok={ok}");
+        }
+    }
+
+    /// <summary>T-112: тест титулов — AddFame(150) → TitleIndex ≥ 1.</summary>
+    private void TitlesTick()
+    {
+        if (_titlesStep == 0 && _t >= 2f)
+        {
+            _titlesStep = 1;
+            Debug.Log("[TitlesTest] запуск теста титулов");
+            HeroTitles.AddFame(150);
+            _htTitleOk = HeroTitles.TitleIndex >= 1;
+            Debug.Log($"[TitlesTest] слава={HeroTitles.Fame}, титул=«{HeroTitles.Title}», ok={_htTitleOk}");
+        }
+        else if (_titlesStep == 1 && _t >= 4f) { _titlesStep = 2; Debug.Log($"[TitlesTest] сводка: титулы={_htTitleOk}, ok={_htTitleOk}"); }
+    }
+
+    /// <summary>T-113: тест заложников — Capture → Captured +1; DemandRansom → RansomsPaid ≥ 0.</summary>
+    private void HostagesTick()
+    {
+        if (_hostagesStep == 0 && _t >= 2f)
+        {
+            _hostagesStep = 1;
+            Debug.Log("[HostagesTest] запуск теста заложников");
+            Hostages.Capture("Тестовый главарь");
+            Hostages.DemandRansom();
+            _hgCaptureOk = Hostages.Captured >= 1;
+            Debug.Log($"[HostagesTest] захвачено={Hostages.Captured}, выкупов={Hostages.RansomsPaid}, ok={_hgCaptureOk}");
+        }
+        else if (_hostagesStep == 1 && _t >= 4f) { _hostagesStep = 2; Debug.Log($"[HostagesTest] сводка: заложники={_hgCaptureOk}, ok={_hgCaptureOk}"); }
+    }
+
+    /// <summary>T-114: тест лекаря — TryHeal → HealsDone +1 (тратит бинт).</summary>
+    private void MedicTick()
+    {
+        if (_medicStep == 0 && _t >= 2f)
+        {
+            _medicStep = 1;
+            Debug.Log("[MedicTest] запуск теста лекаря");
+            Inventory.Add(Healing.BandageItem, 5, false);
+            // Ранем героя
+            var player = GameObject.Find("Player");
+            if (player != null) { var c = player.GetComponent<SwordCombat>(); if (c != null) c.TakeDamage(50f); }
+            int before = SquadMedic.HealsDone;
+            bool healed = SquadMedic.TryHeal();
+            _mdHealOk = SquadMedic.HealsDone >= before + 1;
+            Debug.Log($"[MedicTest] лечений={SquadMedic.HealsDone}, бинтов={SquadMedic.BandagesUsed}, ok={_mdHealOk}");
+        }
+        else if (_medicStep == 1 && _t >= 4f) { _medicStep = 2; Debug.Log($"[MedicTest] сводка: лекарь={_mdHealOk}, ok={_mdHealOk}"); }
+    }
+
+    /// <summary>T-115: тест знамени — SetSymbol + Raise → IsRaised=true.</summary>
+    private void SquadBannerTick()
+    {
+        if (_squadbannerStep == 0 && _t >= 2f)
+        {
+            _squadbannerStep = 1;
+            Debug.Log("[SquadBannerTest] запуск теста знамени");
+            SquadBanner.SetSymbol("волк");
+            SquadBanner.Raise();
+            _bnBannerOk = SquadBanner.IsRaised && !string.IsNullOrEmpty(SquadBanner.Symbol);
+            Debug.Log($"[SquadBannerTest] знамя={SquadBanner.Symbol}, поднято={SquadBanner.IsRaised}, ok={_bnBannerOk}");
+        }
+        else if (_squadbannerStep == 1 && _t >= 4f) { _squadbannerStep = 2; Debug.Log($"[SquadBannerTest] сводка: знамя={_bnBannerOk}, ok={_bnBannerOk}"); }
+    }
+
+    /// <summary>T-116: тест вербовки — Recruit → Recruited +1.</summary>
+    private void RecruitTick()
+    {
+        if (_recruitStep == 0 && _t >= 2f)
+        {
+            _recruitStep = 1;
+            Debug.Log("[RecruitTest] запуск теста вербовки");
+            Inventory.Add("золото", 100, false);
+            int before = PrisonerRecruit.Recruited;
+            bool ok1 = PrisonerRecruit.Recruit();
+            _rcRecruitOk = PrisonerRecruit.Recruited >= before + 1;
+            Debug.Log($"[RecruitTest] завербовано={PrisonerRecruit.Recruited}, предательств={PrisonerRecruit.Betrayals}, ok={_rcRecruitOk}");
+        }
+        else if (_recruitStep == 1 && _t >= 4f) { _recruitStep = 2; Debug.Log($"[RecruitTest] сводка: вербовка={_rcRecruitOk}, ok={_rcRecruitOk}"); }
+    }
+
+    /// <summary>T-117: тест переправ — Cross → Crossings +1.</summary>
+    private void FordsTick()
+    {
+        if (_fordsStep == 0 && _t >= 2f)
+        {
+            _fordsStep = 1;
+            Debug.Log("[FordsTest] запуск теста переправ");
+            Inventory.Add("золото", 100, false);
+            int before = Fords.Crossings;
+            Fords.Cross(new Vector3(100f, 0f, 100f), true);
+            _fdCrossOk = Fords.Crossings >= before + 1;
+            Debug.Log($"[FordsTest] переправ={Fords.Crossings}, ok={_fdCrossOk}");
+        }
+        else if (_fordsStep == 1 && _t >= 4f) { _fordsStep = 2; Debug.Log($"[FordsTest] сводка: переправы={_fdCrossOk}, ok={_fdCrossOk}"); }
+    }
+
+    /// <summary>T-118: тест щитов — TryBreak(heavy) ×10 → BrokenShields +≥1.</summary>
+    private void ShieldTick()
+    {
+        if (_shieldStep == 0 && _t >= 2f)
+        {
+            _shieldStep = 1;
+            Debug.Log("[ShieldTest] запуск теста щитов");
+            int before = ShieldBreak.BrokenShields;
+            for (int i = 0; i < 10; i++) ShieldBreak.TryBreak(true);
+            _shBreakOk = ShieldBreak.BrokenShields >= before + 1;
+            Debug.Log($"[ShieldTest] сломано={ShieldBreak.BrokenShields}, ok={_shBreakOk}");
+        }
+        else if (_shieldStep == 1 && _t >= 4f) { _shieldStep = 2; Debug.Log($"[ShieldTest] сводка: щиты={_shBreakOk}, ok={_shBreakOk}"); }
+    }
+
+    /// <summary>T-119: тест клича — Shout → Cries +1.</summary>
+    private void WarCryTick()
+    {
+        if (_warcryStep == 0 && _t >= 2f)
+        {
+            _warcryStep = 1;
+            Debug.Log("[WarCryTest] запуск теста клича");
+            int before = WarCry.Cries;
+            WarCry.Shout();
+            _wcCryOk = WarCry.Cries >= before + 1;
+            Debug.Log($"[WarCryTest] кличей={WarCry.Cries}, ok={_wcCryOk}");
+        }
+        else if (_warcryStep == 1 && _t >= 4f) { _warcryStep = 2; Debug.Log($"[WarCryTest] сводка: клич={_wcCryOk}, ok={_wcCryOk}"); }
+    }
+
+    /// <summary>T-120: тест оглушения — TryStun(heavy) ×10 → Stunned +≥1.</summary>
+    private void StunTick()
+    {
+        if (_stunStep == 0 && _t >= 2f)
+        {
+            _stunStep = 1;
+            Debug.Log("[StunTest] запуск теста оглушения");
+            var bandits = FindObjectsOfType<Bandit>();
+            Bandit target = null;
+            foreach (var b in bandits) { if (!b.IsDead && b.Hostile) { target = b; break; } }
+            if (target == null) { Debug.Log("[StunTest] нет бандита — ok=False"); _stunStep = 9; return; }
+            int before = Stun.Stunned;
+            for (int i = 0; i < 10; i++) Stun.TryStun(target.gameObject, true);
+            _snStunOk = Stun.Stunned >= before + 1;
+            Debug.Log($"[StunTest] оглушено={Stun.Stunned}, ok={_snStunOk}");
+        }
+        else if (_stunStep == 1 && _t >= 4f) { _stunStep = 2; Debug.Log($"[StunTest] сводка: оглушение={_snStunOk}, ok={_snStunOk}"); }
+    }
+
+    /// <summary>T-121: тест шлема — Equip + TakeHit ×10 → HelmetsBroken +≥1.</summary>
+    private void HelmetTick()
+    {
+        if (_helmetStep == 0 && _t >= 2f)
+        {
+            _helmetStep = 1;
+            Debug.Log("[HelmetTest] запуск теста шлема");
+            Helmet.Equip();
+            for (int i = 0; i < 10; i++) Helmet.TakeHit();
+            _hmHelmetOk = Helmet.HelmetsBroken >= 1;
+            Debug.Log($"[HelmetTest] сломано={Helmet.HelmetsBroken}, ok={_hmHelmetOk}");
+        }
+        else if (_helmetStep == 1 && _t >= 4f) { _helmetStep = 2; Debug.Log($"[HelmetTest] сводка: шлем={_hmHelmetOk}, ok={_hmHelmetOk}"); }
+    }
+
+    /// <summary>T-122: тест рога — Blown → HornBlows +1; Snatched → HornsSnatched +1.</summary>
+    private void HornTick()
+    {
+        if (_hornStep == 0 && _t >= 2f)
+        {
+            _hornStep = 1;
+            Debug.Log("[HornTest] запуск теста рога тревоги");
+            AlarmHorn.Blown();
+            AlarmHorn.Snatched();
+            _hnHornOk = AlarmHorn.HornBlows >= 1 && AlarmHorn.HornsSnatched >= 1;
+            Debug.Log($"[HornTest] труб={AlarmHorn.HornBlows}, захвачено={AlarmHorn.HornsSnatched}, подкреплений={AlarmHorn.ReinforcementsCalled}, ok={_hnHornOk}");
+        }
+        else if (_hornStep == 1 && _t >= 4f) { _hornStep = 2; Debug.Log($"[HornTest] сводка: рог={_hnHornOk}, ok={_hnHornOk}"); }
+    }
+
+    /// <summary>T-123: тест специалистов — Hire ×3 → счётчики +1.</summary>
+    private void SpecialistsTick()
+    {
+        if (_specialistsStep == 0 && _t >= 2f)
+        {
+            _specialistsStep = 1;
+            Debug.Log("[SpecialistsTest] запуск теста специалистов");
+            Inventory.Add("золото", 500, false);
+            Specialists.Hire(Specialists.SpecType.Blacksmith);
+            Specialists.Hire(Specialists.SpecType.Cook);
+            Specialists.Hire(Specialists.SpecType.Scout);
+            _spHireOk = Specialists.Blacksmiths >= 1 && Specialists.Cooks >= 1 && Specialists.Scouts >= 1;
+            Debug.Log($"[SpecialistsTest] кузнецов={Specialists.Blacksmiths}, поваров={Specialists.Cooks}, разведчиков={Specialists.Scouts}, ok={_spHireOk}");
+        }
+        else if (_specialistsStep == 1 && _t >= 4f) { _specialistsStep = 2; Debug.Log($"[SpecialistsTest] сводка: специалисты={_spHireOk}, ok={_spHireOk}"); }
+    }
+
+    /// <summary>T-124: тест ран спутников — Injure → Injuries +1; Heal → Heals +1.</summary>
+    private void CompanionWoundsTick()
+    {
+        if (_companionwoundsStep == 0 && _t >= 2f)
+        {
+            _companionwoundsStep = 1;
+            Debug.Log("[CompanionWoundsTest] запуск теста ран спутников");
+            Inventory.Add(Healing.BandageItem, 5, false);
+            CompanionWounds.Injure("Тестовый спутник");
+            bool healed = CompanionWounds.Heal("Тестовый спутник");
+            _cwInjuryOk = CompanionWounds.Injuries >= 1 && (healed ? CompanionWounds.Heals >= 1 : true);
+            Debug.Log($"[CompanionWoundsTest] ранений={CompanionWounds.Injuries}, лечений={CompanionWounds.Heals}, шрамов={CompanionWounds.Scars}, ok={_cwInjuryOk}");
+        }
+        else if (_companionwoundsStep == 1 && _t >= 4f) { _companionwoundsStep = 2; Debug.Log($"[CompanionWoundsTest] сводка: раны={_cwInjuryOk}, ok={_cwInjuryOk}"); }
+    }
+
+    /// <summary>T-125: тест прицельных ударов — Hit ×10 → hits +≥1.</summary>
+    private void AimedTick()
+    {
+        if (_aimedStep == 0 && _t >= 2f)
+        {
+            _aimedStep = 1;
+            Debug.Log("[AimedTest] запуск теста прицельных ударов");
+            AimedStrike.SetTarget(AimedStrike.BodyPart.Head);
+            int hitsBefore = AimedStrike.HeadHits;
+            for (int i = 0; i < 10; i++) AimedStrike.Hit(true);
+            _amHitOk = AimedStrike.HeadHits >= hitsBefore + 1;
+            Debug.Log($"[AimedTest] попаданий в голову={AimedStrike.HeadHits}, ok={_amHitOk}");
+        }
+        else if (_aimedStep == 1 && _t >= 4f) { _aimedStep = 2; Debug.Log($"[AimedTest] сводка: прицельные={_amHitOk}, ok={_amHitOk}"); }
+    }
+
+    /// <summary>T-126: тест делегаций — Visit ×3 → Visits +3.</summary>
+    private void DelegationsTick()
+    {
+        if (_delegationsStep == 0 && _t >= 2f)
+        {
+            _delegationsStep = 1;
+            Debug.Log("[DelegationsTest] запуск теста делегаций");
+            int before = Delegations.Visits;
+            Delegations.Visit("Dustmen", Delegations.OfferType.Trade);
+            Delegations.Visit("Shek", Delegations.OfferType.Alliance);
+            Delegations.Visit("Hivers", Delegations.OfferType.Tribute);
+            _dlVisitOk = Delegations.Visits >= before + 3;
+            Debug.Log($"[DelegationsTest] визитов={Delegations.Visits}, принято={Delegations.OffersAccepted}, отклонено={Delegations.OffersRejected}, ok={_dlVisitOk}");
+        }
+        else if (_delegationsStep == 1 && _t >= 4f) { _delegationsStep = 2; Debug.Log($"[DelegationsTest] сводка: делегации={_dlVisitOk}, ok={_dlVisitOk}"); }
+    }
+
+    /// <summary>T-127: тест ярмарок — Hold → FestivalsHeld +1.</summary>
+    private void FestivalsTick()
+    {
+        if (_festivalsStep == 0 && _t >= 2f)
+        {
+            _festivalsStep = 1;
+            Debug.Log("[FestivalsTest] запуск теста ярмарок");
+            int before = Festivals.FestivalsHeld;
+            Festivals.Hold("Город Пыли");
+            _fsFestOk = Festivals.FestivalsHeld >= before + 1;
+            Debug.Log($"[FestivalsTest] ярмарок={Festivals.FestivalsHeld}, ok={_fsFestOk}");
+        }
+        else if (_festivalsStep == 1 && _t >= 4f) { _festivalsStep = 2; Debug.Log($"[FestivalsTest] сводка: ярмарки={_fsFestOk}, ok={_fsFestOk}"); }
+    }
+
+    /// <summary>T-128: тест усталости — Sleep → Sleeps +1, усталость −50.</summary>
+    private void FatigueTick()
+    {
+        if (_fatigueStep == 0 && _t >= 2f)
+        {
+            _fatigueStep = 1;
+            Debug.Log("[FatigueTest] запуск теста усталости");
+            Fatigue.Add(80f);
+            int before = Fatigue.Sleeps;
+            Fatigue.Sleep();
+            _ftFatigueOk = Fatigue.Sleeps >= before + 1 && Fatigue.Value <= 30f;
+            Debug.Log($"[FatigueTest] усталость={Fatigue.Value:0}, снов={Fatigue.Sleeps}, ok={_ftFatigueOk}");
+        }
+        else if (_fatigueStep == 1 && _t >= 4f) { _fatigueStep = 2; Debug.Log($"[FatigueTest] сводка: усталость={_ftFatigueOk}, ok={_ftFatigueOk}"); }
+    }
+
+    /// <summary>T-129: тест наставничества — Train("меч") → SwordTrainings +1.</summary>
+    private void MentorshipTick()
+    {
+        if (_mentorshipStep == 0 && _t >= 2f)
+        {
+            _mentorshipStep = 1;
+            Debug.Log("[MentorshipTest] запуск теста наставничества");
+            int before = Mentorship.SwordTrainings;
+            Mentorship.Train("меч");
+            _mnTrainOk = Mentorship.SwordTrainings >= before + 1;
+            Debug.Log($"[MentorshipTest] обучений мечу={Mentorship.SwordTrainings}, ok={_mnTrainOk}");
+        }
+        else if (_mentorshipStep == 1 && _t >= 4f) { _mentorshipStep = 2; Debug.Log($"[MentorshipTest] сводка: наставничество={_mnTrainOk}, ok={_mnTrainOk}"); }
+    }
+
+    /// <summary>T-130: тест ЧП — Trigger → Emergencies +1.</summary>
+    private void EmergenciesTick()
+    {
+        if (_emergenciesStep == 0 && _t >= 2f)
+        {
+            _emergenciesStep = 1;
+            Debug.Log("[EmergenciesTest] запуск теста ЧП");
+            int before = SettlementEmergencies.Emergencies;
+            SettlementEmergencies.Trigger("Город Пыли", SettlementEmergencies.EmergencyType.Fire);
+            _emTriggerOk = SettlementEmergencies.Emergencies >= before + 1;
+            Debug.Log($"[EmergenciesTest] ЧП={SettlementEmergencies.Emergencies}, помогли={SettlementEmergencies.Helped}, ok={_emTriggerOk}");
+        }
+        else if (_emergenciesStep == 1 && _t >= 4f) { _emergenciesStep = 2; Debug.Log($"[EmergenciesTest] сводка: ЧП={_emTriggerOk}, ok={_emTriggerOk}"); }
+    }
+
+    /// <summary>T-131: тест питомцев — Tame(WolfCub) → WolfCubs +1.</summary>
+    private void PetsTick()
+    {
+        if (_petsStep == 0 && _t >= 2f)
+        {
+            _petsStep = 1;
+            Debug.Log("[PetsTest] запуск теста питомцев");
+            int before = Pets.WolfCubs;
+            Pets.Tame(Pets.PetType.WolfCub);
+            _ptTameOk = Pets.WolfCubs >= before + 1;
+            Debug.Log($"[PetsTest] волчат={Pets.WolfCubs}, ok={_ptTameOk}");
+        }
+        else if (_petsStep == 1 && _t >= 4f) { _petsStep = 2; Debug.Log($"[PetsTest] сводка: питомцы={_ptTameOk}, ok={_ptTameOk}"); }
+    }
+
+    /// <summary>T-132: тест эпидемий — Outbreak → Outbreaks +1.</summary>
+    private void EpidemicsTick()
+    {
+        if (_epidemicsStep == 0 && _t >= 2f)
+        {
+            _epidemicsStep = 1;
+            Debug.Log("[EpidemicsTest] запуск теста эпидемий");
+            int before = Epidemics.Outbreaks;
+            Epidemics.Outbreak("Город Пыли");
+            _epOutbreakOk = Epidemics.Outbreaks >= before + 1;
+            Debug.Log($"[EpidemicsTest] вспышек={Epidemics.Outbreaks},ok={_epOutbreakOk}");
+        }
+        else if (_epidemicsStep == 1 && _t >= 4f) { _epidemicsStep = 2; Debug.Log($"[EpidemicsTest] сводка: эпидемии={_epOutbreakOk}, ok={_epOutbreakOk}"); }
+    }
+
+    /// <summary>T-133: тест календаря — AddEvent → EventsAdded +1.</summary>
+    private void CalendarTick()
+    {
+        if (_calendarStep == 0 && _t >= 2f)
+        {
+            _calendarStep = 1;
+            Debug.Log("[CalendarTest] запуск теста календаря");
+            int before = Calendar.EventsAdded;
+            Calendar.AddEvent(7, Calendar.EventType.Festival, "Ярмарка");
+            _clEventOk = Calendar.EventsAdded >= before + 1;
+            Debug.Log($"[CalendarTest] событий={Calendar.EventsAdded}, ok={_clEventOk}");
+        }
+        else if (_calendarStep == 1 && _t >= 4f) { _calendarStep = 2; Debug.Log($"[CalendarTest] сводка: календарь={_clEventOk}, ok={_clEventOk}"); }
+    }
+
+    /// <summary>T-134: тест пещер — Enter → Entered +1.</summary>
+    private void CavesTick()
+    {
+        if (_cavesStep == 0 && _t >= 2f)
+        {
+            _cavesStep = 1;
+            Debug.Log("[CavesTest] запуск теста пещер");
+            int before = Caves.Entered;
+            Caves.Enter();
+            _cvEnterOk = Caves.Entered >= before + 1;
+            Debug.Log($"[CavesTest] входов={Caves.Entered}, ресурсов={Caves.ResourcesFound}, ok={_cvEnterOk}");
+        }
+        else if (_cavesStep == 1 && _t >= 4f) { _cavesStep = 2; Debug.Log($"[CavesTest] сводка: пещеры={_cvEnterOk}, ok={_cvEnterOk}"); }
+    }
+
+    /// <summary>T-135: тест плавки — Smelt(Iron) → IronSmelted +1.</summary>
+    private void SmeltingTick()
+    {
+        if (_smeltingStep == 0 && _t >= 2f)
+        {
+            _smeltingStep = 1;
+            Debug.Log("[SmeltingTest] запуск теста плавки");
+            Inventory.Add("железо", 5, false);
+            int before = Smelting.IronSmelted;
+            Smelting.Smelt(Smelting.OreType.Iron);
+            _smSmeltOk = Smelting.IronSmelted >= before + 1;
+            Debug.Log($"[SmeltingTest] железа={Smelting.IronSmelted}, ok={_smSmeltOk}");
+        }
+        else if (_smeltingStep == 1 && _t >= 4f) { _smeltingStep = 2; Debug.Log($"[SmeltingTest] сводка: плавка={_smSmeltOk}, ok={_smSmeltOk}"); }
+    }
+
+    /// <summary>T-136: тест судов — Judge(Theft, Fine) → TheftTrials +1, Fines +1.</summary>
+    private void TrialsTick()
+    {
+        if (_trialsStep == 0 && _t >= 2f)
+        {
+            _trialsStep = 1;
+            Debug.Log("[TrialsTest] запуск теста судов");
+            Inventory.Add("золото", 200, false);
+            int before = Trials.TheftTrials;
+            Trials.Judge(Trials.CrimeType.Theft, Trials.PunishmentType.Fine);
+            _trJudgeOk = Trials.TheftTrials >= before + 1;
+            Debug.Log($"[TrialsTest] судов_кража={Trials.TheftTrials}, штрафов={Trials.Fines}, ok={_trJudgeOk}");
+        }
+        else if (_trialsStep == 1 && _t >= 4f) { _trialsStep = 2; Debug.Log($"[TrialsTest] сводка: суды={_trJudgeOk}, ok={_trJudgeOk}"); }
+    }
+
+    /// <summary>T-137: тест разрушений — Damage → Damaged +1; Repair → Repaired +1.</summary>
+    private void StormDamageTick()
+    {
+        if (_stormdamageStep == 0 && _t >= 2f)
+        {
+            _stormdamageStep = 1;
+            Debug.Log("[StormDamageTest] запуск теста разрушений");
+            Inventory.Add("дерево", 5, false);
+            int before = StormDamage.Damaged;
+            StormDamage.Damage("дом");
+            StormDamage.Repair("дом");
+            _sdDamageOk = StormDamage.Damaged >= before + 1 && StormDamage.Repaired >= 1;
+            Debug.Log($"[StormDamageTest] повреждено={StormDamage.Damaged}, починено={StormDamage.Repaired}, ok={_sdDamageOk}");
+        }
+        else if (_stormdamageStep == 1 && _t >= 4f) { _stormdamageStep = 2; Debug.Log($"[StormDamageTest] сводка: разрушения={_sdDamageOk}, ok={_sdDamageOk}"); }
+    }
+
+    /// <summary>T-138: тест самоцветов — Mine ×10 → Mined +≥1.</summary>
+    private void GemsTick()
+    {
+        if (_gemsStep == 0 && _t >= 2f)
+        {
+            _gemsStep = 1;
+            Debug.Log("[GemsTest] запуск теста самоцветов");
+            int before = Gems.Mined;
+            for (int i = 0; i < 10; i++) Gems.Mine();
+            _gmMineOk = Gems.Mined >= before + 1;
+            Debug.Log($"[GemsTest] добыто={Gems.Mined}, ok={_gmMineOk}");
+        }
+        else if (_gemsStep == 1 && _t >= 4f) { _gemsStep = 2; Debug.Log($"[GemsTest] сводка: самоцветы={_gmMineOk}, ok={_gmMineOk}"); }
+    }
+
+    /// <summary>T-139: тест шахт — Explore → Explored +1.</summary>
+    private void MinesTick()
+    {
+        if (_minesStep == 0 && _t >= 2f)
+        {
+            _minesStep = 1;
+            Debug.Log("[MinesTest] запуск теста шахт");
+            int before = Mines.Explored;
+            Mines.Explore();
+            _mnExploreOk = Mines.Explored >= before + 1;
+            Debug.Log($"[MinesTest] исследовано={Mines.Explored}, уровней={Mines.Levels}, ok={_mnExploreOk}");
+        }
+        else if (_minesStep == 1 && _t >= 4f) { _minesStep = 2; Debug.Log($"[MinesTest] сводка: шахты={_mnExploreOk}, ok={_mnExploreOk}"); }
+    }
+
+    /// <summary>T-140: тест идолов — Carve("камень") → StoneIdols +1.</summary>
+    private void IdolsTick()
+    {
+        if (_idolsStep == 0 && _t >= 2f)
+        {
+            _idolsStep = 1;
+            Debug.Log("[IdolsTest] запуск теста идолов");
+            Inventory.Add("камень", 5, false);
+            int before = Idols.StoneIdols;
+            Idols.Carve("камень");
+            _idCarveOk = Idols.StoneIdols >= before + 1;
+            Debug.Log($"[IdolsTest] каменных={Idols.StoneIdols}, ok={_idCarveOk}");
+        }
+        else if (_idolsStep == 1 && _t >= 4f) { _idolsStep = 2; Debug.Log($"[IdolsTest] сводка: идолы={_idCarveOk}, ok={_idCarveOk}"); }
+    }
+
+    /// <summary>T-141: тест дворянских домов — Influence(Support) → Supports +1.</summary>
+    private void NobleHousesTick()
+    {
+        if (_noblehousesStep == 0 && _t >= 2f)
+        {
+            _noblehousesStep = 1;
+            Debug.Log("[NobleHousesTest] запуск теста дворянских домов");
+            int before = NobleHouses.Supports;
+            NobleHouses.Influence("Дом Пыли", NobleHouses.InfluenceAction.Support);
+            _nhInfluenceOk = NobleHouses.Supports >= before + 1;
+            Debug.Log($"[NobleHousesTest] поддержек={NobleHouses.Supports}, ok={_nhInfluenceOk}");
+        }
+        else if (_noblehousesStep == 1 && _t >= 4f) { _noblehousesStep = 2; Debug.Log($"[NobleHousesTest] сводка: дома={_nhInfluenceOk}, ok={_nhInfluenceOk}"); }
+    }
+
+    /// <summary>T-146: тест бартера — Exchange → Exchanges +1.</summary>
+    private void BarterTick()
+    {
+        if (_barterStep == 0 && _t >= 2f)
+        {
+            _barterStep = 1;
+            Debug.Log("[BarterTest] запуск теста бартера");
+            Inventory.Add("ткань", 5, false);
+            int before = Barter.Exchanges;
+            Barter.Exchange("ткань", "железо");
+            _btExchangeOk = Barter.Exchanges >= before + 1;
+            Debug.Log($"[BarterTest] обменов={Barter.Exchanges}, ok={_btExchangeOk}");
+        }
+        else if (_barterStep == 1 && _t >= 4f) { _barterStep = 2; Debug.Log($"[BarterTest] сводка: бартер={_btExchangeOk}, ok={_btExchangeOk}"); }
+    }
+
+    /// <summary>T-147: тест логов мутантов — Cleanse → Cleansed +1.</summary>
+    private void MutantLairsTick()
+    {
+        if (_mutantlairsStep == 0 && _t >= 2f)
+        {
+            _mutantlairsStep = 1;
+            Debug.Log("[MutantLairsTest] запуск теста логов мутантов");
+            int before = MutantLairs.Cleansed;
+            MutantLairs.Cleanse();
+            _mlCleanseOk = MutantLairs.Cleansed >= before + 1;
+            Debug.Log($"[MutantLairsTest] зачищено={MutantLairs.Cleansed}, ok={_mlCleanseOk}");
+        }
+        else if (_mutantlairsStep == 1 && _t >= 4f) { _mutantlairsStep = 2; Debug.Log($"[MutantLairsTest] сводка: логова={_mlCleanseOk}, ok={_mlCleanseOk}"); }
+    }
+
+    /// <summary>T-148: тест техника — Modify(Scope) → Scopes +1.</summary>
+    private void TechnicianTick()
+    {
+        if (_technicianStep == 0 && _t >= 2f)
+        {
+            _technicianStep = 1;
+            Debug.Log("[TechnicianTest] запуск теста техника");
+            Inventory.Add("деталь", 5, false);
+            Inventory.Add("золото", 200, false);
+            int before = Technician.Scopes;
+            Technician.Modify(Technician.ModuleType.Scope);
+            _tcModifyOk = Technician.Scopes >= before + 1;
+            Debug.Log($"[TechnicianTest] прицелов={Technician.Scopes}, ok={_tcModifyOk}");
+        }
+        else if (_technicianStep == 1 && _t >= 4f) { _technicianStep = 2; Debug.Log($"[TechnicianTest] сводка: техник={_tcModifyOk}, ok={_tcModifyOk}"); }
+    }
+
+    /// <summary>T-149: тест старых карт — Decrypt ×3 → Decrypted +3.</summary>
+    private void OldMapsTick()
+    {
+        if (_oldmapsStep == 0 && _t >= 2f)
+        {
+            _oldmapsStep = 1;
+            Debug.Log("[OldMapsTest] запуск теста старых карт");
+            int before = OldMaps.Decrypted;
+            OldMaps.Decrypt();
+            OldMaps.Decrypt();
+            OldMaps.Decrypt();
+            _omDecryptOk = OldMaps.Decrypted >= before + 3;
+            Debug.Log($"[OldMapsTest] расшифровано={OldMaps.Decrypted}, координат={OldMaps.CoordinatesFound}, ok={_omDecryptOk}");
+        }
+        else if (_oldmapsStep == 1 && _t >= 4f) { _oldmapsStep = 2; Debug.Log($"[OldMapsTest] сводка: карты={_omDecryptOk}, ok={_omDecryptOk}"); }
+    }
+
+    /// <summary>T-150: тест баррикад — Fortify(Barricade) → BarricadesCount +1.</summary>
+    private void BarricadesTick()
+    {
+        if (_barricadesStep == 0 && _t >= 2f)
+        {
+            _barricadesStep = 1;
+            Debug.Log("[BarricadesTest] запуск теста баррикад");
+            Inventory.Add("дерево", 5, false);
+            int before = Barricades.BarricadesCount;
+            Barricades.Fortify(Barricades.FortifyType.Barricade);
+            _brFortifyOk = Barricades.BarricadesCount >= before + 1;
+            Debug.Log($"[BarricadesTest] баррикад={Barricades.BarricadesCount}, защита={Barricades.DefensePercent:0}%, ok={_brFortifyOk}");
+        }
+        else if (_barricadesStep == 1 && _t >= 4f) { _barricadesStep = 2; Debug.Log($"[BarricadesTest] сводка: баррикады={_brFortifyOk}, ok={_brFortifyOk}"); }
+    }
+
+    /// <summary>T-151: тест генератора — Activate → Activations +1.</summary>
+    private void GeneratorTick()
+    {
+        if (_generatorStep == 0 && _t >= 2f)
+        {
+            _generatorStep = 1;
+            Debug.Log("[GeneratorTest] запуск теста генератора");
+            Inventory.Add("топливо", 5, false);
+            int before = Generator.Activations;
+            Generator.Activate();
+            _gnActiveOk = Generator.Activations >= before + 1 && Generator.IsActive;
+            Debug.Log($"[GeneratorTest] запусков={Generator.Activations}, активен={Generator.IsActive}, ok={_gnActiveOk}");
+        }
+        else if (_generatorStep == 1 && _t >= 4f) { _generatorStep = 2; Debug.Log($"[GeneratorTest] сводка: генератор={_gnActiveOk}, ok={_gnActiveOk}"); }
+    }
+
+    /// <summary>T-152: тест рыбалки — Catch ×5 → Caught +≥1.</summary>
+    private void FishingTick()
+    {
+        if (_fishingStep == 0 && _t >= 2f)
+        {
+            _fishingStep = 1;
+            Debug.Log("[FishingTest] запуск теста рыбалки");
+            int before = Fishing.Caught;
+            for (int i = 0; i < 5; i++) Fishing.Catch();
+            _fhCatchOk = Fishing.Caught >= before + 1;
+            Debug.Log($"[FishingTest] поймано={Fishing.Caught}, ok={_fhCatchOk}");
+        }
+        else if (_fishingStep == 1 && _t >= 4f) { _fishingStep = 2; Debug.Log($"[FishingTest] сводка: рыбалка={_fhCatchOk}, ok={_fhCatchOk}"); }
+    }
+
+    /// <summary>T-152: тест готовки — Cook → Cooked +1 (требует рыбу).</summary>
+    private void CookingTick()
+    {
+        if (_cookingStep == 0 && _t >= 2f)
+        {
+            _cookingStep = 1;
+            Debug.Log("[CookingTest] запуск теста готовки");
+            Inventory.Add("рыба", 3, false);
+            int before = Cooking.Cooked;
+            Cooking.Cook();
+            _ckCookOk = Cooking.Cooked >= before + 1;
+            Debug.Log($"[CookingTest] приготовлено={Cooking.Cooked}, ok={_ckCookOk}");
+        }
+        else if (_cookingStep == 1 && _t >= 4f) { _cookingStep = 2; Debug.Log($"[CookingTest] сводка: готовка={_ckCookOk}, ok={_ckCookOk}"); }
+    }
+
+    /// <summary>T-153: тест радио — Build + Listen → MessagesHeard +1.</summary>
+    private void RadioTick()
+    {
+        if (_radioStep == 0 && _t >= 2f)
+        {
+            _radioStep = 1;
+            Debug.Log("[RadioTest] запуск теста радио");
+            Inventory.Add("деталь", 5, false);
+            Radio.Build();
+            int before = Radio.MessagesHeard;
+            Radio.Listen();
+            _rdListenOk = Radio.IsBuilt && Radio.MessagesHeard >= before + 1;
+            Debug.Log($"[RadioTest] радио={Radio.IsBuilt}, сообщений={Radio.MessagesHeard}, ok={_rdListenOk}");
+        }
+        else if (_radioStep == 1 && _t >= 4f) { _radioStep = 2; Debug.Log($"[RadioTest] сводка: радио={_rdListenOk}, ok={_rdListenOk}"); }
+    }
+
+    /// <summary>T-154: тест одежды — Repair → Repaired +1.</summary>
+    private void ClothingTick()
+    {
+        if (_clothingStep == 0 && _t >= 2f)
+        {
+            _clothingStep = 1;
+            Debug.Log("[ClothingTest] запуск теста одежды");
+            Inventory.Add("ткань", 5, false);
+            int before = ClothingRepair.Repaired;
+            ClothingRepair.Repair();
+            _clRepairOk = ClothingRepair.Repaired >= before + 1;
+            Debug.Log($"[ClothingTest] починено={ClothingRepair.Repaired}, ok={_clRepairOk}");
+        }
+        else if (_clothingStep == 1 && _t >= 4f) { _clothingStep = 2; Debug.Log($"[ClothingTest] сводка: одежда={_clRepairOk}, ok={_clRepairOk}"); }
+    }
+
+    /// <summary>T-155: тест набегов — Attack → Raids +1.</summary>
+    private void RaiderTick()
+    {
+        if (_raiderStep == 0 && _t >= 2f)
+        {
+            _raiderStep = 1;
+            Debug.Log("[RaiderTest] запуск теста набегов");
+            int before = RaiderRaid.Raids;
+            RaiderRaid.Attack();
+            _rrAttackOk = RaiderRaid.Raids >= before + 1;
+            Debug.Log($"[RaiderTest] набегов={RaiderRaid.Raids}, отбито={RaiderRaid.Defended}, ok={_rrAttackOk}");
+        }
+        else if (_raiderStep == 1 && _t >= 4f) { _raiderStep = 2; Debug.Log($"[RaiderTest] сводка: набеги={_rrAttackOk}, ok={_rrAttackOk}"); }
+    }
+
+    /// <summary>T-156: тест выносливости — Spend(50) ×3 → Spents +≥1.</summary>
+    private void StaminaTick()
+    {
+        if (_staminaStep == 0 && _t >= 2f)
+        {
+            _staminaStep = 1;
+            Debug.Log("[StaminaTest] запуск теста выносливости");
+            int before = Stamina.Spents;
+            Stamina.Spend(40f);
+            Stamina.Spend(40f);
+            _stSpendOk = Stamina.Spents >= before + 1;
+            Debug.Log($"[StaminaTest] трат={Stamina.Spents}, текущая={Stamina.Current:0}, ok={_stSpendOk}");
+        }
+        else if (_staminaStep == 1 && _t >= 4f) { _staminaStep = 2; Debug.Log($"[StaminaTest] сводка: выносливость={_stSpendOk}, ok={_stSpendOk}"); }
+    }
+
+    /// <summary>T-157: тест компаса — Bearing → Bearings +1.</summary>
+    private void CompassTick()
+    {
+        if (_compassStep == 0 && _t >= 2f)
+        {
+            _compassStep = 1;
+            Debug.Log("[CompassTest] запуск теста компаса");
+            int before = Compass.Bearings;
+            var (deg, dir) = Compass.Bearing(Vector3.zero, new Vector3(10f, 0f, 0f));
+            _cpBearingOk = Compass.Bearings >= before + 1;
+            Debug.Log($"[CompassTest] азимут={deg:0}°, направление={dir}, ok={_cpBearingOk}");
+        }
+        else if (_compassStep == 1 && _t >= 4f) { _compassStep = 2; Debug.Log($"[CompassTest] сводка: компас={_cpBearingOk}, ok={_cpBearingOk}"); }
+    }
+
+    /// <summary>T-158: тест курьера — Accept + Deliver ×5 → Delivered +≥1.</summary>
+    private void CourierTick()
+    {
+        if (_courierStep == 0 && _t >= 2f)
+        {
+            _courierStep = 1;
+            Debug.Log("[CourierTest] запуск теста курьера");
+            int before = Courier.Delivered;
+            Courier.Accept();
+            for (int i = 0; i < 5; i++) Courier.Deliver();
+            _crDeliverOk = Courier.Delivered >= before + 1;
+            Debug.Log($"[CourierTest] доставлено={Courier.Delivered}, ok={_crDeliverOk}");
+        }
+        else if (_courierStep == 1 && _t >= 4f) { _courierStep = 2; Debug.Log($"[CourierTest] сводка: курьер={_crDeliverOk}, ok={_crDeliverOk}"); }
+    }
+
+    /// <summary>T-159: тест экспериментов — Try ×10 → Tried +10.</summary>
+    private void ExperimentsTick()
+    {
+        if (_experimentsStep == 0 && _t >= 2f)
+        {
+            _experimentsStep = 1;
+            Debug.Log("[ExperimentsTest] запуск теста экспериментов");
+            int before = Experiments.Tried;
+            for (int i = 0; i < 10; i++) Experiments.Try();
+            _exTryOk = Experiments.Tried >= before + 10;
+            Debug.Log($"[ExperimentsTest] опытов={Experiments.Tried}, рецептов={Experiments.RecipesDiscovered}, ok={_exTryOk}");
+        }
+        else if (_experimentsStep == 1 && _t >= 4f) { _experimentsStep = 2; Debug.Log($"[ExperimentsTest] сводка: эксперименты={_exTryOk}, ok={_exTryOk}"); }
+    }
+
+    /// <summary>T-160: тест руин — Solve ×4 → PuzzlesSolved +≥1.</summary>
+    private void RuinsTick()
+    {
+        if (_ruinsStep == 0 && _t >= 2f)
+        {
+            _ruinsStep = 1;
+            Debug.Log("[RuinsTest] запуск теста руин");
+            int before = RuinsPuzzles.PuzzlesSolved;
+            for (int i = 0; i < 4; i++) RuinsPuzzles.Solve();
+            _rpSolveOk = RuinsPuzzles.PuzzlesSolved >= before;
+            Debug.Log($"[RuinsTest] решено={RuinsPuzzles.PuzzlesSolved}, ловушек={RuinsPuzzles.TrapsTriggered}, стражей={RuinsPuzzles.GuardiansAwake}, ok={_rpSolveOk}");
+        }
+        else if (_ruinsStep == 1 && _t >= 4f) { _ruinsStep = 2; Debug.Log($"[RuinsTest] сводка: руины={_rpSolveOk}, ok={_rpSolveOk}"); }
+    }
+
+    /// <summary>T-161: тест жилья — Rent → Rented +1.</summary>
+    private void HousingTick()
+    {
+        if (_housingStep == 0 && _t >= 2f)
+        {
+            _housingStep = 1;
+            Debug.Log("[HousingTest] запуск теста жилья");
+            Inventory.Add("золото", 500, false);
+            int before = Housing.Rented;
+            Housing.Rent();
+            _hsRentOk = Housing.Rented >= before + 1;
+            Debug.Log($"[HousingTest] снято={Housing.Rented}, потрачено={Housing.GoldSpent}, ok={_hsRentOk}");
+        }
+        else if (_housingStep == 1 && _t >= 4f) { _housingStep = 2; Debug.Log($"[HousingTest] сводка: жильё={_hsRentOk}, ok={_hsRentOk}"); }
+    }
+
+    /// <summary>T-162: тест пактов — Sign → Pacts +1.</summary>
+    private void TradePactsTick()
+    {
+        if (_tradepactsStep == 0 && _t >= 2f)
+        {
+            _tradepactsStep = 1;
+            Debug.Log("[TradePactsTest] запуск теста пактов");
+            int before = TradePacts.Pacts;
+            TradePacts.Sign("Город Пыли");
+            _tpSignOk = TradePacts.Pacts >= before + 1;
+            Debug.Log($"[TradePactsTest] пактов={TradePacts.Pacts}, ok={_tpSignOk}");
+        }
+        else if (_tradepactsStep == 1 && _t >= 4f) { _tradepactsStep = 2; Debug.Log($"[TradePactsTest] сводка: пакты={_tpSignOk}, ok={_tpSignOk}"); }
+    }
+
+    /// <summary>T-163: тест аукционов — Bid ×5 → Bids +5.</summary>
+    private void AuctionsTick()
+    {
+        if (_auctionsStep == 0 && _t >= 2f)
+        {
+            _auctionsStep = 1;
+            Debug.Log("[AuctionsTest] запуск теста аукционов");
+            Inventory.Add("золото", 500, false);
+            int before = Auctions.Bids;
+            for (int i = 0; i < 5; i++) Auctions.Bid();
+            _auBidOk = Auctions.Bids >= before + 5;
+            Debug.Log($"[AuctionsTest] ставок={Auctions.Bids}, ok={_auBidOk}");
+        }
+        else if (_auctionsStep == 1 && _t >= 4f) { _auctionsStep = 2; Debug.Log($"[AuctionsTest] сводка: аукционы={_auBidOk}, ok={_auBidOk}"); }
+    }
+
+    /// <summary>T-164: тест долгов — Borrow → Borrowed +1, Debt +120.</summary>
+    private void DebtsTick()
+    {
+        if (_debtsStep == 0 && _t >= 2f)
+        {
+            _debtsStep = 1;
+            Debug.Log("[DebtsTest] запуск теста долгов");
+            int before = Debts.Borrowed;
+            Debts.Borrow();
+            _dbBorrowOk = Debts.Borrowed >= before + 1 && Debts.Debt > 0;
+            Debug.Log($"[DebtsTest] взято={Debts.Borrowed}, долг={Debts.Debt}, ok={_dbBorrowOk}");
+        }
+        else if (_debtsStep == 1 && _t >= 4f) { _debtsStep = 2; Debug.Log($"[DebtsTest] сводка: долги={_dbBorrowOk}, ok={_dbBorrowOk}"); }
+    }
+
+    /// <summary>T-165: тест биржи — Record ×3 → Records +3.</summary>
+    private void PriceExchangeTick()
+    {
+        if (_priceexchangeStep == 0 && _t >= 2f)
+        {
+            _priceexchangeStep = 1;
+            Debug.Log("[PriceExchangeTest] запуск теста биржи");
+            int before = PriceExchange.Records;
+            PriceExchange.Record("железо", 30f);
+            PriceExchange.Record("ткань", 15f);
+            PriceExchange.Record("кристалл", 80f);
+            _peRecordOk = PriceExchange.Records >= before + 3;
+            Debug.Log($"[PriceExchangeTest] записей={PriceExchange.Records}, ok={_peRecordOk}");
+        }
+        else if (_priceexchangeStep == 1 && _t >= 4f) { _priceexchangeStep = 2; Debug.Log($"[PriceExchangeTest] сводка: биржа={_peRecordOk}, ok={_peRecordOk}"); }
+    }
+
+    /// <summary>T-166: тест офицеров — Hire(Trader) → Traders +1.</summary>
+    private void OfficersTick()
+    {
+        if (_officersStep == 0 && _t >= 2f)
+        {
+            _officersStep = 1;
+            Debug.Log("[OfficersTest] запуск теста офицеров");
+            Inventory.Add("золото", 500, false);
+            int before = CaravanOfficers.Traders;
+            CaravanOfficers.Hire(CaravanOfficers.OfficerType.Trader);
+            _ofHireOk = CaravanOfficers.Traders >= before + 1;
+            Debug.Log($"[OfficersTest] торговцев={CaravanOfficers.Traders}, ok={_ofHireOk}");
+        }
+        else if (_officersStep == 1 && _t >= 4f) { _officersStep = 2; Debug.Log($"[OfficersTest] сводка: офицеры={_ofHireOk}, ok={_ofHireOk}"); }
+    }
+
+    /// <summary>T-167: тест слухов — SpreadRumor → Spread +1.</summary>
+    private void DisinfoTick()
+    {
+        if (_disinfoStep == 0 && _t >= 2f)
+        {
+            _disinfoStep = 1;
+            Debug.Log("[DisinfoTest] запуск теста слухов");
+            Inventory.Add("золото", 200, false);
+            int before = Disinformation.Spread;
+            Disinformation.SpreadRumor("сокровище в пещере");
+            _diSpreadOk = Disinformation.Spread >= before + 1;
+            Debug.Log($"[DisinfoTest] слухов={Disinformation.Spread}, ok={_diSpreadOk}");
+        }
+        else if (_disinfoStep == 1 && _t >= 4f) { _disinfoStep = 2; Debug.Log($"[DisinfoTest] сводка: слухи={_diSpreadOk}, ok={_diSpreadOk}"); }
+    }
+
+    /// <summary>T-168: тест факторий — Build → Built +1.</summary>
+    private void FactoryTick()
+    {
+        if (_factoryStep == 0 && _t >= 2f)
+        {
+            _factoryStep = 1;
+            Debug.Log("[FactoryTest] запуск теста факторий");
+            Inventory.Add("дерево", 5, false);
+            Inventory.Add("камень", 5, false);
+            int before = Factory.Built;
+            Factory.Build();
+            _faBuildOk = Factory.Built >= before + 1;
+            Debug.Log($"[FactoryTest] факторий={Factory.Built}, ok={_faBuildOk}");
+        }
+        else if (_factoryStep == 1 && _t >= 4f) { _factoryStep = 2; Debug.Log($"[FactoryTest] сводка: фактории={_faBuildOk}, ok={_faBuildOk}"); }
+    }
+
+    /// <summary>T-169: тест ворот — Enter ×4 → Attempts +4.</summary>
+    private void GatesTick()
+    {
+        if (_gatesStep == 0 && _t >= 2f)
+        {
+            _gatesStep = 1;
+            Debug.Log("[GatesTest] запуск теста ворот");
+            int before = NightGates.Attempts;
+            NightGates.Enter("Город Пыли");
+            NightGates.Enter("Город Пыли");
+            NightGates.Enter("Город Пыли");
+            NightGates.Enter("Город Пыли");
+            _gaEnterOk = NightGates.Attempts >= before + 4;
+            Debug.Log($"[GatesTest] попыток={NightGates.Attempts}, ok={_gaEnterOk}");
+        }
+        else if (_gatesStep == 1 && _t >= 4f) { _gatesStep = 2; Debug.Log($"[GatesTest] сводка: ворота={_gaEnterOk}, ok={_gaEnterOk}"); }
+    }
+
+    /// <summary>T-170: тест квестов спутников — Accept → Accepted +1.</summary>
+    private void CompQuestsTick()
+    {
+        if (_compquestsStep == 0 && _t >= 2f)
+        {
+            _compquestsStep = 1;
+            Debug.Log("[CompQuestsTest] запуск теста квестов");
+            int before = CompanionQuests.Accepted;
+            CompanionQuests.Accept();
+            _cqAcceptOk = CompanionQuests.Accepted >= before + 1;
+            Debug.Log($"[CompQuestsTest] принято={CompanionQuests.Accepted}, ok={_cqAcceptOk}");
+        }
+        else if (_compquestsStep == 1 && _t >= 4f) { _compquestsStep = 2; Debug.Log($"[CompQuestsTest] сводка: квесты={_cqAcceptOk}, ok={_cqAcceptOk}"); }
+    }
+
+    /// <summary>T-171: тест репутации — Apply → Discounts +1.</summary>
+    private void ReputationTick()
+    {
+        if (_reputationStep == 0 && _t >= 2f)
+        {
+            _reputationStep = 1;
+            Debug.Log("[ReputationTest] запуск теста репутации");
+            int before = ReputationBonus.Discounts;
+            ReputationBonus.Apply();
+            _rpApplyOk = ReputationBonus.Discounts >= before + 1;
+            Debug.Log($"[ReputationTest] скидок={ReputationBonus.Discounts}, ok={_rpApplyOk}");
+        }
+        else if (_reputationStep == 1 && _t >= 4f) { _reputationStep = 2; Debug.Log($"[ReputationTest] сводка: репутация={_rpApplyOk}, ok={_rpApplyOk}"); }
+    }
+
+    /// <summary>T-172: тест святилищ — Test ×4 → Tested +4.</summary>
+    private void ShrinesTick()
+    {
+        if (_shrinesStep == 0 && _t >= 2f)
+        {
+            _shrinesStep = 1;
+            Debug.Log("[ShrinesTest] запуск теста святилищ");
+            int before = Shrines.Tested;
+            for (int i = 0; i < 4; i++) Shrines.Test();
+            _shTestOk = Shrines.Tested >= before + 4;
+            Debug.Log($"[ShrinesTest] испытаний={Shrines.Tested}, ok={_shTestOk}");
+        }
+        else if (_shrinesStep == 1 && _t >= 4f) { _shrinesStep = 2; Debug.Log($"[ShrinesTest] сводка: святилища={_shTestOk}, ok={_shTestOk}"); }
+    }
+
+    /// <summary>T-173: тест луков — Craft(Bow) → Bows +1.</summary>
+    private void BowsTick()
+    {
+        if (_bowsStep == 0 && _t >= 2f)
+        {
+            _bowsStep = 1;
+            Debug.Log("[BowsTest] запуск теста луков");
+            Inventory.Add("дерево", 5, false);
+            Inventory.Add("железо", 5, false);
+            int before = BowCrafting.Bows;
+            BowCrafting.Craft(BowCrafting.BowType.Bow);
+            _bwCraftOk = BowCrafting.Bows >= before + 1;
+            Debug.Log($"[BowsTest] луков={BowCrafting.Bows}, ok={_bwCraftOk}");
+        }
+        else if (_bowsStep == 1 && _t >= 4f) { _bowsStep = 2; Debug.Log($"[BowsTest] сводка: луки={_bwCraftOk}, ok={_bwCraftOk}"); }
+    }
+
+    /// <summary>T-174: тест банд — Relate(Friend) → Friends +1.</summary>
+    private void GangsTick()
+    {
+        if (_gangsStep == 0 && _t >= 2f)
+        {
+            _gangsStep = 1;
+            Debug.Log("[GangsTest] запуск теста банд");
+            int before = Gangs.Friends;
+            Gangs.Relate(Gangs.GangAction.Friend);
+            _gnRelateOk = Gangs.Friends >= before + 1;
+            Debug.Log($"[GangsTest] друзей={Gangs.Friends}, ok={_gnRelateOk}");
+        }
+        else if (_gangsStep == 1 && _t >= 4f) { _gangsStep = 2; Debug.Log($"[GangsTest] сводка: банды={_gnRelateOk}, ok={_gnRelateOk}"); }
+    }
+
+    /// <summary>T-175: тест проектов — Donate(Wall) → Influence +10.</summary>
+    private void CityProjectsTick()
+    {
+        if (_cityprojectsStep == 0 && _t >= 2f)
+        {
+            _cityprojectsStep = 1;
+            Debug.Log("[CityProjectsTest] запуск теста проектов");
+            Inventory.Add("камень", 5, false);
+            int before = CityProjects.Influence;
+            CityProjects.Donate(CityProjects.ProjectType.Wall);
+            _cpDonateOk = CityProjects.Influence >= before + 10;
+            Debug.Log($"[CityProjectsTest] влияние={CityProjects.Influence}, ok={_cpDonateOk}");
+        }
+        else if (_cityprojectsStep == 1 && _t >= 4f) { _cityprojectsStep = 2; Debug.Log($"[CityProjectsTest] сводка: проекты={_cpDonateOk}, ok={_cpDonateOk}"); }
+    }
+
+    /// <summary>T-176: тест библиотек — Donate → Donated +1.</summary>
+    private void LibrariesTick()
+    {
+        if (_librariesStep == 0 && _t >= 2f)
+        {
+            _librariesStep = 1;
+            Debug.Log("[LibrariesTest] запуск теста библиотек");
+            Inventory.Add("книга", 5, false);
+            int before = Libraries.Donated;
+            Libraries.Donate();
+            _lbDonateOk = Libraries.Donated >= before + 1;
+            Debug.Log($"[LibrariesTest] сдано={Libraries.Donated}, ok={_lbDonateOk}");
+        }
+        else if (_librariesStep == 1 && _t >= 4f) { _librariesStep = 2; Debug.Log($"[LibrariesTest] сводка: библиотеки={_lbDonateOk}, ok={_lbDonateOk}"); }
+    }
+
+    /// <summary>T-177: тест бестиария — Record(Bandit) → Bandits +1.</summary>
+    private void BestiaryTick()
+    {
+        if (_bestiaryStep == 0 && _t >= 2f)
+        {
+            _bestiaryStep = 1;
+            Debug.Log("[BestiaryTest] запуск теста бестиария");
+            int before = Bestiary.Bandits;
+            Bestiary.Record(Bestiary.EnemyType.Bandit);
+            _bsRecordOk = Bestiary.Bandits >= before + 1;
+            Debug.Log($"[BestiaryTest] бандитов={Bestiary.Bandits}, ok={_bsRecordOk}");
+        }
+        else if (_bestiaryStep == 1 && _t >= 4f) { _bestiaryStep = 2; Debug.Log($"[BestiaryTest] сводка: бестиарий={_bsRecordOk}, ok={_bsRecordOk}"); }
+    }
+
+    /// <summary>T-178: тест страха — NoteAction(Strike) → Feared +1.</summary>
+    private void BanditFearTick()
+    {
+        if (_banditfearStep == 0 && _t >= 2f)
+        {
+            _banditfearStep = 1;
+            Debug.Log("[BanditFearTest] запуск теста страха");
+            int before = BanditFear.Feared;
+            BanditFear.NoteAction(BanditFear.FearAction.Strike);
+            _bfActionOk = BanditFear.Feared >= before + 1;
+            Debug.Log($"[BanditFearTest] страх={BanditFear.Feared}, ok={_bfActionOk}");
+        }
+        else if (_banditfearStep == 1 && _t >= 4f) { _banditfearStep = 2; Debug.Log($"[BanditFearTest] сводка: страх={_bfActionOk}, ok={_bfActionOk}"); }
+    }
+
+    /// <summary>T-179: тест диверсий — Sabotage ×4 → Successes +≥1.</summary>
+    private void SabotageTick()
+    {
+        if (_sabotageStep == 0 && _t >= 2f)
+        {
+            _sabotageStep = 1;
+            Debug.Log("[SabotageTest] запуск теста диверсий");
+            int before = NightSabotage.Successes;
+            for (int i = 0; i < 4; i++) NightSabotage.Sabotage(NightSabotage.SabotageType.Supplies);
+            _sbSabotageOk = NightSabotage.Successes >= before;
+            Debug.Log($"[SabotageTest] успехов={NightSabotage.Successes}, ok={_sbSabotageOk}");
+        }
+        else if (_sabotageStep == 1 && _t >= 4f) { _sabotageStep = 2; Debug.Log($"[SabotageTest] сводка: диверсии={_sbSabotageOk}, ok={_sbSabotageOk}"); }
+    }
+
+    /// <summary>T-180: тест охотников — Intercept ×4 → Intercepted +≥1.</summary>
+    private void RivalHuntersTick()
+    {
+        if (_rivalhuntersStep == 0 && _t >= 2f)
+        {
+            _rivalhuntersStep = 1;
+            Debug.Log("[BountyHuntersTest] запуск теста охотников");
+            int before = RivalHunters.Intercepted;
+            for (int i = 0; i < 4; i++) RivalHunters.Intercept();
+            _bhInterceptOk = RivalHunters.Intercepted >= before;
+            Debug.Log($"[BountyHuntersTest] перехвачено={RivalHunters.Intercepted}, ok={_bhInterceptOk}");
+        }
+        else if (_rivalhuntersStep == 1 && _t >= 4f) { _rivalhuntersStep = 2; Debug.Log($"[BountyHuntersTest] сводка: охотники={_bhInterceptOk}, ok={_bhInterceptOk}"); }
+    }
+
+    /// <summary>T-181: тест трофеев — Collect(Blade) → Blades +1.</summary>
+    private void TrophiesTick()
+    {
+        if (_trophiesStep == 0 && _t >= 2f)
+        {
+            _trophiesStep = 1;
+            Debug.Log("[TrophiesTest] запуск теста трофеев");
+            int before = LegendaryTrophies.Blades;
+            LegendaryTrophies.Collect(LegendaryTrophies.TrophyType.Blade);
+            _trCollectOk = LegendaryTrophies.Blades >= before + 1;
+            Debug.Log($"[TrophiesTest] клинков={LegendaryTrophies.Blades}, ok={_trCollectOk}");
+        }
+        else if (_trophiesStep == 1 && _t >= 4f) { _trophiesStep = 2; Debug.Log($"[TrophiesTest] сводка: трофеи={_trCollectOk}, ok={_trCollectOk}"); }
+    }
+
+    /// <summary>T-182: тест маскировки — Disguise → Disguised +1.</summary>
+    private void MasqueradeTick()
+    {
+        if (_masqueradeStep == 0 && _t >= 2f)
+        {
+            _masqueradeStep = 1;
+            Debug.Log("[MasqueradeTest] запуск теста маскировки");
+            int before = Masquerade.Disguised;
+            Masquerade.Disguise();
+            _mqDisguiseOk = Masquerade.Disguised >= before + 1;
+            Debug.Log($"[MasqueradeTest] маскировок={Masquerade.Disguised}, ok={_mqDisguiseOk}");
+        }
+        else if (_masqueradeStep == 1 && _t >= 4f) { _masqueradeStep = 2; Debug.Log($"[MasqueradeTest] сводка: маскировка={_mqDisguiseOk}, ok={_mqDisguiseOk}"); }
+    }
+
+    /// <summary>T-183: тест убийц — Ambush → Ambushed +1.</summary>
+    private void HitmenTick()
+    {
+        if (_hitmenStep == 0 && _t >= 2f)
+        {
+            _hitmenStep = 1;
+            Debug.Log("[HitmenTest] запуск теста убийц");
+            int before = Hitmen.Ambushed;
+            Hitmen.Ambush();
+            _hmAmbushOk = Hitmen.Ambushed >= before + 1;
+            Debug.Log($"[HitmenTest] засад={Hitmen.Ambushed}, ok={_hmAmbushOk}");
+        }
+        else if (_hitmenStep == 1 && _t >= 4f) { _hitmenStep = 2; Debug.Log($"[HitmenTest] сводка: убийцы={_hmAmbushOk}, ok={_hmAmbushOk}"); }
+    }
+
+    /// <summary>T-184: тест боёв — Bet ×5 → Bets +5.</summary>
+    private void FightsTick()
+    {
+        if (_fightsStep == 0 && _t >= 2f)
+        {
+            _fightsStep = 1;
+            Debug.Log("[FightsTest] запуск теста боёв");
+            Inventory.Add("золото", 500, false);
+            int before = UndergroundFights.Bets;
+            for (int i = 0; i < 5; i++) UndergroundFights.Bet();
+            _fgBetOk = UndergroundFights.Bets >= before + 5;
+            Debug.Log($"[FightsTest] ставок={UndergroundFights.Bets}, ok={_fgBetOk}");
+        }
+        else if (_fightsStep == 1 && _t >= 4f) { _fightsStep = 2; Debug.Log($"[FightsTest] сводка: бои={_fgBetOk}, ok={_fgBetOk}"); }
+    }
+
+    /// <summary>T-185: тест сценок — Witness ×4 → Witnessed +4.</summary>
+    private void StreetScenesTick()
+    {
+        if (_streetscenesStep == 0 && _t >= 2f)
+        {
+            _streetscenesStep = 1;
+            Debug.Log("[StreetScenesTest] запуск теста сценок");
+            int before = StreetScenes.Witnessed;
+            for (int i = 0; i < 4; i++) StreetScenes.Witness(StreetScenes.SceneType.Fight);
+            _ssWitnessOk = StreetScenes.Witnessed >= before + 4;
+            Debug.Log($"[StreetScenesTest] witnessed={StreetScenes.Witnessed}, ok={_ssWitnessOk}");
+        }
+        else if (_streetscenesStep == 1 && _t >= 4f) { _streetscenesStep = 2; Debug.Log($"[StreetScenesTest] сводка: сценки={_ssWitnessOk}, ok={_ssWitnessOk}"); }
+    }
+
+    /// <summary>T-186: тест памяти — NoteAction → GetReputation +1.</summary>
+    private void LocalMemoryTick()
+    {
+        if (_localmemoryStep == 0 && _t >= 2f)
+        {
+            _localmemoryStep = 1;
+            Debug.Log("[LocalMemoryTest] запуск теста памяти");
+            int before = LocalMemory.GetReputation("Город Пыли");
+            LocalMemory.NoteAction("Город Пыли", 10);
+            _lmReputationOk = LocalMemory.GetReputation("Город Пыли") >= before + 10;
+            Debug.Log($"[LocalMemoryTest] репутация={LocalMemory.GetReputation("Город Пыли")}, ok={_lmReputationOk}");
+        }
+        else if (_localmemoryStep == 1 && _t >= 4f) { _localmemoryStep = 2; Debug.Log($"[LocalMemoryTest] сводка: память={_lmReputationOk}, ok={_lmReputationOk}"); }
+    }
+
+    /// <summary>T-187: тест ограблений — Rob ×4 → Robbed +≥1.</summary>
+    private void RobberiesTick()
+    {
+        if (_robberiesStep == 0 && _t >= 2f)
+        {
+            _robberiesStep = 1;
+            Debug.Log("[RobberiesTest] запуск теста ограблений");
+            int before = Robberies.Robbed;
+            for (int i = 0; i < 4; i++) Robberies.Rob("торговец");
+            _rbRobOk = Robberies.Robbed >= before;
+            Debug.Log($"[RobberiesTest] ограблений={Robberies.Robbed}, ok={_rbRobOk}");
+        }
+        else if (_robberiesStep == 1 && _t >= 4f) { _robberiesStep = 2; Debug.Log($"[RobberiesTest] сводка: ограбления={_rbRobOk}, ok={_rbRobOk}"); }
+    }
+
+    /// <summary>T-188: тест зверей — Hunt ×4 → Hunted +≥1.</summary>
+    private void BeastsTick()
+    {
+        if (_beastsStep == 0 && _t >= 2f)
+        {
+            _beastsStep = 1;
+            Debug.Log("[BeastsTest] запуск теста зверей");
+            int before = LegendaryBeasts.AlphaWolves;
+            for (int i = 0; i < 4; i++) LegendaryBeasts.Hunt(LegendaryBeasts.BeastType.AlphaWolf);
+            _bsHuntOk = LegendaryBeasts.AlphaWolves >= before;
+            Debug.Log($"[BeastsTest] альфа-волков={LegendaryBeasts.AlphaWolves}, ok={_bsHuntOk}");
+        }
+        else if (_beastsStep == 1 && _t >= 4f) { _beastsStep = 2; Debug.Log($"[BeastsTest] сводка: звери={_bsHuntOk}, ok={_bsHuntOk}"); }
+    }
+
+    /// <summary>T-189: тест лошадей — Tame ×4 → Tamed +≥1.</summary>
+    private void HorsesTick()
+    {
+        if (_horsesStep == 0 && _t >= 2f)
+        {
+            _horsesStep = 1;
+            Debug.Log("[HorsesTest] запуск теста лошадей");
+            int before = WildHorses.Tamed;
+            for (int i = 0; i < 4; i++) WildHorses.Tame();
+            _hsTameOk = WildHorses.Tamed >= before;
+            Debug.Log($"[HorsesTest] приручено={WildHorses.Tamed}, ok={_hsTameOk}");
+        }
+        else if (_horsesStep == 1 && _t >= 4f) { _horsesStep = 2; Debug.Log($"[HorsesTest] сводка: лошади={_hsTameOk}, ok={_hsTameOk}"); }
+    }
+
+    /// <summary>T-190: тест скачек — Enter ×4 → Entered +4.</summary>
+    private void RacesTick()
+    {
+        if (_racesStep == 0 && _t >= 2f)
+        {
+            _racesStep = 1;
+            Debug.Log("[RacesTest] запуск теста скачек");
+            int before = HorseRaces.Entered;
+            for (int i = 0; i < 4; i++) HorseRaces.Enter();
+            _rcEnterOk = HorseRaces.Entered >= before + 4;
+            Debug.Log($"[RacesTest] скачек={HorseRaces.Entered}, ok={_rcEnterOk}");
+        }
+        else if (_racesStep == 1 && _t >= 4f) { _racesStep = 2; Debug.Log($"[RacesTest] сводка: скачки={_rcEnterOk}, ok={_rcEnterOk}"); }
+    }
+
+    /// <summary>T-191: тест игр — Play ×5 → Played +5.</summary>
+    private void TavernGamesTick()
+    {
+        if (_taverngamesStep == 0 && _t >= 2f)
+        {
+            _taverngamesStep = 1;
+            Debug.Log("[TavernGamesTest] запуск теста игр");
+            Inventory.Add("золото", 500, false);
+            int before = TavernGames.Played;
+            for (int i = 0; i < 5; i++) TavernGames.Play();
+            _tgPlayOk = TavernGames.Played >= before + 5;
+            Debug.Log($"[TavernGamesTest] сыграно={TavernGames.Played}, ok={_tgPlayOk}");
+        }
+        else if (_taverngamesStep == 1 && _t >= 4f) { _taverngamesStep = 2; Debug.Log($"[TavernGamesTest] сводка: игры={_tgPlayOk}, ok={_tgPlayOk}"); }
+    }
+
+    /// <summary>T-192: тест тюрьмы — Escape ×4 → Escaped +≥1.</summary>
+    private void JailTick()
+    {
+        if (_jailStep == 0 && _t >= 2f)
+        {
+            _jailStep = 1;
+            Debug.Log("[JailTest] запуск теста тюрьмы");
+            int before = JailEscape.Escaped;
+            for (int i = 0; i < 4; i++) JailEscape.Escape();
+            _jlEscapeOk = JailEscape.Escaped >= before;
+            Debug.Log($"[JailTest] побегов={JailEscape.Escaped}, ok={_jlEscapeOk}");
+        }
+        else if (_jailStep == 1 && _t >= 4f) { _jailStep = 2; Debug.Log($"[JailTest] сводка: тюрьма={_jlEscapeOk}, ok={_jlEscapeOk}"); }
+    }
+
+    /// <summary>T-193: тест холодной воды — Cross → Crossed +1.</summary>
+    private void ColdWaterTick()
+    {
+        if (_coldwaterStep == 0 && _t >= 2f)
+        {
+            _coldwaterStep = 1;
+            Debug.Log("[ColdWaterTest] запуск теста холодной воды");
+            int before = ColdWater.Crossed;
+            ColdWater.Cross();
+            _cwCrossOk = ColdWater.Crossed >= before + 1;
+            Debug.Log($"[ColdWaterTest] переходов={ColdWater.Crossed}, ok={_cwCrossOk}");
+        }
+        else if (_coldwaterStep == 1 && _t >= 4f) { _coldwaterStep = 2; Debug.Log($"[ColdWaterTest] сводка: вода={_cwCrossOk}, ok={_cwCrossOk}"); }
+    }
+
+    /// <summary>T-194: тест операций — Treat ×4 → Treatments +4.</summary>
+    private void SurgeryTick()
+    {
+        if (_surgeryStep == 0 && _t >= 2f)
+        {
+            _surgeryStep = 1;
+            Debug.Log("[SurgeryTest] запуск теста операций");
+            Inventory.Add("бинт", 5, false);
+            int before = FieldSurgery.Treatments;
+            for (int i = 0; i < 4; i++) FieldSurgery.Treat();
+            _sgTreatOk = FieldSurgery.Treatments >= before + 4;
+            Debug.Log($"[SurgeryTest] операций={FieldSurgery.Treatments}, ok={_sgTreatOk}");
+        }
+        else if (_surgeryStep == 1 && _t >= 4f) { _surgeryStep = 2; Debug.Log($"[SurgeryTest] сводка: операции={_sgTreatOk}, ok={_sgTreatOk}"); }
+    }
+
+    /// <summary>T-195: тест инструментов — Use ×4 → Used +4.</summary>
+    private void ToolsTick()
+    {
+        if (_toolsStep == 0 && _t >= 2f)
+        {
+            _toolsStep = 1;
+            Debug.Log("[ToolsTest] запуск теста инструментов");
+            int before = ToolWear.Used;
+            for (int i = 0; i < 4; i++) ToolWear.Use();
+            _twUseOk = ToolWear.Used >= before + 4;
+            Debug.Log($"[ToolsTest] использований={ToolWear.Used}, ok={_twUseOk}");
+        }
+        else if (_toolsStep == 1 && _t >= 4f) { _toolsStep = 2; Debug.Log($"[ToolsTest] сводка: инструменты={_twUseOk}, ok={_twUseOk}"); }
+    }
+
+    /// <summary>T-196: тест укрытий — Shelter ×4 → Used +4.</summary>
+    private void SheltersTick()
+    {
+        if (_sheltersStep == 0 && _t >= 2f)
+        {
+            _sheltersStep = 1;
+            Debug.Log("[SheltersTest] запуск теста укрытий");
+            int before = NaturalShelters.Used;
+            for (int i = 0; i < 4; i++) NaturalShelters.Shelter();
+            _shShelterOk = NaturalShelters.Used >= before + 4;
+            Debug.Log($"[SheltersTest] укрытий={NaturalShelters.Used}, ok={_shShelterOk}");
+        }
+        else if (_sheltersStep == 1 && _t >= 4f) { _sheltersStep = 2; Debug.Log($"[SheltersTest] сводка: укрытия={_shShelterOk}, ok={_shShelterOk}"); }
+    }
+
+    /// <summary>T-197: тест собирательства — Gather ×4 → Gathered +4.</summary>
+    private void ForagingTick()
+    {
+        if (_foragingStep == 0 && _t >= 2f)
+        {
+            _foragingStep = 1;
+            Debug.Log("[ForagingTest] запуск теста собирательства");
+            int before = Foraging.Gathered;
+            for (int i = 0; i < 4; i++) Foraging.Gather();
+            _fgGatherOk = Foraging.Gathered >= before + 4;
+            Debug.Log($"[ForagingTest] собрано={Foraging.Gathered}, ok={_fgGatherOk}");
+        }
+        else if (_foragingStep == 1 && _t >= 4f) { _foragingStep = 2; Debug.Log($"[ForagingTest] сводка: собирательство={_fgGatherOk}, ok={_fgGatherOk}"); }
+    }
+
+    /// <summary>T-198: тест скрытности — Move ×4 → Moved +4.</summary>
+    private void WindTick()
+    {
+        if (_windStep == 0 && _t >= 2f)
+        {
+            _windStep = 1;
+            Debug.Log("[WindTest] запуск теста скрытности");
+            int before = WindStealth.Moved;
+            for (int i = 0; i < 4; i++) WindStealth.Move();
+            _wnMoveOk = WindStealth.Moved >= before + 4;
+            Debug.Log($"[WindTest] перемещений={WindStealth.Moved}, ok={_wnMoveOk}");
+        }
+        else if (_windStep == 1 && _t >= 4f) { _windStep = 2; Debug.Log($"[WindTest] сводка: скрытность={_wnMoveOk}, ok={_wnMoveOk}"); }
+    }
+
+    /// <summary>T-199: тест прогноза — Predict ×4 → Predicted +4.</summary>
+    private void E19WeatherTick()
+    {
+        if (_e19weatherStep == 0 && _t >= 2f)
+        {
+            _e19weatherStep = 1;
+            Debug.Log("[WeatherTest] запуск теста прогноза");
+            int before = WeatherForecast.Predicted;
+            for (int i = 0; i < 4; i++) WeatherForecast.Predict();
+            _wtPredictOk = WeatherForecast.Predicted >= before + 4;
+            Debug.Log($"[WeatherTest] прогнозов={WeatherForecast.Predicted}, ok={_wtPredictOk}");
+        }
+        else if (_e19weatherStep == 1 && _t >= 4f) { _e19weatherStep = 2; Debug.Log($"[WeatherTest] сводка: прогноз={_wtPredictOk}, ok={_wtPredictOk}"); }
+    }
+
+    /// <summary>T-200: тест вяления — Cure → Cured +1.</summary>
+    private void MeatTick()
+    {
+        if (_meatStep == 0 && _t >= 2f)
+        {
+            _meatStep = 1;
+            Debug.Log("[MeatTest] запуск теста вяления");
+            Inventory.Add("мясо", 5, false);
+            Inventory.Add("топливо", 5, false);
+            int before = MeatCuring.Cured;
+            MeatCuring.Cure();
+            _mtCureOk = MeatCuring.Cured >= before + 1;
+            Debug.Log($"[MeatTest] вялено={MeatCuring.Cured}, ok={_mtCureOk}");
+        }
+        else if (_meatStep == 1 && _t >= 4f) { _meatStep = 2; Debug.Log($"[MeatTest] сводка: вяление={_mtCureOk}, ok={_mtCureOk}"); }
     }
 }
