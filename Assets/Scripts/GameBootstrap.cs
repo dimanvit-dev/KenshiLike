@@ -601,6 +601,12 @@ public class GameBootstrap : MonoBehaviour
         SnowBlindness.ResetForNewGame();             // T-291: сброс слепоты
         FireWithoutMatches.ResetForNewGame();         // T-292: сброс розжига
         ShelterRepair.ResetForNewGame();             // T-293: сброс убежища
+        ClothesDrying.ResetForNewGame();            // T-294: сброс сушки одежды
+        ThinIce.ResetForNewGame();                  // T-295: сброс тонкого льда
+        Snowshoes.ResetForNewGame();                // T-296: сброс снегоступов
+        TrackCovering.ResetForNewGame();            // T-297: сброс следов
+        WeatherStations.ResetForNewGame();          // T-298: сброс метеостанций
+        SnowShelter.ResetForNewGame();              // T-300: сброс иглу
         PredatorTracks.ResetForNewGame();           // T-096: сброс следов хищников
         FallInjuries.ResetForNewGame();             // T-097: сброс травм
         ImprovisedShelter.ResetForNewGame();        // T-098: сброс убежищ
