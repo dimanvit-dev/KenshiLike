@@ -1,6 +1,8 @@
-# Генератор растровых текстур построек и пропов (256x256, тайлящиеся).
+# Генератор растровых текстур построек и пропов (512x512, тайлящиеся).
 # Запуск: powershell -ExecutionPolicy Bypass -File Tools\gen_prop_textures.ps1
 # Результат: Assets\Resources\Textures\Props\*.png (wood, stone, roof, plaster).
+# M35/G01: базовое разрешение поднято 256→512; координаты рисунка масштабированы (u,v = x,y * 0.5),
+# чтобы масштаб досок/кладки/прядей в текстурном пространстве совпал с 256-версией.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 
@@ -12,7 +14,7 @@ using System.IO;
 
 public static class PropTexGen
 {
-    const int S = 256;
+    const int S = 512;
 
     static float Hash(int x, int y)
     {
@@ -107,36 +109,39 @@ public static class PropTexGen
         {
             for (int x = 0; x < S; x++)
             {
+                // u,v — масштабированные координаты (вид 256-версии при S=512)
+                float u = x * 0.5f, v = y * 0.5f;
+
                 // Дерево: вертикальные доски, волокна и сучки
-                float plank = (x % 42) / 42f;
+                float plank = (u % 42f) / 42f;
                 float seam = SmoothStep(0.0f, 0.06f, Math.Min(plank, 1f - plank));
-                float grainNoise = Fbm(x / 40f, y / 12f, 8);
-                float grain = (float)Math.Sin(x * 1.15 + grainNoise * 7.0);
-                float knot = Hash(x / 4, y / 4) > 0.988f ? -0.10f : 0f;
+                float grainNoise = Fbm(u / 40f, v / 12f, 8);
+                float grain = (float)Math.Sin(u * 1.15 + grainNoise * 7.0);
+                float knot = Hash((int)(u / 4), (int)(v / 4)) > 0.988f ? -0.10f : 0f;
                 wood[x, y] = (0.82f + 0.10f * grain + 0.05f * (grainNoise - 0.5f)) * (0.72f + 0.28f * seam) + knot;
 
                 // Камень: кладка со смещёнными рядами и швами
-                float row = y % 40;
-                float rowMortar = SmoothStep(0.0f, 0.10f, Math.Min(row, 40 - row) / 6f);
-                int shift = ((y / 40) % 2 == 0) ? 0 : 32;
-                float bx = (x + shift) % 64;
-                float blockMortar = SmoothStep(0.0f, 0.10f, Math.Min(bx, 64 - bx) / 6f);
-                float stoneNoise = Fbm(x / 22f, y / 22f, 8);
-                float crack = Math.Abs(Fbm(x / 34f, y / 34f, 8) - 0.5f);
+                float row = v % 40f;
+                float rowMortar = SmoothStep(0.0f, 0.10f, Math.Min(row, 40f - row) / 6f);
+                float shift = ((int)(v / 40f) % 2 == 0) ? 0f : 32f;
+                float bx = (u + shift) % 64f;
+                float blockMortar = SmoothStep(0.0f, 0.10f, Math.Min(bx, 64f - bx) / 6f);
+                float stoneNoise = Fbm(u / 22f, v / 22f, 8);
+                float crack = Math.Abs(Fbm(u / 34f, v / 34f, 8) - 0.5f);
                 float crackLine = SmoothStep(0.0f, 0.04f, crack);
                 stone[x, y] = (0.80f + 0.12f * stoneNoise) * (0.62f + 0.38f * Math.Min(rowMortar, blockMortar)) * (0.82f + 0.18f * crackLine);
 
                 // Крыша: солома/камыш — диагональные пряди
-                float strandNoise = Fbm(x / 18f, y / 40f, 8);
-                float strand = (float)Math.Sin((x * 0.55 + y * 1.4) + strandNoise * 9.0);
-                float bundle = SmoothStep(0.0f, 0.45f, Fbm(x / 7f, y / 26f, 8));
+                float strandNoise = Fbm(u / 18f, v / 40f, 8);
+                float strand = (float)Math.Sin((u * 0.55 + v * 1.4) + strandNoise * 9.0);
+                float bundle = SmoothStep(0.0f, 0.45f, Fbm(u / 7f, v / 26f, 8));
                 roof[x, y] = 0.74f + 0.13f * strand + 0.10f * bundle + 0.05f * (Hash(x, y) - 0.5f);
 
                 // Штукатурка: светлая, с трещинами и пятнами
-                float plasterNoise = Fbm(x / 26f, y / 26f, 8);
-                float crack2 = Math.Abs(Fbm(x / 40f, y / 40f, 8) - 0.5f);
+                float plasterNoise = Fbm(u / 26f, v / 26f, 8);
+                float crack2 = Math.Abs(Fbm(u / 40f, v / 40f, 8) - 0.5f);
                 float crackLine2 = SmoothStep(0.0f, 0.028f, crack2);
-                float stain = SmoothStep(0.35f, 0.75f, Fbm(x / 12f, y / 12f, 8));
+                float stain = SmoothStep(0.35f, 0.75f, Fbm(u / 12f, v / 12f, 8));
                 plaster[x, y] = (0.86f + 0.08f * plasterNoise) * (0.80f + 0.20f * crackLine2) - 0.06f * stain;
             }
         }

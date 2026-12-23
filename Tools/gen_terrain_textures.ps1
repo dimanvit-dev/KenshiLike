@@ -1,6 +1,8 @@
-# Генератор растровых текстур земли (256x256, тайлящиеся).
+# Генератор растровых текстур земли (512x512, тайлящиеся).
 # Запуск: powershell -ExecutionPolicy Bypass -File Tools\gen_terrain_textures.ps1
 # Результат: Assets\Resources\Textures\Terrain\*.png (sand, rock, grass, mud, ruins).
+# M35/G01: базовое разрешение поднято 256→512; координаты рисунка масштабированы (u,v = x,y * 0.5),
+# чтобы масштаб пятен/ряби/швов в текстурном пространстве совпал с 256-версией.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 
@@ -12,7 +14,7 @@ using System.IO;
 
 public static class TerrainTexGen
 {
-    const int S = 256;
+    const int S = 512;
 
     static float Hash(int x, int y)
     {
@@ -108,32 +110,35 @@ public static class TerrainTexGen
         {
             for (int x = 0; x < S; x++)
             {
+                // u,v — масштабированные координаты (вид 256-версии при S=512)
+                float u = x * 0.5f, v = y * 0.5f;
+
                 // Песок: ветровые ряби и мелкое зерно
-                float dune = (float)Math.Sin((x * 0.85 + y * 0.42) * 0.42 + Fbm(x / 42f, y / 42f, 8) * 7.0);
+                float dune = (float)Math.Sin((u * 0.85 + v * 0.42) * 0.42 + Fbm(u / 42f, v / 42f, 8) * 7.0);
                 float grain = Hash(x, y) - 0.5f;
-                sand[x, y] = 0.92f + 0.035f * dune + 0.03f * grain + 0.035f * (Fbm(x / 22f, y / 22f, 8) - 0.5f);
+                sand[x, y] = 0.92f + 0.035f * dune + 0.03f * grain + 0.035f * (Fbm(u / 22f, v / 22f, 8) - 0.5f);
 
                 // Скалы: трещины по fbm, слоистость и зерно
-                float f = Math.Abs(Fbm(x / 36f, y / 36f, 8) - 0.5f);
+                float f = Math.Abs(Fbm(u / 36f, v / 36f, 8) - 0.5f);
                 float crack = SmoothStep(0.0f, 0.045f, f);
-                float strata = 0.94f + 0.05f * (float)Math.Sin(y * 0.16 + Fbm(x / 70f, y / 70f, 8) * 6.0);
+                float strata = 0.94f + 0.05f * (float)Math.Sin(v * 0.16 + Fbm(u / 70f, v / 70f, 8) * 6.0);
                 rock[x, y] = (0.78f + 0.20f * crack) * strata + 0.045f * (Hash(x, y) - 0.5f);
 
                 // Джунгли: пятна травы и мелкие былинки
-                float clump = Fbm(x / 26f, y / 26f, 8);
-                float blades = Fbm(x / 6f, y / 11f, 16);
+                float clump = Fbm(u / 26f, v / 26f, 8);
+                float blades = Fbm(u / 6f, v / 11f, 16);
                 grass[x, y] = 0.84f + 0.13f * clump + 0.07f * (blades - 0.5f) + 0.03f * (Hash(x, y) - 0.5f);
 
                 // Болото: мокрые пятна и слабая рябь
-                float wet = Fbm(x / 30f, y / 30f, 8);
-                float ripple = (float)Math.Sin((x + y) * 0.30 + wet * 8.0) * 0.5f + 0.5f;
+                float wet = Fbm(u / 30f, v / 30f, 8);
+                float ripple = (float)Math.Sin((u + v) * 0.30 + wet * 8.0) * 0.5f + 0.5f;
                 mud[x, y] = 0.78f + 0.14f * wet + 0.05f * ripple * (1f - wet) + 0.04f * (Hash(x, y) - 0.5f);
 
                 // Руины: швы каменных плит, трещины и пепел
-                float cx = Math.Abs(((x % 32) + 32) % 32 - 16) / 16f;
-                float cy = Math.Abs(((y % 32) + 32) % 32 - 16) / 16f;
+                float cx = Math.Abs(((u % 32f) + 32f) % 32f - 16f) / 16f;
+                float cy = Math.Abs(((v % 32f) + 32f) % 32f - 16f) / 16f;
                 float seam = SmoothStep(0.0f, 0.20f, Math.Min(cx, cy));
-                float f2 = Math.Abs(Fbm(x / 30f, y / 30f, 8) - 0.5f);
+                float f2 = Math.Abs(Fbm(u / 30f, v / 30f, 8) - 0.5f);
                 float crack2 = SmoothStep(0.0f, 0.035f, f2);
                 float ash = Hash(x, y) - 0.5f;
                 ruins[x, y] = (0.80f + 0.20f * Math.Min(seam, crack2)) + 0.05f * ash;

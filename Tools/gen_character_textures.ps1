@@ -1,6 +1,8 @@
 # Генератор растровых текстур персонажа (без внешних ассетов).
 # Запуск: powershell -ExecutionPolicy Bypass -File Tools\gen_character_textures.ps1
-# Результат: Assets\Resources\Textures\Character\*.png (cloth, leather, skin, metal, wood).
+# Результат: Assets\Resources\Textures\Character\*.png (cloth, leather, skin, metal, wood, fur).
+# M35/G01: базовое разрешение поднято 256→512; координаты рисунка масштабированы (u,v = x,y * 0.5),
+# чтобы масштаб плетения/зерна/прядей в текстурном пространстве совпал с 256-версией.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 
@@ -12,7 +14,7 @@ using System.IO;
 
 public static class CharacterTexGen
 {
-    const int S = 256;
+    const int S = 512;
 
     static float Hash(int x, int y)
     {
@@ -104,35 +106,38 @@ public static class CharacterTexGen
         {
             for (int x = 0; x < S; x++)
             {
+                // u,v — масштабированные координаты (вид 256-версии при S=512)
+                float u = x * 0.5f, v = y * 0.5f;
+
                 // Ткань: нити 4 px + мелкое зерно и крупные пятна износа
-                float weave = (float)(Math.Sin(2.0 * Math.PI * x / 4.0) * Math.Sin(2.0 * Math.PI * y / 4.0) * 0.5 + 0.5);
-                float clothNoise = Fbm(x / 34f, y / 34f, 8);
+                float weave = (float)(Math.Sin(2.0 * Math.PI * u / 4.0) * Math.Sin(2.0 * Math.PI * v / 4.0) * 0.5 + 0.5);
+                float clothNoise = Fbm(u / 34f, v / 34f, 8);
                 cloth[x, y] = 0.93f + 0.055f * weave + 0.05f * (clothNoise - 0.5f);
 
                 // Кожа: крупное зерно, редкие заломы
-                float leatherNoise = Fbm(x / 42f, y / 42f, 8);
-                float crease = (float)Math.Abs(((y + 30.0 * Math.Sin(x * 0.021)) % 86.0) - 43.0);
+                float leatherNoise = Fbm(u / 42f, v / 42f, 8);
+                float crease = (float)Math.Abs(((v + 30.0 * Math.Sin(u * 0.021)) % 86.0) - 43.0);
                 leather[x, y] = 0.89f + 0.09f * (leatherNoise - 0.5f) + (crease > 41.5f ? -0.05f : 0f);
 
                 // Кожа лица: мягкое зерно и поры
-                float skinNoise = Fbm(x / 70f, y / 70f, 8);
+                float skinNoise = Fbm(u / 70f, v / 70f, 8);
                 skin[x, y] = 0.96f + 0.03f * (skinNoise - 0.5f) - (Hash(x, y) > 0.994f ? 0.055f : 0f);
 
                 // Металл: горизонтальная шлифовка + царапины
                 float row = Hash(0, y);
-                float brushed = Fbm(x / 80f, y / 12f, 8);
-                float scratch = Hash(x / 7, y * 3) > 0.987f ? -0.06f : 0f;
+                float brushed = Fbm(u / 80f, v / 12f, 8);
+                float scratch = Hash((int)(u / 7), (int)(v * 3)) > 0.987f ? -0.06f : 0f;
                 metal[x, y] = 0.91f + 0.055f * (row - 0.5f) + 0.04f * (brushed - 0.5f) + scratch;
 
                 // Дерево: вертикальные волокна и редкие сучки
-                float woodNoise = Fbm(x / 48f, y / 48f, 8);
-                float grain = (float)Math.Sin(x * 0.30 + woodNoise * 7.0);
-                float knot = Hash(x / 5, y / 5) > 0.995f ? -0.05f : 0f;
+                float woodNoise = Fbm(u / 48f, v / 48f, 8);
+                float grain = (float)Math.Sin(u * 0.30 + woodNoise * 7.0);
+                float knot = Hash((int)(u / 5), (int)(v / 5)) > 0.995f ? -0.05f : 0f;
                 wood[x, y] = 0.90f + 0.055f * grain + 0.03f * (woodNoise - 0.5f) + knot;
 
                 // Мех: вертикальные пряди, подшёрсток и редкие тёмные волоски
-                float furNoise = Fbm(x / 26f, y / 64f, 8);
-                float strand = (float)Math.Sin(x * 1.25 + furNoise * 9.0 + Hash(0, y) * 2.0);
+                float furNoise = Fbm(u / 26f, v / 64f, 8);
+                float strand = (float)Math.Sin(u * 1.25 + furNoise * 9.0 + Hash(0, y) * 2.0);
                 fur[x, y] = 0.88f + 0.075f * strand + 0.06f * (furNoise - 0.5f) + (Hash(x, y) > 0.97f ? -0.04f : 0f);
             }
         }
