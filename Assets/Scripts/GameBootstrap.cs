@@ -591,6 +591,11 @@ public class GameBootstrap : MonoBehaviour
         CaptainDuel.ResetForNewGame();             // T-281: сброс дуэли
         StagecoachRobbery.ResetForNewGame();       // T-282: сброс дилижанса
         PhotoAlbum.ResetForNewGame();              // T-283: сброс альбома
+        BankRobbery.ResetForNewGame();             // T-284: сброс ограбления банка
+        RegionalWanted.ResetForNewGame();          // T-285: сброс розыска
+        Appearance.ResetForNewGame();              // T-286: сброс внешности
+        Newspapers.ResetForNewGame();              // T-287: сброс газет
+        Masks.ResetForNewGame();                    // T-288: сброс масок
         PredatorTracks.ResetForNewGame();           // T-096: сброс следов хищников
         FallInjuries.ResetForNewGame();             // T-097: сброс травм
         ImprovisedShelter.ResetForNewGame();        // T-098: сброс убежищ

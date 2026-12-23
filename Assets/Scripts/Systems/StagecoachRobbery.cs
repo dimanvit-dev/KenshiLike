@@ -35,7 +35,7 @@ public static class StagecoachRobbery
             if (Random.value < 0.3f)
             {
                 _chased++;
-                ControlsHint.Notice("🐎 Погоня begins!");
+                ControlsHint.Notice("🐎 Погоня началась!");
                 Debug.Log($"[StagecoachRobbery] погоня #{_chased}");
             }
             return true;
