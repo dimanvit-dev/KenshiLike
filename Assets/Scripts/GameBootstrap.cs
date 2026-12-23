@@ -511,6 +511,11 @@ public class GameBootstrap : MonoBehaviour
         WindStealth.ResetForNewGame();              // T-198: сброс скрытности
         WeatherForecast.ResetForNewGame();          // T-199: сброс прогноза
         MeatCuring.ResetForNewGame();               // T-200: сброс вяления
+        TeamTournaments.ResetForNewGame();          // T-201: сброс турниров
+        SiegeEngines.ResetForNewGame();             // T-202: сброс осадных орудий
+        Fiefs.ResetForNewGame();                    // T-203: сброс феодов
+        Interrogate.ResetForNewGame();              // T-205: сброс допроса
+        Privateers.ResetForNewGame();               // T-206: сброс каперских грамот
         PredatorTracks.ResetForNewGame();           // T-096: сброс следов хищников
         FallInjuries.ResetForNewGame();             // T-097: сброс травм
         ImprovisedShelter.ResetForNewGame();        // T-098: сброс убежищ
