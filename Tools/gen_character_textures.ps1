@@ -68,15 +68,28 @@ public static class CharacterTexGen
         bmp.Dispose();
     }
 
-    // Карта нормалей из высоты: центральные разности с заворотом (тайлится).
+    // M35/G03: улучшенные нормали — Sobel 3x3 с wrap-краями (бесшовно), нормализация,
+    // второй слой микрорельефа из per-pixel зерна.
     static void SaveNormal(float[,] g, string path, float strength)
     {
         var bmp = new Bitmap(S, S, PixelFormat.Format32bppArgb);
         for (int y = 0; y < S; y++)
             for (int x = 0; x < S; x++)
             {
-                float dx = (g[(x + 1) % S, y] - g[(x - 1 + S) % S, y]) * 0.5f;
-                float dy = (g[x, (y + 1) % S] - g[x, (y - 1 + S) % S]) * 0.5f;
+                float tl = g[(x - 1 + S) % S, (y - 1 + S) % S];
+                float tc = g[x, (y - 1 + S) % S];
+                float tr = g[(x + 1) % S, (y - 1 + S) % S];
+                float ml = g[(x - 1 + S) % S, y];
+                float mr = g[(x + 1) % S, y];
+                float bl = g[(x - 1 + S) % S, (y + 1) % S];
+                float bc = g[x, (y + 1) % S];
+                float br = g[(x + 1) % S, (y + 1) % S];
+                float sx = (tr + 2f * mr + br) - (tl + 2f * ml + bl);
+                float sy = (bl + 2f * bc + br) - (tl + 2f * tc + tr);
+                float micro = (Hash(x, y) - Hash((x - 1 + S) % S, y)) * 0.5f;
+                sx += micro;
+                float dx = sx * 0.125f;
+                float dy = sy * 0.125f;
                 float nx = -dx * strength;
                 float ny = -dy * strength;
                 float nz = 1f;

@@ -74,14 +74,33 @@ public static class PropTexGen
         bmp.Dispose();
     }
 
+    // M35/G03: улучшенные нормали — Sobel 3x3 с wrap-краями (бесшовно), нормализация,
+    // второй слой микрорельефа из per-pixel зерна (половина шага), синий канал аккуратный.
     static void SaveNormal(float[,] g, string path, float strength)
     {
         var bmp = new Bitmap(S, S, PixelFormat.Format32bppArgb);
         for (int y = 0; y < S; y++)
             for (int x = 0; x < S; x++)
             {
-                float dx = (g[(x + 1) % S, y] - g[(x - 1 + S) % S, y]) * 0.5f;
-                float dy = (g[x, (y + 1) % S] - g[x, (y - 1 + S) % S]) * 0.5f;
+                // Sobel по X и Y с заворотом краёв
+                float tl = g[(x - 1 + S) % S, (y - 1 + S) % S];
+                float tc = g[x, (y - 1 + S) % S];
+                float tr = g[(x + 1) % S, (y - 1 + S) % S];
+                float ml = g[(x - 1 + S) % S, y];
+                float mr = g[(x + 1) % S, y];
+                float bl = g[(x - 1 + S) % S, (y + 1) % S];
+                float bc = g[x, (y + 1) % S];
+                float br = g[(x + 1) % S, (y + 1) % S];
+
+                float sx = (tr + 2f * mr + br) - (tl + 2f * ml + bl);
+                float sy = (bl + 2f * bc + br) - (tl + 2f * tc + tr);
+
+                // Микрорельеф: per-pixel зерно как второй слой (сглаженный центральными разностями)
+                float micro = (Hash(x, y) - Hash((x - 1 + S) % S, y)) * 0.5f;
+                sx += micro;
+
+                float dx = sx * 0.125f;   // Sobel / 8 — сила сопоставима с центральной разностью
+                float dy = sy * 0.125f;
                 float nx = -dx * strength;
                 float ny = -dy * strength;
                 float nz = 1f;
@@ -178,6 +197,12 @@ public static class PropTexGen
         Save(stone, Path.Combine(dir, "stone.png"));
         Save(roof, Path.Combine(dir, "roof.png"));
         Save(plaster, Path.Combine(dir, "plaster.png"));
+
+        // M35/G03: нормали из высоты (theme-силы: wood 1.2, stone 1.5, roof 1.5, plaster 1.5)
+        SaveNormal(wood, Path.Combine(dir, "wood_n.png"), 1.2f);
+        SaveNormal(stone, Path.Combine(dir, "stone_n.png"), 1.5f);
+        SaveNormal(roof, Path.Combine(dir, "roof_n.png"), 1.5f);
+        SaveNormal(plaster, Path.Combine(dir, "plaster_n.png"), 1.5f);
 
         // M35/G02: PBR-маски (roughness-ориентиры: wood 0.72, stone 0.70, roof 0.75, plaster 0.80)
         SavePacked(wood, Path.Combine(dir, "wood_p.png"), 0.72f, false);
