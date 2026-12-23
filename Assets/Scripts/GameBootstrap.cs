@@ -521,6 +521,11 @@ public class GameBootstrap : MonoBehaviour
         CavalryCharge.ResetForNewGame();            // T-209: сброс кавалерии
         SpecialArrows.ResetForNewGame();            // T-210: сброс особых стрел
         CompanionSpecialization.ResetForNewGame();  // T-211: сброс специализаций
+        FieldFortifications.ResetForNewGame();      // T-212: сброс укреплений
+        SquadSpecialization.ResetForNewGame();      // T-213: сброс пути отряда
+        Prosthetics.ResetForNewGame();              // T-214: сброс протезов
+        ShieldWall.ResetForNewGame();               // T-215: сброс стены щитов
+        Scouting.ResetForNewGame();                 // T-216: сброс разведки
         PredatorTracks.ResetForNewGame();           // T-096: сброс следов хищников
         FallInjuries.ResetForNewGame();             // T-097: сброс травм
         ImprovisedShelter.ResetForNewGame();        // T-098: сброс убежищ
