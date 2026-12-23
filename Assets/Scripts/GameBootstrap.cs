@@ -581,6 +581,11 @@ public class GameBootstrap : MonoBehaviour
         ThievesGuild.ResetForNewGame();            // T-271: сброс гильдии
         FugitiveHunt.ResetForNewGame();            // T-272: сброс охоты
         StreetVendors.ResetForNewGame();           // T-273: сброс торговцев
+        BossPhases.ResetForNewGame();              // T-274: сброс фаз главарей
+        CaptainGoals.ResetForNewGame();            // T-275: сброс целей капитанов
+        StarvingSiege.ResetForNewGame();           // T-276: сброс блокады
+        CursedBlades.ResetForNewGame();            // T-277: сброс проклятых клинков
+        FactionMap.ResetForNewGame();              // T-278: сброс карты влияния
         PredatorTracks.ResetForNewGame();           // T-096: сброс следов хищников
         FallInjuries.ResetForNewGame();             // T-097: сброс травм
         ImprovisedShelter.ResetForNewGame();        // T-098: сброс убежищ
