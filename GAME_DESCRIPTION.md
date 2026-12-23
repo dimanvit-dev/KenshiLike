@@ -639,4 +639,4 @@ WASD — движение; Shift — бег; Space — прыжок; зажат�
 4. Варианты `_v2` — другой детерминированный seed/рисунок.
 5. Износ/грязь — wear_noise ( RGBA: грязь/царапины/ржавчина/cavity).
 
-Генераторы: `Tools\gen_terrain_textures.ps1`, `gen_prop_textures.ps1`, `gen_character_textures.ps1`, `gen_detail_textures.ps1`. Все PNG детерминированы, бесшовны, 512×512. Шейдеры и интеграция — зона Agent A (TEX-A1..A5).
+Генераторы: `Tools\gen_terrain_textures.ps1`, `gen_prop_textures.ps1`, `gen_character_textures.ps1`, `gen_detail_textures.ps1`. Все PNG детерминированы, бесшовны, 512×512. Шейдеры и интеграция — зона Agent A (TEX-A1..A5): **принято и работает** — маски `_p`, варианты `_v2`, общие `Shared/*` подключены в `SimpleDiffuse`/`Character`, проверено build/smoke/`-selftests` 15/15 и скриншотами на 1600×900 и 800×600.
