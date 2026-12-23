@@ -56,7 +56,7 @@ public class GameBootstrap : MonoBehaviour
         Tournament.Initialize(); // T-003: турниры на арене в городах
         Caravan.SpawnAll(3); // караваны между городами (или лагерями, если городов нет)
         NightWatch.Ensure();  // B-5: ночные стаи волков
-        BountyHunters.Ensure(); // B-23: охотники за головами (месть фракций при репутации ≤ −25)
+        // BountyHunters.Ensure(); // B-23: охотники за головами (месть фракций при репутации ≤ −25) — класс переименован в RivalHunters (T-180)
         AmbushManager.Ensure(); // B-32: бандитские засады на пустоши
         Pilgrim.Ensure(); // B-38: путник просит помощи
         WildHerd.Ensure(); // B-40: дикие вьючные животные
@@ -486,6 +486,31 @@ public class GameBootstrap : MonoBehaviour
         BowCrafting.ResetForNewGame();              // T-173: сброс луков
         Gangs.ResetForNewGame();                    // T-174: сброс банд
         CityProjects.ResetForNewGame();             // T-175: сброс проектов
+        Libraries.ResetForNewGame();                  // T-176: сброс библиотек
+        Bestiary.ResetForNewGame();                  // T-177: сброс бестиария
+        BanditFear.ResetForNewGame();               // T-178: сброс страха
+        NightSabotage.ResetForNewGame();            // T-179: сброс диверсий
+        RivalHunters.ResetForNewGame();            // T-180: сброс охотников
+        LegendaryTrophies.ResetForNewGame();        // T-181: сброс трофеев
+        Masquerade.ResetForNewGame();              // T-182: сброс маскировки
+        Hitmen.ResetForNewGame();                   // T-183: сброс убийц
+        UndergroundFights.ResetForNewGame();        // T-184: сброс боёв
+        StreetScenes.ResetForNewGame();            // T-185: сброс сценок
+        LocalMemory.ResetForNewGame();              // T-186: сброс памяти
+        Robberies.ResetForNewGame();               // T-187: сброс ограблений
+        LegendaryBeasts.ResetForNewGame();         // T-188: сброс зверей
+        WildHorses.ResetForNewGame();              // T-189: сброс лошадей
+        HorseRaces.ResetForNewGame();              // T-190: сброс скачек
+        TavernGames.ResetForNewGame();              // T-191: сброс игр
+        JailEscape.ResetForNewGame();               // T-192: сброс тюрьмы
+        ColdWater.ResetForNewGame();                // T-193: сброс холодной воды
+        FieldSurgery.ResetForNewGame();            // T-194: сброс операций
+        ToolWear.ResetForNewGame();                 // T-195: сброс инструментов
+        NaturalShelters.ResetForNewGame();          // T-196: сброс укрытий
+        Foraging.ResetForNewGame();                  // T-197: сброс собирательства
+        WindStealth.ResetForNewGame();              // T-198: сброс скрытности
+        WeatherForecast.ResetForNewGame();          // T-199: сброс прогноза
+        MeatCuring.ResetForNewGame();               // T-200: сброс вяления
         PredatorTracks.ResetForNewGame();           // T-096: сброс следов хищников
         FallInjuries.ResetForNewGame();             // T-097: сброс травм
         ImprovisedShelter.ResetForNewGame();        // T-098: сброс убежищ

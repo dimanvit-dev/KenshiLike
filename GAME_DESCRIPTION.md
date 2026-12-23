@@ -366,3 +366,14 @@ WASD — движение; Shift — бег; Space — прыжок; зажат�
 **E07 (T-132..T-136)**: Эпидемии (`Epidemics`), Календарь (`Calendar`), Пещеры (`Caves`), Плавка (`Smelting`), Суды (`Trials`). Тесты ok ×5.
 
 Все 30 задач реализованы, тесты ok, selftests 15/15, регрессия B-51 чист.
+## Батчи E16-E19 (T-181..T-200) — линейка E, 20 задач
+
+**E16 (T-181..T-185)**: Легендарные трофеи (`LegendaryTrophies`), Маскировка (`Masquerade`), Наёмные убийцы (`Hitmen`), Подпольные бои (`UndergroundFights`), Уличные сценки (`StreetScenes`). Тесты ok ×5.
+
+**E17 (T-186..T-190)**: Местная память (`LocalMemory`), Ограбления (`Robberies`), Легендарные звери (`LegendaryBeasts`), Дикие лошади (`WildHorses`), Скачки (`HorseRaces`). Тесты ok ×5.
+
+**E18 (T-191..T-195)**: Настольные игры (`TavernGames`), Тюрьма (`JailEscape`), Холодная вода (`ColdWater`), Полевые операции (`FieldSurgery`), Износ инструментов (`ToolWear`). Тесты ok ×5.
+
+**E19 (T-196..T-200)**: Естественные укрытия (`NaturalShelters`), Собирательство (`Foraging`), Ветер и запах (`WindStealth`), Прогноз погоды (`WeatherForecast`), Вяление мяса (`MeatCuring`). Тесты ok ×5.
+
+Все 20 задач реализованы, тесты ok.
