@@ -571,6 +571,11 @@ public class GameBootstrap : MonoBehaviour
         Cartography.ResetForNewGame();              // T-261: сброс картографии
         Taxes.ResetForNewGame();                     // T-262: сброс налогов
         Wholesale.ResetForNewGame();                // T-263: сброс опта
+        RoadsBridges.ResetForNewGame();            // T-264: сброс дорог
+        WorkshopRobots.ResetForNewGame();          // T-265: сброс роботов
+        CraftsOrders.ResetForNewGame();             // T-266: сброс ремёсел
+        HonorCode.ResetForNewGame();                // T-267: сброс кодекса
+        SecretSocieties.ResetForNewGame();         // T-268: сброс обществ
         PredatorTracks.ResetForNewGame();           // T-096: сброс следов хищников
         FallInjuries.ResetForNewGame();             // T-097: сброс травм
         ImprovisedShelter.ResetForNewGame();        // T-098: сброс убежищ
