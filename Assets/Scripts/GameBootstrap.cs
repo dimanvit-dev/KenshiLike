@@ -586,6 +586,11 @@ public class GameBootstrap : MonoBehaviour
         StarvingSiege.ResetForNewGame();           // T-276: сброс блокады
         CursedBlades.ResetForNewGame();            // T-277: сброс проклятых клинков
         FactionMap.ResetForNewGame();              // T-278: сброс карты влияния
+        HeroCaptivity.ResetForNewGame();           // T-279: сброс плена
+        WarBeasts.ResetForNewGame();               // T-280: сброс боевых зверей
+        CaptainDuel.ResetForNewGame();             // T-281: сброс дуэли
+        StagecoachRobbery.ResetForNewGame();       // T-282: сброс дилижанса
+        PhotoAlbum.ResetForNewGame();              // T-283: сброс альбома
         PredatorTracks.ResetForNewGame();           // T-096: сброс следов хищников
         FallInjuries.ResetForNewGame();             // T-097: сброс травм
         ImprovisedShelter.ResetForNewGame();        // T-098: сброс убежищ
