@@ -146,6 +146,12 @@ public static class TerrainTexGen
         bmp.Dispose();
     }
 
+    // M35/G04: вариант _v2 — смещение координат на (137, 291) даёт другой детерминированный
+    // рисунок при той же палитре и масштабе; швы/трещины/волокна отличаются, края бесшовные.
+    const int VOX = 137, VOY = 291;
+
+    static float HashV(int x, int y) { return Hash(x + VOX, y + VOY); }
+
     public static void Generate(string dir)
     {
         Directory.CreateDirectory(dir);
@@ -213,6 +219,68 @@ public static class TerrainTexGen
         SavePacked(grass, Path.Combine(dir, "grass_p.png"), 0.80f, false);
         SavePacked(mud, Path.Combine(dir, "mud_p.png"), 0.55f, false);
         SavePacked(ruins, Path.Combine(dir, "ruins_p.png"), 0.82f, false);
+
+        // M35/G04: варианты _v2 (смещённый hash → другой детерминированный рисунок)
+        GenerateVariant(dir);
+    }
+
+    static void GenerateVariant(string dir)
+    {
+        var sand = new float[S, S];
+        var rock = new float[S, S];
+        var grass = new float[S, S];
+        var mud = new float[S, S];
+        var ruins = new float[S, S];
+
+        for (int y = 0; y < S; y++)
+        {
+            for (int x = 0; x < S; x++)
+            {
+                float u = x * 0.5f, v = y * 0.5f;
+                float dune = (float)Math.Sin((u * 0.85 + v * 0.42) * 0.42 + Fbm(u / 42f, v / 42f, 8) * 7.0);
+                float grain = HashV(x, y) - 0.5f;
+                sand[x, y] = 0.92f + 0.035f * dune + 0.03f * grain + 0.035f * (Fbm(u / 22f, v / 22f, 8) - 0.5f);
+
+                float f = Math.Abs(Fbm(u / 36f, v / 36f, 8) - 0.5f);
+                float crack = SmoothStep(0.0f, 0.045f, f);
+                float strata = 0.94f + 0.05f * (float)Math.Sin(v * 0.16 + Fbm(u / 70f, v / 70f, 8) * 6.0);
+                rock[x, y] = (0.78f + 0.20f * crack) * strata + 0.045f * (HashV(x, y) - 0.5f);
+
+                float clump = Fbm(u / 26f, v / 26f, 8);
+                float blades = Fbm(u / 6f, v / 11f, 16);
+                grass[x, y] = 0.84f + 0.13f * clump + 0.07f * (blades - 0.5f) + 0.03f * (HashV(x, y) - 0.5f);
+
+                float wet = Fbm(u / 30f, v / 30f, 8);
+                float ripple = (float)Math.Sin((u + v) * 0.30 + wet * 8.0) * 0.5f + 0.5f;
+                mud[x, y] = 0.78f + 0.14f * wet + 0.05f * ripple * (1f - wet) + 0.04f * (HashV(x, y) - 0.5f);
+
+                float cx = Math.Abs(((u % 32f) + 32f) % 32f - 16f) / 16f;
+                float cy = Math.Abs(((v % 32f) + 32f) % 32f - 16f) / 16f;
+                float seam = SmoothStep(0.0f, 0.20f, Math.Min(cx, cy));
+                float f2 = Math.Abs(Fbm(u / 30f, v / 30f, 8) - 0.5f);
+                float crack2 = SmoothStep(0.0f, 0.035f, f2);
+                float ash = HashV(x, y) - 0.5f;
+                ruins[x, y] = (0.80f + 0.20f * Math.Min(seam, crack2)) + 0.05f * ash;
+            }
+        }
+
+        Save(sand, Path.Combine(dir, "sand_v2.png"));
+        Save(rock, Path.Combine(dir, "rock_v2.png"));
+        Save(grass, Path.Combine(dir, "grass_v2.png"));
+        Save(mud, Path.Combine(dir, "mud_v2.png"));
+        Save(ruins, Path.Combine(dir, "ruins_v2.png"));
+
+        SaveNormal(sand, Path.Combine(dir, "sand_v2_n.png"), 1.2f);
+        SaveNormal(rock, Path.Combine(dir, "rock_v2_n.png"), 2.0f);
+        SaveNormal(grass, Path.Combine(dir, "grass_v2_n.png"), 1.5f);
+        SaveNormal(mud, Path.Combine(dir, "mud_v2_n.png"), 1.2f);
+        SaveNormal(ruins, Path.Combine(dir, "ruins_v2_n.png"), 1.8f);
+
+        SavePacked(sand, Path.Combine(dir, "sand_v2_p.png"), 0.86f, false);
+        SavePacked(rock, Path.Combine(dir, "rock_v2_p.png"), 0.70f, false);
+        SavePacked(grass, Path.Combine(dir, "grass_v2_p.png"), 0.80f, false);
+        SavePacked(mud, Path.Combine(dir, "mud_v2_p.png"), 0.55f, false);
+        SavePacked(ruins, Path.Combine(dir, "ruins_v2_p.png"), 0.82f, false);
     }
 }
 '@

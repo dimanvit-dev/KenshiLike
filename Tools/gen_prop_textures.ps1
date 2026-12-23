@@ -143,6 +143,11 @@ public static class PropTexGen
         bmp.Dispose();
     }
 
+    // M35/G04: вариант _v2 — смещение координат на (137, 291).
+    const int VOX = 137, VOY = 291;
+
+    static float HashV(int x, int y) { return Hash(x + VOX, y + VOY); }
+
     public static void Generate(string dir)
     {
         Directory.CreateDirectory(dir);
@@ -209,6 +214,68 @@ public static class PropTexGen
         SavePacked(stone, Path.Combine(dir, "stone_p.png"), 0.70f, false);
         SavePacked(roof, Path.Combine(dir, "roof_p.png"), 0.75f, false);
         SavePacked(plaster, Path.Combine(dir, "plaster_p.png"), 0.80f, false);
+
+        // M35/G04: варианты _v2
+        GenerateVariant(dir);
+    }
+
+    static void GenerateVariant(string dir)
+    {
+        var wood = new float[S, S];
+        var stone = new float[S, S];
+        var roof = new float[S, S];
+        var plaster = new float[S, S];
+
+        for (int y = 0; y < S; y++)
+        {
+            for (int x = 0; x < S; x++)
+            {
+                float u = x * 0.5f, v = y * 0.5f;
+
+                float plank = (u % 42f) / 42f;
+                float seam = SmoothStep(0.0f, 0.06f, Math.Min(plank, 1f - plank));
+                float grainNoise = Fbm(u / 40f, v / 12f, 8);
+                float grain = (float)Math.Sin(u * 1.15 + grainNoise * 7.0);
+                float knot = HashV((int)(u / 4), (int)(v / 4)) > 0.988f ? -0.10f : 0f;
+                wood[x, y] = (0.82f + 0.10f * grain + 0.05f * (grainNoise - 0.5f)) * (0.72f + 0.28f * seam) + knot;
+
+                float row = v % 40f;
+                float rowMortar = SmoothStep(0.0f, 0.10f, Math.Min(row, 40f - row) / 6f);
+                float shift = ((int)(v / 40f) % 2 == 0) ? 0f : 32f;
+                float bx = (u + shift) % 64f;
+                float blockMortar = SmoothStep(0.0f, 0.10f, Math.Min(bx, 64f - bx) / 6f);
+                float stoneNoise = Fbm(u / 22f, v / 22f, 8);
+                float crack = Math.Abs(Fbm(u / 34f, v / 34f, 8) - 0.5f);
+                float crackLine = SmoothStep(0.0f, 0.04f, crack);
+                stone[x, y] = (0.80f + 0.12f * stoneNoise) * (0.62f + 0.38f * Math.Min(rowMortar, blockMortar)) * (0.82f + 0.18f * crackLine);
+
+                float strandNoise = Fbm(u / 18f, v / 40f, 8);
+                float strand = (float)Math.Sin((u * 0.55 + v * 1.4) + strandNoise * 9.0);
+                float bundle = SmoothStep(0.0f, 0.45f, Fbm(u / 7f, v / 26f, 8));
+                roof[x, y] = 0.74f + 0.13f * strand + 0.10f * bundle + 0.05f * (HashV(x, y) - 0.5f);
+
+                float plasterNoise = Fbm(u / 26f, v / 26f, 8);
+                float crack2 = Math.Abs(Fbm(u / 40f, v / 40f, 8) - 0.5f);
+                float crackLine2 = SmoothStep(0.0f, 0.028f, crack2);
+                float stain = SmoothStep(0.35f, 0.75f, Fbm(u / 12f, v / 12f, 8));
+                plaster[x, y] = (0.86f + 0.08f * plasterNoise) * (0.80f + 0.20f * crackLine2) - 0.06f * stain;
+            }
+        }
+
+        Save(wood, Path.Combine(dir, "wood_v2.png"));
+        Save(stone, Path.Combine(dir, "stone_v2.png"));
+        Save(roof, Path.Combine(dir, "roof_v2.png"));
+        Save(plaster, Path.Combine(dir, "plaster_v2.png"));
+
+        SaveNormal(wood, Path.Combine(dir, "wood_v2_n.png"), 1.2f);
+        SaveNormal(stone, Path.Combine(dir, "stone_v2_n.png"), 1.5f);
+        SaveNormal(roof, Path.Combine(dir, "roof_v2_n.png"), 1.5f);
+        SaveNormal(plaster, Path.Combine(dir, "plaster_v2_n.png"), 1.5f);
+
+        SavePacked(wood, Path.Combine(dir, "wood_v2_p.png"), 0.72f, false);
+        SavePacked(stone, Path.Combine(dir, "stone_v2_p.png"), 0.70f, false);
+        SavePacked(roof, Path.Combine(dir, "roof_v2_p.png"), 0.75f, false);
+        SavePacked(plaster, Path.Combine(dir, "plaster_v2_p.png"), 0.80f, false);
     }
 }
 '@

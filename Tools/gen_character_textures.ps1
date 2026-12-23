@@ -132,6 +132,11 @@ public static class CharacterTexGen
         bmp.Dispose();
     }
 
+    // M35/G04: вариант _v2 — смещение координат на (137, 291).
+    const int VOX = 137, VOY = 291;
+
+    static float HashV(int x, int y) { return Hash(x + VOX, y + VOY); }
+
     public static void Generate(string dir)
     {
         Directory.CreateDirectory(dir);
@@ -204,6 +209,73 @@ public static class CharacterTexGen
         SavePacked(metal, Path.Combine(dir, "metal_p.png"), 0.28f, true);
         SavePacked(wood, Path.Combine(dir, "wood_p.png"), 0.72f, false);
         SavePacked(fur, Path.Combine(dir, "fur_p.png"), 0.92f, false);
+
+        // M35/G04: варианты _v2
+        GenerateVariant(dir);
+    }
+
+    static void GenerateVariant(string dir)
+    {
+        var cloth = new float[S, S];
+        var leather = new float[S, S];
+        var skin = new float[S, S];
+        var metal = new float[S, S];
+        var wood = new float[S, S];
+        var fur = new float[S, S];
+
+        for (int y = 0; y < S; y++)
+        {
+            for (int x = 0; x < S; x++)
+            {
+                float u = x * 0.5f, v = y * 0.5f;
+
+                float weave = (float)(Math.Sin(2.0 * Math.PI * u / 4.0) * Math.Sin(2.0 * Math.PI * v / 4.0) * 0.5 + 0.5);
+                float clothNoise = Fbm(u / 34f, v / 34f, 8);
+                cloth[x, y] = 0.93f + 0.055f * weave + 0.05f * (clothNoise - 0.5f);
+
+                float leatherNoise = Fbm(u / 42f, v / 42f, 8);
+                float crease = (float)Math.Abs(((v + 30.0 * Math.Sin(u * 0.021)) % 86.0) - 43.0);
+                leather[x, y] = 0.89f + 0.09f * (leatherNoise - 0.5f) + (crease > 41.5f ? -0.05f : 0f);
+
+                float skinNoise = Fbm(u / 70f, v / 70f, 8);
+                skin[x, y] = 0.96f + 0.03f * (skinNoise - 0.5f) - (HashV(x, y) > 0.994f ? 0.055f : 0f);
+
+                float row = HashV(0, y);
+                float brushed = Fbm(u / 80f, v / 12f, 8);
+                float scratch = HashV((int)(u / 7), (int)(v * 3)) > 0.987f ? -0.06f : 0f;
+                metal[x, y] = 0.91f + 0.055f * (row - 0.5f) + 0.04f * (brushed - 0.5f) + scratch;
+
+                float woodNoise = Fbm(u / 48f, v / 48f, 8);
+                float grain = (float)Math.Sin(u * 0.30 + woodNoise * 7.0);
+                float knot = HashV((int)(u / 5), (int)(v / 5)) > 0.995f ? -0.05f : 0f;
+                wood[x, y] = 0.90f + 0.055f * grain + 0.03f * (woodNoise - 0.5f) + knot;
+
+                float furNoise = Fbm(u / 26f, v / 64f, 8);
+                float strand = (float)Math.Sin(u * 1.25 + furNoise * 9.0 + HashV(0, y) * 2.0);
+                fur[x, y] = 0.88f + 0.075f * strand + 0.06f * (furNoise - 0.5f) + (HashV(x, y) > 0.97f ? -0.04f : 0f);
+            }
+        }
+
+        Save(cloth, Path.Combine(dir, "cloth_v2.png"));
+        Save(leather, Path.Combine(dir, "leather_v2.png"));
+        Save(skin, Path.Combine(dir, "skin_v2.png"));
+        Save(metal, Path.Combine(dir, "metal_v2.png"));
+        Save(wood, Path.Combine(dir, "wood_v2.png"));
+        Save(fur, Path.Combine(dir, "fur_v2.png"));
+
+        SaveNormal(cloth, Path.Combine(dir, "cloth_v2_n.png"), 1.6f);
+        SaveNormal(leather, Path.Combine(dir, "leather_v2_n.png"), 1.4f);
+        SaveNormal(skin, Path.Combine(dir, "skin_v2_n.png"), 0.8f);
+        SaveNormal(metal, Path.Combine(dir, "metal_v2_n.png"), 0.7f);
+        SaveNormal(wood, Path.Combine(dir, "wood_v2_n.png"), 1.2f);
+        SaveNormal(fur, Path.Combine(dir, "fur_v2_n.png"), 1.8f);
+
+        SavePacked(cloth, Path.Combine(dir, "cloth_v2_p.png"), 0.90f, false);
+        SavePacked(leather, Path.Combine(dir, "leather_v2_p.png"), 0.62f, false);
+        SavePacked(skin, Path.Combine(dir, "skin_v2_p.png"), 0.50f, false);
+        SavePacked(metal, Path.Combine(dir, "metal_v2_p.png"), 0.28f, true);
+        SavePacked(wood, Path.Combine(dir, "wood_v2_p.png"), 0.72f, false);
+        SavePacked(fur, Path.Combine(dir, "fur_v2_p.png"), 0.92f, false);
     }
 }
 '@
