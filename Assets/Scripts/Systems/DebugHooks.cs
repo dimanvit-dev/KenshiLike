@@ -1074,7 +1074,7 @@ public class DebugHooks : MonoBehaviour
             _bountyT = 0f;
             _bountyNextPoll = 0f;
             _bountyMaxHunters = 0; // B-55: сброс счётчика перед прогоном
-            // BountyHunters.VanishSeconds = 8f; // B-линейка — класс переименован
+            BountyHunters.VanishSeconds = 8f;
             Reputation.Add(Faction.Dustmen, -30);
             Debug.Log($"[BountyTest] репутация Dustmen = {Reputation.Get(Faction.Dustmen)} (ожидано −30)");
         }
@@ -1091,7 +1091,7 @@ public class DebugHooks : MonoBehaviour
                 float waited = _bountyT;
                 _bountyStep = 2;
                 _bountyT = 0f;
-                Debug.Log($"[BountyTest] репутация={Reputation.Get(Faction.Dustmen)}, SelfTest() (ожидано: отряд 2–3, идут_к_герою=да), ждали={waited:0.0} с, охотников_макс={_bountyMaxHunters}");
+                Debug.Log($"[BountyTest] репутация={Reputation.Get(Faction.Dustmen)}, {BountyHunters.SelfTest()} (ожидано: отряд 2–3, идут_к_герою=да), ждали={waited:0.0} с, охотников_макс={_bountyMaxHunters}");
             }
         }
         else if (_bountyStep == 2 && _bountyT >= 1f)
@@ -1108,7 +1108,7 @@ public class DebugHooks : MonoBehaviour
             // B-55/B-58: ok, если отряд охотников появился (выход из опроса по факту спавна)
             bool ok = _bountyMaxHunters > 0;
             ReportResult("bounty", ok, $"охотников_макс={_bountyMaxHunters}");
-            Debug.Log($"[BountyTest] через 8 с без контакта: SelfTest() (ожидано: отряд=0)");
+            Debug.Log($"[BountyTest] через 8 с без контакта: {BountyHunters.SelfTest()} (ожидано: отряд=0)");
         }
     }
 

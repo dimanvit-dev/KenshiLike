@@ -56,7 +56,7 @@ public class GameBootstrap : MonoBehaviour
         Tournament.Initialize(); // T-003: турниры на арене в городах
         Caravan.SpawnAll(3); // караваны между городами (или лагерями, если городов нет)
         NightWatch.Ensure();  // B-5: ночные стаи волков
-        // BountyHunters.Ensure(); // B-23: охотники за головами (месть фракций при репутации ≤ −25) — класс переименован в RivalHunters (T-180)
+        BountyHunters.Ensure(); // B-23: охотники за головами (месть фракций при репутации ≤ −25)
         AmbushManager.Ensure(); // B-32: бандитские засады на пустоши
         Pilgrim.Ensure(); // B-38: путник просит помощи
         WildHerd.Ensure(); // B-40: дикие вьючные животные
