@@ -576,6 +576,11 @@ public class GameBootstrap : MonoBehaviour
         CraftsOrders.ResetForNewGame();             // T-266: сброс ремёсел
         HonorCode.ResetForNewGame();                // T-267: сброс кодекса
         SecretSocieties.ResetForNewGame();         // T-268: сброс обществ
+        Bards.ResetForNewGame();                   // T-269: сброс бардов
+        Poisons.ResetForNewGame();                  // T-270: сброс ядов
+        ThievesGuild.ResetForNewGame();            // T-271: сброс гильдии
+        FugitiveHunt.ResetForNewGame();            // T-272: сброс охоты
+        StreetVendors.ResetForNewGame();           // T-273: сброс торговцев
         PredatorTracks.ResetForNewGame();           // T-096: сброс следов хищников
         FallInjuries.ResetForNewGame();             // T-097: сброс травм
         ImprovisedShelter.ResetForNewGame();        // T-098: сброс убежищ
