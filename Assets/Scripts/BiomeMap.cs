@@ -12,29 +12,32 @@ public enum Biome { Desert, Rocks, Jungle, Swamp, Ruins, Ash, Canyon, Salt, Vall
 
 public static class BiomeMap
 {
+    /// <summary>M33: остальные биомы в 4 раза крупнее (Долина новичка остаётся компактной обучающей зоной).</summary>
+    public const float BiomeScale = 4f;
+
     /// <summary>Центр гарантированного «города-призрака» (заброшенные руины у старта).</summary>
-    public static readonly Vector2 RuinsAnchor = new Vector2(-150f, 120f);
+    public static readonly Vector2 RuinsAnchor = new Vector2(-150f * BiomeScale, 120f * BiomeScale);
 
     /// <summary>Радиус ядра руин: здесь всегда руины, дальше — рваная кайма по шуму.</summary>
-    public const float RuinsAnchorRadius = 62f;
+    public const float RuinsAnchorRadius = 62f * BiomeScale;
 
     /// <summary>M26: центр гарантированных «Пепельных земель» (к юго-востоку от старта).</summary>
-    public static readonly Vector2 AshAnchor = new Vector2(170f, 150f);
+    public static readonly Vector2 AshAnchor = new Vector2(170f * BiomeScale, 150f * BiomeScale);
 
     /// <summary>Радиус ядра пепельных земель: здесь всегда пепел, дальше — рваная кайма по шуму.</summary>
-    public const float AshAnchorRadius = 64f;
+    public const float AshAnchorRadius = 64f * BiomeScale;
 
     /// <summary>M27: центр гарантированных «Красных каньонов» (юго-запад от старта).</summary>
-    public static readonly Vector2 CanyonAnchor = new Vector2(-260f, -60f);
+    public static readonly Vector2 CanyonAnchor = new Vector2(-260f * BiomeScale, -60f * BiomeScale);
 
     /// <summary>Радиус ядра красных каньонов.</summary>
-    public const float CanyonAnchorRadius = 70f;
+    public const float CanyonAnchorRadius = 70f * BiomeScale;
 
     /// <summary>M27: центр гарантированных «Соляных равнин» (восток от старта).</summary>
-    public static readonly Vector2 SaltAnchor = new Vector2(250f, 70f);
+    public static readonly Vector2 SaltAnchor = new Vector2(250f * BiomeScale, 70f * BiomeScale);
 
     /// <summary>Радиус ядра соляных равнин.</summary>
-    public const float SaltAnchorRadius = 60f;
+    public const float SaltAnchorRadius = 60f * BiomeScale;
 
     /// <summary>M28: центр «Долины новичка» — стартовый обучающий биом вокруг точки появления (0,0).</summary>
     public static readonly Vector2 ValleyAnchor = new Vector2(0f, 0f);
@@ -69,40 +72,52 @@ public static class BiomeMap
             if (valleyNoise + fringeT * 0.65f > 0.80f) return Biome.Valley;
         }
 
-        float jungle = JungleNoise(x, z);
-        float rocks = RocksNoise(x, z);
-        float swamp = SwampNoise(x, z);
-        float ruins = RuinsNoise(x, z);
+        // M33: остальные биомы в BiomeScale раз крупнее — поля считаются в масштабированных
+        // координатах (x,z)/BiomeScale; якоря и радиусы пересчитаны в мировые метры.
+        // Domain-warp + две октавы дают извилистые границы, вложенные области и «заливы».
+        float sx = x / BiomeScale;
+        float sz = z / BiomeScale;
+        float wx = (Mathf.PerlinNoise(sx * 0.0017f + 31f, sz * 0.0017f + 71f) - 0.5f) * 190f;
+        float wz = (Mathf.PerlinNoise(sx * 0.0017f + 53f, sz * 0.0017f + 97f) - 0.5f) * 190f;
+        float qx = sx + wx;
+        float qz = sz + wz;
 
-        // Руины — искусственный биом, приоритет выше природных
-        if (Vector2.Distance(new Vector2(x, z), RuinsAnchor) < RuinsAnchorRadius) return Biome.Ruins;
+        float jungle = JungleNoise(qx, qz);
+        float rocks = RocksNoise(qx, qz);
+        float swamp = SwampNoise(qx, qz);
+        float ruins = RuinsNoise(qx, qz);
+
+        // Руины — искусственный биом, приоритет выше природных (якоря в масштабированных координатах)
+        float dRuins = Dist(sx, sz, -150f, 120f);
+        if (dRuins < 62f) return Biome.Ruins;
         // Кайма города-призрака: чем ближе к ядру, тем легче шуму «дотянуть» до руин —
         // граница получается рваной, как у природных биомов
-        float fringe = 1f - Mathf.Clamp01((Vector2.Distance(new Vector2(x, z), RuinsAnchor) - RuinsAnchorRadius) / 40f);
-        if (ruins + fringe * 0.45f > 0.60f) return Biome.Ruins;
+        float fringe = 1f - Mathf.Clamp01((dRuins - 62f) / 40f);
+        if (ruins + fringe * 0.45f > 0.56f) return Biome.Ruins;
 
         // M26/M27: якоря гарантированных биомов — раньше глобальных полей
-        float ash = AshNoise(x, z);
-        float dAsh = Vector2.Distance(new Vector2(x, z), AshAnchor);
-        if (dAsh < AshAnchorRadius) return Biome.Ash;
-        float ashFringe = 1f - Mathf.Clamp01((dAsh - AshAnchorRadius) / 40f);
+        float ash = AshNoise(qx, qz);
+        float dAsh = Dist(sx, sz, 170f, 150f);
+        if (dAsh < 64f) return Biome.Ash;
+        float ashFringe = 1f - Mathf.Clamp01((dAsh - 64f) / 40f);
         float ashScore = ash + ashFringe * 0.40f;
 
-        float canyon = CanyonNoise(x, z);
-        float dCanyon = Vector2.Distance(new Vector2(x, z), CanyonAnchor);
-        if (dCanyon < CanyonAnchorRadius) return Biome.Canyon;
-        float canyonFringe = 1f - Mathf.Clamp01((dCanyon - CanyonAnchorRadius) / 40f);
+        float canyon = CanyonNoise(qx, qz);
+        float dCanyon = Dist(sx, sz, -260f, -60f);
+        if (dCanyon < 70f) return Biome.Canyon;
+        float canyonFringe = 1f - Mathf.Clamp01((dCanyon - 70f) / 40f);
         float canyonScore = canyon + canyonFringe * 0.40f;
 
-        float salt = SaltNoise(x, z);
-        float dSalt = Vector2.Distance(new Vector2(x, z), SaltAnchor);
-        if (dSalt < SaltAnchorRadius) return Biome.Salt;
-        float saltFringe = 1f - Mathf.Clamp01((dSalt - SaltAnchorRadius) / 40f);
+        float salt = SaltNoise(qx, qz);
+        float dSalt = Dist(sx, sz, 250f, 70f);
+        if (dSalt < 60f) return Biome.Salt;
+        float saltFringe = 1f - Mathf.Clamp01((dSalt - 60f) / 40f);
         float saltScore = salt + saltFringe * 0.40f;
 
         // Глобальные поля: побеждает самый сильный шум, и только выше порога
+        // (пороги чуть ниже исходных — двухоктавный fbm имеет меньший разброс)
         float best = Mathf.Max(ashScore, Mathf.Max(canyonScore, saltScore));
-        if (best > 0.62f)
+        if (best > 0.575f)
         {
             if (best >= jungle && best >= rocks && best >= swamp)
             {
@@ -113,32 +128,43 @@ public static class BiomeMap
         }
 
         // Болото — самый «мокрый» биом: приоритет выше джунглей и скал
-        if (swamp > 0.545f && swamp >= jungle && swamp >= rocks) return Biome.Swamp;
-        if (jungle > 0.58f && jungle >= rocks) return Biome.Jungle;
-        if (rocks > 0.60f) return Biome.Rocks;
+        if (swamp > 0.535f && swamp >= jungle && swamp >= rocks) return Biome.Swamp;
+        if (jungle > 0.56f && jungle >= rocks) return Biome.Jungle;
+        if (rocks > 0.575f) return Biome.Rocks;
         return Biome.Desert;
     }
 
+    private static float Dist(float x, float z, float ax, float az)
+    {
+        float dx = x - ax, dz = z - az;
+        return Mathf.Sqrt(dx * dx + dz * dz);
+    }
+
+    // M33: два октавных слоя — границы биомов становятся изрезаннее и сложнее
+    private static float Fbm2(float x, float z, float freq, float ox, float oz) =>
+        Mathf.PerlinNoise(x * freq + ox, z * freq + oz) * 0.68f
+        + Mathf.PerlinNoise(x * freq * 2.13f + ox + 19.7f, z * freq * 2.13f + oz + 7.3f) * 0.32f;
+
     private static float RuinsNoise(float x, float z) =>
-        Mathf.PerlinNoise(x * 0.0027f + 611f, z * 0.0027f + 47f);
+        Fbm2(x, z, 0.0027f, 611f, 47f);
 
     private static float SwampNoise(float x, float z) =>
-        Mathf.PerlinNoise(x * 0.0031f + 451f, z * 0.0031f + 733f);
+        Fbm2(x, z, 0.0031f, 451f, 733f);
 
     private static float JungleNoise(float x, float z) =>
-        Mathf.PerlinNoise(x * 0.0032f + 812f, z * 0.0032f + 311f);
+        Fbm2(x, z, 0.0032f, 812f, 311f);
 
     private static float RocksNoise(float x, float z) =>
-        Mathf.PerlinNoise(x * 0.0040f + 137f, z * 0.0040f + 907f);
+        Fbm2(x, z, 0.0040f, 137f, 907f);
 
     private static float AshNoise(float x, float z) =>
-        Mathf.PerlinNoise(x * 0.0029f + 907f, z * 0.0029f + 271f);
+        Fbm2(x, z, 0.0029f, 907f, 271f);
 
     private static float CanyonNoise(float x, float z) =>
-        Mathf.PerlinNoise(x * 0.0033f + 331f, z * 0.0033f + 877f);
+        Fbm2(x, z, 0.0033f, 331f, 877f);
 
     private static float SaltNoise(float x, float z) =>
-        Mathf.PerlinNoise(x * 0.0027f + 587f, z * 0.0027f + 129f);
+        Fbm2(x, z, 0.0027f, 587f, 129f);
 
     /// <summary>Смещение высоты: джунгли в низинах (там вода), скалы — приподнятый камень.</summary>
     public static float HeightBias(Biome b)

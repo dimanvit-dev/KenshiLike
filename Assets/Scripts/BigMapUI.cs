@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Большая карта мира (N): полноэкранная карта на 900 м вокруг игрока — рельеф и биомы,
+/// Большая карта мира (N): полноэкранная карта на 2200 м вокруг игрока (M33: биомы ×4) — рельеф и биомы,
 /// враги, торговцы, города с названиями, лагеря, кузнечные станции и ориентир руин.
 /// Пока карта открыта, герой стоит на месте и не атакует; мир продолжает жить.
 /// </summary>
@@ -10,7 +10,7 @@ public class BigMapUI : MonoBehaviour
 {
     public static bool IsOpen { get; private set; }
 
-    [SerializeField] private float worldSize = 900f;      // сколько метров по стороне
+    [SerializeField] private float worldSize = 2200f;      // сколько метров по стороне (M33: биомы ×4)
     [SerializeField] private int texSize = 128;           // разрешение снимка рельефа
     [SerializeField] private float terrainRefresh = 2f;
     [SerializeField] private float dotsRefresh = 0.25f;

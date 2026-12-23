@@ -89,7 +89,7 @@ public class WorldGenerator : MonoBehaviour
         Debug.Log($"[World] чанкенный мир: стартовых чанков {_chunks.Count}, размер чанка {chunkSize} м");
 
         // Для отладки: ближайшее болото кольцами от центра (координаты для скриншота)
-        for (float ring = 80f; ring <= 700f; ring += 40f)
+        for (float ring = 80f; ring <= 2200f; ring += 80f)
         {
             bool found = false;
             for (int i = 0; i < 24 && !found; i++)
@@ -776,7 +776,32 @@ public class WorldGenerator : MonoBehaviour
                      + 0.5f * (Mathf.PerlinNoise(x * 0.17f + 17f, z * 0.17f + 33f) - 0.5f);
         h += rugged * BiomeMap.Ruggedness(biome) * 4f;
 
+        // M33: более сложный рельеф — крупные подъёмы/низины в масштабе биомов, гряды и рябь
+        float macro = Mathf.PerlinNoise(x * 0.0017f + 613f, z * 0.0017f + 29f) - 0.5f;
+        float ridge = 1f - Mathf.Abs(Mathf.PerlinNoise(x * 0.0062f + 283f, z * 0.0062f + 157f) * 2f - 1f);
+        h += macro * 5.2f;
+        float ridgeAmp = biome == Biome.Canyon || biome == Biome.Rocks ? 3.6f
+                       : biome == Biome.Desert || biome == Biome.Ash ? 1.8f : 1.0f;
+        h += (ridge - 0.55f) * ridgeAmp;
+        if (biome == Biome.Desert)
+        {
+            // песчаные дюны с извилистым гребнем
+            float duneWarp = Mathf.PerlinNoise(x * 0.018f + 7f, z * 0.018f + 23f) * 4.5f;
+            h += Mathf.Sin((x + z * 0.4f) * 0.09f + duneWarp) * 0.55f;
+        }
+        else if (biome == Biome.Swamp || biome == Biome.Jungle)
+        {
+            // кочки и перепады низин
+            h += (Mathf.PerlinNoise(x * 0.032f + 91f, z * 0.032f + 43f) - 0.5f) * (biome == Biome.Swamp ? 1.4f : 0.9f);
+        }
+        else if (biome == Biome.Salt)
+        {
+            // почти плоская соляная корка с лёгкой рябью
+            h += (Mathf.PerlinNoise(x * 0.045f + 131f, z * 0.045f + 67f) - 0.5f) * 0.35f;
+        }
+
         // M28: Долина новичка — пологая чаша с мягкими волнами (чистая функция расстояния от старта).
+        // Радиус долины не масштабируется: это компактная обучающая зона у старта.
         // Сглаживаем плавно до 185 м, чтобы на границе долины не было обрывов.
         float valleyDist = Mathf.Sqrt(x * x + z * z);
         if (valleyDist < 185f)
