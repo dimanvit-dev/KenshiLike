@@ -561,6 +561,11 @@ public class GameBootstrap : MonoBehaviour
         Climbing.ResetForNewGame();                  // T-251: сброс скалолазания
         AncientDevices.ResetForNewGame();           // T-252: сброс древних устройств
         WeaponTechniques.ResetForNewGame();         // T-253: сброс приёмов оружия
+        Dreams.ResetForNewGame();                   // T-254: сброс снов
+        UseBasedSkills.ResetForNewGame();           // T-255: сброс навыков
+        CaveDarkness.ResetForNewGame();             // T-256: сброс тьмы
+        Bags.ResetForNewGame();                     // T-257: сброс сумок
+        EscapedPods.ResetForNewGame();              // T-258: сброс капсул
         PredatorTracks.ResetForNewGame();           // T-096: сброс следов хищников
         FallInjuries.ResetForNewGame();             // T-097: сброс травм
         ImprovisedShelter.ResetForNewGame();        // T-098: сброс убежищ
