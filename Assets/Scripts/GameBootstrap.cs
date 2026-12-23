@@ -556,6 +556,11 @@ public class GameBootstrap : MonoBehaviour
         ColdStorage.ResetForNewGame();              // T-246: сброс погреба
         MudCamouflage.ResetForNewGame();            // T-247: сброс маскировки
         Candles.ResetForNewGame();                  // T-248: сброс свечей
+        Safes.ResetForNewGame();                     // T-249: сброс сейфов
+        UnderwaterCaves.ResetForNewGame();          // T-250: сброс ныряния
+        Climbing.ResetForNewGame();                  // T-251: сброс скалолазания
+        AncientDevices.ResetForNewGame();           // T-252: сброс древних устройств
+        WeaponTechniques.ResetForNewGame();         // T-253: сброс приёмов оружия
         PredatorTracks.ResetForNewGame();           // T-096: сброс следов хищников
         FallInjuries.ResetForNewGame();             // T-097: сброс травм
         ImprovisedShelter.ResetForNewGame();        // T-098: сброс убежищ
