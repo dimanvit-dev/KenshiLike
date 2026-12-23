@@ -96,6 +96,37 @@ public static class TerrainTexGen
         bmp.Dispose();
     }
 
+    // M35/G02: packed PBR-маска 512x512 RGBA: R=AO(0.65..1), G=roughness, B=metallic, A=height.
+    // Color.FromArgb не принимает 5 каналов — собираем ARGB int вручную.
+    static void SavePacked(float[,] g, string path, float roughness, bool metallic)
+    {
+        var bmp = new Bitmap(S, S, PixelFormat.Format32bppArgb);
+        for (int y = 0; y < S; y++)
+            for (int x = 0; x < S; x++)
+            {
+                // AO из локальных впадин: height ниже среднего соседнего окна → темнее
+                float h = Clamp01(g[x, y]);
+                float hAvg = 0f;
+                for (int oy = -2; oy <= 2; oy++)
+                    for (int ox = -2; ox <= 2; ox++)
+                        hAvg += Clamp01(g[(x + ox + S) % S, (y + oy + S) % S]);
+                hAvg /= 25f;
+                float cav = Clamp01((hAvg - h) * 6f);          // 0 — нет впадины, 1 — глубокая
+                int ao = (int)Math.Round((0.65f + 0.35f * (1f - cav)) * 255f);
+
+                // Roughness: базовое значение + мелкая вариация по зерну
+                float rv = roughness + 0.06f * (Hash(x, y) - 0.5f);
+                int rough = (int)Math.Round(Clamp01(rv) * 255f);
+
+                int metalB = metallic ? 230 : 13;               // 0.9 / 0.05
+                int alpha = (int)Math.Round(h * 255f);
+                int argb = (alpha << 24) | (ao << 16) | (rough << 8) | metalB;
+                bmp.SetPixel(x, y, Color.FromArgb(argb));
+            }
+        bmp.Save(path, ImageFormat.Png);
+        bmp.Dispose();
+    }
+
     public static void Generate(string dir)
     {
         Directory.CreateDirectory(dir);
@@ -156,6 +187,13 @@ public static class TerrainTexGen
         SaveNormal(grass, Path.Combine(dir, "grass_n.png"), 1.5f);
         SaveNormal(mud, Path.Combine(dir, "mud_n.png"), 1.2f);
         SaveNormal(ruins, Path.Combine(dir, "ruins_n.png"), 1.8f);
+
+        // M35/G02: PBR-маски (roughness-ориентиры: sand 0.86, rock 0.70, grass 0.80, mud 0.55, ruins 0.82)
+        SavePacked(sand, Path.Combine(dir, "sand_p.png"), 0.86f, false);
+        SavePacked(rock, Path.Combine(dir, "rock_p.png"), 0.70f, false);
+        SavePacked(grass, Path.Combine(dir, "grass_p.png"), 0.80f, false);
+        SavePacked(mud, Path.Combine(dir, "mud_p.png"), 0.55f, false);
+        SavePacked(ruins, Path.Combine(dir, "ruins_p.png"), 0.82f, false);
     }
 }
 '@

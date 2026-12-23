@@ -91,6 +91,34 @@ public static class CharacterTexGen
         bmp.Dispose();
     }
 
+    // M35/G02: packed PBR-маска 512x512 RGBA: R=AO(0.65..1), G=roughness, B=metallic, A=height.
+    static void SavePacked(float[,] g, string path, float roughness, bool metallic)
+    {
+        var bmp = new Bitmap(S, S, PixelFormat.Format32bppArgb);
+        for (int y = 0; y < S; y++)
+            for (int x = 0; x < S; x++)
+            {
+                float h = Math.Max(0f, Math.Min(1f, g[x, y]));
+                float hAvg = 0f;
+                for (int oy = -2; oy <= 2; oy++)
+                    for (int ox = -2; ox <= 2; ox++)
+                        hAvg += Math.Max(0f, Math.Min(1f, g[(x + ox + S) % S, (y + oy + S) % S]));
+                hAvg /= 25f;
+                float cav = Math.Max(0f, Math.Min(1f, (hAvg - h) * 6f));
+                int ao = (int)Math.Round((0.65f + 0.35f * (1f - cav)) * 255f);
+
+                float rv = roughness + 0.06f * (Hash(x, y) - 0.5f);
+                int rough = (int)Math.Round(Math.Max(0f, Math.Min(1f, rv)) * 255f);
+
+                int metalB = metallic ? 230 : 13; // 0.9 / 0.05
+                int alpha = (int)Math.Round(h * 255f);
+                int argb = (alpha << 24) | (ao << 16) | (rough << 8) | metalB;
+                bmp.SetPixel(x, y, Color.FromArgb(argb));
+            }
+        bmp.Save(path, ImageFormat.Png);
+        bmp.Dispose();
+    }
+
     public static void Generate(string dir)
     {
         Directory.CreateDirectory(dir);
@@ -155,6 +183,14 @@ public static class CharacterTexGen
         SaveNormal(metal, Path.Combine(dir, "metal_n.png"), 0.7f);
         SaveNormal(wood, Path.Combine(dir, "wood_n.png"), 1.2f);
         SaveNormal(fur, Path.Combine(dir, "fur_n.png"), 1.8f);
+
+        // M35/G02: PBR-маски (roughness-ориентиры: cloth 0.90, leather 0.62, skin 0.50, metal 0.28, wood 0.72, fur 0.92)
+        SavePacked(cloth, Path.Combine(dir, "cloth_p.png"), 0.90f, false);
+        SavePacked(leather, Path.Combine(dir, "leather_p.png"), 0.62f, false);
+        SavePacked(skin, Path.Combine(dir, "skin_p.png"), 0.50f, false);
+        SavePacked(metal, Path.Combine(dir, "metal_p.png"), 0.28f, true);
+        SavePacked(wood, Path.Combine(dir, "wood_p.png"), 0.72f, false);
+        SavePacked(fur, Path.Combine(dir, "fur_p.png"), 0.92f, false);
     }
 }
 '@

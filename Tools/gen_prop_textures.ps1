@@ -96,6 +96,34 @@ public static class PropTexGen
         bmp.Dispose();
     }
 
+    // M35/G02: packed PBR-маска 512x512 RGBA: R=AO(0.65..1), G=roughness, B=metallic(0), A=height.
+    static void SavePacked(float[,] g, string path, float roughness, bool metallic)
+    {
+        var bmp = new Bitmap(S, S, PixelFormat.Format32bppArgb);
+        for (int y = 0; y < S; y++)
+            for (int x = 0; x < S; x++)
+            {
+                float h = Clamp01(g[x, y]);
+                float hAvg = 0f;
+                for (int oy = -2; oy <= 2; oy++)
+                    for (int ox = -2; ox <= 2; ox++)
+                        hAvg += Clamp01(g[(x + ox + S) % S, (y + oy + S) % S]);
+                hAvg /= 25f;
+                float cav = Clamp01((hAvg - h) * 6f);
+                int ao = (int)Math.Round((0.65f + 0.35f * (1f - cav)) * 255f);
+
+                float rv = roughness + 0.06f * (Hash(x, y) - 0.5f);
+                int rough = (int)Math.Round(Clamp01(rv) * 255f);
+
+                int metalB = metallic ? 230 : 13;
+                int alpha = (int)Math.Round(h * 255f);
+                int argb = (alpha << 24) | (ao << 16) | (rough << 8) | metalB;
+                bmp.SetPixel(x, y, Color.FromArgb(argb));
+            }
+        bmp.Save(path, ImageFormat.Png);
+        bmp.Dispose();
+    }
+
     public static void Generate(string dir)
     {
         Directory.CreateDirectory(dir);
@@ -150,6 +178,12 @@ public static class PropTexGen
         Save(stone, Path.Combine(dir, "stone.png"));
         Save(roof, Path.Combine(dir, "roof.png"));
         Save(plaster, Path.Combine(dir, "plaster.png"));
+
+        // M35/G02: PBR-маски (roughness-ориентиры: wood 0.72, stone 0.70, roof 0.75, plaster 0.80)
+        SavePacked(wood, Path.Combine(dir, "wood_p.png"), 0.72f, false);
+        SavePacked(stone, Path.Combine(dir, "stone_p.png"), 0.70f, false);
+        SavePacked(roof, Path.Combine(dir, "roof_p.png"), 0.75f, false);
+        SavePacked(plaster, Path.Combine(dir, "plaster_p.png"), 0.80f, false);
     }
 }
 '@
