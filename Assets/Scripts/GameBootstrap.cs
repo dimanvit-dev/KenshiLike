@@ -526,6 +526,11 @@ public class GameBootstrap : MonoBehaviour
         Prosthetics.ResetForNewGame();              // T-214: сброс протезов
         ShieldWall.ResetForNewGame();               // T-215: сброс стены щитов
         Scouting.ResetForNewGame();                 // T-216: сброс разведки
+        RoomFurnishing.ResetForNewGame();           // T-218: сброс обстановки
+        Infirmary.ResetForNewGame();                // T-219: сброс лазарета
+        AnimalFarm.ResetForNewGame();               // T-220: сброс фермы
+        ReligionCults.ResetForNewGame();            // T-222: сброс религии
+        Disasters.ResetForNewGame();                // T-223: сброс бедствий
         PredatorTracks.ResetForNewGame();           // T-096: сброс следов хищников
         FallInjuries.ResetForNewGame();             // T-097: сброс травм
         ImprovisedShelter.ResetForNewGame();        // T-098: сброс убежищ
