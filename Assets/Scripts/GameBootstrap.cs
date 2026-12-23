@@ -536,6 +536,11 @@ public class GameBootstrap : MonoBehaviour
         MultiStoryBuildings.ResetForNewGame();      // T-226: сброс построек
         Mechanisms.ResetForNewGame();               // T-227: сброс механизмов
         Brewery.ResetForNewGame();                  // T-228: сброс пивоварни
+        NamedBlades.ResetForNewGame();              // T-229: сброс именных клинков
+        Graves.ResetForNewGame();                   // T-230: сброс могил
+        TrophyMuseum.ResetForNewGame();             // T-231: сброс музея
+        Pottery.ResetForNewGame();                  // T-232: сброс гончарного дела
+        Glassblowing.ResetForNewGame();             // T-233: сброс стеклодувного дела
         PredatorTracks.ResetForNewGame();           // T-096: сброс следов хищников
         FallInjuries.ResetForNewGame();             // T-097: сброс травм
         ImprovisedShelter.ResetForNewGame();        // T-098: сброс убежищ
