@@ -541,6 +541,11 @@ public class GameBootstrap : MonoBehaviour
         TrophyMuseum.ResetForNewGame();             // T-231: сброс музея
         Pottery.ResetForNewGame();                  // T-232: сброс гончарного дела
         Glassblowing.ResetForNewGame();             // T-233: сброс стеклодувного дела
+        AnomalyMutation.ResetForNewGame();          // T-234: сброс мутации аномалий
+        AcidRain.ResetForNewGame();                 // T-235: сброс кислотного дождя
+        Exoskeleton.ResetForNewGame();              // T-236: сброс экзоскелета
+        BlockpostCapture.ResetForNewGame();         // T-237: сброс блокпоста
+        CursedArtifacts.ResetForNewGame();          // T-238: сброс артефактов
         PredatorTracks.ResetForNewGame();           // T-096: сброс следов хищников
         FallInjuries.ResetForNewGame();             // T-097: сброс травм
         ImprovisedShelter.ResetForNewGame();        // T-098: сброс убежищ
