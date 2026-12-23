@@ -551,6 +551,11 @@ public class GameBootstrap : MonoBehaviour
         CourierIntercept.ResetForNewGame();         // T-241: сброс перехвата курьеров
         Canning.ResetForNewGame();                  // T-242: сброс консервирования
         Handcart.ResetForNewGame();                 // T-243: сброс тачки
+        FoodPoisoning.ResetForNewGame();            // T-244: сброс отравления
+        Firewood.ResetForNewGame();                 // T-245: сброс дров
+        ColdStorage.ResetForNewGame();              // T-246: сброс погреба
+        MudCamouflage.ResetForNewGame();            // T-247: сброс маскировки
+        Candles.ResetForNewGame();                  // T-248: сброс свечей
         PredatorTracks.ResetForNewGame();           // T-096: сброс следов хищников
         FallInjuries.ResetForNewGame();             // T-097: сброс травм
         ImprovisedShelter.ResetForNewGame();        // T-098: сброс убежищ
