@@ -546,6 +546,11 @@ public class GameBootstrap : MonoBehaviour
         Exoskeleton.ResetForNewGame();              // T-236: сброс экзоскелета
         BlockpostCapture.ResetForNewGame();         // T-237: сброс блокпоста
         CursedArtifacts.ResetForNewGame();          // T-238: сброс артефактов
+        ProximityMines.ResetForNewGame();           // T-239: сброс мин
+        AnomalousFlora.ResetForNewGame();           // T-240: сброс аномальной флоры
+        CourierIntercept.ResetForNewGame();         // T-241: сброс перехвата курьеров
+        Canning.ResetForNewGame();                  // T-242: сброс консервирования
+        Handcart.ResetForNewGame();                 // T-243: сброс тачки
         PredatorTracks.ResetForNewGame();           // T-096: сброс следов хищников
         FallInjuries.ResetForNewGame();             // T-097: сброс травм
         ImprovisedShelter.ResetForNewGame();        // T-098: сброс убежищ
