@@ -566,6 +566,11 @@ public class GameBootstrap : MonoBehaviour
         CaveDarkness.ResetForNewGame();             // T-256: сброс тьмы
         Bags.ResetForNewGame();                     // T-257: сброс сумок
         EscapedPods.ResetForNewGame();              // T-258: сброс капсул
+        WagonUpgrade.ResetForNewGame();             // T-259: сброс повозок
+        FactionDiplomacy.ResetForNewGame();         // T-260: сброс дипломатии
+        Cartography.ResetForNewGame();              // T-261: сброс картографии
+        Taxes.ResetForNewGame();                     // T-262: сброс налогов
+        Wholesale.ResetForNewGame();                // T-263: сброс опта
         PredatorTracks.ResetForNewGame();           // T-096: сброс следов хищников
         FallInjuries.ResetForNewGame();             // T-097: сброс травм
         ImprovisedShelter.ResetForNewGame();        // T-098: сброс убежищ
