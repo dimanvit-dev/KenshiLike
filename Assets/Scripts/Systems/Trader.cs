@@ -389,25 +389,25 @@ public class Trader : MonoBehaviour
         }
     }
 
+    private Vector2 _scrollPos;
+
     private void OnGUI()
     {
         if (!_menuOpen) return;
 
         var titleStyle = new GUIStyle(GUI.skin.label)
         {
-            fontSize = 20, alignment = TextAnchor.UpperCenter, fontStyle = FontStyle.Bold
+            fontSize = 18, alignment = TextAnchor.UpperCenter, fontStyle = FontStyle.Bold
         };
         titleStyle.normal.textColor = Color.white;
 
-        var labelStyle = new GUIStyle(GUI.skin.label) { fontSize = 15 };
+        var labelStyle = new GUIStyle(GUI.skin.label) { fontSize = 14 };
         labelStyle.normal.textColor = new Color(0.92f, 0.92f, 0.92f);
 
-        var btnStyle = new GUIStyle(GUI.skin.button) { fontSize = 14 };
+        var btnStyle = new GUIStyle(GUI.skin.button) { fontSize = 13 };
 
-        float pw = 480f;
-        float ownedCount = Equipment.OwnedWeapons.Count + Equipment.OwnedArmors.Count;
-        float rows = _inventory.Count + 9f + Mathf.Min(10f, ownedCount);
-        float ph = Mathf.Min(120f + rows * 34f, Screen.height - 60f);
+        float pw = Mathf.Min(620f, Screen.width - 40f);
+        float ph = Mathf.Min(Screen.height - 40f, 820f);
         var panel = new Rect(Screen.width * 0.5f - pw * 0.5f, Screen.height * 0.5f - ph * 0.5f, pw, ph);
 
         var dim = new GUIStyle();
@@ -416,29 +416,51 @@ public class Trader : MonoBehaviour
 
         float repMul = Reputation.PriceMultiplier(TraderFaction);
         bool haggling = _haggleMul != 1f;
-        // T-002: показать региональный множитель и дефицит в заголовке
         string scarcityText = "";
         foreach (var item in _inventory)
         {
             float sc = GetScarcity(item.name);
             if (sc > 1.01f) { scarcityText = $" (дефицит ×{sc:0.00})"; break; }
         }
-        GUI.Label(new Rect(panel.x, panel.y + 8f, pw, 28f),
-            $"Торговец ({TypeName}, {Factions.Russian(TraderFaction)})   |   Золото: {Inventory.Get("золото")}   |   Репутация: {Reputation.Get(TraderFaction)} (цены {Mathf.RoundToInt(repMul * _regionPriceMul * _haggleMul * 100f)}%){scarcityText}", titleStyle);
+        GUI.Label(new Rect(panel.x + 8f, panel.y + 8f, pw - 16f, 28f),
+            $"Торговец ({TypeName}, {Factions.Russian(TraderFaction)})  |  Золото: {Inventory.Get("золото")}  |  Репутация: {Reputation.Get(TraderFaction)} (цены {Mathf.RoundToInt(repMul * _regionPriceMul * _haggleMul * 100f)}%){scarcityText}", titleStyle);
 
-        float y = panel.y + 44f;
-        DrawHaggleRow(new Rect(panel.x + 16f, y, pw - 32f, 32f), labelStyle, btnStyle); // B-18
-        y += 38f;
+        // M34: весь список товаров и услуг — в прокручиваемой области,
+        // чтобы кнопки не накладывались друг на друга при большом ассортименте.
+        float scrollTop = panel.y + 42f;
+        float scrollH = ph - 42f - 44f;
+        float contentW = pw - 42f;
+        float x0 = 4f;
+        float y = 0f;
+
+        int inventoryEntries = 0;
+        foreach (var kv in Inventory.Entries)
+            if (kv.Key != "золото" && kv.Value > 0) inventoryEntries++;
+        int ownedEquipment = Equipment.OwnedWeapons.Count + Equipment.OwnedArmors.Count;
+        int sellAllTotal = JunkTotal();
+        bool hasBanner = Inventory.Get("знамя лагеря") > 0;
+
+        float contentH = 44f + _inventory.Count * 34f + 34f + inventoryEntries * 34f
+                       + 46f * 3 + (_isArtisan ? 40f : 0f) + 82f
+                       + (ownedEquipment > 0 ? 34f + ownedEquipment * 34f : 0f)
+                       + (Mobile ? 40f * 3 : 0f)
+                       + 40f * 3 + 56f;
+        _scrollPos = GUI.BeginScrollView(new Rect(panel.x + 8f, scrollTop, pw - 16f, scrollH), _scrollPos,
+            new Rect(0f, 0f, contentW, contentH));
+
+        DrawHaggleRow(new Rect(x0 + 8f, y, contentW - 16f, 30f), labelStyle, btnStyle);
+        y += 36f;
+
+        // --- покупка ---
         foreach (var item in _inventory)
         {
             int price = PriceOf(item);
             bool owned = !string.IsNullOrEmpty(item.id) && OwnsEquipment(item.id);
             string priceText = haggling
-                ? $"{item.name} — {BasePrice(item)}→{price} зол. (ост. {item.stock})" // B-18: цена до → после торга
+                ? $"{item.name} — {BasePrice(item)}→{price} зол. (ост. {item.stock})"
                 : $"{item.name} — {price} зол. (ост. {item.stock})";
-            GUI.Label(new Rect(panel.x + 16f, y + 4f, 280f, 26f), priceText, labelStyle);
+            GUI.Label(new Rect(x0 + 8f, y + 4f, contentW - 200f, 26f), priceText, labelStyle);
 
-            // B-10: кнопки ×5 и ×10 для расходников (не для снаряжения)
             bool isConsumable = string.IsNullOrEmpty(item.id);
             bool canBuy1 = !owned && Inventory.Get("золото") >= price && item.stock > 0;
             bool canBuy5 = isConsumable && !owned && Inventory.Get("золото") >= price * 5 && item.stock >= 5;
@@ -446,157 +468,145 @@ public class Trader : MonoBehaviour
 
             GUI.enabled = canBuy1;
             string btnLabel = owned ? "в рюкзаке" : (item.stock <= 0 ? "продано" : "Купить");
-            if (GUI.Button(new Rect(panel.x + 300f, y, 60f, 30f), btnLabel, btnStyle) && canBuy1)
+            if (GUI.Button(new Rect(contentW - 178f, y, 78f, 28f), btnLabel, btnStyle) && canBuy1)
                 Buy(item, price, 1);
-            
             GUI.enabled = canBuy5;
-            if (GUI.Button(new Rect(panel.x + 365f, y, 35f, 30f), "×5", btnStyle) && canBuy5)
+            if (GUI.Button(new Rect(contentW - 96f, y, 40f, 28f), "×5", btnStyle) && canBuy5)
                 Buy(item, price, 5);
-            
             GUI.enabled = canBuy10;
-            if (GUI.Button(new Rect(panel.x + 405f, y, 35f, 30f), "×10", btnStyle) && canBuy10)
+            if (GUI.Button(new Rect(contentW - 52f, y, 40f, 28f), "×10", btnStyle) && canBuy10)
                 Buy(item, price, 10);
-            
             GUI.enabled = true;
             y += 34f;
         }
 
-        // Продажа своих предметов по половине цены
-        y += 8f;
-        GUI.Label(new Rect(panel.x + 16f, y, pw - 32f, 24f), "Продажа (½ цены):", labelStyle);
-        y += 28f;
-        int shown = 0;
-        int sellAllTotal = JunkTotal(); // B-10/B-18: весь хлам рюкзака (еду не считает) — кнопка видна сразу
+        // --- продажа предметов ---
+        y += 4f;
+        GUI.Label(new Rect(x0 + 8f, y, contentW - 16f, 24f), "Продажа (½ цены):", labelStyle);
+        y += 26f;
         foreach (var kv in new List<KeyValuePair<string, int>>(Inventory.Entries))
         {
             if (kv.Key == "золото" || kv.Value <= 0) continue;
-
-            GUI.Label(new Rect(panel.x + 16f, y + 4f, 260f, 26f), $"{kv.Key}: {kv.Value}", labelStyle);
+            GUI.Label(new Rect(x0 + 8f, y + 4f, contentW - 190f, 26f), $"{kv.Key}: {kv.Value}", labelStyle);
             int sellPrice = Mathf.Max(5, Mathf.RoundToInt(EstimatePrice(kv.Key) * 0.5f * repMul));
-            if (GUI.Button(new Rect(panel.x + 300f, y, 140f, 30f), $"Продать +{sellPrice}", btnStyle))
+            if (GUI.Button(new Rect(contentW - 162f, y, 150f, 28f), $"Продать +{sellPrice}", btnStyle))
                 Sell(kv.Key, sellPrice);
             y += 34f;
-            if (++shown >= 5 || y > panel.yMax - 110f) break;
         }
-
-        // B-10: кнопка «Продать всё» для хлама
-        if (sellAllTotal > 0 && GUI.Button(new Rect(panel.x + 16f, y, pw - 32f, 32f), $"Продать всё (+{sellAllTotal} зол.)", btnStyle))
+        if (sellAllTotal > 0)
         {
-            SellAllJunk();
+            if (GUI.Button(new Rect(x0 + 8f, y, contentW - 16f, 30f), $"Продать всё (+{sellAllTotal} зол.)", btnStyle))
+                SellAllJunk();
+            y += 38f;
         }
 
-        // T-005: найм конвоя перехода — 150 золота (города и стоянки: у стоянки CaravanStop есть торговец)
-        if (GUI.Button(new Rect(panel.x + 16f, y, pw - 32f, 32f), $"Нанять конвой перехода — {HeroConvoy.Cost} золота (2–3 бойца сопровождают вас на один переход)", btnStyle))
+        // --- услуги и действия ---
+        if (GUI.Button(new Rect(x0 + 8f, y, contentW - 16f, 30f), $"Нанять конвой перехода — {HeroConvoy.Cost} золота (2–3 бойца на один переход)", btnStyle))
             HeroConvoy.TryHire();
         y += 38f;
 
-        // T-006: сдача связанного бандита за награду (торговец/караванщик)
         GUI.enabled = TiedBanditTrade.Count > 0;
-        if (GUI.enabled && GUI.Button(new Rect(panel.x + 16f, y, pw - 32f, 32f), TiedBanditTrade.MenuLabel, btnStyle))
+        if (GUI.enabled && GUI.Button(new Rect(x0 + 8f, y, contentW - 16f, 30f), TiedBanditTrade.MenuLabel, btnStyle))
             TiedBanditTrade.HandIn();
         GUI.enabled = true;
         y += 38f;
 
-        // T-034: услуги мастера-ремесленника (караванные мастерские)
         if (_isArtisan)
         {
-            if (GUI.Button(new Rect(panel.x + 16f, y, (pw - 40f) * 0.5f, 32f), "Мастерская: Заточить оружие (бесплатно)", btnStyle))
+            float half = (contentW - 26f) * 0.5f;
+            if (GUI.Button(new Rect(x0 + 8f, y, half, 30f), "Мастерская: заточить оружие (бесплатно)", btnStyle))
                 TryArtisanSharpen();
-            if (GUI.Button(new Rect(panel.x + 24f + (pw - 40f) * 0.5f, y, (pw - 40f) * 0.5f, 32f), "Мастерская: Ремонт (40 золота)", btnStyle))
+            if (GUI.Button(new Rect(x0 + 18f + half, y, half, 30f), "Мастерская: ремонт (40 золота)", btnStyle))
                 TryArtisanRepair();
             y += 38f;
         }
 
-        // Цепочное поручение (этапы нарастают, как работа за торговца в Kenshi)
+        float halfW = (contentW - 26f) * 0.5f;
         string chainId = (traderType == TraderType.Weapon || traderType == TraderType.Armor)
             ? "bandit_hunt" : (traderType == TraderType.Food ? "supply_run" : "wolf_hunt");
-        if (GUI.Button(new Rect(panel.x + 16f, panel.yMax - 44f, 220f, 32f),
+        if (GUI.Button(new Rect(x0 + 8f, y, halfW, 30f),
             $"Спросить работу (этапов: {QuestSystem.Instance.GetChainStage(chainId)})", btnStyle))
             QuestSystem.Instance.OfferChainQuest(chainId);
-
-        // B-2: поручение на конкретное снаряжение/расходники
         GUI.enabled = QuestSystem.Instance.ActiveCount < 4;
-        if (GUI.Button(new Rect(panel.x + 248f, panel.yMax - 44f, 220f, 32f), SpecificWorkLabel(), btnStyle))
+        if (GUI.Button(new Rect(x0 + 18f + halfW, y, halfW, 30f), SpecificWorkLabel(), btnStyle))
             OfferSpecificWork();
         GUI.enabled = true;
+        y += 38f;
 
-        // N-4: продажа снаряжения из рюкзака — 50% цены каталога; проданное убирается (двойная продажа невозможна)
-        y += 8f;
-        GUI.Label(new Rect(panel.x + 16f, y, pw - 32f, 24f), "Продажа снаряжения (50%):", labelStyle);
-        y += 28f;
-        shown = 0;
-        foreach (var wid in new List<string>(Equipment.OwnedWeapons))
-        {
-            var wdef = Equipment.FindWeapon(wid);
-            if (wdef == null) continue;
-            int sp = Mathf.Max(5, Mathf.RoundToInt(WeaponPrice(wdef) * 0.5f * repMul));
-            GUI.Label(new Rect(panel.x + 16f, y + 4f, 260f, 26f), $"{wdef.Name} — в рюкзаке", labelStyle);
-            if (GUI.Button(new Rect(panel.x + 300f, y, 140f, 30f), $"Продать +{sp}", btnStyle) && Equipment.RemoveWeapon(wid))
-                Inventory.Add("золото", sp);
-            y += 34f;
-            if (++shown >= 4 || y > panel.yMax - 170f) break;
-        }
-        shown = 0;
-        foreach (var aid in new List<string>(Equipment.OwnedArmors))
-        {
-            var adef = Equipment.FindArmor(aid);
-            if (adef == null) continue;
-            int sp = Mathf.Max(5, Mathf.RoundToInt(ArmorPrice(adef) * 0.5f * repMul));
-            GUI.Label(new Rect(panel.x + 16f, y + 4f, 260f, 26f), $"{adef.Name} — в рюкзаке", labelStyle);
-            if (GUI.Button(new Rect(panel.x + 300f, y, 140f, 30f), $"Продать +{sp}", btnStyle) && Equipment.RemoveArmor(aid))
-                Inventory.Add("золото", sp);
-            y += 34f;
-            if (++shown >= 4 || y > panel.yMax - 170f) break;
-        }
-
-        // N-3: доставка письма в чужой лагерь / зачистка чужой фракции (разовые)
         GUI.enabled = QuestSystem.Instance.ActiveCount < 4;
-        if (GUI.Button(new Rect(panel.x + 16f, panel.yMax - 88f, 210f, 32f), "Письмо в лагерь", btnStyle))
+        if (GUI.Button(new Rect(x0 + 8f, y, halfW, 30f), "Письмо в лагерь", btnStyle))
             OfferDeliveryWork();
-        if (GUI.Button(new Rect(panel.x + 238f, panel.yMax - 88f, 210f, 32f), "Зачистка лагеря", btnStyle))
+        if (GUI.Button(new Rect(x0 + 18f + halfW, y, halfW, 30f), "Зачистка лагеря", btnStyle))
             OfferSweepWork();
         GUI.enabled = true;
+        y += 38f;
 
-        // B-59: куда идёт караван — отметить маршрут на карте (только у мобильного торговца)
+        // --- продажа снаряжения ---
+        if (ownedEquipment > 0)
+        {
+            GUI.Label(new Rect(x0 + 8f, y, contentW - 16f, 24f), "Продажа снаряжения (50%):", labelStyle);
+            y += 26f;
+            foreach (var wid in new List<string>(Equipment.OwnedWeapons))
+            {
+                var wdef = Equipment.FindWeapon(wid);
+                if (wdef == null) continue;
+                int sp = Mathf.Max(5, Mathf.RoundToInt(WeaponPrice(wdef) * 0.5f * repMul));
+                GUI.Label(new Rect(x0 + 8f, y + 4f, contentW - 190f, 26f), $"{wdef.Name} — в рюкзаке", labelStyle);
+                if (GUI.Button(new Rect(contentW - 162f, y, 150f, 28f), $"Продать +{sp}", btnStyle) && Equipment.RemoveWeapon(wid))
+                    Inventory.Add("золото", sp);
+                y += 34f;
+            }
+            foreach (var aid in new List<string>(Equipment.OwnedArmors))
+            {
+                var adef = Equipment.FindArmor(aid);
+                if (adef == null) continue;
+                int sp = Mathf.Max(5, Mathf.RoundToInt(ArmorPrice(adef) * 0.5f * repMul));
+                GUI.Label(new Rect(x0 + 8f, y + 4f, contentW - 190f, 26f), $"{adef.Name} — в рюкзаке", labelStyle);
+                if (GUI.Button(new Rect(contentW - 162f, y, 150f, 28f), $"Продать +{sp}", btnStyle) && Equipment.RemoveArmor(aid))
+                    Inventory.Add("золото", sp);
+                y += 34f;
+            }
+        }
+
+        // --- караванные услуги ---
         if (Mobile)
         {
-            GUI.enabled = true;
-            if (GUI.Button(new Rect(panel.x + 16f, panel.yMax - 236f, 452f, 32f), "Куда идёте? — отметить на карте", btnStyle))
+            if (GUI.Button(new Rect(x0 + 8f, y, contentW - 16f, 30f), "Куда идёте? — отметить маршрут на карте", btnStyle))
                 Caravan.MarkRoute(this);
-        }
-
-        // B-25: сопровождение каравана — только у мобильного торговца (лидера каравана)
-        if (Mobile && !Caravan.IsEscorting)
-        {
-            GUI.enabled = true;
-            if (GUI.Button(new Rect(panel.x + 16f, panel.yMax - 132f, 452f, 32f), "Сопроводить караван (держаться в 40 м, пока караван не дойдёт до цели)", btnStyle))
-                StartEscortThisCaravan();
-        }
-
-        // B-27: нанять охрану каравана за золото — только у мобильного торговца
-        if (Mobile)
-        {
-            GUI.enabled = true;
-            if (GUI.Button(new Rect(panel.x + 16f, panel.yMax - 96f, 452f, 32f), "Нанять охрану (200 золота: 2–3 бандита уровня 3–7, идут за караваном 60 с)", btnStyle))
+            y += 38f;
+            if (!Caravan.IsEscorting)
+            {
+                if (GUI.Button(new Rect(x0 + 8f, y, contentW - 16f, 30f),
+                    "Сопроводить караван (держаться в 40 м, пока караван не дойдёт до цели)", btnStyle))
+                    StartEscortThisCaravan();
+                y += 38f;
+            }
+            if (GUI.Button(new Rect(x0 + 8f, y, contentW - 16f, 30f),
+                "Нанять охрану (200 золота: 2–3 бандита ур. 3–7 на 60 с)", btnStyle))
                 HireGuardsForThisCaravan();
+            y += 38f;
         }
 
-        // B-28: снять ночлег в постоялом дворе — 15 золота, полное лечение, снятие ран, сытость −10
-        GUI.enabled = true;
-        if (GUI.Button(new Rect(panel.x + 16f, panel.yMax - 60f, 452f, 32f), "Снять ночлег — 15 золота (полное лечение, снятие ран, сытость −10)", btnStyle))
+        // --- прочие услуги ---
+        if (GUI.Button(new Rect(x0 + 8f, y, contentW - 16f, 30f),
+            "Снять ночлег — 15 золота (лечение, снятие ран, сытость −10)", btnStyle))
             StayAtInn();
-
-        // B-36: купить карту сокровищ — 40 золота (не чаще раза в 5 минут)
-        GUI.enabled = true;
-        if (GUI.Button(new Rect(panel.x + 16f, panel.yMax - 164f, 452f, 32f), "Купить карту сокровищ — 40 золота (метка на карте)", btnStyle))
+        y += 38f;
+        if (GUI.Button(new Rect(x0 + 8f, y, contentW - 16f, 30f),
+            "Купить карту сокровищ — 40 золота (метка на карте)", btnStyle))
             BuyTreasureMap();
+        y += 38f;
+        if (hasBanner)
+        {
+            if (GUI.Button(new Rect(x0 + 8f, y, contentW - 16f, 30f), "Продать знамя лагеря — 150 золота", btnStyle))
+                SellBanner();
+            y += 38f;
+        }
 
-        // B-51: продать знамя лагеря — 150 золота
-        GUI.enabled = Inventory.Get("знамя лагеря") > 0;
-        if (GUI.enabled && GUI.Button(new Rect(panel.x + 16f, panel.yMax - 200f, 452f, 32f), "Продать знамя лагеря — 150 золота", btnStyle))
-            SellBanner();
+        GUI.EndScrollView();
 
-        if (GUI.Button(new Rect(panel.xMax - 150f, panel.yMax - 132f, 134f, 32f), "Закрыть (F)", btnStyle))
+        // Закрытие — фиксированная кнопка внизу панели
+        if (GUI.Button(new Rect(panel.xMax - 160f, panel.yMax - 40f, 144f, 30f), "Закрыть (F)", btnStyle))
             _menuOpen = false;
     }
 
