@@ -596,6 +596,11 @@ public class GameBootstrap : MonoBehaviour
         Appearance.ResetForNewGame();              // T-286: сброс внешности
         Newspapers.ResetForNewGame();              // T-287: сброс газет
         Masks.ResetForNewGame();                    // T-288: сброс масок
+        HorseChase.ResetForNewGame();                // T-289: сброс погонь
+        FishingBoat.ResetForNewGame();               // T-290: сброс рыбалки
+        SnowBlindness.ResetForNewGame();             // T-291: сброс слепоты
+        FireWithoutMatches.ResetForNewGame();         // T-292: сброс розжига
+        ShelterRepair.ResetForNewGame();             // T-293: сброс убежища
         PredatorTracks.ResetForNewGame();           // T-096: сброс следов хищников
         FallInjuries.ResetForNewGame();             // T-097: сброс травм
         ImprovisedShelter.ResetForNewGame();        // T-098: сброс убежищ
