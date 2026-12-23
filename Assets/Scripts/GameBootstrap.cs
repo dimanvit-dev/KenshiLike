@@ -531,6 +531,11 @@ public class GameBootstrap : MonoBehaviour
         AnimalFarm.ResetForNewGame();               // T-220: сброс фермы
         ReligionCults.ResetForNewGame();            // T-222: сброс религии
         Disasters.ResetForNewGame();                // T-223: сброс бедствий
+        BlueprintQueue.ResetForNewGame();           // T-224: сброс чертежей
+        RobotCompanion.ResetForNewGame();           // T-225: сброс робота
+        MultiStoryBuildings.ResetForNewGame();      // T-226: сброс построек
+        Mechanisms.ResetForNewGame();               // T-227: сброс механизмов
+        Brewery.ResetForNewGame();                  // T-228: сброс пивоварни
         PredatorTracks.ResetForNewGame();           // T-096: сброс следов хищников
         FallInjuries.ResetForNewGame();             // T-097: сброс травм
         ImprovisedShelter.ResetForNewGame();        // T-098: сброс убежищ
