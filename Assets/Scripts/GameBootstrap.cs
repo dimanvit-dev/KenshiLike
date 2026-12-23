@@ -516,6 +516,11 @@ public class GameBootstrap : MonoBehaviour
         Fiefs.ResetForNewGame();                    // T-203: сброс феодов
         Interrogate.ResetForNewGame();              // T-205: сброс допроса
         Privateers.ResetForNewGame();               // T-206: сброс каперских грамот
+        Militia.ResetForNewGame();                  // T-207: сброс ополчения
+        FactionBattles.ResetForNewGame();           // T-208: сброс полевых битв
+        CavalryCharge.ResetForNewGame();            // T-209: сброс кавалерии
+        SpecialArrows.ResetForNewGame();            // T-210: сброс особых стрел
+        CompanionSpecialization.ResetForNewGame();  // T-211: сброс специализаций
         PredatorTracks.ResetForNewGame();           // T-096: сброс следов хищников
         FallInjuries.ResetForNewGame();             // T-097: сброс травм
         ImprovisedShelter.ResetForNewGame();        // T-098: сброс убежищ
