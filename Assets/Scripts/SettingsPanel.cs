@@ -37,6 +37,10 @@ public static class SettingsPanel
         if (hints != Settings.ShowHints) Settings.SetShowHints(hints);
 
         y += labelH + 6f;
+        if (GUI.Button(new Rect(x, y, w, 24f), $"Постобработка: {(Settings.PostFx ? "вкл" : "выкл")}", buttonStyle))
+            Settings.SetPostFx(!Settings.PostFx);
+
+        y += 30f;
         if (GUI.Button(new Rect(x, y, w, 24f), $"Счётчик FPS: {(Settings.ShowFps ? "вкл" : "выкл")}", buttonStyle))
             Settings.SetShowFps(!Settings.ShowFps);
 

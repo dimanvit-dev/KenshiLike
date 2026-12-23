@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Rendering;
 
 /// <summary>
 /// Цикл дня/ночи и пыльные бури в стиле Kenshi.
@@ -144,16 +145,29 @@ public class DayNightCycle : MonoBehaviour
         RenderSettings.fogStartDistance = fogStart * (1f - StormIntensity * 0.5f);
         RenderSettings.fogEndDistance = fogEnd * (1f - StormIntensity * 0.6f);
 
-        //Ambient
-        RenderSettings.ambientLight = new Color(
-            Mathf.Lerp(0.15f, 0.52f, t),
-            Mathf.Lerp(0.18f, 0.48f, t),
-            Mathf.Lerp(0.25f, 0.42f, t)
-        );
+        // M32: трёхцветный ambient (небо/горизонт/земля) — объём в тенях и на склонах
+        float stormMul = 1f - StormIntensity * 0.3f;
+        Color skyAmb = Color.Lerp(new Color(0.08f, 0.11f, 0.20f), new Color(0.45f, 0.55f, 0.68f), t) * stormMul;
+        Color eqAmb = Color.Lerp(new Color(0.10f, 0.12f, 0.17f), new Color(0.55f, 0.49f, 0.40f), t) * stormMul;
+        Color grAmb = Color.Lerp(new Color(0.04f, 0.04f, 0.06f), new Color(0.28f, 0.25f, 0.20f), t) * stormMul;
+        RenderSettings.ambientMode = AmbientMode.Trilight;
+        RenderSettings.ambientSkyColor = skyAmb;
+        RenderSettings.ambientEquatorColor = eqAmb;
+        RenderSettings.ambientGroundColor = grAmb;
+        RenderSettings.ambientLight = eqAmb * 0.8f;
 
         // Небо и облака тонироваются ночью (шейдер Sky умножает _Color на вершинный цвет)
         Color skyTint = Color.Lerp(new Color(0.16f, 0.20f, 0.34f), Color.white, t);
-        if (SkyAndClouds.SkyMat != null) SkyAndClouds.SkyMat.color = skyTint;
+        if (SkyAndClouds.SkyMat != null)
+        {
+            SkyAndClouds.SkyMat.color = skyTint;
+            Vector3 toSun = _sun != null ? -_sun.transform.forward : Vector3.up;
+            SkyAndClouds.SkyMat.SetVector("_SunDir", new Vector4(toSun.x, toSun.y, toSun.z, 0f));
+            Color sunSky = Color.Lerp(new Color(0.55f, 0.66f, 0.92f), new Color(1f, 0.88f, 0.62f), t);
+            sunSky.a = Mathf.Lerp(0.35f, 1f, t) * (1f - StormIntensity * 0.6f);
+            SkyAndClouds.SkyMat.SetColor("_SunColor", sunSky);
+            SkyAndClouds.SkyMat.SetFloat("_Stars", Mathf.Clamp01(1f - t * 1.4f) * (1f - StormIntensity * 0.7f));
+        }
         if (SkyAndClouds.CloudMat != null) SkyAndClouds.CloudMat.color = Color.Lerp(new Color(0.30f, 0.34f, 0.48f), Color.white, t);
     }
 

@@ -10,6 +10,7 @@ Shader "KenshiLike/Character"
         _BumpMap ("Normal Map", 2D) = "bump" {}
         _BumpScale ("Normal Scale", Float) = 1.0
         _Spec ("Specular", Range(0.0, 1.0)) = 0.05
+        _Rim ("Rim light", Range(0.0, 1.0)) = 0.16
     }
 
     SubShader
@@ -38,6 +39,7 @@ Shader "KenshiLike/Character"
             sampler2D _BumpMap;
             float _BumpScale;
             float _Spec;
+            float _Rim;
 
             struct appdata
             {
@@ -105,6 +107,10 @@ Shader "KenshiLike/Character"
                 float3 halfDir = normalize(lightDir + normalize(viewDir));
                 float spec = pow(saturate(dot(n, halfDir)), 24.0) * _Spec;
                 col.rgb += _LightColor0.rgb * spec;
+
+                // M32: мягкий контровой свет по краю силуэта — объём на фоне пустоши
+                float rim = pow(1.0 - saturate(dot(n, normalize(viewDir))), 3.0) * _Rim;
+                col.rgb += (_LightColor0.rgb * 0.5 + unity_AmbientSky.rgb) * rim;
                 col.a = _Color.a;
 
                 UNITY_APPLY_FOG(i.fogCoord, col);

@@ -270,6 +270,9 @@ public class GameBootstrap : MonoBehaviour
         light.type = LightType.Directional;
         light.intensity = 1.15f;
         light.shadows = LightShadows.Soft;
+        light.shadowStrength = 0.82f;
+        light.shadowBias = 0.05f;
+        light.shadowNormalBias = 0.35f;
         light.color = new Color(1f, 0.93f, 0.80f);   // тёплое пыльное солнце
         DayNightCycle.SunOverride = light;            // D-03: солнце явно, не через FindObjectOfType
 
@@ -280,8 +283,12 @@ public class GameBootstrap : MonoBehaviour
         RenderSettings.fogStartDistance = 40f;
         RenderSettings.fogEndDistance = 210f;
 
-        RenderSettings.ambientMode = AmbientMode.Flat;
-        RenderSettings.ambientLight = new Color(0.52f, 0.48f, 0.42f);
+        // M32: трёхцветный ambient (небо/горизонт/земля) вместо плоского —
+        // объём в тенях и на склонах; DayNightCycle обновляет цвета по времени суток.
+        RenderSettings.ambientMode = AmbientMode.Trilight;
+        RenderSettings.ambientSkyColor = new Color(0.45f, 0.55f, 0.68f);
+        RenderSettings.ambientEquatorColor = new Color(0.55f, 0.49f, 0.40f);
+        RenderSettings.ambientGroundColor = new Color(0.28f, 0.25f, 0.20f);
     }
 
     private GameObject SpawnPlayer()
@@ -758,9 +765,12 @@ public class GameBootstrap : MonoBehaviour
         cam.backgroundColor = new Color(0.70f, 0.62f, 0.48f);   // пыльный горизонт
         cam.nearClipPlane = 0.1f;
         cam.farClipPlane = 600f;
+        cam.allowHDR = true;
+        cam.allowMSAA = true;
         Settings.Load();
         cam.fieldOfView = Settings.FieldOfView;
 
+        camGo.AddComponent<PostFX>();
         camGo.AddComponent<ThirdPersonCamera>();
         camGo.AddComponent<AudioListener>();
         return camGo;

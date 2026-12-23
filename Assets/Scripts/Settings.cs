@@ -15,6 +15,7 @@ public static class Settings
     private const string KeyShadow = "kl_shadow";
     private const string KeyView = "kl_view_distance";
     private const string KeyFps = "kl_show_fps";
+    private const string KeyPostFx = "kl_postfx";
 
     public const float DefaultVolume = 0.55f;
     public const float DefaultSensitivity = 1f;
@@ -40,6 +41,9 @@ public static class Settings
 
     /// <summary>Показывать счётчик кадров (F3).</summary>
     public static bool ShowFps { get; private set; }
+
+    /// <summary>Постобработка камеры (bloom, ACES, цветокоррекция, виньетка, FXAA).</summary>
+    public static bool PostFx { get; private set; } = true;
 
     // ---- видео (M23) ----
     private const string KeyResW = "kl_res_w";
@@ -84,6 +88,7 @@ public static class Settings
         ShadowMode = Mathf.Clamp(PlayerPrefs.GetInt(KeyShadow, 1), 0, 2);
         ViewDistance = Mathf.Clamp(PlayerPrefs.GetFloat(KeyView, 600f), 300f, 900f);
         ShowFps = PlayerPrefs.GetInt(KeyFps, 0) == 1;
+        PostFx = PlayerPrefs.GetInt(KeyPostFx, 1) == 1;
 
         ResolutionWidth = PlayerPrefs.GetInt(KeyResW, 0);
         ResolutionHeight = PlayerPrefs.GetInt(KeyResH, 0);
@@ -137,11 +142,20 @@ public static class Settings
 
         var sun = DayNightCycle.SunOverride;
         if (sun != null)
+        {
             sun.shadows = ShadowMode == 0 ? LightShadows.None
                          : ShadowMode == 1 ? LightShadows.Soft
                          : LightShadows.Hard;
+            sun.shadowStrength = ShadowMode == 0 ? 0f : 0.82f;
+            sun.shadowBias = 0.05f;
+            sun.shadowNormalBias = 0.35f;
+        }
 
         QualitySettings.SetQualityLevel(QualityLevel, true);
+        QualitySettings.shadows = ShadowMode == 0 ? ShadowQuality.Disable : ShadowQuality.All;
+        QualitySettings.shadowDistance = ShadowMode == 0 ? 30f : (QualityLevel >= 2 ? 130f : 95f);
+        QualitySettings.shadowCascades = 4;
+        QualitySettings.shadowResolution = ShadowResolution.High;
         QualitySettings.antiAliasing = AntiAliasing;
         QualitySettings.vSyncCount = VSync ? 1 : 0;
 
@@ -282,6 +296,13 @@ public static class Settings
         PlayerPrefs.SetInt(KeyFps, value ? 1 : 0);
     }
 
+    public static void SetPostFx(bool value)
+    {
+        Load();
+        PostFx = value;
+        PlayerPrefs.SetInt(KeyPostFx, value ? 1 : 0);
+    }
+
     public static void ResetToDefaults()
     {
         _loaded = true;
@@ -292,6 +313,7 @@ public static class Settings
         ShadowMode = 1;
         ViewDistance = 600f;
         ShowFps = false;
+        PostFx = true;
         ResolutionWidth = 0;
         ResolutionHeight = 0;
         ScreenMode = 0;
@@ -306,6 +328,7 @@ public static class Settings
         PlayerPrefs.SetInt(KeyShadow, ShadowMode);
         PlayerPrefs.SetFloat(KeyView, ViewDistance);
         PlayerPrefs.SetInt(KeyFps, 0);
+        PlayerPrefs.SetInt(KeyPostFx, 1);
         PlayerPrefs.SetInt(KeyResW, 0);
         PlayerPrefs.SetInt(KeyResH, 0);
         PlayerPrefs.SetInt(KeyScreenMode, 0);

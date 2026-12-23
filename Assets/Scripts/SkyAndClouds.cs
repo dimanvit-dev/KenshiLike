@@ -28,9 +28,9 @@ public class SkyAndClouds : MonoBehaviour
         var colors = new Color[v.Length];
 
         // Пыльное небо Kenshi: глухой горизонт, приглушённый зенит
-        Color horizon = new Color(0.74f, 0.66f, 0.52f);
-        Color zenith  = new Color(0.42f, 0.50f, 0.60f);
-        Color below   = new Color(0.55f, 0.50f, 0.42f);
+        Color horizon = new Color(0.82f, 0.70f, 0.52f);
+        Color zenith  = new Color(0.30f, 0.42f, 0.58f);
+        Color below   = new Color(0.46f, 0.40f, 0.32f);
 
         for (int i = 0; i < v.Length; i++)
         {
