@@ -89,8 +89,8 @@ public class ThirdPersonCamera : MonoBehaviour
 
         transform.rotation = rotation;
 
-        // Встряска затухает сама
-        if (_shake > 0.0001f)
+        // Встряска затухает сама; на паузе (deltaTime = 0) не применяется и не «залипает»
+        if (_shake > 0.0001f && Time.deltaTime > 0f)
         {
             transform.position += Random.insideUnitSphere * _shake;
             _shake = Mathf.MoveTowards(_shake, 0f, Time.deltaTime * 1.6f);

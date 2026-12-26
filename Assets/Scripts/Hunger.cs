@@ -78,8 +78,8 @@ public class Hunger : MonoBehaviour
 
         if (Starving && _combat != null && _combat.Health > 0f)
         {
+            // M36: без периодической тряски камеры — истощение видно по HUD и урону HP
             _combat.Starve(starveDamagePerSecond * dt);
-            if (Time.frameCount % 120 == 0) ThirdPersonCamera.Shake(0.03f);
         }
 
         _eatCd -= dt;
