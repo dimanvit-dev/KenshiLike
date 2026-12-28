@@ -169,6 +169,9 @@ public class DayNightCycle : MonoBehaviour
             SkyAndClouds.SkyMat.SetFloat("_Stars", Mathf.Clamp01(1f - t * 1.4f) * (1f - StormIntensity * 0.7f));
         }
         if (SkyAndClouds.CloudMat != null) SkyAndClouds.CloudMat.color = Color.Lerp(new Color(0.30f, 0.34f, 0.48f), Color.white, t);
+
+        // M37: глобальная сила ветра для травы (в пыльную бурю качается сильнее)
+        Shader.SetGlobalFloat("_KLWind", 1f + StormIntensity * 1.5f);
     }
 
     private float GetDayNightT()

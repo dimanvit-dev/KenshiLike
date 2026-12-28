@@ -328,6 +328,7 @@ public class GameBootstrap : MonoBehaviour
         go.AddComponent<InfectionsDriver>(); // T-047: инфекции
         go.AddComponent<ContainerLootDriver>(); // T-048: обыск контейнеров
         go.AddComponent<WeatherDriver>(); // T-051: погода
+        go.AddComponent<WeatherVisuals>(); // M37: визуал погоды (дождь, туман, облачность)
         go.AddComponent<SurvivorsDriver>(); // T-052: выжившие соседи
         go.AddComponent<JourneyDriver>(); // T-053: дорога как испытание
         go.AddComponent<DampnessDriver>(); // T-054: сырость
@@ -863,6 +864,7 @@ public class GameBootstrap : MonoBehaviour
         cam.farClipPlane = 600f;
         cam.allowHDR = true;
         cam.allowMSAA = true;
+        cam.depthTextureMode |= DepthTextureMode.Depth; // M37: глубина для воды и SSAO
         Settings.Load();
         cam.fieldOfView = Settings.FieldOfView;
 

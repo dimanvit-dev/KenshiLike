@@ -669,7 +669,7 @@ public class WorldGenerator : MonoBehaviour
         var go = new GameObject("Grass");
         go.transform.SetParent(chunk.root.transform, false);
         go.AddComponent<MeshFilter>().sharedMesh = mesh;
-        go.AddComponent<MeshRenderer>().sharedMaterial = WhiteMat();
+        go.AddComponent<MeshRenderer>().sharedMaterial = GrassMat();
     }
 
     // ---------------- материалы/шаблоны ----------------
@@ -678,6 +678,15 @@ public class WorldGenerator : MonoBehaviour
     {
         if (_whiteMat == null) _whiteMat = GameShaders.CreateMaterial(Color.white);
         return _whiteMat;
+    }
+
+    private static Material _grassMat;
+
+    /// <summary>M37: трава использует отдельный шейдер с ветром (Grass.shader).</summary>
+    private static Material GrassMat()
+    {
+        if (_grassMat == null) _grassMat = GameShaders.CreateGrassMaterial(Color.white);
+        return _grassMat;
     }
 
     private static Material CloudShadowMat()

@@ -10,6 +10,7 @@ public class PostFX : MonoBehaviour
 {
     private Material _mat;
     private Shader _shader;
+    private Camera _cam;
 
     // Параметры под «пыльную пустошь»: тёплый свет, мягкий bloom огней/солнца.
     private const float BloomThreshold = 0.75f;
@@ -19,6 +20,13 @@ public class PostFX : MonoBehaviour
     private const float Saturation = 1.10f;
     private const float Vignette = 0.16f;
     private static readonly Color Tint = new Color(1.02f, 1.0f, 0.97f, 1f);
+
+    private void OnEnable()
+    {
+        // M37: глубина сцены нужна для SSAO (и для глубинной воды в Water.shader)
+        _cam = GetComponent<Camera>();
+        if (_cam != null) _cam.depthTextureMode |= DepthTextureMode.Depth;
+    }
 
     private Material Mat
     {
@@ -71,6 +79,14 @@ public class PostFX : MonoBehaviour
         mat.SetFloat("_Saturation", Saturation);
         mat.SetFloat("_Vignette", Vignette);
         mat.SetColor("_Tint", Tint);
+
+        // M37: параметры SSAO для восстановления позиции из глубины
+        if (_cam == null) _cam = GetComponent<Camera>();
+        float fov = _cam != null ? _cam.fieldOfView : 60f;
+        mat.SetFloat("_AOTanHalfFov", Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad));
+        mat.SetFloat("_AOAspect", (float)src.width / Mathf.Max(1, src.height));
+        mat.SetFloat("_AORadius", 0.65f);
+        mat.SetFloat("_AOStrength", 0.36f);
 
         var tonemapped = RenderTexture.GetTemporary(src.width, src.height, 0, fmt);
         Graphics.Blit(src, tonemapped, mat, 2);

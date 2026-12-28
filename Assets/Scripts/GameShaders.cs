@@ -625,13 +625,46 @@ public static class GameShaders
         }
     }
 
-    /// <summary>Материал воды (M31: явная сине-бирюзовая палитра; рисуется после мира).</summary>
+    /// <summary>Материал воды (M31/M37: сине-бирюзовая палитра, глубина, пена, отражение неба;
+    /// рисуется после мира).</summary>
     public static Material CreateWaterMaterial()
     {
         var mat = new Material(Water);
         mat.SetColor("_Color", new Color(0.10f, 0.42f, 0.58f, 0.74f));
         mat.SetColor("_ShallowColor", new Color(0.22f, 0.66f, 0.76f, 1f));
+        mat.SetColor("_SkyColor", new Color(0.64f, 0.76f, 0.88f, 1f));
+        mat.SetColor("_FoamColor", new Color(0.92f, 0.96f, 0.98f, 1f));
+        mat.SetFloat("_FoamWidth", 0.75f);
+        mat.SetFloat("_FoamStrength", 0.95f);
+        mat.SetFloat("_DepthFade", 2.4f);
+        mat.SetFloat("_Reflectivity", 0.44f);
         mat.renderQueue = 3010;
+        return mat;
+    }
+
+    private static Shader _grass;
+
+    /// <summary>M37: шейдер травы (ветер в вершинном шейдере) из Resources.</summary>
+    public static Shader Grass
+    {
+        get
+        {
+            if (_grass == null)
+            {
+                _grass = Resources.Load<Shader>("Shaders/Grass");
+                if (_grass == null) _grass = Diffuse;
+            }
+            return _grass;
+        }
+    }
+
+    /// <summary>M37: материал травы с ветром и мягким освещением.</summary>
+    public static Material CreateGrassMaterial(Color color)
+    {
+        var mat = new Material(Grass) { color = color };
+        if (mat.HasProperty("_WindStrength")) mat.SetFloat("_WindStrength", 0.16f);
+        if (mat.HasProperty("_WindSpeed")) mat.SetFloat("_WindSpeed", 1.8f);
+        if (mat.HasProperty("_Translucency")) mat.SetFloat("_Translucency", 0.35f);
         return mat;
     }
 

@@ -1,7 +1,7 @@
 // Лёгкая постобработка KenshiLike (Built-in RP, без внешних пакетов):
 // 0 — выделение ярких участков (bloom prefilter/downsample)
 // 1 — разделительное гауссово размытие
-// 2 — композит: bloom + ACES-тонмаппинг + цветокоррекция + виньетка
+// 2 — композит: bloom + ACES-тонмаппинг + цветокоррекция + SSAO по глубине + виньетка
 // 3 — FXAA
 Shader "Hidden/KenshiLike/PostFX"
 {
@@ -17,6 +17,10 @@ Shader "Hidden/KenshiLike/PostFX"
         _Vignette ("Vignette", Float) = 0.16
         _Tint ("Tint", Color) = (1.02, 1.0, 0.97, 1)
         _BlurDir ("Blur direction", Vector) = (0, 0, 0, 0)
+        _AOStrength ("AO strength", Range(0, 1)) = 0.38
+        _AORadius ("AO radius (m)", Float) = 0.6
+        _AOTanHalfFov ("AO tan half fov", Float) = 0.5
+        _AOAspect ("AO aspect", Float) = 1.777
     }
 
     SubShader
@@ -39,6 +43,11 @@ Shader "Hidden/KenshiLike/PostFX"
         float _Vignette;
         fixed4 _Tint;
         float4 _BlurDir;
+        sampler2D _CameraDepthTexture;
+        float _AOStrength;
+        float _AORadius;
+        float _AOTanHalfFov;
+        float _AOAspect;
 
         struct v2f
         {
@@ -62,6 +71,46 @@ Shader "Hidden/KenshiLike/PostFX"
             const half d = 0.59;
             const half e = 0.14;
             return saturate((x * (a * x + b)) / (x * (c * x + d) + e));
+        }
+
+        // Восстановление позиции в пространстве камеры по линейной глубине
+        float3 ViewPosFromDepth(float2 uv, float depth)
+        {
+            float2 ndc = uv * 2.0 - 1.0;
+            return float3(ndc.x * depth * _AOTanHalfFov * _AOAspect,
+                          ndc.y * depth * _AOTanHalfFov,
+                          depth);
+        }
+
+        // M37: SSAO по глубине сцены — 8 выборок по окружности с шумом-поворотом;
+        // затемняет контактные зоны у стен, колонн, персонажей и камней.
+        float ComputeAO(float2 uv)
+        {
+            float raw = SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, uv);
+            float d = LinearEyeDepth(raw);
+            if (d > 560.0) return 1.0;
+
+            float3 cpos = ViewPosFromDepth(uv, d);
+            float2 rad = float2(_AORadius / max(0.5, d * _AOTanHalfFov * _AOAspect),
+                                _AORadius / max(0.5, d * _AOTanHalfFov)) * 0.5;
+            float rot = frac(sin(dot(uv * _ScreenParams.xy, float2(12.9898, 78.233))) * 43758.5453) * 6.2831853;
+            float occ = 0.0;
+            [unroll]
+            for (int s = 0; s < 8; s++)
+            {
+                float ang = (s + 0.5) * 0.785398 + rot;
+                float2 suv = uv + float2(cos(ang), sin(ang)) * rad;
+                float sd = LinearEyeDepth(SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, suv));
+                float3 spos = ViewPosFromDepth(suv, sd);
+                float3 delta = spos - cpos;
+                float dist = length(delta);
+                float range = _AORadius * 2.0;
+                float closer = cpos.z - sd;
+                if (closer > 0.03 && dist < range)
+                    occ += saturate(1.0 - dist / range) * saturate(closer / (_AORadius * 0.8));
+            }
+            occ = saturate(occ / 8.0);
+            return 1.0 - occ * _AOStrength;
         }
         ENDCG
 
@@ -105,10 +154,11 @@ Shader "Hidden/KenshiLike/PostFX"
             ENDCG
         }
 
-        // 2 — финальный композит
+        // 2 — финальный композит (bloom, тонмаппинг, SSAO, цветокоррекция, виньетка, дизеринг)
         Pass
         {
             CGPROGRAM
+            #pragma target 3.5
             #pragma vertex vert
             #pragma fragment frag
             fixed4 frag(v2f i) : SV_Target
@@ -124,8 +174,16 @@ Shader "Hidden/KenshiLike/PostFX"
                 c = (c - 0.5) * _Contrast + 0.5;
                 c *= _Tint.rgb;
 
+                // M37: контактное затемнение (SSAO) — до виньетки, после тональной компрессии
+                float ao = ComputeAO(i.uv);
+                c *= ao;
+
                 float2 q = i.uv - 0.5;
                 c *= saturate(1.0 - dot(q, q) * _Vignette * 4.0);
+
+                // Дизеринг: убирает ступеньки на градиентах неба/тумана
+                float dither = frac(sin(dot(i.uv * _ScreenParams.xy, float2(12.9898, 78.233))) * 43758.5453);
+                c += (dither - 0.5) * (1.0 / 255.0);
                 return fixed4(saturate(c), 1.0);
             }
             ENDCG

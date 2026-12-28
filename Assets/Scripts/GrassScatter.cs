@@ -31,6 +31,8 @@ public static class GrassScatter
         var verts = new List<Vector3>(bladeCount * 4);
         var cols = new List<Color32>(bladeCount * 4);
         var tris = new List<int>(bladeCount * 4);
+        // M37: uv.x — фаза ветра, uv.y — 0 у корня / 1 у кончика (для шейдера Grass)
+        var uvs = new List<Vector2>(bladeCount * 4);
 
         // Цвет травы зависит от биома чанка: джунгли зелёные, скалы — серая сухая трава
         Biome biome = BiomeMap.At(x0 + chunkSize * 0.5f, z0 + chunkSize * 0.5f);
@@ -101,7 +103,7 @@ public static class GrassScatter
             float slope = world.GetSlope(x, z, 0.5f);
             if (slope > 0.75f) continue; // на крутых склонах не растёт
 
-            AddBlade(verts, cols, tris, x, ground, z, patch, rng, baseTint, tipTint);
+            AddBlade(verts, cols, tris, uvs, x, ground, z, patch, rng, baseTint, tipTint);
             placed++;
         }
 
@@ -113,12 +115,13 @@ public static class GrassScatter
         var normals = new Vector3[mesh.vertexCount];
         for (int i = 0; i < normals.Length; i++) normals[i] = Vector3.up;
         mesh.normals = normals;
+        mesh.uv = uvs.ToArray();
 
         return mesh;
     }
 
     /// <summary>Одна травинка: двусторонний квад со случайным поворотом, высотой и наклоном.</summary>
-    private static void AddBlade(List<Vector3> v, List<Color32> c, List<int> t,
+    private static void AddBlade(List<Vector3> v, List<Color32> c, List<int> t, List<Vector2> uv,
                                  float x, float groundY, float z, float patch, System.Random rng,
                                  Color baseTint, Color tipTint)
     {
@@ -151,6 +154,12 @@ public static class GrassScatter
 
         c.Add(baseCol); c.Add(baseCol); c.Add(tipCol); c.Add(tipCol);
         c.Add(baseCol); c.Add(baseCol); c.Add(tipCol); c.Add(tipCol);
+
+        float phase = (float)RR(rng, 0f, 1f);
+        uv.Add(new Vector2(phase, 0f)); uv.Add(new Vector2(phase, 0f));
+        uv.Add(new Vector2(phase, 1f)); uv.Add(new Vector2(phase, 1f));
+        uv.Add(new Vector2(phase, 0f)); uv.Add(new Vector2(phase, 0f));
+        uv.Add(new Vector2(phase, 1f)); uv.Add(new Vector2(phase, 1f));
 
         // Передняя сторона + задняя (перевязь по обходу) — видна с обеих сторон
         t.Add(b);     t.Add(b + 1); t.Add(b + 2);
