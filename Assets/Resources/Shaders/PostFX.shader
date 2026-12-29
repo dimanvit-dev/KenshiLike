@@ -21,6 +21,8 @@ Shader "Hidden/KenshiLike/PostFX"
         _AORadius ("AO radius (m)", Float) = 0.6
         _AOTanHalfFov ("AO tan half fov", Float) = 0.5
         _AOAspect ("AO aspect", Float) = 1.777
+        _GodRayIntensity ("God ray intensity", Float) = 0
+        _SunScreen ("Sun screen position", Vector) = (0.5, 0.5, 0, 0)
     }
 
     SubShader
@@ -48,6 +50,10 @@ Shader "Hidden/KenshiLike/PostFX"
         float _AORadius;
         float _AOTanHalfFov;
         float _AOAspect;
+        sampler2D _GodRayTex;
+        float _GodRayIntensity;
+        float4 _SunScreen;
+        float _KLLightning; // M38: глобальный импульс молнии (WeatherVisuals)
 
         struct v2f
         {
@@ -178,6 +184,13 @@ Shader "Hidden/KenshiLike/PostFX"
                 float ao = ComputeAO(i.uv);
                 c *= ao;
 
+                // M38: объёмные солнечные лучи (radial blur яркого неба к солнцу)
+                half3 rays = tex2D(_GodRayTex, i.uv).rgb;
+                c += rays * _GodRayIntensity * half3(1.0, 0.84, 0.62) * 1.1;
+
+                // M38: экранная вспышка молнии
+                c += _KLLightning * half3(0.17, 0.21, 0.30);
+
                 float2 q = i.uv - 0.5;
                 c *= saturate(1.0 - dot(q, q) * _Vignette * 4.0);
 
@@ -189,7 +202,7 @@ Shader "Hidden/KenshiLike/PostFX"
             ENDCG
         }
 
-        // 3 — FXAA
+        // 3 — FXAA (индекс 3; проходы 4 и 5 добавлены после)
         Pass
         {
             CGPROGRAM
@@ -230,6 +243,54 @@ Shader "Hidden/KenshiLike/PostFX"
                 half lumaB = dot(rgbB, luma);
                 half3 rgb = (lumaB < lumaMin || lumaB > lumaMax) ? rgbA : rgbB;
                 return fixed4(rgb, 1.0);
+            }
+            ENDCG
+        }
+
+        // 4 — M38: маска яркого неба для объёмных лучей (только дальний план/небо)
+        Pass
+        {
+            CGPROGRAM
+            #pragma target 3.0
+            #pragma vertex vert
+            #pragma fragment frag
+            fixed4 frag(v2f i) : SV_Target
+            {
+                float d = LinearEyeDepth(SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, i.uv));
+                float sky = smoothstep(430.0, 580.0, d);
+                half3 c = tex2D(_MainTex, i.uv).rgb;
+                half luma = max(c.r, max(c.g, c.b));
+                half mask = saturate((luma - 0.62) * 2.4) * sky;
+                float2 duv = i.uv - _SunScreen.xy;
+                duv.x *= _ScreenParams.x / max(1.0, _ScreenParams.y);
+                float sunGlow = exp(-dot(duv, duv) * 3.5) * sky * 0.35;
+                return fixed4(min(c * (mask + sunGlow), 1.5), 1.0);
+            }
+            ENDCG
+        }
+
+        // 5 — M38: радиальное размытие маски к экранной позиции солнца
+        Pass
+        {
+            CGPROGRAM
+            #pragma target 3.0
+            #pragma vertex vert
+            #pragma fragment frag
+            fixed4 frag(v2f i) : SV_Target
+            {
+                const int SAMPLES = 12;
+                float2 delta = (_SunScreen.xy - i.uv) / (float)SAMPLES * 0.9;
+                float2 uv = i.uv;
+                half3 acc = 0;
+                float wsum = 0;
+                for (int s = 0; s < SAMPLES; s++)
+                {
+                    float w = 1.0 - (float)s / (float)SAMPLES;
+                    acc += tex2D(_MainTex, clamp(uv, 0.001, 0.999)).rgb * w;
+                    wsum += w;
+                    uv += delta;
+                }
+                return fixed4(acc / max(1e-4, wsum), 1.0);
             }
             ENDCG
         }

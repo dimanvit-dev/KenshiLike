@@ -123,10 +123,7 @@ public class BloodFX : MonoBehaviour
         Stain(pos);
     }
 
-    // ---------------- B-6: пятна крови на земле, медленно «засыпающие» ----------------
-
-    private struct StainRec { public Transform t; public float life; public float maxLife; public Vector3 baseScale; }
-    private readonly List<StainRec> _stains = new List<StainRec>();
+    // ---------------- B-6 / M38: пятна крови на земле (процедурные декали) ----------------
 
     private static void Stain(Vector3 pos)
     {
@@ -137,24 +134,30 @@ public class BloodFX : MonoBehaviour
     private void AddStain(Vector3 pos)
     {
         StainCount++; // B-75: телеметрия
-        var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        Destroy(go.GetComponent<Collider>());
-        GameShaders.EnsureWhiteVertexColors(go.GetComponent<MeshFilter>().sharedMesh);
-        go.GetComponent<MeshRenderer>().sharedMaterial = GameShaders.CreateUnlitMaterial(new Color(0.35f, 0.05f, 0.04f));
-        go.transform.position = pos + Vector3.up * 0.03f;
-        go.transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
-        float s = Random.Range(0.35f, 0.7f);
-        go.transform.localScale = new Vector3(s, 0.015f, s);
+        float s = Random.Range(0.55f, 0.95f);
+        BloodDecals.Spawn(pos, s, new Color(0.32f, 0.035f, 0.032f, 0.94f));
+        // Пара мелких брызг рядом для естественности
+        if (Random.value < 0.6f)
+            BloodDecals.Spawn(pos + new Vector3(Random.Range(-0.7f, 0.7f), 0f, Random.Range(-0.7f, 0.7f)),
+                Random.Range(0.22f, 0.38f), new Color(0.28f, 0.03f, 0.028f, 0.85f));
+    }
 
-        float life = Random.Range(25f, 40f);
-        _stains.Add(new StainRec { t = go.transform, life = life, maxLife = life, baseScale = go.transform.localScale });
-
-        // Кап: старые пятна убираем
-        while (_stains.Count > 48)
+    /// <summary>M38: лужа крови на земле (смерть бандита/волка): несколько перекрывающихся пятен.</summary>
+    public static void Pool(Vector3 pos, float radius = 0.9f)
+    {
+        var fx = Instance();
+        for (int i = 0; i < 3; i++)
         {
-            Destroy(_stains[0].t.gameObject);
-            _stains.RemoveAt(0);
+            Vector3 off = new Vector3(Random.Range(-radius * 0.55f, radius * 0.55f), 0f,
+                                      Random.Range(-radius * 0.55f, radius * 0.55f));
+            fx.AddStainRaw(pos + off, radius * Random.Range(0.65f, 1.1f),
+                new Color(0.26f + 0.03f * i, 0.03f, 0.028f, 0.9f));
         }
+    }
+
+    private void AddStainRaw(Vector3 pos, float radius, Color color)
+    {
+        BloodDecals.Spawn(pos, Mathf.Max(radius, 0.3f), color);
     }
 
     private void Spawn(Vector3 pos, Color color, int count, float power, Vector3 dirBias)
@@ -174,6 +177,7 @@ public class BloodFX : MonoBehaviour
         for (int i = 0; i < count; i++)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            if (go == null) continue;
             Destroy(go.GetComponent<Collider>());
             GameShaders.EnsureWhiteVertexColors(go.GetComponent<MeshFilter>().sharedMesh);
             go.GetComponent<MeshRenderer>().sharedMaterial = mat;
@@ -196,22 +200,6 @@ public class BloodFX : MonoBehaviour
     private void Update()
     {
         float dt = Time.deltaTime;
-
-        // B-6: пятна крови сжимаются и «засыпают»
-        for (int i = _stains.Count - 1; i >= 0; i--)
-        {
-            var s = _stains[i];
-            s.life -= dt;
-            if (s.life <= 0f)
-            {
-                Destroy(s.t.gameObject);
-                _stains.RemoveAt(i);
-                continue;
-            }
-            float k = 0.15f + 0.85f * (s.life / s.maxLife);
-            s.t.localScale = s.baseScale * k;
-            _stains[i] = s;
-        }
 
         for (int i = _pool.Count - 1; i >= 0; i--)
         {

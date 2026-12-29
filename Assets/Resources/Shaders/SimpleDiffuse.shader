@@ -79,6 +79,7 @@ Shader "KenshiLike/SimpleDiffuse"
             float _DetailStrength;
             float _MacroStrength;
             float _WearStrength;
+            float _KLWetness; // M38: 0..1 влажность от дождя (WeatherVisuals)
 
             UNITY_DECLARE_TEX2DARRAY(_TerrainAlbedoArr);
             UNITY_DECLARE_TEX2DARRAY(_TerrainNormalArr);
@@ -293,6 +294,8 @@ Shader "KenshiLike/SimpleDiffuse"
 
                 fixed3 albedo = 1.0;
                 float4 pbr = float4(1.0, 0.8, 0.0, 0.5); // AO, roughness, metallic, height
+                float wet = saturate(_KLWetness);
+                float puddleMask = 0.0;
 
                 if (code < 4.5)
                 {
@@ -351,6 +354,19 @@ Shader "KenshiLike/SimpleDiffuse"
                     albedo = lerp(albedo, albedo * 0.80 + float3(0.11, 0.095, 0.07), dust);
                     pbr.r = saturate(pbr.r * lerp(1.0, 0.84, saturate(wear.a) * _WearStrength * 0.5));
 
+                    // M38: дождь — мокрая земля темнеет, на ровных местах блестят лужи
+                    if (wet > 0.001)
+                    {
+                        albedo *= lerp(1.0, 0.72, wet * 0.85);
+                        pbr.g = lerp(pbr.g, 0.16, wet * 0.55);
+                        float flatness = smoothstep(0.90, 0.985, geomN.y);
+                        float pn = Fbm2(pxz * 0.11 + 41.3) * 0.72 + VNoise(pxz * 0.37 + 9.1) * 0.28;
+                        puddleMask = smoothstep(0.64, 0.76, pn) * wet * flatness;
+                        albedo = lerp(albedo, float3(0.045, 0.06, 0.08), puddleMask * 0.88);
+                        pbr.g = lerp(pbr.g, 0.03, puddleMask);
+                        pbr.r = lerp(pbr.r, 1.0, puddleMask * 0.7);
+                    }
+
                     n = normalize(geomN + float3(tn.x, 0.0, tn.y) * _TerrainBump);
                 }
                 else if (code < 4.95)
@@ -386,6 +402,13 @@ Shader "KenshiLike/SimpleDiffuse"
                     pbr.r = saturate(pbr.r * lerp(1.0, 0.82, saturate(wear.a) * _WearStrength * 0.5));
                     pbr.g = saturate(pbr.g + dust * 0.12 - rust * 0.08);
 
+                    // M38: мокрые стены/крыши в дождь — темнее и глянцевее
+                    if (wet > 0.001)
+                    {
+                        albedo *= lerp(1.0, 0.80, wet * 0.6);
+                        pbr.g = lerp(pbr.g, 0.22, wet * 0.45);
+                    }
+
                     n = normalize(geomN + perturb * _PropBump);
                 }
 
@@ -414,6 +437,15 @@ Shader "KenshiLike/SimpleDiffuse"
 
                 fixed4 col;
                 col.rgb = diffuse + min(spec, 3.0);
+
+                // M38: отражение неба в лужах по Fresnel
+                if (puddleMask > 0.001)
+                {
+                    float fresW = pow(1.0 - saturate(dot(n, viewDir)), 3.5);
+                    float3 skyRef = lerp(unity_AmbientGround.rgb, unity_AmbientSky.rgb, 0.85) * 1.05 + _LightColor0.rgb * 0.18;
+                    col.rgb = lerp(col.rgb, skyRef, saturate(puddleMask * (0.25 + 0.42 * fresW)));
+                }
+
                 col.a = _Color.a;
 
                 UNITY_APPLY_FOG(i.fogCoord, col);

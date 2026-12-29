@@ -1707,6 +1707,7 @@ public class Bandit : MonoBehaviour
             GameAudio.PlayAt(transform.position, GameAudio.Thud, 0.9f, 1f);
             _deathT = 0f;
             BloodFX.Burst(transform.position + Vector3.up * 1.0f, new Color(0.45f, 0.07f, 0.05f), 16, 3f);
+            BloodFX.Pool(transform.position, 0.95f); // M38: лужа крови на земле
 
             // B-14: если это караванщик — выбросить груз и дать репутацию
             if (!Hostile && _faction == Faction.Neutral)

@@ -214,8 +214,8 @@ public class Torch : MonoBehaviour
         _poolMesh = ProceduralMesh.Prim(PrimitiveType.Quad);
 
         _stickMat = GameShaders.CreateCharacterMaterial(new Color(0.40f, 0.28f, 0.17f), 0.75f); // дерево
-        _flameMat = GameShaders.CreateUnlitMaterial(new Color(1f, 0.55f, 0.12f));               // как пламя костра
-        _poolMat = new Material(GameShaders.SoftParticleMaterial()) { color = new Color(1f, 0.58f, 0.22f, 0.75f) };
+        _flameMat = GameShaders.CreateEmissiveMaterial(new Color(0.8f, 0.38f, 0.12f), new Color(3.2f, 1.55f, 0.42f), 0.25f, 1f); // M38: HDR-пламя
+        _poolMat = new Material(GameShaders.SoftParticleMaterial()) { color = new Color(1.8f, 1.0f, 0.38f, 0.85f) };
     }
 
     /// <summary>Зажечь или погасить факел. Свет включается бюджетом (BudgetTick).</summary>

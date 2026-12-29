@@ -88,8 +88,47 @@ public class PostFX : MonoBehaviour
         mat.SetFloat("_AORadius", 0.65f);
         mat.SetFloat("_AOStrength", 0.36f);
 
+        // M38: объёмные солнечные лучи — маска яркого неба + радиальное размытие к солнцу
+        bool godRays = false;
+        Light sun = DayNightCycle.SunOverride;
+        if (sun != null && _cam != null && !DayNightCycle.IsNight)
+        {
+            Vector3 toSun = -sun.transform.forward;
+            if (toSun.y > 0.02f)
+            {
+                Vector3 wp = _cam.transform.position + toSun * 500f;
+                Vector3 vp = _cam.WorldToViewportPoint(wp);
+                if (vp.z > 0f && vp.x > -0.6f && vp.x < 1.6f && vp.y > -0.6f && vp.y < 2.2f)
+                {
+                    mat.SetVector("_SunScreen", new Vector4(vp.x, vp.y, 0f, 0f));
+                    float low = 1f - Mathf.Clamp01(toSun.y / 0.6f);
+                    mat.SetFloat("_GodRayIntensity", Mathf.Lerp(0.6f, 1.15f, low));
+                    godRays = true;
+                }
+            }
+        }
+        if (!godRays) mat.SetFloat("_GodRayIntensity", 0f);
+
+        RenderTexture rays = null, raysBlur = null;
+        if (godRays)
+        {
+            int gw = Mathf.Max(8, src.width / 4);
+            int gh = Mathf.Max(8, src.height / 4);
+            rays = RenderTexture.GetTemporary(gw, gh, 0, fmt);
+            raysBlur = RenderTexture.GetTemporary(gw, gh, 0, fmt);
+            Graphics.Blit(src, rays, mat, 4);
+            Graphics.Blit(rays, raysBlur, mat, 5);
+            mat.SetTexture("_GodRayTex", raysBlur);
+        }
+        else
+        {
+            mat.SetTexture("_GodRayTex", Texture2D.blackTexture);
+        }
+
         var tonemapped = RenderTexture.GetTemporary(src.width, src.height, 0, fmt);
         Graphics.Blit(src, tonemapped, mat, 2);
+        if (rays != null) RenderTexture.ReleaseTemporary(rays);
+        if (raysBlur != null) RenderTexture.ReleaseTemporary(raysBlur);
         Graphics.Blit(tonemapped, dst, mat, 3);
 
         RenderTexture.ReleaseTemporary(bright);

@@ -623,6 +623,7 @@ public class Wolf : MonoBehaviour
                 Inventory.Add("шкура волка");
             _deathT = 0f;
             BloodFX.Burst(transform.position + Vector3.up * 0.6f, new Color(0.45f, 0.07f, 0.05f), 16, 3f);
+            BloodFX.Pool(transform.position, 0.8f); // M38: лужа крови на земле
             _corpse = CorpseLoot.Attach(gameObject, CorpseLoot.Kind.Wolf); // B-17: с волка — сушёное мясо
 
             // B-74: гибель вожака обращает его стаю в панику на 8 с

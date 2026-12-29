@@ -129,6 +129,7 @@ public static class Cities
 
         var batch = new ProceduralMesh.Batch();
         var solidBatch = new ProceduralMesh.Batch(); // только стены и дома — они с коллайдером
+        var windowBatch = new ProceduralMesh.Batch(); // M38: светящиеся окна (Emissive, bloom ночью)
         var cube = ProceduralMesh.Prim(PrimitiveType.Cube);
 
         Color stone = new Color(0.52f, 0.50f, 0.46f);
@@ -189,6 +190,13 @@ public static class Cities
                 new Vector3(0.9f, 1.5f, 0.08f), stoneDark, surface: SurfaceCodes.Wood);
             Part(cube, pos + doorDir * (d * 0.5f + 0.03f) + new Vector3(1.1f, 1.6f, 0f), rot,
                 new Vector3(0.7f, 0.5f, 0.08f), stoneDark, surface: SurfaceCodes.Wood);
+
+            // M38: два тёплых светящихся окна по бокам двери (ночью дают bloom-свечение)
+            Vector3 right = rot * Vector3.right;
+            Vector3 winOffset = pos + doorDir * (d * 0.5f + 0.045f) + Vector3.up * 1.68f;
+            Color winCol = rng.NextDouble() < 0.25 ? new Color(1f, 0.78f, 0.52f) : new Color(1f, 0.88f, 0.66f);
+            windowBatch.Add(cube, ProceduralMesh.TRS(winOffset + right * (w * 0.30f), rot, new Vector3(0.58f, 0.52f, 0.06f)), winCol);
+            windowBatch.Add(cube, ProceduralMesh.TRS(winOffset - right * (w * 0.30f), rot, new Vector3(0.58f, 0.52f, 0.06f)), winCol * 0.9f);
         }
 
         // --- стена с воротами ---
@@ -294,7 +302,16 @@ public static class Cities
         var lampGo = new GameObject("CityLamps");
         lampGo.transform.SetParent(root.transform, false);
         lampGo.AddComponent<MeshFilter>().sharedMesh = lampBatch.Build("CityLamps");
-        lampGo.AddComponent<MeshRenderer>().sharedMaterial = GameShaders.CreateUnlitMaterial(Color.white);
+        // M38: фонари — HDR-эмиссия ночью (bloom-ореол), днём тёплые стеклянные шары
+        lampGo.AddComponent<MeshRenderer>().sharedMaterial =
+            GameShaders.CreateEmissiveMaterial(new Color(0.55f, 0.47f, 0.32f), new Color(3.2f, 2.1f, 0.95f), 0.05f);
+
+        // M38: светящиеся окна домов
+        var windowGo = new GameObject("CityWindows");
+        windowGo.transform.SetParent(root.transform, false);
+        windowGo.AddComponent<MeshFilter>().sharedMesh = windowBatch.Build("CityWindows");
+        windowGo.AddComponent<MeshRenderer>().sharedMaterial =
+            GameShaders.CreateEmissiveMaterial(new Color(0.12f, 0.12f, 0.14f), new Color(2.8f, 1.75f, 0.70f), 0.06f);
 
         var mesh = batch.Build("CityMesh");
         root.AddComponent<MeshFilter>().sharedMesh = mesh;

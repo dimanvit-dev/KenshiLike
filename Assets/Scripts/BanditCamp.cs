@@ -471,8 +471,8 @@ public class BanditCamp : MonoBehaviour
         gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
         gameObject.AddComponent<MeshRenderer>().sharedMaterial = Mat(Color.white);
 
-        // Пламя: три неосвещаемых конуса, мерцают в Update
-        var flameMat = GameShaders.CreateUnlitMaterial(FlameCol);
+        // Пламя: три HDR-эмиссивных конуса (bloom-свечение), мерцают в Update (M38)
+        var flameMat = GameShaders.CreateEmissiveMaterial(new Color(0.8f, 0.4f, 0.14f), new Color(3.4f, 1.6f, 0.42f), 0.3f, 1f);
         var flameMesh = ProceduralMesh.TaperedCylinder(6, 0.22f, 0.02f, 0.7f, 1);
         for (int i = 0; i < 3; i++)
         {

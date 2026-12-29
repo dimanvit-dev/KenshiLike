@@ -172,6 +172,8 @@ public class DayNightCycle : MonoBehaviour
 
         // M37: глобальная сила ветра для травы (в пыльную бурю качается сильнее)
         Shader.SetGlobalFloat("_KLWind", 1f + StormIntensity * 1.5f);
+        // M38: ночная яркость окон/фонарей (0 день .. 1 ночь) для Emissive.shader
+        Shader.SetGlobalFloat("_KLNight", Mathf.Clamp01(1f - t * 1.15f));
     }
 
     private float GetDayNightT()

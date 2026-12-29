@@ -15,6 +15,8 @@ public class WeatherVisuals : MonoBehaviour
     private float _fogT;
     private float _rainT;
     private float _cloudT = 0.42f;
+    private float _lightningTimer = -1f;
+    private float _lightningT = 99f;
 
     private void Start()
     {
@@ -78,6 +80,9 @@ public class WeatherVisuals : MonoBehaviour
         _rainT = Mathf.MoveTowards(_rainT, rainTarget, Time.deltaTime * 0.6f);
         _fogT = Mathf.MoveTowards(_fogT, fogTarget, Time.deltaTime * 0.25f);
 
+        // M38: мокрые поверхности и лужи в дождь (SimpleDiffuse._KLWetness)
+        Shader.SetGlobalFloat("_KLWetness", _rainT);
+
         if (_rain != null)
         {
             var em = _rain.emission;
@@ -106,5 +111,54 @@ public class WeatherVisuals : MonoBehaviour
             _cloudT = Mathf.MoveTowards(_cloudT, targetCloud, Time.deltaTime * 0.2f);
             SkyAndClouds.SkyMat.SetFloat("_CloudAmount", _cloudT);
         }
+
+        // M38: вспышки молний в дождь
+        UpdateLightning();
+    }
+
+    /// <summary>Вспышка молнии: короткий двойной импульс (свет солнца, ambient, небо, туман)
+    /// + экранный flash через глобальный _KLLightning (читается PostFX).</summary>
+    private void UpdateLightning()
+    {
+        float flash = 0f;
+        if (_rainT > 0.55f)
+        {
+            if (_lightningTimer < 0f) _lightningTimer = Random.Range(3.5f, 9f);
+            _lightningTimer -= Time.deltaTime;
+            if (_lightningTimer <= 0f)
+            {
+                _lightningTimer = Random.Range(7f, 18f);
+                _lightningT = 0f;
+            }
+            if (_lightningT < 0.5f)
+            {
+                _lightningT += Time.deltaTime;
+                float t = _lightningT;
+                if (t < 0.07f) flash = 1f;
+                else if (t < 0.14f) flash = 0.25f;
+                else if (t < 0.24f) flash = 0.78f;
+                else if (t < 0.34f) flash = 0.16f;
+            }
+        }
+        else
+        {
+            _lightningTimer = -1f;
+            _lightningT = 99f;
+        }
+
+        Shader.SetGlobalFloat("_KLLightning", flash);
+        if (flash <= 0.001f) return;
+
+        if (DayNightCycle.SunOverride != null)
+        {
+            var l = DayNightCycle.SunOverride;
+            l.intensity *= 1f + flash * 2.8f;
+            l.color = Color.Lerp(l.color, new Color(0.82f, 0.88f, 1f), flash * 0.8f);
+        }
+        RenderSettings.ambientSkyColor += new Color(0.32f, 0.36f, 0.48f) * flash;
+        RenderSettings.ambientEquatorColor += new Color(0.24f, 0.28f, 0.36f) * flash;
+        RenderSettings.fogColor = Color.Lerp(RenderSettings.fogColor, new Color(0.68f, 0.74f, 0.86f), flash * 0.45f);
+        if (SkyAndClouds.SkyMat != null)
+            SkyAndClouds.SkyMat.color += new Color(0.26f, 0.30f, 0.42f) * flash;
     }
 }

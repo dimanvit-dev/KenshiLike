@@ -61,7 +61,7 @@ public class CraftingStation : MonoBehaviour
             var hot = GameObject.CreatePrimitive(PrimitiveType.Cube);
             Object.Destroy(hot.GetComponent<Collider>());
             GameShaders.EnsureWhiteVertexColors(hot.GetComponent<MeshFilter>().sharedMesh);
-            if (_hotMat == null) _hotMat = GameShaders.CreateUnlitMaterial(new Color(1f, 0.42f, 0.10f));
+            if (_hotMat == null) _hotMat = GameShaders.CreateUnlitMaterial(new Color(2.1f, 0.72f, 0.16f)); // M38: HDR-накал
             hot.GetComponent<MeshRenderer>().sharedMaterial = _hotMat;
             hot.transform.SetParent(go.transform, false);
             hot.transform.localPosition = new Vector3(0f, 0.90f, 0f);

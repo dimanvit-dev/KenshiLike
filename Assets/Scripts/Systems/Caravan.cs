@@ -607,7 +607,7 @@ public class Caravan : MonoBehaviour
     {
         if (_campStoneMat == null) _campStoneMat = GameShaders.CreateUnlitMaterial(new Color(0.42f, 0.40f, 0.38f));
         if (_campWoodMat == null) _campWoodMat = GameShaders.CreateUnlitMaterial(new Color(0.36f, 0.26f, 0.16f));
-        if (_campFlameMat == null) _campFlameMat = GameShaders.CreateUnlitMaterial(new Color(1f, 0.55f, 0.12f));
+        if (_campFlameMat == null) _campFlameMat = GameShaders.CreateEmissiveMaterial(new Color(0.8f, 0.4f, 0.14f), new Color(3.2f, 1.5f, 0.4f), 0.25f, 1f);
         if (_campFlameMesh == null) _campFlameMesh = ProceduralMesh.TaperedCylinder(6, 0.2f, 0.02f, 0.6f, 1);
 
         float groundY = WorldGenerator.Instance != null

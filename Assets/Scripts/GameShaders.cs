@@ -611,6 +611,34 @@ public static class GameShaders
         return new Material(Unlit) { color = color };
     }
 
+    private static Shader _emissive;
+
+    /// <summary>M38: эмиссивный шейдер (день/ночь + HDR-свечение для bloom).</summary>
+    public static Shader Emissive
+    {
+        get
+        {
+            if (_emissive == null)
+            {
+                _emissive = Resources.Load<Shader>("Shaders/Emissive");
+                if (_emissive == null) _emissive = Unlit;
+            }
+            return _emissive;
+        }
+    }
+
+    /// <summary>M38: материал с дневным цветом и ночным HDR-свечением.
+    /// flicker — мерцание огня (0..1), alwaysOn — гореть и днём (пламя).</summary>
+    public static Material CreateEmissiveMaterial(Color dayColor, Color emissionColor, float flicker = 0f, float alwaysOn = 0f)
+    {
+        var mat = new Material(Emissive);
+        mat.SetColor("_Color", dayColor);
+        mat.SetColor("_EmissionColor", emissionColor);
+        mat.SetFloat("_Flicker", flicker);
+        mat.SetFloat("_AlwaysOn", alwaysOn);
+        return mat;
+    }
+
     /// <summary>Шейдер неба/облаков (без тумана).</summary>
     public static Shader Sky
     {

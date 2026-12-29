@@ -119,13 +119,21 @@ public static class TutorialCamp
         Part(cube, fx, fz, 0.15f, new Vector3(1.05f, 0.15f, 0.17f), woodDark, 75f, SurfaceCodes.Wood);
         Part(cube, fx, fz, 0.16f, new Vector3(1.05f, 0.15f, 0.17f), woodDark, 135f, SurfaceCodes.Wood);
         var flame = ProceduralMesh.TaperedCylinder(5, 0.24f, 0.02f, 0.8f, 2);
-        Part(flame, fx, fz, 0.55f, new Vector3(1f, 1f, 1f), new Color(1f, 0.55f, 0.10f));
-        Part(flame, fx + 0.12f, fz - 0.08f, 0.48f, new Vector3(0.7f, 0.8f, 0.7f), new Color(1f, 0.80f, 0.25f));
-        Part(flame, fx - 0.10f, fz + 0.10f, 0.44f, new Vector3(0.6f, 0.7f, 0.6f), new Color(1f, 0.70f, 0.18f));
+        // M38: пламя костра — отдельный HDR-эмиссивный меш (bloom-свечение)
+        var flameBatch = new ProceduralMesh.Batch();
+        flameBatch.Add(flame, ProceduralMesh.TRS(new Vector3(fx, Gy(fx, fz) + 0.55f, fz), Quaternion.identity, Vector3.one), new Color(1f, 0.84f, 0.55f));
+        flameBatch.Add(flame, ProceduralMesh.TRS(new Vector3(fx + 0.12f, Gy(fx + 0.12f, fz - 0.08f) + 0.48f, fz - 0.08f), Quaternion.identity, new Vector3(0.7f, 0.8f, 0.7f)), new Color(1f, 0.9f, 0.65f));
+        flameBatch.Add(flame, ProceduralMesh.TRS(new Vector3(fx - 0.10f, Gy(fx - 0.10f, fz + 0.10f) + 0.44f, fz + 0.10f), Quaternion.identity, new Vector3(0.6f, 0.7f, 0.6f)), new Color(1f, 0.82f, 0.5f));
 
         var mesh = batch.Build("TutorialCampMesh");
         root.AddComponent<MeshFilter>().sharedMesh = mesh;
         root.AddComponent<MeshRenderer>().sharedMaterial = GameShaders.CreateMaterial(Color.white);
+
+        var flameGo = new GameObject("TutorialCampFlames");
+        flameGo.transform.SetParent(root.transform, false);
+        flameGo.AddComponent<MeshFilter>().sharedMesh = flameBatch.Build("TutorialCampFlames");
+        flameGo.AddComponent<MeshRenderer>().sharedMaterial =
+            GameShaders.CreateEmissiveMaterial(new Color(0.8f, 0.4f, 0.14f), new Color(3.1f, 1.55f, 0.4f), 0.28f, 1f);
 
         // Вывеска: текст с двух сторон доски (как у ворот городов)
         var signGo = new GameObject("TrainingSign");
