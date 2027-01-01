@@ -107,7 +107,11 @@ public class GameBootstrap : MonoBehaviour
         gameObject.AddComponent<DestinyBoardUI>();
         gameObject.AddComponent<ZoneInfoDriver>();
         gameObject.AddComponent<MountDriver>();
+        // M40 (HB12): трекер мастерства (T-309), пограничные знаки тиров (T-318)
+        gameObject.AddComponent<MasteryTickerDriver>();
+        gameObject.AddComponent<ZoneMarkersDriver>();
         if (HasArg("-destinytest")) gameObject.AddComponent<DestinySelfTest>();
+        if (HasArg("-hb12test")) gameObject.AddComponent<HB12SelfTest>();
 
         // M28: самопроверка Долины новичка, Школы новичка и обучения
         if (HasArg("-tutorialtest")) gameObject.AddComponent<TutorialSelfTest>();
@@ -372,6 +376,11 @@ public class GameBootstrap : MonoBehaviour
         ArmorMastery.ResetAll();
         CraftMastery.ResetAll();
         DestinyBoard.ResetAll();
+        // M40 (HB12): трекер мастерства, инструменты, тирные ресурсы, пограничные знаки
+        MasteryTicker.ResetForNewGame();
+        Tools.ResetForNewGame();
+        ZoneResources.ResetForNewGame();
+        ZoneMarkers.ClearForNewGame();
         ZoneInfo.Reset();
         Equipment.ResetQualityAndEnchant();
         AdventureStats.ResetZonesForNewGame();

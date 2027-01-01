@@ -25,6 +25,9 @@ public class Healing : MonoBehaviour
     /// <summary>M28: сколько перевязок завершено (шаг обучения «Перевязка»).</summary>
     public static int BandagesUsed { get; private set; }
 
+    /// <summary>T-309: для самопроверки MasteryTicker — искусственно увеличить счётчик перевязок.</summary>
+    public static void DebugAddBandages(int n) { BandagesUsed += Mathf.Max(0, n); }
+
     private void Awake()
     {
         _combat = GetComponent<SwordCombat>();

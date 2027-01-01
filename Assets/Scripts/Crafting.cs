@@ -274,12 +274,14 @@ public static class Crafting
         CraftCount++; // T-059: цепочка отшельников
 
         // T-303/T-308: опыт ветки ремесла и шанс сэкономить материал
+        // T-323 (HB12): молот добавляет свой бонус к шансу экономии
         string craftBranch = CraftMastery.BranchForRecipe(r);
         CraftMastery.AddXp(craftBranch, 18f + r.MinLevel * 4f);
+        float saveChance = CraftMastery.MaterialSaveChance(craftBranch) + Tools.BonusChance(Tools.Kind.Hammer);
         int savedIdx = -1;
-        if (r.Ingredients != null && r.Ingredients.Length > 0 &&
-            Random.value < CraftMastery.MaterialSaveChance(craftBranch))
+        if (r.Ingredients != null && r.Ingredients.Length > 0 && Random.value < saveChance)
             savedIdx = Random.Range(0, r.Ingredients.Length);
+        Tools.Use(Tools.Kind.Hammer); // T-323: износ молота от работы
         for (int i = 0; i < r.Ingredients.Length; i++)
         {
             int take = r.Ingredients[i].Count;
