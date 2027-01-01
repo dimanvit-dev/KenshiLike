@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KenshiLike — 100 задач по Albion Online (T-301…T-400)</title>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#f3f5f8;--card:#fff;--ink:#17212f;--muted:#64748b;--line:#d6dee9;--blue:#2563eb;--blue-soft:#eff6ff;--green:#15803d;--amber:#b45309;--red:#b91c1c}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Arial,sans-serif;font-size:14px;line-height:1.45}
+.wrap{max-width:1280px;margin:0 auto;padding:24px 18px 60px}
+header{background:linear-gradient(135deg,#102a43,#1e3a5f);color:#fff;border-radius:16px;padding:24px 26px;margin-bottom:16px;box-shadow:0 8px 24px rgba(16,42,67,.16)}
+.eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:.12em;opacity:.75;margin-bottom:6px}
+h1{margin:0 0 8px;font-size:29px;line-height:1.15}
+header p{margin:0;max-width:900px;color:#dbeafe;font-size:14px}
+.stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.stat{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:4px 10px;font-size:12px;color:#e0f2fe}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px;box-shadow:0 2px 8px rgba(15,23,42,.04)}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.toolbar + .toolbar{margin-top:10px;padding-top:10px;border-top:1px solid #e8edf4}
+input[type=text],input[type=search],select,textarea{font:inherit;color:var(--ink);background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;outline:none}
+input[type=search]{flex:1 1 260px;min-width:220px}
+input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+select{min-width:160px;max-width:260px}
+button{font:inherit;border:1px solid #cbd5e1;background:#fff;color:#1e293b;border-radius:8px;padding:8px 12px;cursor:pointer;transition:.15s}
+button:hover{border-color:#94a3b8;background:#f8fafc}
+button.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+button.primary:hover{background:#1d4ed8}
+button.danger{color:var(--red);border-color:#fecaca}
+button.danger:hover{background:#fef2f2}
+.counter{font-weight:600;color:#1e3a5f;margin-right:auto}
+.checkline{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#334155;cursor:pointer;white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px}
+.task{display:flex;gap:10px;background:#fff;border:1px solid var(--line);border-radius:11px;padding:11px 12px;cursor:pointer;transition:.12s;break-inside:avoid}
+.task:hover{border-color:#9db4d4;box-shadow:0 2px 8px rgba(30,58,95,.08)}
+.task.selected{border-color:var(--blue);background:var(--blue-soft);box-shadow:0 0 0 2px rgba(37,99,235,.12)}
+.task.is-done{background:#f6fbf7;border-color:#b7dfc0}
+.badge.done{color:#166534;background:#ecfdf3;border-color:#bbf7d0;font-weight:700}
+.task input{margin:3px 0 0;width:17px;height:17px;accent-color:var(--blue);flex:0 0 auto;cursor:pointer}
+.task-body{min-width:0}
+.task-top{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-bottom:4px}
+.tid{font-family:Consolas,monospace;font-weight:700;font-size:12px;color:#1e3a5f;background:#e8eef6;border-radius:5px;padding:1px 6px}
+.badge{font-size:11px;border-radius:5px;padding:1px 6px;border:1px solid #d8e0ea;color:#475569;background:#f8fafc;white-space:nowrap}
+.size{font-weight:700;font-family:Consolas,monospace}
+.size-S{color:#166534;background:#ecfdf3;border-color:#bbf7d0}
+.size-M{color:#92400e;background:#fffbeb;border-color:#fde68a}
+.size-L{color:#9f1239;background:#fff1f2;border-color:#fecdd3}
+.task-title{font-weight:700;font-size:14px;margin:2px 0 4px;color:#0f172a}
+.task-desc{font-size:12.5px;color:#475569;margin:0}
+.empty{text-align:center;color:var(--muted);padding:30px 10px;font-size:15px}
+.comment h2{font-size:17px;margin:0 0 10px}
+.comment label{display:block;font-size:13px;color:#334155;margin-bottom:8px}
+.comment input[type=text],.comment textarea{display:block;width:100%;margin-top:4px}
+.hint{font-size:12px;color:var(--muted);margin:4px 0 0}
+.toast{position:fixed;right:18px;bottom:18px;background:#102a43;color:#fff;padding:10px 14px;border-radius:9px;font-size:13px;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none;z-index:20;box-shadow:0 8px 20px rgba(0,0,0,.25)}
+.toast.show{opacity:1;transform:none}
+footer{color:#64748b;font-size:12px;text-align:center;margin-top:10px}
+@media(max-width:640px){.wrap{padding:12px 10px 40px}header{padding:18px}h1{font-size:23px}.grid{grid-template-columns:1fr}.counter{width:100%}}
+@media print{body{background:#fff}.toolbar,.comment,.toast,footer{display:none!important}.task{break-inside:avoid;border-color:#ccc}.task.selected{background:#fff;box-shadow:none}.wrap{max-width:none;padding:0}header{background:#fff;color:#000;box-shadow:none;border:1px solid #999}.header p{color:#333}.stat{color:#000;border-color:#999}}
+.owner{font-weight:700;border-radius:5px;padding:1px 6px;border:1px solid #d8e0ea}
+.owner-A{color:#1d4ed8;background:#eff6ff;border-color:#bfdbfe}
+.owner-B{color:#6d28d9;background:#f5f3ff;border-color:#ddd6fe}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="eyebrow">KenshiLike · планирование разработки</div>
+  <h1>100 задач по мотивам Albion Online — T-301…T-400</h1>
+  <p>100 новых предложений по 10 направлениям Albion Online: Destiny Board, tier-зоны, крафт и качество, транспорт, экономика городов, риск и награда, убежище, подземелья, UI и game feel, оценка экипировки. Распределено: <b>Agent B (qwen4) — 55 задач</b> (HB01..HB11), <b>Agent A — 45 задач</b> (HA01..HA09). Отмечайте нужные задачи и копируйте выбор.</p>
+  <div class="stats">
+    <span class="stat">100 новых задач</span>
+    <span class="stat">10 направлений Albion Online</span>
+    <span class="stat">Agent B — 55 · Agent A — 45</span>
+    <span class="stat">S / M / L — сложность</span>
+    <span class="stat">T-301…T-400</span>
+    <span class="stat">Выбор сохраняется в браузере</span>
+  </div>
+</header>
+
+<section class="panel">
+  <div class="toolbar">
+    <input type="search" id="search" placeholder="Поиск по ID, названию, описанию, направлению…">
+    <select id="ownerFilter" aria-label="Исполнитель"><option value="">Все исполнители</option><option value="B">Agent B (qwen4) — 55</option><option value="A">Agent A — 45</option></select>
+    <select id="catFilter" aria-label="Направление"><option value="">Все направления</option></select>
+    <select id="sizeFilter" aria-label="Сложность"><option value="">Любая сложность</option><option value="S">S — небольшая</option><option value="M">M — средняя</option><option value="L">L — крупная</option></select>
+    <label class="checkline"><input type="checkbox" id="onlySelected"> Только выбранные</label>
+  </div>
+  <div class="toolbar">
+    <span class="counter" id="counter">Выбрано: 0 из 100</span>
+    <button type="button" id="selectVisible">Отметить видимые</button>
+    <button type="button" id="clearVisible">Снять видимые</button>
+    <button type="button" id="clearAll" class="danger">Сбросить всё</button>
+    <button type="button" id="copyBtn" class="primary">Скопировать выбранное</button>
+    <button type="button" id="downloadBtn">Скачать TXT</button>
+  </div>
+  <div id="empty" class="empty" hidden>Ничего не найдено — измените фильтр или поиск.</div>
+  <div id="grid" class="grid" style="margin-top:12px"></div>
+</section>
+
+<section class="panel comment">
+  <h2>Комментарий к выбору</h2>
+  <label>Ваше имя / ник (необязательно)
+    <input type="text" id="author" placeholder="Например: Иван">
+  </label>
+  <label>Пожелания, приоритеты или порядок реализации
+    <textarea id="comment" rows="4" placeholder="Например: сначала батчи HB01 и HA01, остальное по порядку. Или: исключить T-355, T-366."></textarea>
+  </label>
+  <p class="hint">Выбор сохраняется в этом браузере. «Скопировать выбранное» кладёт в буфер список ID с названиями и описаниями; «Скачать TXT» сохраняет тот же список файлом.</p>
+</section>
+
+<footer>KenshiLike · задачи T-301…T-400 по мотивам Albion Online · механики собственные, без внешних ассетов</footer>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+const TASKS = [{"id":"T-301","owner":"B","cat":"Destiny Board — «герой = то, что носит»","size":"S","title":"Destiny Board","desc":"Учёт опыта оружия"},{"id":"T-302","owner":"B","cat":"Destiny Board — «герой = то, что носит»","size":"S","title":"Destiny Board","desc":"Учёт опыта брони"},{"id":"T-303","owner":"B","cat":"Destiny Board — «герой = то, что носит»","size":"S","title":"Destiny Board","desc":"Учёт опыта ремёсел"},{"id":"T-304","owner":"B","cat":"Destiny Board — «герой = то, что носит»","size":"M","title":"Destiny Board","desc":"Данные узлов Destiny Board"},{"id":"T-305","owner":"B","cat":"Destiny Board — «герой = то, что носит»","size":"S","title":"Destiny Board","desc":"Уведомления мастерства"},{"id":"T-306","owner":"A","cat":"Destiny Board — «герой = то, что носит»","size":"M","title":"Destiny Board","desc":"Экран Destiny Board (F4)"},{"id":"T-307","owner":"A","cat":"Destiny Board — «герой = то, что носит»","size":"M","title":"Destiny Board","desc":"Мастерство оружия в бою"},{"id":"T-308","owner":"A","cat":"Destiny Board — «герой = то, что носит»","size":"M","title":"Destiny Board","desc":"Мастерство брони и ремёсел в ядре"},{"id":"T-309","owner":"B","cat":"Destiny Board — «герой = то, что носит»","size":"S","title":"Destiny Board","desc":"Автоматический трекер мастерства"},{"id":"T-310","owner":"A","cat":"Destiny Board — «герой = то, что носит»","size":"S","title":"Destiny Board","desc":"Сохранение Destiny Board"},{"id":"T-311","owner":"B","cat":"Tier-зоны и опасность по карте","size":"M","title":"Зоны и тиры","desc":"Модель опасности зон"},{"id":"T-312","owner":"B","cat":"Tier-зоны и опасность по карте","size":"S","title":"Зоны и тиры","desc":"Описание и смена зоны"},{"id":"T-313","owner":"B","cat":"Tier-зоны и опасность по карте","size":"S","title":"Зоны и тиры","desc":"Лут по тиру зоны"},{"id":"T-314","owner":"A","cat":"Tier-зоны и опасность по карте","size":"S","title":"Зоны и тиры","desc":"Враги по тиру зоны"},{"id":"T-315","owner":"A","cat":"Tier-зоны и опасность по карте","size":"S","title":"Зоны и тиры","desc":"Заголовок зоны при входе"},{"id":"T-316","owner":"A","cat":"Tier-зоны и опасность по карте","size":"M","title":"Зоны и тиры","desc":"Тиры и опасность на большой карте"},{"id":"T-317","owner":"A","cat":"Tier-зоны и опасность по карте","size":"S","title":"Зоны и тиры","desc":"Тир зоны на миникарте и HUD"},{"id":"T-318","owner":"B","cat":"Tier-зоны и опасность по карте","size":"M","title":"Зоны и тиры","desc":"Пограничные знаки и указатели"},{"id":"T-319","owner":"B","cat":"Tier-зоны и опасность по карте","size":"S","title":"Зоны и тиры","desc":"Ресурсы по тиру зоны"},{"id":"T-320","owner":"A","cat":"Tier-зоны и опасность по карте","size":"S","title":"Зоны и тиры","desc":"Статистика и сохранение зон"},{"id":"T-321","owner":"B","cat":"Цепочка добыча → переработка → крафт → качество","size":"S","title":"Крафт и качество","desc":"Тирные сырые ресурсы"},{"id":"T-322","owner":"B","cat":"Цепочка добыча → переработка → крафт → качество","size":"M","title":"Крафт и качество","desc":"Переработка ресурсов"},{"id":"T-323","owner":"B","cat":"Цепочка добыча → переработка → крафт → качество","size":"M","title":"Крафт и качество","desc":"Инструменты по тирам"},{"id":"T-324","owner":"B","cat":"Цепочка добыча → переработка → крафт → качество","size":"S","title":"Крафт и качество","desc":"Модель качества предметов"},{"id":"T-325","owner":"B","cat":"Цепочка добыча → переработка → крафт → качество","size":"S","title":"Крафт и качество","desc":"Уровни зачарования"},{"id":"T-326","owner":"A","cat":"Цепочка добыча → переработка → крафт → качество","size":"M","title":"Крафт и качество","desc":"Качество и зачарование в экипировке"},{"id":"T-327","owner":"A","cat":"Цепочка добыча → переработка → крафт → качество","size":"M","title":"Крафт и качество","desc":"Рецепты крафта по тирам"},{"id":"T-328","owner":"A","cat":"Цепочка добыча → переработка → крафт → качество","size":"M","title":"Крафт и качество","desc":"Экран переработки"},{"id":"T-329","owner":"B","cat":"Цепочка добыча → переработка → крафт → качество","size":"S","title":"Крафт и качество","desc":"Износ и ремонт с качеством"},{"id":"T-330","owner":"A","cat":"Цепочка добыча → переработка → крафт → качество","size":"S","title":"Крафт и качество","desc":"Сохранение качества и зачарований"},{"id":"T-331","owner":"B","cat":"Транспорт: маунты, повозки, груз","size":"S","title":"Транспорт и маунты","desc":"Грузоподъёмность маунта"},{"id":"T-332","owner":"B","cat":"Транспорт: маунты, повозки, груз","size":"S","title":"Транспорт и маунты","desc":"Тиры маунтов и корм"},{"id":"T-333","owner":"B","cat":"Транспорт: маунты, повозки, груз","size":"M","title":"Транспорт и маунты","desc":"Повозка-транспорт"},{"id":"T-334","owner":"B","cat":"Транспорт: маунты, повозки, груз","size":"S","title":"Транспорт и маунты","desc":"Риск груза"},{"id":"T-335","owner":"A","cat":"Транспорт: маунты, повозки, груз","size":"S","title":"Транспорт и маунты","desc":"HUD маунта"},{"id":"T-336","owner":"A","cat":"Транспорт: маунты, повозки, груз","size":"S","title":"Транспорт и маунты","desc":"Вес и транспорт в движении"},{"id":"T-337","owner":"B","cat":"Транспорт: маунты, повозки, груз","size":"M","title":"Транспорт и маунты","desc":"Обозы с повозками"},{"id":"T-338","owner":"A","cat":"Транспорт: маунты, повозки, груз","size":"M","title":"Транспорт и маунты","desc":"Заказ на перевозку груза"},{"id":"T-339","owner":"B","cat":"Транспорт: маунты, повозки, груз","size":"S","title":"Транспорт и маунты","desc":"Стойла и продажа маунтов"},{"id":"T-340","owner":"A","cat":"Транспорт: маунты, повозки, груз","size":"S","title":"Транспорт и маунты","desc":"Сохранение маунта и груза"},{"id":"T-341","owner":"B","cat":"Экономика городов: специализация и заказы","size":"M","title":"Экономика городов","desc":"Специализация городов"},{"id":"T-342","owner":"B","cat":"Экономика городов: специализация и заказы","size":"M","title":"Экономика городов","desc":"Доска заказов города"},{"id":"T-343","owner":"B","cat":"Экономика городов: специализация и заказы","size":"S","title":"Экономика городов","desc":"Разведка цен"},{"id":"T-344","owner":"B","cat":"Экономика городов: специализация и заказы","size":"S","title":"Экономика городов","desc":"Слухи о торговых маршрутах"},{"id":"T-345","owner":"A","cat":"Экономика городов: специализация и заказы","size":"M","title":"Экономика городов","desc":"Специализация в торговле"},{"id":"T-346","owner":"A","cat":"Экономика городов: специализация и заказы","size":"M","title":"Экономика городов","desc":"UI доски заказов"},{"id":"T-347","owner":"A","cat":"Экономика городов: специализация и заказы","size":"M","title":"Экономика городов","desc":"Торговая карта"},{"id":"T-348","owner":"B","cat":"Экономика городов: специализация и заказы","size":"S","title":"Экономика городов","desc":"Ордера игрока"},{"id":"T-349","owner":"A","cat":"Экономика городов: специализация и заказы","size":"S","title":"Экономика городов","desc":"Пошлины и налоги торговли"},{"id":"T-350","owner":"A","cat":"Экономика городов: специализация и заказы","size":"S","title":"Экономика городов","desc":"Сохранение экономики"},{"id":"T-351","owner":"B","cat":"Риск и награда в опасных зонах","size":"M","title":"Риск и награда","desc":"Режимы зон"},{"id":"T-352","owner":"B","cat":"Риск и награда в опасных зонах","size":"S","title":"Риск и награда","desc":"Расчёт потери лута"},{"id":"T-353","owner":"A","cat":"Риск и награда в опасных зонах","size":"M","title":"Риск и награда","desc":"Потеря лута в ядре"},{"id":"T-354","owner":"B","cat":"Риск и награда в опасных зонах","size":"M","title":"Риск и награда","desc":"Страхование снаряжения"},{"id":"T-355","owner":"A","cat":"Риск и награда в опасных зонах","size":"S","title":"Риск и награда","desc":"UI страховки"},{"id":"T-356","owner":"B","cat":"Риск и награда в опасных зонах","size":"S","title":"Риск и награда","desc":"Предупреждение о входе"},{"id":"T-357","owner":"A","cat":"Риск и награда в опасных зонах","size":"S","title":"Риск и награда","desc":"HUD опасности"},{"id":"T-358","owner":"B","cat":"Риск и награда в опасных зонах","size":"M","title":"Риск и награда","desc":"Розыск и беззаконие"},{"id":"T-359","owner":"B","cat":"Риск и награда в опасных зонах","size":"S","title":"Риск и награда","desc":"Бонус за риск"},{"id":"T-360","owner":"A","cat":"Риск и награда в опасных зонах","size":"S","title":"Риск и награда","desc":"Статистика риска"},{"id":"T-361","owner":"B","cat":"Убежище как «личный остров»","size":"M","title":"Убежище","desc":"Тиры убежища"},{"id":"T-362","owner":"B","cat":"Убежище как «личный остров»","size":"M","title":"Убежище","desc":"Модульные постройки"},{"id":"T-363","owner":"B","cat":"Убежище как «личный остров»","size":"S","title":"Убежище","desc":"Рабочие убежища"},{"id":"T-364","owner":"B","cat":"Убежище как «личный остров»","size":"S","title":"Убежище","desc":"Содержание и довольство"},{"id":"T-365","owner":"B","cat":"Убежище как «личный остров»","size":"S","title":"Убежище","desc":"Складские вкладки"},{"id":"T-366","owner":"A","cat":"Убежище как «личный остров»","size":"M","title":"Убежище","desc":"Убежище в мире"},{"id":"T-367","owner":"A","cat":"Убежище как «личный остров»","size":"M","title":"Убежище","desc":"Экран убежища (F6)"},{"id":"T-368","owner":"A","cat":"Убежище как «личный остров»","size":"S","title":"Убежище","desc":"HUD и статистика убежища"},{"id":"T-369","owner":"B","cat":"Убежище как «личный остров»","size":"S","title":"Убежище","desc":"Рейды на убежище"},{"id":"T-370","owner":"A","cat":"Убежище как «личный остров»","size":"S","title":"Убежище","desc":"Сохранение убежища"},{"id":"T-371","owner":"B","cat":"Структурированные подземелья и боссы","size":"M","title":"Подземелья и боссы","desc":"Модель забега"},{"id":"T-372","owner":"B","cat":"Структурированные подземелья и боссы","size":"M","title":"Подземелья и боссы","desc":"Комнаты и этажи"},{"id":"T-373","owner":"B","cat":"Структурированные подземелья и боссы","size":"S","title":"Подземелья и боссы","desc":"Модификаторы подземелий"},{"id":"T-374","owner":"B","cat":"Структурированные подземелья и боссы","size":"S","title":"Подземелья и боссы","desc":"Таймер и рекорды"},{"id":"T-375","owner":"A","cat":"Структурированные подземелья и боссы","size":"M","title":"Подземелья и боссы","desc":"Вход в подземелье в POI"},{"id":"T-376","owner":"A","cat":"Структурированные подземелья и боссы","size":"S","title":"Подземелья и боссы","desc":"HUD подземелья"},{"id":"T-377","owner":"A","cat":"Структурированные подземелья и боссы","size":"M","title":"Подземелья и боссы","desc":"Награды за зачистку"},{"id":"T-378","owner":"B","cat":"Структурированные подземелья и боссы","size":"S","title":"Подземелья и боссы","desc":"Экспедиции-порталы"},{"id":"T-379","owner":"B","cat":"Структурированные подземелья и боссы","size":"S","title":"Подземелья и боссы","desc":"Ловушки подземелий"},{"id":"T-380","owner":"A","cat":"Структурированные подземелья и боссы","size":"S","title":"Подземелья и боссы","desc":"Статистика забегов"},{"id":"T-381","owner":"B","cat":"UI и game feel","size":"S","title":"UI и game feel","desc":"Лента навыков"},{"id":"T-382","owner":"B","cat":"UI и game feel","size":"S","title":"UI и game feel","desc":"Звуки редкости"},{"id":"T-383","owner":"B","cat":"UI и game feel","size":"S","title":"UI и game feel","desc":"Столб света над лутом"},{"id":"T-384","owner":"A","cat":"UI и game feel","size":"S","title":"UI и game feel","desc":"Цвета редкости в интерфейсе"},{"id":"T-385","owner":"A","cat":"UI и game feel","size":"M","title":"UI и game feel","desc":"Тултипы предметов"},{"id":"T-386","owner":"A","cat":"UI и game feel","size":"S","title":"UI и game feel","desc":"Сравнение «лучше/хуже»"},{"id":"T-387","owner":"A","cat":"UI и game feel","size":"S","title":"UI и game feel","desc":"HUD-плашки"},{"id":"T-388","owner":"A","cat":"UI и game feel","size":"M","title":"UI и game feel","desc":"Вкладка «Мастерство» в статистике"},{"id":"T-389","owner":"B","cat":"UI и game feel","size":"S","title":"UI и game feel","desc":"Обратная связь крафта"},{"id":"T-390","owner":"A","cat":"UI и game feel","size":"S","title":"UI и game feel","desc":"Настройки уведомлений и цветов"},{"id":"T-391","owner":"B","cat":"Оценка и сравнение экипировки","size":"S","title":"Сравнение экипировки","desc":"Item Power"},{"id":"T-392","owner":"B","cat":"Оценка и сравнение экипировки","size":"S","title":"Сравнение экипировки","desc":"Сравнение двух предметов"},{"id":"T-393","owner":"B","cat":"Оценка и сравнение экипировки","size":"S","title":"Сравнение экипировки","desc":"Советник по сборке"},{"id":"T-394","owner":"A","cat":"Оценка и сравнение экипировки","size":"M","title":"Сравнение экипировки","desc":"Item power в бою"},{"id":"T-395","owner":"A","cat":"Оценка и сравнение экипировки","size":"S","title":"Сравнение экипировки","desc":"Сводка предмета в Tab"},{"id":"T-396","owner":"B","cat":"Оценка и сравнение экипировки","size":"S","title":"Сравнение экипировки","desc":"Оценка стоимости"},{"id":"T-397","owner":"A","cat":"Оценка и сравнение экипировки","size":"S","title":"Сравнение экипировки","desc":"Цены через оценку"},{"id":"T-398","owner":"B","cat":"Оценка и сравнение экипировки","size":"S","title":"Сравнение экипировки","desc":"Калькулятор веса"},{"id":"T-399","owner":"A","cat":"Оценка и сравнение экипировки","size":"S","title":"Сравнение экипировки","desc":"Вес и перегруз в HUD"},{"id":"T-400","owner":"A","cat":"Оценка и сравнение экипировки","size":"S","title":"Сравнение экипировки","desc":"Справка F1"}];
+const STORAGE_KEY = 'kenshilike_task_survey_v4';
+const $ = id => document.getElementById(id);
+let selected = new Set();
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {}; } catch (e) { saved = {}; }
+if (Array.isArray(saved.selected)) selected = new Set(saved.selected.filter(id => TASKS.some(t => t.id === id)));
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ selected: Array.from(selected), author: $('author').value, comment: $('comment').value })); } catch (e) {}
+}
+let toastTimer = null;
+function toast(msg) { const el = $('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 1800); }
+function filteredTasks() {
+  const q = ($('search').value || '').trim().toLowerCase();
+  const own = $('ownerFilter').value;
+  const cat = $('catFilter').value;
+  const size = $('sizeFilter').value;
+  const only = $('onlySelected').checked;
+  return TASKS.filter(t => {
+    if (own && t.owner !== own) return false;
+    if (cat && t.cat !== cat) return false;
+    if (size && t.size !== size) return false;
+    if (only && !selected.has(t.id)) return false;
+    if (!q) return true;
+    const hay = (t.id + ' ' + t.owner + ' ' + t.cat + ' ' + t.size + ' ' + t.title + ' ' + t.desc).toLowerCase();
+    return hay.includes(q);
+  });
+}
+function render() {
+  const list = filteredTasks();
+  const grid = $('grid');
+  grid.innerHTML = '';
+  for (const t of list) {
+    const label = document.createElement('label');
+    label.className = 'task' + (selected.has(t.id) ? ' selected' : '');
+    label.dataset.id = t.id;
+    const cb = document.createElement('input');
+    cb.type = 'checkbox'; cb.checked = selected.has(t.id);
+    cb.addEventListener('change', () => {
+      if (cb.checked) selected.add(t.id); else selected.delete(t.id);
+      label.classList.toggle('selected', cb.checked);
+      updateCounter(); saveState();
+    });
+    const body = document.createElement('div'); body.className = 'task-body';
+    const top = document.createElement('div'); top.className = 'task-top';
+    const tid = document.createElement('span'); tid.className = 'tid'; tid.textContent = t.id;
+    const owner = document.createElement('span'); owner.className = 'badge owner owner-' + t.owner; owner.textContent = 'Агент ' + t.owner;
+    const cat = document.createElement('span'); cat.className = 'badge'; cat.textContent = t.cat;
+    const size = document.createElement('span'); size.className = 'badge size size-' + t.size; size.textContent = t.size;
+    top.append(tid, owner, cat, size);
+    const title = document.createElement('div'); title.className = 'task-title'; title.textContent = t.title;
+    const desc = document.createElement('p'); desc.className = 'task-desc'; desc.textContent = t.desc;
+    body.append(top, title, desc);
+    label.append(cb, body);
+    grid.append(label);
+  }
+  $('empty').hidden = list.length > 0;
+  updateCounter(list.length);
+}
+function updateCounter(visibleCount) {
+  const total = TASKS.length;
+  const vc = (typeof visibleCount === 'number') ? visibleCount : filteredTasks().length;
+  $('counter').textContent = 'Выбрано: ' + selected.size + ' из ' + total + ' · показано: ' + vc;
+  $('copyBtn').disabled = selected.size === 0;
+  $('downloadBtn').disabled = selected.size === 0;
+}
+function exportText() {
+  const chosen = TASKS.filter(t => selected.has(t.id));
+  const lines = [];
+  lines.push('KenshiLike — выбранные задачи (T-301…T-400, Albion Online): ' + chosen.length + ' из ' + TASKS.length);
+  lines.push('Заполнил: ' + (($('author').value || '').trim() || '—'));
+  lines.push('Комментарий: ' + (($('comment').value || '').trim() || '—'));
+  lines.push('');
+  for (const t of chosen) {
+    lines.push('[' + t.id + '] (Агент ' + t.owner + ' · ' + t.cat + ' · ' + t.size + ') ' + t.title);
+    lines.push('    ' + t.desc);
+  }
+  if (!chosen.length) lines.push('(ничего не выбрано)');
+  return lines.join('\n');
+}
+async function copySelection() {
+  const text = exportText();
+  try {
+    if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(text);
+    else { const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); }
+    toast('Выбранные задачи скопированы в буфер обмена');
+  } catch (e) { toast('Не удалось скопировать — используйте «Скачать TXT»'); }
+}
+function downloadSelection() {
+  const blob = new Blob(['\ufeff' + exportText()], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'kenshilike_vybrannye_zadachi_4.txt';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast('Файл с выбранными задачами скачан');
+}
+Array.from(new Set(TASKS.map(t => t.cat))).forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = c; $('catFilter').append(o); });
+$('author').value = saved.author || '';
+$('comment').value = saved.comment || '';
+$('author').addEventListener('input', saveState);
+$('comment').addEventListener('input', saveState);
+['search','ownerFilter','catFilter','sizeFilter'].forEach(id => $(id).addEventListener('input', render));
+$('onlySelected').addEventListener('change', render);
+$('selectVisible').addEventListener('click', () => { filteredTasks().forEach(t => selected.add(t.id)); render(); saveState(); });
+$('clearVisible').addEventListener('click', () => { filteredTasks().forEach(t => selected.delete(t.id)); render(); saveState(); });
+$('clearAll').addEventListener('click', () => { if (!confirm('Сбросить все отметки и комментарий?')) return; selected.clear(); $('author').value = ''; $('comment').value = ''; saveState(); render(); toast('Выбор сброшен'); });
+$('copyBtn').addEventListener('click', copySelection);
+$('downloadBtn').addEventListener('click', downloadSelection);
+render();
+</script>
+</body>
+</html>
