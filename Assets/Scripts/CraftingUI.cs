@@ -31,6 +31,9 @@ public class CraftingUI : MonoBehaviour
     }
 
     private bool _wasOpen;
+    private bool _refining;
+    private int _refKind, _refTier = 1;
+    private string _refMsg = "";
 
     private void Update()
     {
@@ -58,6 +61,7 @@ public class CraftingUI : MonoBehaviour
         _stationNoticeCooldown -= Time.deltaTime;
 
         if (Input.GetKeyDown(KeyCode.K)) IsOpen = !IsOpen;
+        if (IsOpen && Input.GetKeyDown(KeyCode.F7)) _refining = !_refining;
 
         // При открытии выбираем первый доступный рядом рецепт — меньше кликов
         if (IsOpen && !_wasOpen) SelectFirstAvailable();
@@ -84,6 +88,7 @@ public class CraftingUI : MonoBehaviour
         float ph = Mathf.Min(600f, Screen.height - 40f);
         var panel = new Rect((Screen.width - pw) * 0.5f, (Screen.height - ph) * 0.5f, pw, ph);
         GUI.Box(panel, "", _panelStyle);
+        if (_refining) { DrawRefining(panel, pw, ph); return; }
         GUI.Label(new Rect(panel.x, panel.y + 8f, pw, 30f), "КРАФТ", _title);
 
         // Материалы под рукой
@@ -239,7 +244,46 @@ public class CraftingUI : MonoBehaviour
             _hint);
     }
 
-    private static string RecipeStationName(Crafting.Recipe r) =>
+    private void DrawRefining(Rect panel, float pw, float ph)
+    {
+        GUI.Label(new Rect(panel.x, panel.y + 8f, pw, 30f), "ПЕРЕРАБОТКА", _title);
+        GUI.Label(new Rect(panel.x + 16f, panel.y + 44f, pw - 32f, 22f),
+            "2 сырья → 1 материал · бонус мастерства может дать +1 · F7 — назад к крафту", _small);
+        string kind = TierResources.Kinds[_refKind];
+        string raw = TierResources.Raw(kind, _refTier);
+        string refined = TierResources.RefinedName(kind, _refTier);
+        float y = panel.y + 86f;
+        for (int i = 0; i < TierResources.Kinds.Length; i++)
+        {
+            if (i == _refKind) GUI.contentColor = new Color(1f, 0.85f, 0.4f);
+            if (GUI.Button(new Rect(panel.x + 20f + i * 140f, y, 132f, 32f), TierResources.KindName(TierResources.Kinds[i]), _button))
+                _refKind = i;
+            GUI.contentColor = Color.white;
+        }
+        y += 46f;
+        for (int t = 1; t <= TierResources.MaxTier; t++)
+        {
+            if (t == _refTier) GUI.contentColor = new Color(1f, 0.85f, 0.4f);
+            if (GUI.Button(new Rect(panel.x + 20f + (t - 1) * 100f, y, 90f, 32f), "T" + t, _button))
+                _refTier = t;
+            GUI.contentColor = Color.white;
+        }
+        y += 56f;
+        int haveRaw = Inventory.Get(raw);
+        int can = Refining.MaxRefinable(kind, _refTier);
+        GUI.Label(new Rect(panel.x + 20f, y, pw - 40f, 26f),
+            $"{raw}: {haveRaw} → {refined}: {Inventory.Get(refined)}   ·   доступно: {can}", _label);
+        y += 44f;
+        if (GUI.Button(new Rect(panel.x + 20f, y, 180f, 40f), "Переработать ×1", _button) && Refining.Refine(kind, _refTier, 1)) _refMsg = "Готово";
+        if (GUI.Button(new Rect(panel.x + 212f, y, 180f, 40f), "Переработать ×5", _button) && Refining.Refine(kind, _refTier, 5)) _refMsg = "Готово";
+        if (GUI.Button(new Rect(panel.x + 404f, y, 200f, 40f), "Переработать всё", _button) && can > 0 && Refining.Refine(kind, _refTier, can)) _refMsg = "Готово";
+        if (!string.IsNullOrEmpty(_refMsg))
+            GUI.Label(new Rect(panel.x + 20f, y + 52f, pw - 40f, 22f), _refMsg, _small);
+        GUI.Label(new Rect(panel.x + 16f, panel.yMax - 30f, pw - 32f, 20f),
+            "F7 — переключить Крафт / Переработка   |   K — закрыть", _hint);
+    }
+
+        private static string RecipeStationName(Crafting.Recipe r) =>
         r.Station == CraftingStationKind.Anvil ? "наковальня" : "верстак";
 
     private void EnsureStyles()

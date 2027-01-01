@@ -9,6 +9,7 @@ using UnityEngine;
 public static class Weight
 {
     private const float Capacity = 30f; // лимит веса 30 кг
+public static float ExtraCapacity { get; set; } // T-335: бонус грузоподъёмности маунта/повозки
 
     private static readonly Dictionary<string, float> _itemWeights = new Dictionary<string, float>
     {
@@ -42,10 +43,10 @@ public static class Weight
     }
 
     /// <summary>Лимит веса (кг).</summary>
-    public static float Limit => Capacity;
+    public static float Limit => Capacity + ExtraCapacity;
 
     /// <summary>Перегруз? (Вес > Лимита)</summary>
-    public static bool OverEncumbered => CurrentWeight > Capacity;
+    public static bool OverEncumbered => CurrentWeight > Limit;
 
     /// <summary>Множитель скорости от перегруза: 1.0 (нет перегруза) → 0.5 (двойной перегруз).</summary>
     public static float SpeedMultiplier
@@ -53,13 +54,14 @@ public static class Weight
         get
         {
             float w = CurrentWeight;
-            if (w <= Capacity) return 1f;
+            float cap = Mathf.Max(1f, Capacity + ExtraCapacity);
+            if (w <= cap) return 1f;
             // Перегруз: замедление 1 − (Вес/Лимит − 1) × 0.5, минимум 0.5
-            float overFactor = (w / Capacity) - 1f;
+            float overFactor = (w / cap) - 1f;
             return Mathf.Max(0.5f, 1f - overFactor * 0.5f);
         }
     }
 
     /// <summary>Сброс при новой игре (статических данных нет — заглушка).</summary>
-    public static void ResetForNewGame() { }
+    public static void ResetForNewGame() { ExtraCapacity = 0f; }
 }

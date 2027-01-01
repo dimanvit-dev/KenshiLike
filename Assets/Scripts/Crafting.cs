@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -39,7 +40,7 @@ public static class Crafting
     }
 
     /// <summary>Все рецепты. Порядок — от простого к сложному (так удобнее листать).</summary>
-    public static readonly Recipe[] All =
+    private static readonly Recipe[] BaseAll =
     {
         new Recipe
         {
@@ -169,6 +170,36 @@ public static class Crafting
             Ingredients = new[] { new Ingredient("ткань", 2) },
             Kind = ResultKind.Item, ResultId = "растопка", ResultCount = 1
         },
+    };
+
+    private static Recipe[] _allCache;
+    public static Recipe[] All => _allCache ?? (_allCache = BuildAll());
+    private static Recipe[] BuildAll()
+    {
+        var list = new List<Recipe>(BaseAll);
+        list.AddRange(TieredRecipes);
+        return list.ToArray();
+    }
+
+    /// <summary>T-327: рецепты T1–T4 из переработанных материалов (слитки/доски/кожа/ткань).</summary>
+    public static readonly Recipe[] TieredRecipes =
+    {
+        new Recipe { Id="t1_katana", Name="Катана (T1)", Description="Клинок из слитков T1 и доски.", MinLevel=1, Station=CraftingStationKind.Anvil,
+            Ingredients=new[]{ new Ingredient("слиток T1",2), new Ingredient("доска T1",1) }, Kind=ResultKind.Weapon, ResultId="katana" },
+        new Recipe { Id="t1_leather", Name="Кожаная броня (T1)", Description="Выделанные полосы кожи T1.", MinLevel=1, Station=CraftingStationKind.Workbench,
+            Ingredients=new[]{ new Ingredient("кожаная полоса T1",2), new Ingredient("ткань T1",1) }, Kind=ResultKind.Armor, ResultId="leather" },
+        new Recipe { Id="t2_spear", Name="Копьё (T2)", Description="Копьё из слитков T2.", MinLevel=2, Station=CraftingStationKind.Anvil,
+            Ingredients=new[]{ new Ingredient("слиток T2",3), new Ingredient("доска T2",1) }, Kind=ResultKind.Weapon, ResultId="spear" },
+        new Recipe { Id="t2_chain", Name="Кольчуга (T2)", Description="Кольчуга из слитков T2 и ткани.", MinLevel=2, Station=CraftingStationKind.Anvil,
+            Ingredients=new[]{ new Ingredient("слиток T2",3), new Ingredient("ткань T1",1) }, Kind=ResultKind.Armor, ResultId="chain" },
+        new Recipe { Id="t3_scale", Name="Чешуйчатая броня (T3)", Description="Чешуя из слитков T3 и кожи.", MinLevel=3, Station=CraftingStationKind.Anvil,
+            Ingredients=new[]{ new Ingredient("слиток T3",4), new Ingredient("кожаная полоса T2",2) }, Kind=ResultKind.Armor, ResultId="scale" },
+        new Recipe { Id="t3_naginata", Name="Нагината (T3)", Description="Нагината из слитков T3 и доски.", MinLevel=3, Station=CraftingStationKind.Anvil,
+            Ingredients=new[]{ new Ingredient("слиток T3",4), new Ingredient("доска T3",1) }, Kind=ResultKind.Weapon, ResultId="naginata" },
+        new Recipe { Id="t4_plate", Name="Самурайские латы (T4)", Description="Латы из слитков T4 и ткани.", MinLevel=4, Station=CraftingStationKind.Anvil,
+            Ingredients=new[]{ new Ingredient("слиток T4",5), new Ingredient("ткань T2",2) }, Kind=ResultKind.Armor, ResultId="plate" },
+        new Recipe { Id="t4_hammer", Name="Кувалда (T4)", Description="Кувалда из слитков T4 и доски.", MinLevel=4, Station=CraftingStationKind.Anvil,
+            Ingredients=new[]{ new Ingredient("слиток T4",4), new Ingredient("доска T2",2) }, Kind=ResultKind.Weapon, ResultId="hammer" },
     };
 
     /// <summary>Имя результата для интерфейса и уведомлений.</summary>

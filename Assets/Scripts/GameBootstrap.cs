@@ -106,6 +106,7 @@ public class GameBootstrap : MonoBehaviour
         // M40 (T-306): экран Destiny Board (F4) и отслеживание зоны героя
         gameObject.AddComponent<DestinyBoardUI>();
         gameObject.AddComponent<ZoneInfoDriver>();
+        gameObject.AddComponent<MountDriver>();
         if (HasArg("-destinytest")) gameObject.AddComponent<DestinySelfTest>();
 
         // M28: самопроверка Долины новичка, Школы новичка и обучения
@@ -374,6 +375,7 @@ public class GameBootstrap : MonoBehaviour
         ZoneInfo.Reset();
         Equipment.ResetQualityAndEnchant();
         AdventureStats.ResetZonesForNewGame();
+        MountCarry.ResetForNewGame();
         HeroMood.ResetForNewGame();
         Temperature.ResetForNewGame();
         CaravanVisitor.ResetForNewGame();

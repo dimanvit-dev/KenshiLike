@@ -328,7 +328,26 @@ public class ControlsHint : MonoBehaviour
                 GUI.Label(new Rect(0f, 100f, Screen.width, 32f), _notice, _noticeStyle);
 
 
-            if (Settings.ShowFps)
+            // T-335: вес/грузоподъёмность и маунт
+        {
+            var wtStyle = new GUIStyle(_labelStyle) { alignment = TextAnchor.MiddleRight, fontSize = 13 };
+            float cap = Weight.Limit;
+            float cw = Weight.CurrentWeight;
+            wtStyle.normal.textColor = Weight.OverEncumbered ? new Color(1f, 0.45f, 0.35f) : new Color(0.85f, 0.9f, 0.75f);
+            string mount = MountCarry.Mounted ? $"конь T{MountCarry.Tier} · выносливость {MountCarry.Stamina:0}" : "F8 — конь";
+            GUI.Label(new Rect(Screen.width - 390f, Screen.height - 82f, 374f, 22f),
+                $"Вес: {cw:0.0}/{cap:0} кг{(Weight.OverEncumbered ? " · ПЕРЕГРУЗ" : "")} · {mount}", wtStyle);
+            if (MountCarry.Mounted)
+            {
+                GUI.color = new Color(0.08f, 0.08f, 0.09f, 0.75f);
+                GUI.DrawTexture(new Rect(Screen.width - 430f, Screen.height - 54f, 180f, 10f), Texture2D.whiteTexture);
+                GUI.color = new Color(0.95f, 0.72f, 0.3f);
+                GUI.DrawTexture(new Rect(Screen.width - 428f, Screen.height - 52f, 176f * Mathf.Clamp01(MountCarry.Stamina / MountCarry.MaxStamina), 6f), Texture2D.whiteTexture);
+                GUI.color = Color.white;
+            }
+        }
+
+                if (Settings.ShowFps)
             {
                 var fpsStyle = new GUIStyle(_labelStyle) { alignment = TextAnchor.MiddleRight };
                 GUI.Label(new Rect(Screen.width - 230f, Screen.height - 56f, 214f, 22f), $"FPS: {_fps:0}", fpsStyle);

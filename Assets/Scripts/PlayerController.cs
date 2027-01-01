@@ -136,7 +136,7 @@ public class PlayerController : MonoBehaviour
     {
         var armor = Equipment.Armor;
         float armorMul = armor != null ? Mathf.Clamp(armor.MoveMul, 0.7f, 1.1f) : 1f;
-        return armorMul * Wounds.MoveMultiplier * Hunger.MoveMultiplier * HeroMood.MoveMultiplier * Temperature.MoveMultiplier * Artifacts.SpeedMultiplier * Weight.SpeedMultiplier * Dampness.MoveMultiplier; // T-020: отчаяние ×0.7; T-021: холод ×0.85/0.7; T-029: артефакты; T-049: перегруз; T-054: сырость
+        return armorMul * Wounds.MoveMultiplier * Hunger.MoveMultiplier * HeroMood.MoveMultiplier * Temperature.MoveMultiplier * Artifacts.SpeedMultiplier * Weight.SpeedMultiplier * MountCarry.SpeedMultiplier * Dampness.MoveMultiplier; // T-020: отчаяние ×0.7; T-021: холод ×0.85/0.7; T-029: артефакты; T-049: перегруз; T-054: сырость; T-336: маунт
     }
 
     /// <summary>Брод замедляет: по щиколотку почти нет, по пояс — вдвое (Kenshi без плавания).</summary>
@@ -252,7 +252,7 @@ public class PlayerController : MonoBehaviour
             if (_controller.isGrounded) _verticalVelocity = -2f;
             else _verticalVelocity += gravity * Time.deltaTime;
 
-            _controller.Move(_dodgeDir * dodgeSpeed * Time.deltaTime +
+            _controller.Move(_dodgeDir * dodgeSpeed * Weight.SpeedMultiplier * MountCarry.SpeedMultiplier * Time.deltaTime +
                              Vector3.up * _verticalVelocity * Time.deltaTime);
             LastMove = _dodgeDir * dodgeSpeed;
             return;

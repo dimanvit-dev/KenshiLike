@@ -59,12 +59,22 @@ public class DestinySelfTest : MonoBehaviour
                       Equipment.WeaponEnchantLevel == 1 && AdventureStats.MaxTier == 3;
         try { string p1 = SaveSystem.PathFor(1); if (File.Exists(p1)) File.Delete(p1); } catch { }
 
+        // T-321/T-322/T-327/T-328: переработка, тирные рецепты, маунт
+        Inventory.Add("руда T1", 4, false);
+        bool refined = Refining.Refine("ore", 1, 1) && Inventory.Get("слиток T1") >= 1 && Inventory.Get("руда T1") == 2;
+        bool recipesOk = Crafting.All.Length > 20;
+        float oldLimit = Weight.Limit;
+        MountCarry.ResetForNewGame();
+        MountCarry.ToggleMount();
+        bool mountOk = Weight.Limit > oldLimit + 5f && MountCarry.SpeedMultiplier > 1.1f;
+        MountCarry.ToggleMount();
+
         int t0 = ZoneDanger.TierAt(0f, 0f);
         int tFar = ZoneDanger.TierAt(1500f, 1500f);
         bool zoneOk = t0 == 1 && tFar > 1;
 
-        ok = lvOk && nodeOk && multOk && saveOk && zoneOk && qualOk;
-        info = $"оружие={wl} броня={al} кузнец={cl}, узлы={DestinyBoard.UnlockedCount("sword")}, dmg={dmgMul:0.00}, prot={protMul:0.00}, качество={qualOk}, save={saveOk}, зоны={t0}/{tFar}";
+        ok = lvOk && nodeOk && multOk && saveOk && zoneOk && qualOk && refined && recipesOk && mountOk;
+        info = $"оружие={wl} броня={al} кузнец={cl}, узлы={DestinyBoard.UnlockedCount("sword")}, dmg={dmgMul:0.00}, prot={protMul:0.00}, качество={qualOk}, save={saveOk}, зоны={t0}/{tFar}, переработка={refined}, рецепты={recipesOk}, маунт={mountOk}";
         Debug.Log($"[DestinyTest] {info}, ok={ok}");
         yield return new WaitForSeconds(0.3f);
         Application.Quit();
