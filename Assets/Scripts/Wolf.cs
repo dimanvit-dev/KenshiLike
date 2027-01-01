@@ -90,6 +90,11 @@ public class Wolf : MonoBehaviour
     public bool HeldByFire => _heldByFire;
 
     private readonly Transform[] _hipPivots = new Transform[4];   // FL, FR, RL, RR
+    // M42: шарнирный риг волка — колени, корпус, голова, челюсть, хвост
+    private readonly Transform[] _kneePivots = new Transform[4];
+    private Transform _bodyPivot, _headPivot, _jawPivot, _tailPivot;
+    private float _biteT = -1f;
+    private float _animTime, _idleSeed;
 
     public bool IsDead => _state == State.Dead;
     public float Health => _health;
@@ -157,7 +162,7 @@ public class Wolf : MonoBehaviour
         return m;
     }
 
-    private GameObject Part(string name, Vector3 pos, Vector3 scale, PrimitiveType type, Color color, Quaternion rot = default)
+    private GameObject Part(string name, Vector3 pos, Vector3 scale, PrimitiveType type, Color color, Quaternion rot = default, Transform parent = null)
     {
         var go = GameObject.CreatePrimitive(type);
         go.name = name;
@@ -165,17 +170,17 @@ public class Wolf : MonoBehaviour
         var mf = go.GetComponent<MeshFilter>();
         GameShaders.EnsureWhiteVertexColors(mf.sharedMesh);
         go.GetComponent<MeshRenderer>().sharedMaterial = Mat(color);
-        go.transform.SetParent(transform, false);
+        go.transform.SetParent(parent != null ? parent : transform, false);
         go.transform.localPosition = pos;
         go.transform.localScale = scale;
         go.transform.localRotation = rot;
         return go;
     }
 
-    private GameObject PartMesh(string name, Vector3 pos, Quaternion rot, Mesh mesh, Color color)
+    private GameObject PartMesh(string name, Vector3 pos, Quaternion rot, Mesh mesh, Color color, Transform parent = null)
     {
         var go = new GameObject(name);
-        go.transform.SetParent(transform, false);
+        go.transform.SetParent(parent != null ? parent : transform, false);
         go.transform.localPosition = pos;
         go.transform.localRotation = rot;
         go.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -183,10 +188,10 @@ public class Wolf : MonoBehaviour
         return go;
     }
 
-    private GameObject Empty(string name, Vector3 pos)
+    private GameObject Empty(string name, Vector3 pos, Transform parent = null)
     {
         var go = new GameObject(name);
-        go.transform.SetParent(transform, false);
+        go.transform.SetParent(parent != null ? parent : transform, false);
         go.transform.localPosition = pos;
         return go;
     }
@@ -195,45 +200,67 @@ public class Wolf : MonoBehaviour
     private void Build()
     {
         Color fur = Random.value < 0.08f ? Furs[3] : Furs[Random.Range(0, 3)];
+        Color belly = Color.Lerp(fur, new Color(0.80f, 0.76f, 0.68f), 0.4f);
+        _idleSeed = SpawnIndex * 1.61f;
 
-        // Туловище: капсула, лёжа вдоль Z
-        Part("Body", new Vector3(0f, 0.52f, 0.02f), new Vector3(0.32f, 0.46f, 0.34f),
-             PrimitiveType.Capsule, fur, Quaternion.Euler(90f, 0f, 0f));
+        // M42: туловище на пивоте — покачивание при беге, наклон в погоне и укусе
+        _bodyPivot = Empty("BodyPivot", new Vector3(0f, 0.52f, 0.02f)).transform;
 
-        // Голова + морда + нос
-        Part("Head", new Vector3(0f, 0.68f, 0.50f), new Vector3(0.21f, 0.20f, 0.24f), PrimitiveType.Cube, fur);
-        Part("Snout", new Vector3(0f, 0.61f, 0.66f), new Vector3(0.12f, 0.11f, 0.20f), PrimitiveType.Cube, fur);
-        Part("Nose", new Vector3(0f, 0.61f, 0.77f), new Vector3(0.055f, 0.055f, 0.05f), PrimitiveType.Cube, NoseColor);
+        // Туловище: капсула вдоль Z, грудь, брюхо и круп — объёмный силуэт вместо одного цилиндра
+        Part("Body", Vector3.zero, new Vector3(0.32f, 0.46f, 0.34f),
+             PrimitiveType.Capsule, fur, Quaternion.Euler(90f, 0f, 0f), _bodyPivot);
+        Part("Chest", new Vector3(0f, 0.02f, 0.24f), new Vector3(0.34f, 0.40f, 0.28f),
+             PrimitiveType.Sphere, fur, Quaternion.identity, _bodyPivot);
+        Part("Belly", new Vector3(0f, -0.10f, 0.02f), new Vector3(0.26f, 0.20f, 0.62f),
+             PrimitiveType.Sphere, belly, Quaternion.identity, _bodyPivot);
+        Part("Rump", new Vector3(0f, 0.01f, -0.30f), new Vector3(0.31f, 0.34f, 0.26f),
+             PrimitiveType.Sphere, fur, Quaternion.identity, _bodyPivot);
 
-        // Уши
-        var earMesh = ProceduralMesh.TaperedCylinder(6, 0.05f, 0.008f, 0.12f, 1);
-        PartMesh("EarL", new Vector3(0.075f, 0.82f, 0.46f), Quaternion.identity, earMesh, fur);
-        PartMesh("EarR", new Vector3(-0.075f, 0.82f, 0.46f), Quaternion.identity, earMesh, fur);
+        // Голова на пивоте у шеи: кивок при беге, оглядывание, выпад при укусе
+        _headPivot = Empty("HeadPivot", new Vector3(0f, 0.15f, 0.40f), _bodyPivot).transform;
+        Part("Head", new Vector3(0f, 0f, 0.07f), new Vector3(0.22f, 0.20f, 0.24f), PrimitiveType.Cube, fur, Quaternion.identity, _headPivot);
+        Part("Brow", new Vector3(0f, 0.07f, 0.12f), new Vector3(0.23f, 0.05f, 0.14f), PrimitiveType.Cube,
+             Color.Lerp(fur, Color.black, 0.25f), Quaternion.identity, _headPivot);
+        Part("Snout", new Vector3(0f, -0.055f, 0.23f), new Vector3(0.12f, 0.10f, 0.20f), PrimitiveType.Cube, fur, Quaternion.identity, _headPivot);
+        Part("Nose", new Vector3(0f, -0.05f, 0.345f), new Vector3(0.06f, 0.055f, 0.05f), PrimitiveType.Cube, NoseColor, Quaternion.identity, _headPivot);
+        Part("EyeL", new Vector3(0.095f, 0.035f, 0.175f), new Vector3(0.025f, 0.03f, 0.035f), PrimitiveType.Cube, NoseColor, Quaternion.identity, _headPivot);
+        Part("EyeR", new Vector3(-0.095f, 0.035f, 0.175f), new Vector3(0.025f, 0.03f, 0.035f), PrimitiveType.Cube, NoseColor, Quaternion.identity, _headPivot);
 
-        // Хвост: сужающийся цилиндр, назад-вниз
-        var tailMesh = ProceduralMesh.TaperedCylinder(6, 0.06f, 0.02f, 0.40f, 1);
-        PartMesh("Tail", new Vector3(0f, 0.56f, -0.42f), Quaternion.Euler(-120f, 0f, 0f), tailMesh, fur);
+        // Нижняя челюсть на пивоте — раскрывается в рычании и укусе
+        _jawPivot = Empty("JawPivot", new Vector3(0f, -0.10f, 0.14f), _headPivot).transform;
+        Part("Jaw", new Vector3(0f, -0.02f, 0.10f), new Vector3(0.11f, 0.045f, 0.19f), PrimitiveType.Cube,
+             Color.Lerp(fur, belly, 0.5f), Quaternion.identity, _jawPivot);
+        Part("FangL", new Vector3(0.04f, 0.02f, 0.19f), new Vector3(0.018f, 0.05f, 0.018f), PrimitiveType.Cube, Color.white, Quaternion.identity, _jawPivot);
+        Part("FangR", new Vector3(-0.04f, 0.02f, 0.19f), new Vector3(0.018f, 0.05f, 0.018f), PrimitiveType.Cube, Color.white, Quaternion.identity, _jawPivot);
 
-        // Лапы: 4 пиота с капсульными сегментами и ступнями
+        // Уши — на голове, торчком
+        var earMesh = ProceduralMesh.TaperedCylinder(6, 0.05f, 0.008f, 0.14f, 1);
+        PartMesh("EarL", new Vector3(0.075f, 0.085f, -0.02f), Quaternion.Euler(0f, 0f, -8f), earMesh, fur, _headPivot);
+        PartMesh("EarR", new Vector3(-0.075f, 0.085f, -0.02f), Quaternion.Euler(0f, 0f, 8f), earMesh, fur, _headPivot);
+
+        // Хвост на пивоте у крупа: виляет в покое, вытягивается на бегу
+        _tailPivot = Empty("TailPivot", new Vector3(0f, 0.03f, -0.38f), _bodyPivot).transform;
+        var tailMesh = ProceduralMesh.TaperedCylinder(6, 0.065f, 0.02f, 0.42f, 1);
+        PartMesh("Tail", Vector3.zero, Quaternion.Euler(-128f, 0f, 0f), tailMesh, fur, _tailPivot);
+
+        // Лапы: 4 двухзвенные лапы (бедро → колено → ступня) — походка с подгибом колена
         var legPos = new Vector3[]
         {
-            new Vector3( 0.12f, 0.50f,  0.30f),   // передняя левая
-            new Vector3(-0.12f, 0.50f,  0.30f),   // передняя правая
-            new Vector3( 0.12f, 0.50f, -0.32f),   // задняя левая
-            new Vector3(-0.12f, 0.50f, -0.32f),   // задняя правая
+            new Vector3( 0.12f, 0f,  0.28f),   // передняя левая
+            new Vector3(-0.12f, 0f,  0.28f),   // передняя правая
+            new Vector3( 0.12f, 0f, -0.34f),   // задняя левая
+            new Vector3(-0.12f, 0f, -0.34f),   // задняя правая
         };
         for (int i = 0; i < 4; i++)
         {
-            var pivot = Empty("HipPivot" + i, legPos[i]).transform;
+            var pivot = Empty("HipPivot" + i, legPos[i], _bodyPivot).transform;
             _hipPivots[i] = pivot;
 
-            var leg = Part("Leg" + i, Vector3.zero, new Vector3(0.11f, 0.26f, 0.11f), PrimitiveType.Capsule, fur);
-            leg.transform.SetParent(pivot, false);
-            leg.transform.localPosition = new Vector3(0f, -0.26f, 0f);
-
-            var paw = Part("Paw" + i, Vector3.zero, new Vector3(0.09f, 0.05f, 0.13f), PrimitiveType.Cube, NoseColor);
-            paw.transform.SetParent(pivot, false);
-            paw.transform.localPosition = new Vector3(0f, -0.50f, 0.03f);
+            Part("Leg" + i, new Vector3(0f, -0.12f, 0f), new Vector3(0.12f, 0.12f, 0.12f), PrimitiveType.Capsule, fur, Quaternion.identity, pivot);
+            var knee = Empty("KneePivot" + i, new Vector3(0f, -0.24f, 0f), pivot).transform;
+            _kneePivots[i] = knee;
+            Part("Shin" + i, new Vector3(0f, -0.11f, 0f), new Vector3(0.10f, 0.11f, 0.10f), PrimitiveType.Capsule, fur, Quaternion.identity, knee);
+            Part("Paw" + i, new Vector3(0f, -0.245f, 0.04f), new Vector3(0.10f, 0.05f, 0.15f), PrimitiveType.Cube, NoseColor, Quaternion.identity, knee);
         }
     }
 
@@ -562,21 +589,81 @@ public class Wolf : MonoBehaviour
         AnimateLegs(speed);
     }
 
-    /// <summary>Цепная походка: диагональные пары лап в противофазе.</summary>
+    /// <summary>M42: походка с коленями, покачиванием корпуса, вилянием хвоста, укусом и оглушением.</summary>
     private void AnimateLegs(float speed)
     {
-        _legPhase += speed * Time.deltaTime * 3.0f;
-        float amp = speed > 0.05f ? Mathf.Clamp(speed * 7f, 8f, 34f) : 0f;
+        float dt = Time.deltaTime;
+        _animTime += dt;
+        float gait = Mathf.Clamp01(speed / 4.2f);
+        _legPhase += speed * dt * (3.0f + 0.4f * gait);
+        float amp = gait > 0.01f ? Mathf.Lerp(10f, 42f, gait) : 0f;
         float s = Mathf.Sin(_legPhase);
+        float c = Mathf.Cos(_legPhase);
+        float idle = 1f - gait;
 
-        if (_hipPivots[0] != null) _hipPivots[0].localRotation = Quaternion.Euler(s * amp, 0f, 0f);
-        if (_hipPivots[1] != null) _hipPivots[1].localRotation = Quaternion.Euler(-s * amp, 0f, 0f);
-        if (_hipPivots[2] != null) _hipPivots[2].localRotation = Quaternion.Euler(-s * amp, 0f, 0f);
-        if (_hipPivots[3] != null) _hipPivots[3].localRotation = Quaternion.Euler(s * amp, 0f, 0f);
+        // M42: укус — голова и корпус бросаются вперёд, челюсть раскрывается и захлопывается
+        float biteOpen = 0f, biteLunge = 0f;
+        if (_biteT >= 0f)
+        {
+            _biteT += dt;
+            float dur = 0.42f;
+            float k = Mathf.Clamp01(_biteT / dur);
+            biteOpen = Mathf.Sin(Mathf.Clamp01(k / 0.55f) * Mathf.PI);
+            biteLunge = Mathf.Sin(k * Mathf.PI);
+            if (_biteT >= dur) _biteT = -1f;
+        }
+
+        // Диагональные пары: FL(0)+RR(3) в фазе, FR(1)+RL(2) в противофазе
+        float[] sign = { 1f, -1f, -1f, 1f };
+        for (int i = 0; i < 4; i++)
+        {
+            if (_hipPivots[i] != null)
+                _hipPivots[i].localRotation = Quaternion.Euler(sign[i] * s * amp, 0f, 0f);
+            if (_kneePivots[i] != null)
+            {
+                // Колено подгибается на маховой фазе (лапа идёт вперёд)
+                float swing = Mathf.Max(0f, -sign[i] * c);
+                float bend = swing * Mathf.Lerp(26f, 48f, gait) + 4f * gait;
+                _kneePivots[i].localRotation = Quaternion.Euler(bend, 0f, 0f);
+            }
+        }
+
+        // Корпус: покачивание в такт шагу, наклон вперёд на бегу, дыхание в покое, отдача от удара
+        float breath = Mathf.Sin(_animTime * 1.8f + _idleSeed) * idle;
+        float impact = Mathf.Clamp01(_stagger / 0.25f);
+        if (_bodyPivot != null)
+        {
+            Vector3 bp = _bodyPivot.localPosition;
+            bp.y = 0.52f + Mathf.Abs(s) * 0.022f * gait - 0.02f * biteLunge + breath * 0.006f;
+            bp.z = 0.02f + 0.05f * biteLunge - impact * 0.05f;
+            _bodyPivot.localPosition = bp;
+            _bodyPivot.localRotation = Quaternion.Euler(
+                4f * gait + Mathf.Abs(s) * 2.5f * gait + 10f * biteLunge - impact * 12f,
+                0f, s * 2.4f * gait + impact * 8f);
+        }
+
+        // Голова стабилизирует корпус, кивает на бегу, в покое оглядывается; укус — выпад вперёд
+        if (_headPivot != null)
+            _headPivot.localRotation = Quaternion.Euler(
+                -4f * gait - Mathf.Sin(_legPhase * 2f) * 2.5f * gait + 6f * biteLunge - 10f * biteOpen + breath * 1.5f,
+                Mathf.Sin(_animTime * 0.45f + _idleSeed) * 10f * idle - impact * 12f,
+                0f);
+
+        // Челюсть: приоткрыта в рычании/укусе, чуть приоткрыта в беге
+        if (_jawPivot != null)
+            _jawPivot.localRotation = Quaternion.Euler(6f * gait + 26f * biteOpen, 0f, 0f);
+
+        // Хвост: виляет в покое, вытягивается и покачивается на бегу
+        if (_tailPivot != null)
+        {
+            float wag = Mathf.Sin(_animTime * (3.2f + 4f * gait) + _idleSeed) * (14f + 10f * gait) * (1f - 0.4f * biteLunge);
+            _tailPivot.localRotation = Quaternion.Euler(-10f * gait + 8f * biteLunge + breath * 2f, wag, 0f);
+        }
     }
 
     private void Bite()
     {
+        _biteT = 0f;   // M42: анимация выпада и раскрытия челюсти
         // B-70: звук рычания при укусе, кулдаун 0.5 с
         if (Time.time - _lastGrowlSound >= 0.5f)
         {

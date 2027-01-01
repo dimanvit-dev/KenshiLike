@@ -29,6 +29,7 @@ public class Samurai : MonoBehaviour
     private Transform _hips, _torso, _head;
     private Transform _shoulderL, _shoulderR, _elbowL, _elbowR;
     private Transform _hipL, _hipR, _kneeL, _kneeR;
+    private Transform _footL, _footR;              // M42: голеностопы — перекат ступни при шаге
     private Transform _chestMesh;
 
     private const float HipY = -0.05f;      // высота бёдер относительно корня (корень ≈ 1 м над землёй)
@@ -57,6 +58,8 @@ public class Samurai : MonoBehaviour
     // Одежда и броня
     private Transform _chestPlate1, _chestPlate2, _sodeL, _sodeR, _shikoro, _hakama;
     private Transform _armorTrim, _armorSkirt, _armorShoulderL, _armorShoulderR, _armorKneeL, _armorKneeR;
+    private Transform _koteL, _koteR, _shinGuardL, _shinGuardR; // M42: наручи и щитки голени (по броне)
+    private Transform _saya;                       // M42: ножны на левом бедре
     private string _armorVisualId;
     private readonly List<Transform> _capeStrips = new List<Transform>();
     private Transform _capePivot;
@@ -251,6 +254,28 @@ public class Samurai : MonoBehaviour
         shikoro.AddComponent<MeshRenderer>().sharedMaterial = MetalMat(IronDark);
         _shikoro = shikoro.transform;
 
+        // M42: отвороты кабуто (фукигаэси) и лицевая маска (мэнпо) — узнаваемый самурайский силуэт
+        Part("FukigaeshiL", _head, new Vector3(0.15f, 0.095f, 0.03f), new Vector3(0.035f, 0.09f, 0.12f),
+             PrimitiveType.Cube, IronDark, Quaternion.Euler(0f, 0f, -16f))
+            .GetComponent<MeshRenderer>().sharedMaterial = MetalMat(IronDark);
+        Part("FukigaeshiR", _head, new Vector3(-0.15f, 0.095f, 0.03f), new Vector3(0.035f, 0.09f, 0.12f),
+             PrimitiveType.Cube, IronDark, Quaternion.Euler(0f, 0f, 16f))
+            .GetComponent<MeshRenderer>().sharedMaterial = MetalMat(IronDark);
+        Part("Menpo", _head, new Vector3(0f, 0.05f, 0.092f), new Vector3(0.15f, 0.085f, 0.055f),
+             PrimitiveType.Cube, ArmorDark, Quaternion.Euler(-6f, 0f, 0f))
+            .GetComponent<MeshRenderer>().sharedMaterial = MetalMat(IronDark);
+
+        // M42: ножны (сая) на левом бедре — силуэт перестаёт быть симметричным
+        var saya = new GameObject("Saya");
+        saya.transform.SetParent(_hips, false);
+        saya.transform.localPosition = new Vector3(0.185f, -0.02f, -0.03f);
+        saya.transform.localRotation = Quaternion.Euler(-118f, 0f, -6f);
+        saya.AddComponent<MeshFilter>().sharedMesh = ProceduralMesh.TaperedCylinder(8, 0.032f, 0.022f, 0.70f, 1);
+        saya.AddComponent<MeshRenderer>().sharedMaterial = BodyMat(SayaBlack, 0.75f);
+        _saya = saya.transform;
+        Part("SayaKurigata", _hips, new Vector3(0.215f, -0.015f, -0.03f), new Vector3(0.03f, 0.05f, 0.05f),
+             PrimitiveType.Cube, Gold).GetComponent<MeshRenderer>().sharedMaterial = MetalMat(Gold);
+
         // Руки: плечо → локоть → кисть
         _shoulderL = Empty("ShoulderL", _torso, new Vector3(0.26f, 0.42f, 0f)).transform;
         _shoulderR = Empty("ShoulderR", _torso, new Vector3(-0.26f, 0.42f, 0f)).transform;
@@ -320,6 +345,11 @@ public class Samurai : MonoBehaviour
         Limb("UpperArm" + side, shoulder, 0.28f, 0.055f, ArmorDark);
         var elbow = Empty("Elbow" + side, shoulder, new Vector3(0f, -0.28f, 0f)).transform;
         Limb("Forearm" + side, elbow, 0.26f, 0.048f, ArmorDark);
+        // M42: наруч (котэ) — пластина на предплечье, видимость по броне
+        var kote = Part("Kote" + side, elbow, new Vector3(0f, -0.12f, 0.048f),
+                        new Vector3(0.10f, 0.18f, 0.032f), PrimitiveType.Cube, ArmorDark);
+        kote.GetComponent<MeshRenderer>().sharedMaterial = MetalMat(ArmorDark);
+        if (side == "L") _koteL = kote.transform; else _koteR = kote.transform;
         Part("Hand" + side, elbow, new Vector3(0f, -0.29f, 0f), new Vector3(0.07f, 0.09f, 0.06f), PrimitiveType.Cube, Skin)
             .GetComponent<MeshRenderer>().sharedMaterial = BodyMat(Skin, 0.5f);
         if (side == "L") _elbowL = elbow; else _elbowR = elbow;
@@ -516,6 +546,26 @@ public class Samurai : MonoBehaviour
             _armorKneeR.GetComponent<MeshRenderer>().sharedMaterial = BodyMat(plate, 1f);
         }
 
+        // M42: наручи и щитки голени — только в броне (в лохмотьях их нет), цвет от тира брони
+        if (_koteL != null)
+        {
+            _koteL.gameObject.SetActive(!rags);
+            _koteR.gameObject.SetActive(!rags);
+            Material guardMat = BodyMat(plate, heavy ? 1f : 0.25f);
+            _koteL.GetComponent<MeshRenderer>().sharedMaterial = guardMat;
+            _koteR.GetComponent<MeshRenderer>().sharedMaterial = guardMat;
+        }
+        if (_shinGuardL != null)
+        {
+            _shinGuardL.gameObject.SetActive(!rags);
+            _shinGuardR.gameObject.SetActive(!rags);
+            Material shinMat = BodyMat(heavy ? plate : chest, heavy ? 1f : 0.25f);
+            _shinGuardL.GetComponent<MeshRenderer>().sharedMaterial = shinMat;
+            _shinGuardR.GetComponent<MeshRenderer>().sharedMaterial = shinMat;
+        }
+        if (_saya != null)
+            _saya.GetComponent<MeshRenderer>().sharedMaterial = BodyMat(SayaBlack, 0.75f);
+
         for (int i = 0; i < _capeStrips.Count; i++)
         {
             var renderer = _capeStrips[i].GetComponent<MeshRenderer>();
@@ -528,8 +578,18 @@ public class Samurai : MonoBehaviour
         Limb("Thigh" + side, hip, ThighLen, 0.075f, Hakama);
         var knee = Empty("Knee" + side, hip, new Vector3(0f, -ThighLen, 0f)).transform;
         Limb("Shin" + side, knee, ShinLen, 0.062f, ArmorDark);
-        Part("Foot" + side, knee, new Vector3(0f, -ShinLen - 0.04f, 0.05f), new Vector3(0.11f, 0.08f, 0.24f), PrimitiveType.Cube, SayaBlack);
-        if (side == "L") _kneeL = knee; else _kneeR = knee;
+        // M42: голеностоп на отдельном пивоте — ступня перекатывается с пятки на носок
+        var ankle = Empty("Ankle" + side, knee, new Vector3(0f, -ShinLen, 0f)).transform;
+        Part("Foot" + side, ankle, new Vector3(0f, -0.035f, 0.055f), new Vector3(0.105f, 0.07f, 0.23f), PrimitiveType.Cube, SayaBlack);
+        Part("Sandal" + side, ankle, new Vector3(0f, -0.072f, 0.055f), new Vector3(0.115f, 0.022f, 0.245f),
+             PrimitiveType.Cube, new Color(0.62f, 0.54f, 0.38f))
+            .GetComponent<MeshRenderer>().sharedMaterial = ClothMat(new Color(0.62f, 0.54f, 0.38f));
+        // M42: щиток голени (сунэатэ) — металлическая пластина спереди
+        var shinGuard = Part("ShinGuard" + side, knee, new Vector3(0f, -ShinLen * 0.5f, 0.06f),
+                             new Vector3(0.11f, ShinLen * 0.72f, 0.035f), PrimitiveType.Cube, ArmorDark);
+        shinGuard.GetComponent<MeshRenderer>().sharedMaterial = MetalMat(ArmorDark);
+        if (side == "L") { _kneeL = knee; _footL = ankle; _shinGuardL = shinGuard.transform; }
+        else { _kneeR = knee; _footR = ankle; _shinGuardR = shinGuard.transform; }
     }
 
     private void Update()    {
@@ -628,40 +688,58 @@ public class Samurai : MonoBehaviour
     private void Animate(float gait)
     {
         float s = Mathf.Sin(_phase);
+        float c = Mathf.Cos(_phase);
         float air = _air;
+        float idle = 1f - gait;
 
         // ---- Ноги: качание в противофазе, колено сгибается на маховой фазе ----
         float kneeAmp = Mathf.Lerp(28f, 65f, gait);
-        float bendL = Mathf.Max(0f, -Mathf.Cos(_phase)) * kneeAmp + 4f;
-        float bendR = Mathf.Max(0f, Mathf.Cos(_phase)) * kneeAmp + 4f;
+        float bendL = Mathf.Max(0f, -c) * kneeAmp + 4f;
+        float bendR = Mathf.Max(0f, c) * kneeAmp + 4f;
         _hipL.localRotation = Quaternion.Euler(s * _legAmp + air * 22f, 0f, 0f);
         _hipR.localRotation = Quaternion.Euler(-s * _legAmp + air * 22f, 0f, 0f);
         _kneeL.localRotation = Quaternion.Euler(bendL + air * 34f + _landDip * 22f, 0f, 0f);
         _kneeR.localRotation = Quaternion.Euler(bendR + air * 34f + _landDip * 22f, 0f, 0f);
 
+        // M42: перекат ступни — на замахе носок вверх, на толчке вниз, в воздухе носки тянутся
+        if (_footL != null)
+        {
+            _footL.localRotation = Quaternion.Euler(Mathf.Clamp(c * 16f * gait, -15f, 12f) + air * 26f - _landDip * 6f, 0f, 0f);
+            _footR.localRotation = Quaternion.Euler(Mathf.Clamp(-c * 16f * gait, -15f, 12f) + air * 26f - _landDip * 6f, 0f, 0f);
+        }
+
         // ---- Руки: противофазно одноимённой ноге, локоть чуть подогнут ----
         float elbowBend = Mathf.Lerp(16f, 38f, gait);
-        _shoulderL.localRotation = Quaternion.Euler(-s * _armAmp - air * 26f, 0f, Mathf.Lerp(3f, 8f, gait));
-        _shoulderR.localRotation = Quaternion.Euler(s * _armAmp - air * 26f, 0f, -Mathf.Lerp(3f, 8f, gait));
-        _elbowL.localRotation = Quaternion.Euler(-elbowBend - Mathf.Max(0f, s) * 10f - air * 18f, 0f, 0f);
-        _elbowR.localRotation = Quaternion.Euler(-elbowBend - Mathf.Max(0f, -s) * 10f - air * 18f, 0f, 0f);
+        float armOut = Mathf.Lerp(3f, 8f, gait) + _landDip * 14f;   // M42: на приземлении руки чуть в стороны
+        float idleSway = Mathf.Sin(_time * 1.25f) * 1.4f * idle;
+        _shoulderL.localRotation = Quaternion.Euler(-s * _armAmp - air * 26f + idleSway, 0f, armOut);
+        _shoulderR.localRotation = Quaternion.Euler(s * _armAmp - air * 26f - idleSway, 0f, -armOut);
+        _elbowL.localRotation = Quaternion.Euler(-elbowBend - Mathf.Max(0f, s) * 10f - air * 18f - _landDip * 10f, 0f, 0f);
+        _elbowR.localRotation = Quaternion.Euler(-elbowBend - Mathf.Max(0f, -s) * 10f - air * 18f - _landDip * 10f, 0f, 0f);
 
-        // ---- Корпус: наклон вперёд при беге, покачивание бёдер, крен в повороте ----
-        _torso.localRotation = Quaternion.Euler(_lean + air * 6f + _landDip * 4f, 0f, 0f);
-        _hips.localRotation = Quaternion.Euler(0f, 0f, s * 2.2f * gait + _turnLean);
+        // ---- Корпус: наклон вперёд при беге, скрутка бёдер и плеч в противофазе, крен в повороте ----
+        float hipTwist = s * 5.5f * gait;
+        float torsoTwist = -s * 6.5f * gait;
+        float idleWeight = Mathf.Sin(_time * 0.8f) * idle;
+        _torso.localRotation = Quaternion.Euler(_lean + air * 6f + _landDip * 4f, torsoTwist,
+                                                s * 1.6f * gait + idleWeight * 1.3f + _turnLean * 0.35f);
+        _hips.localRotation = Quaternion.Euler(0f, hipTwist, s * 2.2f * gait + _turnLean);
 
         Vector3 hp = _hips.localPosition;
-        hp.y = HipY + Mathf.Abs(s) * Mathf.Lerp(0.015f, 0.05f, gait) - _landDip * 0.10f;
+        hp.x = s * 0.024f * gait + idleWeight * 0.012f;  // M42: перенос веса на опорную ногу
+        hp.y = HipY + Mathf.Abs(s) * Mathf.Lerp(0.015f, 0.055f, gait) - 0.02f * gait
+               - _landDip * 0.10f + idleWeight * 0.004f;
         hp.z = 0f; // подшаг задаёт только удар
         _hips.localPosition = hp;
 
         // Дыхание в покое: грудная клетка медленно пульсирует
-        float breath = 1f + 0.018f * Mathf.Sin(_time * 1.7f) * (1f - gait);
+        float breath = 1f + 0.018f * Mathf.Sin(_time * 1.7f) * idle;
         _chestMesh.localScale = new Vector3(0.38f * breath, 0.42f, 0.24f * breath);
 
-        // Голова смотрит вперёд, слегка поворачивается в покое
+        // Голова смотрит вперёд (компенсирует скрутку корпуса), в покое медленно оглядывается
         _head.localRotation = Quaternion.Euler(-_lean * 0.6f + Mathf.Sin(_phase * 2f) * 1.2f * gait,
-                                                Mathf.Sin(_time * 0.35f) * 5f * (1f - gait), 0f);
+                                                -torsoTwist * 0.75f + Mathf.Sin(_time * 0.35f) * 5f * idle,
+                                                -s * 1.4f * gait - _turnLean * 0.45f);
 
         // ---- Удар мечом: замах → рубящий проход → проводка → возврат в стойку ----
         // Рука ведётся не «углами», а направлениями плеча и предплечья (мини-2-bone IK):
@@ -883,15 +961,17 @@ public class Samurai : MonoBehaviour
             return;
         }
 
-        // ---- Плащ: колышется от скорости, полосы идут волной ----
+        // ---- Плащ: колышется от скорости, полосы идут волной, на прыжке взлетает ----
         if (_capePivot != null)
         {
             float wind = Mathf.Clamp01(_speed / 6.5f);
-            float sway = Mathf.Sin(_time * (3.5f + wind * 4.5f)) * (2f + 4f * wind);
-            _capePivot.localRotation = Quaternion.Euler(8f + 30f * wind + sway, 0f, 0f);
+            float sway = Mathf.Sin(_time * (3.2f + wind * 5f)) * (2f + 5f * wind);
+            _capePivot.localRotation = Quaternion.Euler(
+                8f + 34f * wind + 20f * _air + _landDip * 10f + sway,
+                Mathf.Sin(_time * 1.3f) * 3f * wind - _turnLean * 0.5f, 0f);
             for (int i = 0; i < _capeStrips.Count; i++)
                 _capeStrips[i].localRotation = Quaternion.Euler(
-                    sway * 0.35f + i * 2f, 0f, Mathf.Sin(_time * 2.1f + i * 1.7f) * 2.5f);
+                    sway * 0.35f + i * 2f, 0f, Mathf.Sin(_time * 2.1f + i * 1.7f) * 2.5f - s * 2.4f * gait);
         }
 
         // ---- Рана ноги: хромота — левая нога волочится, корпус валится набок ----

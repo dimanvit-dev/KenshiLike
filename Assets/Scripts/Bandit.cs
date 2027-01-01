@@ -324,6 +324,12 @@ public class Bandit : MonoBehaviour
 
     private readonly Transform[] _hipPivots = new Transform[2];
     private readonly Transform[] _armPivots = new Transform[2];
+    // M42: полноценный шарнирный риг — колени, стопы, локти, торс, голова
+    private readonly Transform[] _kneePivots = new Transform[2];
+    private readonly Transform[] _footPivots = new Transform[2];
+    private readonly Transform[] _elbowPivots = new Transform[2];
+    private Transform _torsoPivot, _headPivot;
+    private float _animTime, _idleSeed;
 
     private void Awake()
     {
@@ -670,6 +676,8 @@ public class Bandit : MonoBehaviour
         bodyGo.transform.SetParent(transform, false);
         bodyGo.transform.localScale = new Vector3(bm, hm, bm);
         var root = bodyGo.transform;
+        _idleSeed = SpawnIndex * 1.37f;   // детерминированная фаза дыхания/покачивания без UnityEngine.Random
+        _torsoPivot = Empty("TorsoPivot", root, new Vector3(0f, 0.90f, 0f)).transform;
 
         // Корпус: нагрудник + obi + ремень + шарф
         Part("Chest", root, new Vector3(0f, 1.15f, 0f), new Vector3(0.36f, 0.46f, 0.22f), PrimitiveType.Cube, rag);
@@ -678,6 +686,7 @@ public class Bandit : MonoBehaviour
         Part("Scarf", root, new Vector3(0f, 1.44f, 0f), new Vector3(0.26f, 0.09f, 0.26f), PrimitiveType.Cube, new Color(rag.r * 0.7f, rag.g * 0.7f, rag.b * 0.7f));
 
         // Голова + волосы; головной убор разнообразен: каса-шляпа / капюшон / лысый
+        int headStart = root.childCount;   // M42: с этого места — всё, что относится к голове
         Part("Head", root, new Vector3(0f, 1.62f, 0f), new Vector3(0.20f, 0.22f, 0.20f), PrimitiveType.Sphere, skin)
             .GetComponent<MeshRenderer>().sharedMaterial = SkinMat(skin);
         if (Random.value < 0.4f)
@@ -728,6 +737,15 @@ public class Bandit : MonoBehaviour
             }
         }
 
+        // M42: голова на отдельном пивоте в шее — кивок, стабилизация при беге, оглядывание в покое
+        {
+            int headCount = root.childCount - headStart;
+            var headKids = new List<Transform>(headCount);
+            for (int c = 0; c < headCount; c++) headKids.Add(root.GetChild(headStart + c));
+            _headPivot = Empty("HeadPivot", root, new Vector3(0f, 1.50f, 0f)).transform;
+            foreach (var hk in headKids) hk.SetParent(_headPivot, true);
+        }
+
         // Броня зависит от уровня: сильные бандиты бронированнее (разнообразие толпы)
         if (Level >= 5)
         {
@@ -766,7 +784,11 @@ public class Bandit : MonoBehaviour
 
             Limb("UpperArm" + i, shoulder, 0.28f, 0.05f, rag);
             var elbow = Empty("Elbow" + i, shoulder, new Vector3(0f, -0.28f, 0f)).transform;
+            _elbowPivots[i] = elbow;
             Limb("Forearm" + i, elbow, 0.26f, 0.045f, rag);
+            // M42: обмотка предплечья — плотнее силуэт руки
+            Part("Bracer" + i, elbow, new Vector3(0f, -0.14f, 0f), new Vector3(0.105f, 0.16f, 0.105f), PrimitiveType.Capsule,
+                 new Color(rag.r * 0.7f, rag.g * 0.7f, rag.b * 0.7f));
             Part("Hand" + i, elbow, new Vector3(0f, -0.27f, 0f), new Vector3(0.07f, 0.08f, 0.06f), PrimitiveType.Cube, skin)
                 .GetComponent<MeshRenderer>().sharedMaterial = SkinMat(skin);
 
@@ -882,7 +904,7 @@ public class Bandit : MonoBehaviour
             }
         }
 
-        // Ноги: бедро -> колено -> голень -> ступня
+        // Ноги: бедро -> колено -> голень -> голеностоп -> ступня (M42: колени и стопы на пивотах)
         for (int i = 0; i < 2; i++)
         {
             float x = i == 0 ? 0.11f : -0.11f;
@@ -891,9 +913,24 @@ public class Bandit : MonoBehaviour
 
             Limb("Thigh" + i, hip, 0.42f, 0.07f, Pants);
             var knee = Empty("Knee" + i, hip, new Vector3(0f, -0.42f, 0f)).transform;
+            _kneePivots[i] = knee;
             Limb("Shin" + i, knee, 0.42f, 0.06f, Pants);
-            Part("Foot" + i, knee, new Vector3(0f, -0.46f, 0.05f), new Vector3(0.10f, 0.07f, 0.22f), PrimitiveType.Cube, Wood);
+            var ankle = Empty("Ankle" + i, knee, new Vector3(0f, -0.42f, 0f)).transform;
+            _footPivots[i] = ankle;
+            Part("Foot" + i, ankle, new Vector3(0f, -0.04f, 0.05f), new Vector3(0.10f, 0.07f, 0.22f), PrimitiveType.Cube, Wood);
+            Part("Sandal" + i, ankle, new Vector3(0f, -0.078f, 0.05f), new Vector3(0.11f, 0.022f, 0.235f), PrimitiveType.Cube,
+                 new Color(0.36f, 0.28f, 0.18f));
         }
+
+        // M42: всё, кроме ног, переезжает под торс — корпус наклоняется, покачивается и скручивается
+        var torsoKids = new List<Transform>();
+        for (int c = 0; c < root.childCount; c++)
+        {
+            Transform ch = root.GetChild(c);
+            if (ch == _torsoPivot || ch == _hipPivots[0] || ch == _hipPivots[1]) continue;
+            torsoKids.Add(ch);
+        }
+        foreach (var ch in torsoKids) ch.SetParent(_torsoPivot, true);
     }
 
     /// <summary>B-20: знамя за спиной главаря — древко за левым плечом и полотнище в цветах фракции.</summary>
@@ -1730,43 +1767,106 @@ public class Bandit : MonoBehaviour
 
     private void Animate(float speed, float dt)
     {
-        _legPhase += speed * dt * 3.0f;
-        float amp = speed > 0.05f ? Mathf.Clamp(speed * 7f, 8f, 34f) : 0f;
+        _animTime += dt;
+        float gait = Mathf.Clamp01(speed / 4.2f);
+        _legPhase += speed * dt * (2.6f + 0.5f * gait);
         float s = Mathf.Sin(_legPhase);
+        float c = Mathf.Cos(_legPhase);
+        float idle = 1f - gait;
 
-        if (_hipPivots[0] != null) _hipPivots[0].localRotation = Quaternion.Euler(s * amp, 0f, 0f);
-        if (_hipPivots[1] != null) _hipPivots[1].localRotation = Quaternion.Euler(-s * amp, 0f, 0f);
+        // M42: ноги — бедро, колено на маховой фазе, перекат стопы
+        float amp = gait > 0.01f ? Mathf.Lerp(10f, 34f, gait) : 0f;
+        float hipTwist = s * 4.5f * gait;
+        if (_hipPivots[0] != null) _hipPivots[0].localRotation = Quaternion.Euler(s * amp, hipTwist, 0f);
+        if (_hipPivots[1] != null) _hipPivots[1].localRotation = Quaternion.Euler(-s * amp, -hipTwist, 0f);
+        float kneeAmp = Mathf.Lerp(20f, 55f, gait);
+        float bendL = Mathf.Max(0f, -c) * kneeAmp + 5f * gait + 2f;
+        float bendR = Mathf.Max(0f, c) * kneeAmp + 5f * gait + 2f;
+        if (_kneePivots[0] != null) _kneePivots[0].localRotation = Quaternion.Euler(bendL, 0f, 0f);
+        if (_kneePivots[1] != null) _kneePivots[1].localRotation = Quaternion.Euler(bendR, 0f, 0f);
+        if (_footPivots[0] != null)
+        {
+            _footPivots[0].localRotation = Quaternion.Euler(Mathf.Clamp(c * 14f * gait, -13f, 11f), 0f, 0f);
+            _footPivots[1].localRotation = Quaternion.Euler(Mathf.Clamp(-c * 14f * gait, -13f, 11f), 0f, 0f);
+        }
 
-        // Руки качаются в противофазе ног; при ударе — замах правой
-        float armAmp = amp * 0.8f;
-        if (_armPivots[0] != null) _armPivots[0].localRotation = Quaternion.Euler(-s * armAmp, 0f, 0f);
-        if (_armPivots[1] != null) _armPivots[1].localRotation = Quaternion.Euler(s * armAmp, 0f, 0f);
+        // M42: руки — мах в противофазе ног, локти сгибаются; в покое — дыхание
+        float armAmp = amp * 0.85f;
+        float idleBreath = Mathf.Sin(_animTime * 1.5f + _idleSeed) * idle;
+        if (_armPivots[0] != null) _armPivots[0].localRotation = Quaternion.Euler(-s * armAmp + idleBreath * 1.5f, 0f, -4f);
+        if (_armPivots[1] != null) _armPivots[1].localRotation = Quaternion.Euler(s * armAmp - idleBreath * 1.5f, 0f, 4f);
+        float elbowAmp = Mathf.Lerp(10f, 34f, gait);
+        if (_elbowPivots[0] != null) _elbowPivots[0].localRotation = Quaternion.Euler(-elbowAmp - Mathf.Max(0f, -s) * 8f * gait, 0f, 0f);
+        if (_elbowPivots[1] != null) _elbowPivots[1].localRotation = Quaternion.Euler(-elbowAmp - Mathf.Max(0f, s) * 8f * gait, 0f, 0f);
+
+        // M42: корпус — наклон вперёд на бегу, покачивание, скрутка; голова стабилизируется
+        float torsoTwist = -s * 5.5f * gait;
+        float stagger = Mathf.Clamp01(_stagger / 0.25f);
+        if (_torsoPivot != null)
+        {
+            _torsoPivot.localRotation = Quaternion.Euler(
+                4f * gait + Mathf.Abs(s) * 1.5f * gait + idleBreath * 1.2f - stagger * 14f,
+                torsoTwist, s * 1.8f * gait - stagger * 10f);
+            Vector3 tp = _torsoPivot.localPosition;
+            tp.y = 0.90f + Mathf.Abs(s) * Mathf.Lerp(0.01f, 0.035f, gait) - 0.015f * gait - stagger * 0.03f;
+            tp.z = 0f;
+            _torsoPivot.localPosition = tp;
+        }
+        if (_headPivot != null)
+            _headPivot.localRotation = Quaternion.Euler(-3f * gait - idleBreath * 0.8f + stagger * 8f,
+                                                        -torsoTwist * 0.7f + Mathf.Sin(_animTime * 0.4f + _idleSeed) * 6f * idle, 0f);
+
+        // T-006: сдавшийся поднимает руки — видно без подсказки
+        if (_surrendered)
+        {
+            if (_armPivots[0] != null) _armPivots[0].localRotation = Quaternion.Euler(-150f, 0f, -12f);
+            if (_armPivots[1] != null) _armPivots[1].localRotation = Quaternion.Euler(-150f, 0f, 12f);
+            if (_elbowPivots[0] != null) _elbowPivots[0].localRotation = Quaternion.Euler(-20f, 0f, 0f);
+            if (_elbowPivots[1] != null) _elbowPivots[1].localRotation = Quaternion.Euler(-20f, 0f, 0f);
+        }
 
         if (_swingT >= 0f)
         {
             // B-72: фазы замаха — замах (назад-вверх) → проход (вперёд-вниз) → возврат.
             // _swingT инкрементируется в ProcessSwing (осн. путь) или в UpdateCompanion (спутник);
-            // здесь только анимация. Отдельного пивота корпуса нет — наклон прохода аппроксимируется
-            // через X-rotation правого плеча (сложение поворотов вокруг одной оси).
+            // здесь только анимация. M42: корпус и левая рука добавляют вес удару.
             float t = Mathf.Clamp01(_swingT / _swingDur);
             float hitT = _swingHitAt / _swingDur; // момент прохода в нормализованных долях
-            float armX, roll;
+            float armX, roll, torsoX, torsoY, lunge;
             if (t < hitT)
             {
-                // замах: рука отводится назад-вверх (+35°..+50°, крен -15°)
+                // замах: рука отводится назад-вверх (+35°..+50°, крен -15°), корпус назад и в замах
                 float w = t / hitT; // 0..1 внутри замаха
                 armX = Mathf.Lerp(35f, 50f, w);
                 roll = -15f;
+                torsoX = -6f * w;
+                torsoY = 12f * w;
+                lunge = 0f;
             }
             else
             {
-                // проход: резко вперёд-вниз (-120°..0°), затем возврат к стойке; наклон вперёд +10°..0°
+                // проход: резко вперёд-вниз (-120°..0°), затем возврат к стойке; корпус подаётся вперёд
                 float w = (t - hitT) / (1f - hitT); // 0..1 внутри прохода+возврата
                 armX = Mathf.Lerp(-120f, 0f, w) + Mathf.Lerp(10f, 0f, w);
                 roll = 0f;
+                torsoX = Mathf.Lerp(14f, 0f, w);
+                torsoY = Mathf.Lerp(-10f, 0f, w);
+                lunge = Mathf.Sin(Mathf.Clamp01(w) * Mathf.PI) * 0.06f;
             }
             if (_armPivots[0] != null)
                 _armPivots[0].localRotation = Quaternion.Euler(armX, 0f, roll);
+            if (_armPivots[1] != null)
+                _armPivots[1].localRotation = Quaternion.Euler(-torsoY * 0.8f, 0f, 10f + torsoX * 0.4f);
+            if (_elbowPivots[0] != null && t >= hitT)
+                _elbowPivots[0].localRotation = Quaternion.Euler(-12f, 0f, 0f);
+            if (_torsoPivot != null)
+            {
+                Vector3 tp = _torsoPivot.localPosition;
+                tp.z = lunge;
+                _torsoPivot.localPosition = tp;
+                _torsoPivot.localRotation = Quaternion.Euler(torsoX, torsoY, 0f);
+            }
+            if (_headPivot != null) _headPivot.localRotation = Quaternion.Euler(-torsoX * 0.4f, -torsoY * 0.5f, 0f);
         }
     }
 

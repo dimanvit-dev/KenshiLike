@@ -110,6 +110,11 @@ public class Robot : MonoBehaviour
 
     private readonly Transform[] _hipPivots = new Transform[2];
     private readonly Transform[] _armPivots = new Transform[2];
+    // M42: шарнирный риг — колени, локти, торс, голова
+    private readonly Transform[] _kneePivots = new Transform[2];
+    private readonly Transform[] _elbowPivots = new Transform[2];
+    private Transform _torsoPivot, _headPivot;
+    private float _animTime, _idleSeed;
 
     private void Awake()
     {
@@ -288,6 +293,8 @@ public class Robot : MonoBehaviour
         bodyGo.transform.SetParent(transform, false);
         bodyGo.transform.localScale = new Vector3(_bodyScale * 1.03f, _bodyScale, _bodyScale * 1.03f);
         var root = bodyGo.transform;
+        _idleSeed = transform.position.x * 0.37f + transform.position.z * 0.73f;
+        _torsoPivot = Empty("TorsoPivot", root, new Vector3(0f, 0.86f, 0f)).transform;
 
         // Силуэт и цвет по типу: скаут светлый, титан тёмный и ржавый
         Color hull;
@@ -309,7 +316,13 @@ public class Robot : MonoBehaviour
         GlowPart("Core", root, new Vector3(0f, 1.14f, 0.16f), new Vector3(0.11f, 0.11f, 0.02f));
         Part("Waist", root, new Vector3(0f, 0.88f, 0f), new Vector3(0.30f, 0.16f, 0.24f), PrimitiveType.Cube, Piston);
 
-        // Голова: шлем-коробка, визор, антенна с огоньком
+        // Шея и вентиляционные трубы на спине — плотнее силуэт
+        Part("Neck", root, new Vector3(0f, 1.47f, 0f), new Vector3(0.16f, 0.10f, 0.16f), PrimitiveType.Cylinder, Piston);
+        Part("ExhaustL", root, new Vector3(0.13f, 1.52f, -0.23f), new Vector3(0.05f, 0.22f, 0.05f), PrimitiveType.Cylinder, Piston, Quaternion.Euler(-12f, 0f, 0f));
+        Part("ExhaustR", root, new Vector3(-0.13f, 1.52f, -0.23f), new Vector3(0.05f, 0.22f, 0.05f), PrimitiveType.Cylinder, Piston, Quaternion.Euler(-12f, 0f, 0f));
+
+        // Голова: шлем-коробка, визор, антенна с огоньком (M42: на отдельном пивоте у шеи)
+        int headStart = root.childCount;
         Part("Head", root, new Vector3(0f, 1.64f, 0f), new Vector3(0.27f, 0.25f, 0.25f), PrimitiveType.Cube, HullDark);
         Part("Jaw", root, new Vector3(0f, 1.52f, 0.02f), new Vector3(0.22f, 0.08f, 0.22f), PrimitiveType.Cube, Piston);
         GlowPart("Visor", root, new Vector3(0f, 1.68f, 0.135f), new Vector3(0.19f, 0.055f, 0.02f));
@@ -317,6 +330,15 @@ public class Robot : MonoBehaviour
         _telegraph.SetActive(false);   // вспыхивает перед ударом — видно замах
         Part("Antenna", root, new Vector3(0.09f, 1.86f, -0.04f), new Vector3(0.02f, 0.20f, 0.02f), PrimitiveType.Cylinder, Piston);
         GlowPart("AntennaTip", root, new Vector3(0.09f, 1.97f, -0.04f), Vector3.one * 0.05f);
+        Part("SensorL", root, new Vector3(0.155f, 1.66f, 0f), new Vector3(0.045f, 0.11f, 0.12f), PrimitiveType.Cube, Rust);
+        Part("SensorR", root, new Vector3(-0.155f, 1.66f, 0f), new Vector3(0.045f, 0.11f, 0.12f), PrimitiveType.Cube, Rust);
+        {
+            int headCount = root.childCount - headStart;
+            var headKids = new List<Transform>(headCount);
+            for (int c = 0; c < headCount; c++) headKids.Add(root.GetChild(headStart + c));
+            _headPivot = Empty("HeadPivot", root, new Vector3(0f, 1.48f, 0f)).transform;
+            foreach (var hk in headKids) hk.SetParent(_headPivot, true);
+        }
 
         // Плечи-наплечники
         Part("PauldronL", root, new Vector3(0.29f, 1.41f, 0f), new Vector3(0.18f, 0.12f, 0.24f), PrimitiveType.Cube, hull);
@@ -365,7 +387,9 @@ public class Robot : MonoBehaviour
 
             Limb("UpperArm" + i, shoulder, 0.30f, 0.055f, Piston);
             var elbow = Empty("Elbow" + i, shoulder, new Vector3(0f, -0.30f, 0f)).transform;
+            _elbowPivots[i] = elbow;
             Limb("Forearm" + i, elbow, 0.28f, 0.05f, hull);
+            Part("ElbowJoint" + i, elbow, Vector3.zero, new Vector3(0.13f, 0.12f, 0.13f), PrimitiveType.Cube, Rust);
             Part("Hand" + i, elbow, new Vector3(0f, -0.29f, 0f), new Vector3(0.08f, 0.09f, 0.07f), PrimitiveType.Cube, Piston);
 
             if (i == 0) // клинок в правой руке
@@ -390,7 +414,7 @@ public class Robot : MonoBehaviour
             }
         }
 
-        // Ноги: поршни и ступни
+        // Ноги: поршни, колени на пивотах, голеностопы и ступни (M42)
         for (int i = 0; i < 2; i++)
         {
             float x = i == 0 ? 0.12f : -0.12f;
@@ -399,9 +423,23 @@ public class Robot : MonoBehaviour
 
             Limb("Thigh" + i, hip, 0.42f, 0.075f, Piston);
             var knee = Empty("Knee" + i, hip, new Vector3(0f, -0.42f, 0f)).transform;
+            _kneePivots[i] = knee;
             Limb("Shin" + i, knee, 0.42f, 0.065f, hull);
-            Part("Foot" + i, knee, new Vector3(0f, -0.46f, 0.06f), new Vector3(0.13f, 0.09f, 0.26f), PrimitiveType.Cube, HullDark);
+            Part("KneeCap" + i, knee, new Vector3(0f, 0f, 0.045f), new Vector3(0.15f, 0.13f, 0.14f), PrimitiveType.Cube, Rust);
+            var ankle = Empty("Ankle" + i, knee, new Vector3(0f, -0.42f, 0f)).transform;
+            Part("Foot" + i, ankle, new Vector3(0f, -0.04f, 0.06f), new Vector3(0.13f, 0.09f, 0.26f), PrimitiveType.Cube, HullDark);
+            Part("Toe" + i, ankle, new Vector3(0f, -0.065f, 0.19f), new Vector3(0.14f, 0.05f, 0.07f), PrimitiveType.Cube, Steel);
         }
+
+        // M42: всё, кроме ног, переезжает под торс — наклон, покачивание, скрутка, отдача
+        var torsoKids = new List<Transform>();
+        for (int c = 0; c < root.childCount; c++)
+        {
+            Transform ch = root.GetChild(c);
+            if (ch == _torsoPivot || ch == _hipPivots[0] || ch == _hipPivots[1]) continue;
+            torsoKids.Add(ch);
+        }
+        foreach (var ch in torsoKids) ch.SetParent(_torsoPivot, true);
     }
 
     private void Update()
@@ -625,24 +663,66 @@ public class Robot : MonoBehaviour
 
     private void Animate(float speed, float dt)
     {
-        _legPhase += speed * dt * 2.6f;
-        float amp = speed > 0.05f ? Mathf.Clamp(speed * 6f, 8f, 30f) : 0f;
+        _animTime += dt;
+        float gait = Mathf.Clamp01(speed / (Kind == RobotKind.Titan ? 2.6f : 3.6f));
+        _legPhase += speed * dt * (2.2f + 0.5f * gait);
         float s = Mathf.Sin(_legPhase);
+        float c = Mathf.Cos(_legPhase);
+        float idle = 1f - gait;
+        float amp = gait > 0.01f ? Mathf.Lerp(9f, 30f, gait) : 0f;
 
+        // M42: тяжёлый шаг — бедро, колено на маховой фазе, лёгкий подгиб опорной ноги
         if (_hipPivots[0] != null) _hipPivots[0].localRotation = Quaternion.Euler(s * amp, 0f, 0f);
         if (_hipPivots[1] != null) _hipPivots[1].localRotation = Quaternion.Euler(-s * amp, 0f, 0f);
+        float kneeAmp = Mathf.Lerp(18f, 48f, gait);
+        if (_kneePivots[0] != null) _kneePivots[0].localRotation = Quaternion.Euler(Mathf.Max(0f, -c) * kneeAmp + 5f * gait + 2f, 0f, 0f);
+        if (_kneePivots[1] != null) _kneePivots[1].localRotation = Quaternion.Euler(Mathf.Max(0f, c) * kneeAmp + 5f * gait + 2f, 0f, 0f);
 
         float armAmp = amp * 0.7f;
-        if (_armPivots[0] != null) _armPivots[0].localRotation = Quaternion.Euler(-s * armAmp, 0f, 0f);
-        if (_armPivots[1] != null) _armPivots[1].localRotation = Quaternion.Euler(s * armAmp, 0f, 0f);
+        if (_armPivots[0] != null) _armPivots[0].localRotation = Quaternion.Euler(-s * armAmp, 0f, -5f);
+        if (_armPivots[1] != null) _armPivots[1].localRotation = Quaternion.Euler(s * armAmp, 0f, 5f);
+        float bend = Mathf.Lerp(8f, 24f, gait);
+        if (_elbowPivots[0] != null) _elbowPivots[0].localRotation = Quaternion.Euler(-bend, 0f, 0f);
+        if (_elbowPivots[1] != null) _elbowPivots[1].localRotation = Quaternion.Euler(-bend, 0f, 0f);
+
+        // M42: корпус — тяжёлое покачивание, скрутка, отдача от оглушения, заряд волны; голова сканирует
+        float stagger = Mathf.Clamp01(_stagger / 0.25f);
+        float charge = Mathf.Clamp01(_waveCharge / 0.8f);
+        float idleScan = Mathf.Sin(_animTime * 0.7f + _idleSeed) * idle;
+        if (_torsoPivot != null)
+        {
+            _torsoPivot.localRotation = Quaternion.Euler(
+                3f * gait + Mathf.Abs(s) * 1.8f * gait + charge * 8f - stagger * 12f,
+                -s * 4.5f * gait + idleScan * 5f,
+                s * 2.6f * gait - stagger * 9f);
+            Vector3 tp = _torsoPivot.localPosition;
+            tp.y = 0.86f + Mathf.Abs(s) * Mathf.Lerp(0.012f, 0.04f, gait) - 0.02f * gait - stagger * 0.02f - charge * 0.05f;
+            _torsoPivot.localPosition = tp;
+        }
+        if (_headPivot != null)
+            _headPivot.localRotation = Quaternion.Euler(
+                Mathf.Sin(_legPhase * 2f) * 1.5f * gait + charge * 6f + stagger * 10f,
+                Mathf.Sin(_animTime * 0.9f + _idleSeed) * 14f * idle + s * 3f * gait,
+                0f);
 
         if (_swingT >= 0f)
         {
             _swingT += dt;
             float t = _swingT / 0.45f;
             if (t >= 1f) _swingT = -1f;
-            else if (_armPivots[0] != null)
-                _armPivots[0].localRotation = Quaternion.Euler(-Mathf.Sin(t * Mathf.PI) * 120f, 0f, 0f);
+            else
+            {
+                // M42: замах корпусом и вторым плечом — удар клинком получает вес
+                float arc = Mathf.Sin(t * Mathf.PI);
+                if (_armPivots[0] != null)
+                    _armPivots[0].localRotation = Quaternion.Euler(-arc * 120f, 0f, -6f);
+                if (_elbowPivots[0] != null)
+                    _elbowPivots[0].localRotation = Quaternion.Euler(-Mathf.Lerp(10f, 30f, arc), 0f, 0f);
+                if (_torsoPivot != null)
+                    _torsoPivot.localRotation = Quaternion.Euler(arc * 14f, -arc * 12f, 0f);
+                if (_headPivot != null)
+                    _headPivot.localRotation = Quaternion.Euler(-arc * 6f, arc * 6f, 0f);
+            }
         }
     }
 
