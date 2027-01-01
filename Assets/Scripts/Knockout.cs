@@ -73,7 +73,10 @@ public class Knockout : MonoBehaviour
         Hunger.Restore(Hunger.Value - hungerLoss);
 
         int gold = Inventory.Get("золото");
-        int stolen = Mathf.FloorToInt(gold * goldLossPart);
+        // T-352 (HB16): расчёт потери лута по режиму зоны (безопасная — 0, серая/красная — доля от тира)
+        var lootLoss = LootRisk.CalculateLootLoss(transform.position);
+        int stolen = Mathf.FloorToInt(lootLoss.goldLoss);
+        if (stolen <= 0) stolen = Mathf.FloorToInt(gold * goldLossPart); // fallback: базовые 25% если зона не определена
         if (stolen > 0) Inventory.Remove("золото", stolen);
 
         ThirdPersonCamera.Shake(0.12f);

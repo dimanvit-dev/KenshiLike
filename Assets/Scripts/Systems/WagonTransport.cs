@@ -128,4 +128,13 @@ public static class WagonTransport
         _distanceTravelled = 0f;
         _posInitialized = false;
     }
+
+    /// <summary>T-340: восстановление состояния повозки из сохранения.</summary>
+    public static void RestoreState(bool hasWagon, float loadKg, int wheelsBroken)
+    {
+        _hasWagon = hasWagon;
+        _wagonLoadKg = loadKg;
+        _wheelsBroken = wheelsBroken;
+        _posInitialized = false;
+    }
 }
