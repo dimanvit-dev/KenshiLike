@@ -120,6 +120,7 @@ public class GameBootstrap : MonoBehaviour
         gameObject.AddComponent<HideoutUI>();
         // M40 (HB21): вход в подземелье по F (T-375)
         gameObject.AddComponent<DungeonEntranceDriver>();
+        gameObject.AddComponent<LootBeamDriver>(); // T-383 (HB23): вращение столбов света над лутом
         if (HasArg("-destinytest")) gameObject.AddComponent<DestinySelfTest>();
         if (HasArg("-hb12test")) gameObject.AddComponent<HB12SelfTest>();
         if (HasArg("-hb13test")) gameObject.AddComponent<HB13SelfTest>();
@@ -132,6 +133,7 @@ public class GameBootstrap : MonoBehaviour
         if (HasArg("-hb20test")) gameObject.AddComponent<HB20SelfTest>();
         if (HasArg("-hb21test")) gameObject.AddComponent<HB21SelfTest>();
         if (HasArg("-hb22test")) gameObject.AddComponent<HB22SelfTest>();
+        if (HasArg("-hb23test")) gameObject.AddComponent<HB23SelfTest>();
 
         // M28: самопроверка Долины новичка, Школы новичка и обучения
         if (HasArg("-tutorialtest")) gameObject.AddComponent<TutorialSelfTest>();
@@ -449,6 +451,8 @@ public class GameBootstrap : MonoBehaviour
         SkillFeed.ResetForNewGame();
         RaritySfx.ResetForNewGame();
         AdventureStats.ResetDungeonStatsForNewGame();
+        // M40 (HB23): столб света над лутом
+        LootBeam.ResetForNewGame();
         ZoneInfo.Reset();
         Equipment.ResetQualityAndEnchant();
         AdventureStats.ResetZonesForNewGame();

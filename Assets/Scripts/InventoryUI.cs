@@ -281,15 +281,28 @@ public class InventoryUI : MonoBehaviour
     private void DrawTooltip(Item it, Vector2 mouse)
     {
         string text;
+        Color nameColor = Color.white;
         switch (it.Kind)
         {
             case Kind.Weapon:
                 var w = Equipment.FindWeapon(it.Id);
-                text = $"{w.Name}\nурон {w.Damage:0}, задержка {w.Cooldown:0.00} с, дальность {w.Range:0.0} м";
+                int wq = Equipment.WeaponQualityOf(it.Id);
+                // T-386: сравнение «лучше/хуже» с надетым оружием
+                string wDelta = CompareWeapon(it.Id);
+                text = $"{w.Name}\nурон {w.Damage:0}, задержка {w.Cooldown:0.00} с, дальность {w.Range:0.0} м" +
+                       (wq > 0 ? $"\nкачество: {ItemQuality.Name(wq)}" : "") +
+                       (wDelta.Length > 0 ? $"\n{wDelta}" : "");
+                nameColor = ItemQuality.ColorOf(wq); // T-384: цвет имени по качеству
                 break;
             case Kind.Armor:
                 var a = Equipment.FindArmor(it.Id);
-                text = $"{a.Name}\nгасит {a.Reduction * 100f:0}% урона, ход ×{a.MoveMul:0.00}";
+                int aq = Equipment.ArmorQualityOf(it.Id);
+                // T-386: сравнение «лучше/хуже» с надетой бронёй
+                string aDelta = CompareArmor(it.Id);
+                text = $"{a.Name}\nгасит {a.Reduction * 100f:0}% урона, ход ×{a.MoveMul:0.00}" +
+                       (aq > 0 ? $"\nкачество: {ItemQuality.Name(aq)}" : "") +
+                       (aDelta.Length > 0 ? $"\n{aDelta}" : "");
+                nameColor = ItemQuality.ColorOf(aq); // T-384: цвет имени по качеству
                 break;
             default:
                 text = $"{it.Key} ×{it.Count}";
@@ -300,7 +313,34 @@ public class InventoryUI : MonoBehaviour
         Vector2 size = _tooltipStyle.CalcSize(content);
         var rect = new Rect(mouse.x + 18f, mouse.y + 18f, size.x + 16f, size.y + 10f);
         GUI.Box(rect, "", _dimStyle());
+        // T-384: цвет всего текста тултипа по качеству (для оружия/брони)
+        GUI.contentColor = nameColor;
         GUI.Label(new Rect(rect.x + 8f, rect.y + 5f, size.x, size.y), text, _tooltipStyle);
+        GUI.contentColor = Color.white;
+    }
+
+    /// <summary>T-386 (HB23): сравнение «лучше/хуже» оружия с надетым: дельта урона.</summary>
+    private static string CompareWeapon(string id)
+    {
+        string equippedId = Equipment.WeaponId;
+        if (string.IsNullOrEmpty(equippedId) || id == equippedId) return "";
+        var candidate = Equipment.FindWeapon(id);
+        var equipped = Equipment.FindWeapon(equippedId);
+        float delta = candidate.Damage - equipped.Damage;
+        if (Mathf.Abs(delta) < 0.01f) return "= по урону как надетое";
+        return delta > 0 ? $"↑ урон +{delta:0} лучше надетого" : $"↓ урон {delta:0} хуже надетого";
+    }
+
+    /// <summary>T-386 (HB23): сравнение «лучше/хуже» брони с надетой: дельта защиты.</summary>
+    private static string CompareArmor(string id)
+    {
+        string equippedId = Equipment.ArmorId;
+        if (string.IsNullOrEmpty(equippedId) || id == equippedId) return "";
+        var candidate = Equipment.FindArmor(id);
+        var equipped = Equipment.FindArmor(equippedId);
+        float delta = (candidate.Reduction - equipped.Reduction) * 100f;
+        if (Mathf.Abs(delta) < 0.5f) return "= по защите как надетая";
+        return delta > 0 ? $"↑ защита +{delta:0}% лучше надетой" : $"↓ защита {delta:0}% хуже надетой";
     }
 
     private static int HotkeyFor(int index)

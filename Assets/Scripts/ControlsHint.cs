@@ -253,6 +253,9 @@ public class ControlsHint : MonoBehaviour
         // T-381 (HB22): лента навыков — всплывающие сообщения о навыках/рангах/качестве/находках
         DrawSkillFeed();
 
+        // T-387 (HB23): HUD-плашки — зона/тир/риск, вес/маунт, опыт ветки
+        DrawHudPlates();
+
                 // Полоска здоровья под строкой: цифры хороши, но глазами быстрее по бару
                 float ratio = combat != null ? Mathf.Clamp01(combat.Health / Mathf.Max(1f, combat.MaxHealth)) : 0f;
                 GUI.color = new Color(0.08f, 0.08f, 0.09f, 0.75f);
@@ -672,6 +675,65 @@ public class ControlsHint : MonoBehaviour
             ? "КРАСНАЯ ЗОНА — при нокауте теряется до половины золота! Страхуйте снаряжение"
             : "Серая зона — при нокауте потеря части золота (страховка снижает потери)";
         GUI.Label(new Rect(0f, 40f, Screen.width, 22f), plateText, plateStyle);
+    }
+
+    /// <summary>T-387 (HB23): HUD-плашки — компактные индикаторы зоны/тира/риска, веса/маунта и опыта ветки в правом верхнем углу.</summary>
+    private void DrawHudPlates()
+    {
+        if (!Settings.ShowHints) return;
+
+        const float plateW = 180f, plateH = 20f, gap = 4f;
+        float x = Screen.width - plateW - 16f;
+        float y = 16f;
+
+        var style = new GUIStyle(_labelStyle) { alignment = TextAnchor.MiddleLeft, fontSize = 13, fontStyle = FontStyle.Bold };
+        var boxStyle = new GUIStyle();
+        boxStyle.normal.background = MakeTex(1, 1, new Color(0.05f, 0.05f, 0.07f, 0.65f));
+
+        // Плашка 1: зона и тир
+        GUI.Box(new Rect(x, y, plateW, plateH), "", boxStyle);
+        style.normal.textColor = ZoneInfo.CurrentColor;
+        string zoneText = $"Зона: {ZoneInfo.CurrentShortName} (T{ZoneDanger.TierAt(PlayerPosition())})";
+        GUI.Label(new Rect(x + 6f, y + 2f, plateW - 12f, plateH - 4f), zoneText, style);
+        y += plateH + gap;
+
+        // Плашка 2: риск-режим
+        var mode = ZoneRiskWarningState.Current;
+        if (mode != ZoneRisk.RiskMode.Safe)
+        {
+            GUI.Box(new Rect(x, y, plateW, plateH), "", boxStyle);
+            style.normal.textColor = mode == ZoneRisk.RiskMode.Red
+                ? new Color(1f, 0.3f, 0.25f)
+                : new Color(1f, 0.7f, 0.3f);
+            string riskText = mode == ZoneRisk.RiskMode.Red ? "Риск: КРАСНЫЙ" : "Риск: Серый";
+            GUI.Label(new Rect(x + 6f, y + 2f, plateW - 12f, plateH - 4f), riskText, style);
+            y += plateH + gap;
+        }
+
+        // Плашка 3: вес и маунт
+        GUI.Box(new Rect(x, y, plateW, plateH), "", boxStyle);
+        style.normal.textColor = Weight.OverEncumbered ? new Color(1f, 0.4f, 0.3f) : new Color(0.7f, 0.85f, 0.9f);
+        string weightText = $"Вес: {Weight.CurrentWeight:0.0}/{Weight.Limit:0} кг";
+        if (MountCarry.HasMount)
+            weightText += MountCarry.Mounted ? $" · Маунт T{MountCarry.Tier} (+{MountCarry.CarryBonusKg:0} кг)" : " · Маунт (снять?)";
+        GUI.Label(new Rect(x + 6f, y + 2f, plateW - 12f, plateH - 4f), weightText, style);
+        y += plateH + gap;
+
+        // Плашка 4: опыт самой слабой ветки крафта (всплывающий при действии — через SkillFeed, здесь статично)
+        string branch = MasteryTicker.WeakestCraftBranch();
+        if (!string.IsNullOrEmpty(branch))
+        {
+            GUI.Box(new Rect(x, y, plateW, plateH), "", boxStyle);
+            style.normal.textColor = new Color(0.6f, 0.9f, 0.6f);
+            string branchText = $"Ветка: {branch}";
+            GUI.Label(new Rect(x + 6f, y + 2f, plateW - 12f, plateH - 4f), branchText, style);
+        }
+    }
+
+    private static Vector3 PlayerPosition()
+    {
+        var p = GameObject.Find("Player");
+        return p != null ? p.transform.position : Vector3.zero;
     }
 
     private static Texture2D MakeTex(int w, int h, Color col)

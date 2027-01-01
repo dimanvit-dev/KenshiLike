@@ -88,6 +88,11 @@ public class CorpseLoot : MonoBehaviour
         if (bar != null) bar.gameObject.SetActive(false);
 
         _all.Add(corpse);
+
+        // T-383 (HB23): столб света над редким снаряжением главаря — исчезнет при обыске
+        if (!string.IsNullOrEmpty(weaponId) || !string.IsNullOrEmpty(armorId))
+            LootBeam.SpawnBeam(body.transform.position + Vector3.up * 0.5f, ItemQuality.Max);
+
         return corpse;
     }
 
@@ -184,6 +189,9 @@ public class CorpseLoot : MonoBehaviour
             if (Equipment.UnlockWeapon(id)) sb.Append(", ").Append(Equipment.WeaponName(id));
         foreach (var id in _armorIds)
             if (Equipment.UnlockArmor(id)) sb.Append(", ").Append(Equipment.ArmorName(id));
+
+        // T-383 (HB23): столб света над трупом исчезает при обыске
+        LootBeam.RemoveBeam(transform.position + Vector3.up * 0.5f);
 
         ControlsHint.Notice(sb.ToString());
         GameAudio.PlayAt(transform.position, GameAudio.Hit, 0.4f, 1.3f);
