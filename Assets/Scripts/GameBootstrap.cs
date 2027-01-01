@@ -122,6 +122,7 @@ public class GameBootstrap : MonoBehaviour
         if (HasArg("-hb15test")) gameObject.AddComponent<HB15SelfTest>();
         if (HasArg("-hb16test")) gameObject.AddComponent<HB16SelfTest>();
         if (HasArg("-hb17test")) gameObject.AddComponent<HB17SelfTest>();
+        if (HasArg("-hb18test")) gameObject.AddComponent<HB18SelfTest>();
 
         // M28: самопроверка Долины новичка, Школы новичка и обучения
         if (HasArg("-tutorialtest")) gameObject.AddComponent<TutorialSelfTest>();
@@ -413,6 +414,12 @@ public class GameBootstrap : MonoBehaviour
         // M40 (HB17): страхование снаряжения, предупреждения о зонах
         ItemInsurance.ResetForNewGame();
         ZoneRiskWarningState.ResetForNewGame();
+        // M40 (HB18): розыск, бонус за риск, статистика риска, тиры убежища, модули
+        OutlawHeat.ResetForNewGame();
+        RiskReward.ResetForNewGame();
+        AdventureStats.ResetRiskStatsForNewGame();
+        HideoutTiers.ResetForNewGame();
+        HideoutModules.ResetForNewGame();
         ZoneInfo.Reset();
         Equipment.ResetQualityAndEnchant();
         AdventureStats.ResetZonesForNewGame();

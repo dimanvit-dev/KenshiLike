@@ -83,6 +83,9 @@ public class Knockout : MonoBehaviour
         var lostItems = LootRisk.ApplyItemLoss(lootLoss.itemsLossFraction);
         // T-354: страховая выплата после поражения (если есть активные полисы)
         int insurancePayout = ItemInsurance.OnDefeat();
+        // T-360 (HB18): статистика риска — нокауты и потерянное золото
+        AdventureStats.RegisterKnockout(stolen);
+        if (insurancePayout > 0) AdventureStats.RegisterInsurancePayout(insurancePayout);
         if (stolen > 0 || lostItems.Count > 0 || insurancePayout > 0)
         {
             string lossLog = $"потери: золото -{stolen}" +

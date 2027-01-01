@@ -68,6 +68,12 @@ public class SaveData
     public List<SaveEntry> knownPrices = new List<SaveEntry>();            // PriceIntel: key=город|категория, value=цена
     public List<SaveStringList> activeOrders = new List<SaveStringList>(); // MarketOrders: записи принятых заказов
     public List<SaveStringList> playerOrders = new List<SaveStringList>(); // PlayerOrders: записи активных ордеров
+    // M40 (HB18, T-360): статистика риска — нокауты, потерянное/застрахованное золото, красные зоны, streak
+    public int riskKnockouts;
+    public int riskGoldLost;
+    public int riskGoldInsured;
+    public int riskRedZoneVisits;
+    public int riskBestStreak;
 }
 
 /// <summary>
@@ -149,7 +155,13 @@ public static class SaveSystem
             // M40 (T-350): экономика — известные цены, активные заказы, ордера
             knownPrices = PriceIntel.Snapshot(),
             activeOrders = MarketOrders.SnapshotActive(),
-            playerOrders = PlayerOrders.SnapshotActive()
+            playerOrders = PlayerOrders.SnapshotActive(),
+            // M40 (T-360): статистика риска
+            riskKnockouts = AdventureStats.Knockouts,
+            riskGoldLost = AdventureStats.GoldLostToRisk,
+            riskGoldInsured = AdventureStats.GoldInsured,
+            riskRedZoneVisits = AdventureStats.RedZoneVisits,
+            riskBestStreak = AdventureStats.BestRiskStreak
         };
         foreach (var kv in Inventory.Entries)
             data.items.Add(new SaveEntry { key = kv.Key, value = kv.Value });
@@ -225,6 +237,8 @@ public static class SaveSystem
             PriceIntel.Restore(data.knownPrices);
             MarketOrders.RestoreActive(data.activeOrders);
             PlayerOrders.RestoreActive(data.playerOrders);
+            // M40 (T-360): статистика риска
+            AdventureStats.RestoreRiskStats(data.riskKnockouts, data.riskGoldLost, data.riskGoldInsured, data.riskRedZoneVisits, data.riskBestStreak);
 
             var p = GameObject.Find("Player");
             if (p != null && data.playerPos != null && data.playerPos.Length == 3)

@@ -25,6 +25,53 @@ public class AdventureStats : MonoBehaviour
     private static readonly int[] ZoneVisits = new int[6];
     private int _lastTier = 1;
 
+    // M40 (HB18, T-360): статистика риска — нокауты, потерянное/застрахованное золото, посещения красных зон, лучший streak
+    public static int Knockouts { get; private set; }
+    public static int GoldLostToRisk { get; private set; }
+    public static int GoldInsured { get; private set; }
+    public static int RedZoneVisits { get; private set; }
+    public static int BestRiskStreak { get; private set; }
+
+    public static void RegisterKnockout(int goldLost)
+    {
+        Knockouts++;
+        GoldLostToRisk += Mathf.Max(0, goldLost);
+    }
+
+    public static void RegisterInsurancePayout(int goldReceived)
+    {
+        GoldInsured += Mathf.Max(0, goldReceived);
+    }
+
+    public static void RegisterRedZoneVisit()
+    {
+        RedZoneVisits++;
+    }
+
+    public static void RegisterRiskStreak(int streak)
+    {
+        if (streak > BestRiskStreak) BestRiskStreak = streak;
+    }
+
+    public static void ResetRiskStatsForNewGame()
+    {
+        Knockouts = 0;
+        GoldLostToRisk = 0;
+        GoldInsured = 0;
+        RedZoneVisits = 0;
+        BestRiskStreak = 0;
+    }
+
+    /// <summary>M40 (HB18, T-360): восстановление статистики риска из save.json.</summary>
+    public static void RestoreRiskStats(int knockouts, int goldLost, int goldInsured, int redZoneVisits, int bestStreak)
+    {
+        Knockouts = Mathf.Max(0, knockouts);
+        GoldLostToRisk = Mathf.Max(0, goldLost);
+        GoldInsured = Mathf.Max(0, goldInsured);
+        RedZoneVisits = Mathf.Max(0, redZoneVisits);
+        BestRiskStreak = Mathf.Max(0, bestStreak);
+    }
+
     public static List<SaveEntry> ZoneVisitsSnapshot()
     {
         var list = new List<SaveEntry>();
@@ -117,6 +164,12 @@ public class AdventureStats : MonoBehaviour
         string visits = "";
         for (int t = 1; t <= 5; t++) if (ZoneVisits[t] > 0) visits += $"T{t}:{ZoneVisits[t]}  ";
         Row(ref y, panel, "Посещения зон", string.IsNullOrEmpty(visits) ? "—" : visits.Trim());
+        // M40 (HB18, T-360): статистика риска
+        Row(ref y, panel, "Нокауты", Knockouts.ToString());
+        Row(ref y, panel, "Золото потеряно от риска", GoldLostToRisk.ToString());
+        Row(ref y, panel, "Золото застраховано", GoldInsured.ToString());
+        Row(ref y, panel, "Посещения красных зон", RedZoneVisits.ToString());
+        Row(ref y, panel, "Лучший риск-streak", BestRiskStreak.ToString());
         y += 6f;
 
         Row(ref y, panel, "Убито бандитов", GameProgress.BanditsKilled.ToString());
