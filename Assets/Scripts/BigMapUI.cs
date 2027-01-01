@@ -145,8 +145,20 @@ public class BigMapUI : MonoBehaviour
             Add(camp.center, new Color(0.55f, 0.1f, 0.1f), 5.5f);
 
         foreach (var city in Cities.All)
+        {
+            // T-347 (HB15): торговая карта — специализация города и известные цены
+            var industries = CityEconomy.Industries(city.Name, city.Center);
+            string industryText = industries.Count > 0 ? " · " + string.Join("/", industries) : "";
+            string priceText = "";
+            if (PriceIntel.KnownCities("оружие").Count > 0 || PriceIntel.KnownCities("броня").Count > 0)
+            {
+                var bestWeapon = PriceIntel.BestCityFor("оружие", city.Name);
+                var bestArmor = PriceIntel.BestCityFor("броня", city.Name);
+                priceText = $" · оружие {bestWeapon.price:0}, броня {bestArmor.price:0}";
+            }
             Add(city.Center, new Color(1f, 0.95f, 0.72f), 7f,
-                city.Name + " · " + ZoneDanger.ShortName(ZoneDanger.TierAt(city.Center.x, city.Center.z)));
+                city.Name + " · " + ZoneDanger.ShortName(ZoneDanger.TierAt(city.Center.x, city.Center.z)) + industryText + priceText);
+        }
 
         foreach (var station in CraftingStation.All)
             if (station != null) Add(station.transform.position, new Color(0.55f, 0.9f, 1f), 3.5f);

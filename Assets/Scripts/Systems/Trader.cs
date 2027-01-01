@@ -351,7 +351,11 @@ public class Trader : MonoBehaviour
                 else if (Reputation.IsHostile(TraderFaction))
                     ControlsHint.Notice("Торговец отказывается иметь с тобой дело");
                 else
+                {
                     _menuOpen = !_menuOpen;
+                    // T-344 (HB15): слух о торговых маршрутах — 20% шанс при открытии меню
+                    if (_menuOpen && Random.value < 0.20f) SpreadTradeRumor();
+                }
             }
             if (dist > 8f) _menuOpen = false;
             if (_menuOpen && _guard == null && !Mobile) SpawnGuard();
@@ -422,8 +426,13 @@ public class Trader : MonoBehaviour
             float sc = GetScarcity(item.name);
             if (sc > 1.01f) { scarcityText = $" (дефицит ×{sc:0.00})"; break; }
         }
+        // T-345 (HB15): отрасли города в заголовке меню + «выгодно/дорого» для первой категории
+        string cityIndustriesText = "";
+        var cityIndustries = CityEconomy.Industries(CurrentCityName, transform.position);
+        if (cityIndustries.Count > 0)
+            cityIndustriesText = $"  |  Отрасли: {string.Join(", ", cityIndustries)}";
         GUI.Label(new Rect(panel.x + 8f, panel.y + 8f, pw - 16f, 28f),
-            $"Торговец ({TypeName}, {Factions.Russian(TraderFaction)})  |  Золото: {Inventory.Get("золото")}  |  Репутация: {Reputation.Get(TraderFaction)} (цены {Mathf.RoundToInt(repMul * _regionPriceMul * _haggleMul * 100f)}%){scarcityText}", titleStyle);
+            $"Торговец ({TypeName}, {Factions.Russian(TraderFaction)})  |  Золото: {Inventory.Get("золото")}  |  Репутация: {Reputation.Get(TraderFaction)} (цены {Mathf.RoundToInt(repMul * _regionPriceMul * _haggleMul * 100f)}%){scarcityText}{cityIndustriesText}", titleStyle);
 
         // M34: весь список товаров и услуг — в прокручиваемой области,
         // чтобы кнопки не накладывались друг на друга при большом ассортименте.
@@ -821,18 +830,47 @@ public class Trader : MonoBehaviour
 
     // ---------------- B-18: торг у торговца ----------------
 
-    /// <summary>Цена покупки без торга: цена × репутация × регион × дефицит.</summary>
+    /// <summary>Цена покупки без торга: цена × репутация × регион × дефицит × специализация города (T-345).</summary>
     private int BasePrice(TraderItem item)
     {
         float scarcity = GetScarcity(item.name);
-        return Mathf.Max(1, Mathf.RoundToInt(item.price * Reputation.PriceMultiplier(TraderFaction) * _regionPriceMul * scarcity));
+        float cityMul = CityEconomy.BuyMul(CurrentCityName, transform.position, CategoryOf(item.name));
+        return Mathf.Max(1, Mathf.RoundToInt(item.price * Reputation.PriceMultiplier(TraderFaction) * _regionPriceMul * scarcity * cityMul));
     }
 
-    /// <summary>Цена покупки с репутацией, регионом, дефицитом и результатом торга; по ней же списывается золото.</summary>
+    /// <summary>Цена покупки с репутацией, регионом, дефицитом, специализацией города и результатом торга; по ней же списывается золото.</summary>
     private int PriceOf(TraderItem item)
     {
         float scarcity = GetScarcity(item.name);
-        return Mathf.Max(1, Mathf.RoundToInt(item.price * Reputation.PriceMultiplier(TraderFaction) * _regionPriceMul * scarcity * _haggleMul * FactionMembership.ShopMul)); // T-059: бандитская фракция −15%
+        float cityMul = CityEconomy.BuyMul(CurrentCityName, transform.position, CategoryOf(item.name));
+        return Mathf.Max(1, Mathf.RoundToInt(item.price * Reputation.PriceMultiplier(TraderFaction) * _regionPriceMul * scarcity * cityMul * _haggleMul * FactionMembership.ShopMul)); // T-059: бандитская фракция −15%
+    }
+
+    // T-345 (HB15): специализация города — множители CityEconomy к ценам; текущий город и категория товара
+    private string CurrentCityName => NearestCityName(transform.position);
+    private static string NearestCityName(Vector3 pos)
+    {
+        string best = null;
+        float bestDist = float.MaxValue;
+        foreach (var city in Cities.All)
+        {
+            float d = Vector3.Distance(pos, city.Center);
+            if (d < bestDist) { bestDist = d; best = city.Name; }
+        }
+        return best ?? "Пустошь";
+    }
+
+    /// <summary>T-345: категория товара по имени (для CityEconomy): оружие/броня/еда/ткань/руда.</summary>
+    private static string CategoryOf(string itemName)
+    {
+        if (itemName == null) return "прочее";
+        string lower = itemName.ToLowerInvariant();
+        if (lower.Contains("меч") || lower.Contains("копьё") || lower.Contains("топор") || lower.Contains("посох") || lower.Contains("дубина") || lower.Contains("катана") || lower.Contains("лук")) return "оружие";
+        if (lower.Contains("броня") || lower.Contains("кольчуга") || lower.Contains("латы") || lower.Contains("кожаная")) return "броня";
+        if (lower.Contains("бинт") || lower.Contains("мясо") || lower.Contains("хлеб") || lower.Contains("зелье")) return "еда";
+        if (lower.Contains("ткань") || lower.Contains("верёвка") || lower.Contains("шкура")) return "ткань";
+        if (lower.Contains("железо") || lower.Contains("руда") || lower.Contains("камень") || lower.Contains("дерево")) return "руда";
+        return "прочее";
     }
 
     /// <summary>Торг доступен: в этом визите ещё не было попытки и прошла пауза 60 с.</summary>
@@ -1015,6 +1053,8 @@ public class Trader : MonoBehaviour
         }
         _guardGoldPool += totalCost / 2;
         Purchases++; // M28: шаг обучения «Торговля»
+        // T-343 (HB15): разведка цен — записать цену покупки в память об этом городе
+        PriceIntel.RecordPrice(CurrentCityName, transform.position, CategoryOf(item.name), price);
     }
 
     private void Sell(string item, int price)
@@ -1022,6 +1062,8 @@ public class Trader : MonoBehaviour
         if (!Inventory.Remove(item, 1)) return;
         Inventory.Add("золото", price);
         Sales++; // M28: шаг обучения «Торговля»
+        // T-343 (HB15): разведка цен — записать цену продажи в память об этом городе
+        PriceIntel.RecordPrice(CurrentCityName, transform.position, CategoryOf(item), price);
     }
 
     /// <summary>Оценка цены предмета игрока для продажи: каталог Equipment, иначе эвристика по имени.</summary>
@@ -1189,5 +1231,22 @@ public class Trader : MonoBehaviour
 
         ControlsHint.Notice("Знамя лагеря продано: +150 золота, +1 репутации Нейтралов");
         Debug.Log("[Trader] знамя лагеря продано: +150 золота, +1 репутации Нейтралов");
+    }
+
+    /// <summary>T-344 (HB15): слух о торговых маршрутах — торговец сообщает, где товар дорог/дёшево.</summary>
+    private void SpreadTradeRumor()
+    {
+        var cities = Cities.All;
+        if (cities.Count < 2) return; // нужно минимум 2 города для слуха
+        int fromIdx = Random.Range(0, cities.Count);
+        int toIdx = Random.Range(0, cities.Count);
+        if (cities[fromIdx].Name == cities[toIdx].Name) toIdx = (fromIdx + 1) % cities.Count;
+
+        string[] categories = { "оружие", "броня", "еда", "ткань", "руда" };
+        string category = categories[Random.Range(0, categories.Length)];
+        bool expensive = Random.value < 0.5f;
+        float duration = Random.Range(60f, 120f);
+
+        TradeRumors.SpreadRumor(cities[fromIdx].Name, category, cities[toIdx].Name, duration, expensive);
     }
 }

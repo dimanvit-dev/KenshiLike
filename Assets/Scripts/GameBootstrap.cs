@@ -110,10 +110,13 @@ public class GameBootstrap : MonoBehaviour
         // M40 (HB12): трекер мастерства (T-309), пограничные знаки тиров (T-318)
         gameObject.AddComponent<MasteryTickerDriver>();
         gameObject.AddComponent<ZoneMarkersDriver>();
+        // M40 (HB15): UI доски заказов города (T-346, клавиша B) — отключено временно для отладки
+        // gameObject.AddComponent<MarketOrdersUI>();
         if (HasArg("-destinytest")) gameObject.AddComponent<DestinySelfTest>();
         if (HasArg("-hb12test")) gameObject.AddComponent<HB12SelfTest>();
         if (HasArg("-hb13test")) gameObject.AddComponent<HB13SelfTest>();
         if (HasArg("-hb14test")) gameObject.AddComponent<HB14SelfTest>();
+        if (HasArg("-hb15test")) gameObject.AddComponent<HB15SelfTest>();
 
         // M28: самопроверка Долины новичка, Школы новичка и обучения
         if (HasArg("-tutorialtest")) gameObject.AddComponent<TutorialSelfTest>();
@@ -394,6 +397,9 @@ public class GameBootstrap : MonoBehaviour
         MarketOrders.ResetForNewGame();
         Stables.ResetForNewGame();
         TransportQuests.ResetForNewGame();
+        // M40 (HB15): разведка цен, слухи, торговая карта
+        PriceIntel.ResetForNewGame();
+        TradeRumors.ResetForNewGame();
         ZoneInfo.Reset();
         Equipment.ResetQualityAndEnchant();
         AdventureStats.ResetZonesForNewGame();
