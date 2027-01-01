@@ -127,10 +127,21 @@ namespace Poi
             // Добыть 1–2 железа
             int mined = Random.Range(1, 3);
             mined = Mathf.Min(mined, nearest.Remaining);
+            // T-323 (HB12): кирка ускоряет добычу и даёт шанс бонусного железа; износ от работы
+            if (Tools.RollBonus(Tools.Kind.Pick))
+            {
+                mined += 1;
+                Debug.Log($"[Tools] кирка T{Tools.Tier(Tools.Kind.Pick)}: бонусный ресурс +1 железо");
+            }
+            Tools.Use(Tools.Kind.Pick);
             Inventory.Add("железо", mined);
             nearest.Remaining -= mined;
 
-            ControlsHint.Notice($"Добыто железо: +{mined} (в жиле осталось {nearest.Remaining})");
+            // T-319 (HB12): шанс тирной руды от тира зоны + бонусный кусок
+            int tierOre = ZoneResources.OnOreMined(nearest.Pos);
+
+            string tierNote = tierOre > 0 ? $" (+{tierOre} руды T{ZoneResources.MaterialTier(ZoneDanger.TierAt(nearest.Pos))})" : "";
+            ControlsHint.Notice($"Добыто железо: +{mined}{tierNote} (в жиле осталось {nearest.Remaining})");
             Debug.Log($"[Quarry] добыто железо: +{mined}, осталось {nearest.Remaining}");
         }
 

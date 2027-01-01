@@ -24,6 +24,13 @@ public static class Firewood
     public static void Chop()
     {
         _chopped++;
+        // T-323 (HB12): топор ускоряет заготовку и даёт шанс бонусных дров; износ от работы
+        if (Tools.RollBonus(Tools.Kind.Axe))
+        {
+            _chopped++;
+            Debug.Log($"[Tools] топор T{Tools.Tier(Tools.Kind.Axe)}: бонусные дрова");
+        }
+        Tools.Use(Tools.Kind.Axe);
         ControlsHint.Notice("🪓 Дрова заготовлены");
         Debug.Log($"[Firewood] дрова #{_chopped}");
     }

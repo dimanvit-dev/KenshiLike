@@ -54,6 +54,9 @@ public class SwordCombat : MonoBehaviour
     /// <summary>Счётчик успешных попаданий (диагностика автопилота и баланса).</summary>
     public static int HitsLanded { get; private set; }
 
+    /// <summary>T-309: для самопроверки MasteryTicker — искусственно увеличить счётчик попаданий.</summary>
+    public static void DebugAddHits(int n) { HitsLanded += Mathf.Max(0, n); }
+
     // Диагностика конуса удара: видно, на каком шаге теряются цели
     public static int Attacks;
     public static int EnemiesInRange;

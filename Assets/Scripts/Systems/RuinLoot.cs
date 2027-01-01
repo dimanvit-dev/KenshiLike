@@ -77,16 +77,20 @@ public class RuinLoot : MonoBehaviour
             if (Vector3.Distance(_spots[i].pos, _player.position) > 2.4f) continue;
 
             // Подбор: золото + иногда расходник
-            int gold = Random.Range(30, 91);
+            // T-313 (HB12): ценность золота и шанс редкого лута растут с тиром зоны
+            int zoneTier = ZoneDanger.TierAt(_spots[i].pos);
+            int gold = ZoneLootScale.ScaleGold(Random.Range(30, 91), zoneTier);
             Inventory.Add("золото", gold);
 
             string extra = "";
             double roll = Random.value;
-            if (roll < 0.25) { Inventory.Add("целебное зелье"); extra = " (+целебное зелье)"; }
-            else if (roll < 0.40) { Inventory.Add("сушёное мясо"); extra = " (+сушёное мясо)"; }
-            else if (roll < 0.50) { Inventory.Add("верёвка"); extra = " (+верёвка)"; }
+            float rareBonus = ZoneLootScale.RareBonus(zoneTier);
+            if (roll < 0.25 + rareBonus) { Inventory.Add("целебное зелье"); extra = " (+целебное зелье)"; }
+            else if (roll < 0.40 + rareBonus) { Inventory.Add("сушёное мясо"); extra = " (+сушёное мясо)"; }
+            else if (roll < 0.50 + rareBonus) { Inventory.Add("верёвка"); extra = " (+верёвка)"; }
 
             ControlsHint.Notice($"Тайник в руинах: +{gold} золота{extra}");
+            Debug.Log($"[ZoneLoot] руины {ZoneLootScale.Describe(zoneTier)}: +{gold} золота{extra}");
             GameAudio.PlayAt(_spots[i].pos, GameAudio.Thud, 0.8f, 1.2f);
 
             // Чанк помечаем разграбленным, когда все его тайники подобраны

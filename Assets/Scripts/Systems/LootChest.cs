@@ -31,15 +31,24 @@ public class LootChest : MonoBehaviour
     {
         _opened = true;
 
-        // Выдача лута: 30-80 золота + 1 железо или бинт
-        int gold = Random.Range(30, 81);
+        // T-313 (HB12): золото и шанс редкого лута масштабируются тиром зоны сундука
+        int zoneTier = ZoneDanger.TierAt(transform.position);
+        float rareBonus = ZoneLootScale.RareBonus(zoneTier);
+
+        // Выдача лута: 30-80 золота × тир + 1 железо или бинт
+        int gold = ZoneLootScale.ScaleGold(Random.Range(30, 81), zoneTier);
         Inventory.Add("золото", gold);
 
-        // Случайный предмет: железо или бинт
-        if (Random.value < 0.5f)
+        // Случайный предмет: железо или бинт; в опасных зонах — шанс дополнительного железа
+        if (Random.value < 0.5f + rareBonus * 0.5f)
             Inventory.Add("железо", 1);
         else
             Inventory.Add(Healing.BandageItem, 1, false);
+        if (rareBonus > 0f && Random.value < rareBonus)
+        {
+            Inventory.Add("железо", 1);
+            Debug.Log($"[ZoneLoot] сундук {ZoneLootScale.Describe(zoneTier)}: бонусное железо за редкий лут");
+        }
 
         ControlsHint.Notice($"Сундук открыт: +{gold} золота");
         GameAudio.PlayAt(transform.position, GameAudio.Hit, 0.6f, 1.2f);

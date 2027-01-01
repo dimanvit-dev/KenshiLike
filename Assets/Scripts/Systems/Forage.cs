@@ -147,8 +147,23 @@ public class Forage : MonoBehaviour
         // +1 бинт
         Inventory.Add(Healing.BandageItem, 1, false);
         Harvested++; // M28: шаг обучения «Лечебная трава»
-        ControlsHint.Notice("Собрана лечебная трава: +1 бинт");
-        Debug.Log("[Forage] трава собрана: +1 бинт");
+
+        // T-323 (HB12): нож даёт шанс бонусного бинта; износ от сборки трав
+        string bonusNote = "";
+        if (Tools.RollBonus(Tools.Kind.Knife))
+        {
+            Inventory.Add(Healing.BandageItem, 1, false);
+            bonusNote = " (+1 бинт от ножа)";
+            Debug.Log($"[Tools] нож T{Tools.Tier(Tools.Kind.Knife)}: бонусный бинт");
+        }
+        Tools.Use(Tools.Kind.Knife);
+
+        // T-319 (HB12): шанс тирного растительного материала от тира зоны
+        int tierMat = ZoneResources.OnHerbGathered(nearest.transform.position);
+        string tierNote = tierMat > 0 ? $" (+{tierMat} {TierResources.Raw("cloth", ZoneResources.MaterialTier(ZoneDanger.TierAt(nearest.transform.position)))})" : "";
+
+        ControlsHint.Notice($"Собрана лечебная трава: +1 бинт{bonusNote}{tierNote}");
+        Debug.Log($"[Forage] трава собрана: +1 бинт{bonusNote}{tierNote}");
 
         // Куст исчезает
         Destroy(nearest);

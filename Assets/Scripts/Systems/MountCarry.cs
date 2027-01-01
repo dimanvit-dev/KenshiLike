@@ -9,6 +9,9 @@ public static class MountCarry
     public static bool Mounted { get; private set; }
     public static float Stamina { get; private set; } = MaxStamina;
 
+    /// <summary>T-332 (HB13): публичный сеттер выносливости для MountTiers (корм/стойло).</summary>
+    public static void SetStamina(float value) { Stamina = Mathf.Clamp(value, 0f, MaxStamina); }
+
     public static float CarryBonusKg => HasMount && Mounted ? 8f * Mathf.Clamp(Tier, 1, 4) : 0f;
     public static float SpeedMultiplier
     {
