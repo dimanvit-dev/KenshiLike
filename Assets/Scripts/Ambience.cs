@@ -1,20 +1,22 @@
 using UnityEngine;
 
 /// <summary>
-/// M41: атмосфера пустоши без внешних ассетов — ветер, низкий дрон, слой тревоги,
+/// M41/M44: атмосфера пустоши без внешних ассетов — ветер, низкий дрон, слой тревоги,
 /// ночной стрекот, шум дождя (синхронизирован с Weather) и редкие раскаты грома.
-/// Клипы генерируются детерминированным шумом с фильтрами и кроссфейдом (без щелчка).
+/// M44 (без «хрипа»): клипы генерируются с мягким ограничением (без жёсткого клиппинга),
+/// бесшовной петлёй через равномощный кроссфейд хвоста с началом и умеренными громкостями
+/// слоёв, чтобы сумма не перегружала мастер-шину.
 /// </summary>
 public class Ambience : MonoBehaviour
 {
     private const int Rate = 44100;
 
     [Header("Громкости")]
-    [SerializeField] private float windVolume = 0.30f;
-    [SerializeField] private float droneVolume = 0.14f;
-    [SerializeField] private float battleVolume = 0.30f;
-    [SerializeField] private float nightVolume = 0.12f;
-    [SerializeField] private float rainVolume = 0.24f;
+    [SerializeField] private float windVolume = 0.22f;
+    [SerializeField] private float droneVolume = 0.10f;
+    [SerializeField] private float battleVolume = 0.22f;
+    [SerializeField] private float nightVolume = 0.08f;
+    [SerializeField] private float rainVolume = 0.16f;
 
     [Header("Тревога")]
     [SerializeField] private float threatRadius = 26f;
@@ -29,13 +31,56 @@ public class Ambience : MonoBehaviour
 
     public static float ThreatLevel { get; private set; }
 
+    private static float Soft(float v) => v / (1f + Mathf.Abs(v) * 0.40f);
+
     private void Awake()
     {
-        _wind = CreateLoop("AmbienceWind", MakeWindClip(8f), windVolume);
-        _drone = CreateLoop("AmbienceDrone", MakeDroneClip(8f), droneVolume);
-        _battle = CreateLoop("AmbienceBattle", MakeBattleClip(2f), 0f);
-        _night = CreateLoop("AmbienceNight", MakeNightClip(6f), 0f);
-        _rain = CreateLoop("AmbienceRain", MakeRainClip(6f), 0f);
+        // M44: ветер — только низкочастотный отфильтрованный шум (без резкого шипения)
+        var rngW = new System.Random(8101); float w1 = 0f, w2 = 0f, w3 = 0f;
+        _wind = CreateLoop("AmbienceWind", MakeLoopClip("AmbienceWindClip", 8f, t =>
+        {
+            float n = (float)(rngW.NextDouble() * 2.0 - 1.0);
+            w1 += (n - w1) * 0.015f;   // ~100 Гц рокот
+            w2 += (w1 - w2) * 0.12f;   // ~900 Гц шорох
+            w3 += (n - w3) * 0.35f;    // ~3 кГц листва, очень тихо
+            float gust = 0.62f + 0.38f * Mathf.Sin(t * 0.37f) * Mathf.Sin(t * 0.13f + 1.3f);
+            float whistle = Mathf.Sin(2f * Mathf.PI * 290f * t + Mathf.Sin(t * 0.5f) * 2f) * 0.025f;
+            return Soft(w1 * 2.8f + w2 * 2.2f + w3 * 0.25f + whistle) * gust;
+        }), windVolume);
+
+        _drone = CreateLoop("AmbienceDrone", MakeLoopClip("AmbienceDroneClip", 8f, DroneSample), droneVolume);
+        _battle = CreateLoop("AmbienceBattle", MakeLoopClip("AmbienceBattleClip", 2f, BattleSample, 0.5f), 0f);
+
+        // M44: ночной фон — мягкий шорох + редкие трели (петля кратна 1.1 с)
+        var rngN = new System.Random(9091); float n1 = 0f;
+        _night = CreateLoop("AmbienceNight", MakeLoopClip("AmbienceNightClip", 6.6f, t =>
+        {
+            float n = (float)(rngN.NextDouble() * 2.0 - 1.0);
+            n1 += (n - n1) * 0.04f;
+            float chirpPhase = Mathf.Repeat(t, 1.1f);
+            float chirp = 0f;
+            if (chirpPhase < 0.32f)
+            {
+                float pulse = Mathf.Sin(Mathf.PI * (chirpPhase / 0.32f));
+                float trem = 0.5f + 0.5f * Mathf.Sin(2f * Mathf.PI * 24f * chirpPhase);
+                chirp = Mathf.Sin(2f * Mathf.PI * 3700f * t) * 0.09f * pulse * trem;
+            }
+            return Soft(n1 * 1.6f + chirp) * 0.75f;
+        }, 0.75f), 0f);
+
+        // M44: дождь — сглаженный шум (~2.5 кГц) + плотное тело + редкие капли
+        var rngR = new System.Random(9123); float r1 = 0f, r2 = 0f, r3 = 0f, dropEnv = 0f;
+        _rain = CreateLoop("AmbienceRain", MakeLoopClip("AmbienceRainClip", 6.75f, t =>
+        {
+            float n = (float)(rngR.NextDouble() * 2.0 - 1.0);
+            r1 += (n - r1) * 0.30f;    // шипящий шум дождя
+            r2 += (r1 - r2) * 0.08f;   // плотное тело
+            r3 += (n - r3) * 0.50f;    // капли
+            if (rngR.NextDouble() < 0.0012) dropEnv += 0.35f + (float)rngR.NextDouble() * 0.35f;
+            dropEnv *= 0.998f;          // быстрое затухание капли
+            float swell = 0.85f + 0.15f * Mathf.Sin(2f * Mathf.PI * 0.17f * t + 0.5f);
+            return Soft((r1 * 0.50f + r2 * 1.35f + r3 * dropEnv * 0.35f) * swell) * 0.9f;
+        }, 0.75f), 0f);
     }
 
     private AudioSource CreateLoop(string name, AudioClip clip, float volume)
@@ -67,7 +112,8 @@ public class Ambience : MonoBehaviour
 
         if (_dayNight == null) _dayNight = FindObjectOfType<DayNightCycle>();
         float storm = _dayNight != null && _dayNight.IsStorm ? 1f : 0f;
-        if (_wind != null) _wind.volume = Mathf.Lerp(_wind.volume, windVolume * (1f + storm * 1.4f), 0.2f);
+        // M44: в бурю ветер громче умеренно (×1.8), чтобы сумма слоёв не упиралась в 1.0
+        if (_wind != null) _wind.volume = Mathf.Lerp(_wind.volume, windVolume * (1f + storm * 0.8f), 0.2f);
         if (_night != null) _night.volume = Mathf.Lerp(_night.volume, DayNightCycle.IsNight ? nightVolume : 0f, 0.15f);
 
         // M41: дождь и далёкий гром синхронизированы с погодой
@@ -105,125 +151,67 @@ public class Ambience : MonoBehaviour
 
     private static float Flat(Vector3 a, Vector3 b) => new Vector2(a.x - b.x, a.z - b.z).magnitude;
 
-    private static AudioClip MakeWindClip(float seconds)
+    // --- M44: генераторы сэмплов петель (без жёсткого клиппинга) ---
+
+    private static float DroneSample(float t)
     {
-        int len = Mathf.CeilToInt(seconds * Rate);
-        var data = new float[len];
-        var rng = new System.Random(8101);
-        float lp = 0f, lp2 = 0f;
-        for (int i = 0; i < len; i++)
-        {
-            float t = i / (float)Rate;
-            float noise = (float)(rng.NextDouble() * 2.0 - 1.0);
-            lp += (noise - lp) * 0.025f;
-            lp2 += (lp - lp2) * 0.08f;
-            float gust = 0.52f + 0.48f * Mathf.Sin(t * 0.37f) * Mathf.Sin(t * 0.13f + 1.3f);
-            float whistle = Mathf.Sin(2f * Mathf.PI * 290f * t + Mathf.Sin(t * 0.5f) * 2f) * 0.045f * gust;
-            data[i] = Mathf.Clamp((lp2 * 4.2f + lp * 0.8f) * gust + whistle, -1f, 1f) * 0.58f;
-        }
-        CrossfadeLoop(data, Rate / 2);
-        return MakeClip("AmbienceWindClip", data);
+        float a = Mathf.Sin(2f * Mathf.PI * 55f * t);
+        float b = Mathf.Sin(2f * Mathf.PI * 82.4f * t + 0.7f) * 0.55f;
+        float c = Mathf.Sin(2f * Mathf.PI * 27.5f * t) * 0.45f;
+        float d = Mathf.Sin(2f * Mathf.PI * 110.4f * t) * 0.10f;
+        float pulse = 0.68f + 0.32f * Mathf.Sin(2f * Mathf.PI * 0.125f * t);
+        return (a + b + c + d) * 0.22f * pulse;
     }
 
-    private static AudioClip MakeDroneClip(float seconds)
+    private static float BattleSample(float t)
     {
-        int len = Mathf.CeilToInt(seconds * Rate);
-        var data = new float[len];
-        for (int i = 0; i < len; i++)
-        {
-            float t = i / (float)Rate;
-            float a = Mathf.Sin(2f * Mathf.PI * 55f * t);
-            float b = Mathf.Sin(2f * Mathf.PI * 82.4f * t + 0.7f) * 0.55f;
-            float c = Mathf.Sin(2f * Mathf.PI * 27.5f * t) * 0.45f;
-            float d = Mathf.Sin(2f * Mathf.PI * 110.4f * t) * 0.12f;
-            float pulse = 0.68f + 0.32f * Mathf.Sin(2f * Mathf.PI * 0.125f * t);
-            data[i] = (a + b + c + d) * 0.22f * pulse;
-        }
-        CrossfadeLoop(data, Rate / 2);
-        return MakeClip("AmbienceDroneClip", data);
+        float s = Beat(t, 0.00f) + Beat(t, 0.28f) * 0.68f;
+        return Soft(s) * 0.8f;
     }
 
-    private static AudioClip MakeBattleClip(float seconds)
+    private static float Beat(float t, float start)
     {
-        int len = Mathf.CeilToInt(seconds * Rate);
-        var data = new float[len];
-        var rng = new System.Random(8102);
-        for (int i = 0; i < len; i++)
-        {
-            float t = i / (float)Rate;
-            float s = Beat(t, 0.00f, rng) + Beat(t, 0.28f, rng) * 0.68f;
-            data[i] = Mathf.Clamp(s, -1f, 1f);
-        }
-        return MakeClip("AmbienceBattleClip", data);
+        // периодический повтор каждые 0.5 с (петля 2 с — 4 удара, шов чистый)
+        float phase = Mathf.Repeat(t - start, 0.5f);
+        if (phase > 0.25f) return 0f;
+        float env = Mathf.Clamp01(phase / 0.008f) * Mathf.Exp(-phase * 20f);
+        return (Mathf.Sin(2f * Mathf.PI * 48f * phase) * 0.75f + Mathf.Sin(2f * Mathf.PI * 96f * phase) * 0.2f) * env;
     }
 
-    private static float Beat(float t, float start, System.Random rng)
-    {
-        float dt = t - start;
-        if (dt < 0f || dt > 0.25f) return 0f;
-        float env = Mathf.Clamp01(dt / 0.008f) * Mathf.Exp(-dt * 20f);
-        float n = (float)(rng.NextDouble() * 2.0 - 1.0);
-        return (Mathf.Sin(2f * Mathf.PI * 48f * dt) * 0.75f + Mathf.Sin(2f * Mathf.PI * 96f * dt) * 0.2f + n * 0.12f) * env;
-    }
-
-    private static AudioClip MakeNightClip(float seconds)
+    /// <summary>
+    /// M44: бесшовная петля — генерируем чуть больше длины (len + fade) и равномощно
+    /// смешиваем хвост с началом, чтобы на стыке не было щелчка.
+    /// </summary>
+    private static AudioClip MakeLoopClip(string name, float seconds, System.Func<float, float> gen, float fadeSeconds = 1f)
     {
         int len = Mathf.CeilToInt(seconds * Rate);
+        int fade = Mathf.Clamp(Mathf.CeilToInt(fadeSeconds * Rate), 1, len / 3);
+        int total = len + fade;
+        var src = new float[total];
+        for (int i = 0; i < total; i++) src[i] = gen(i / (float)Rate);
+
         var data = new float[len];
-        var rng = new System.Random(9091);
-        float lp = 0f;
+        float peak = 0.0001f;
         for (int i = 0; i < len; i++)
         {
-            float t = i / (float)Rate;
-            float noise = (float)(rng.NextDouble() * 2.0 - 1.0);
-            lp += (noise - lp) * 0.03f;
-            float chirpPhase = t % 1.1f;
-            float chirp = 0f;
-            if (chirpPhase < 0.36f)
+            float v;
+            if (i < fade)
             {
-                float pulse = Mathf.Sin(2f * Mathf.PI * 28f * chirpPhase);
-                if (pulse > 0.3f) chirp = (Mathf.Sin(2f * Mathf.PI * 4300f * t) + Mathf.Sin(2f * Mathf.PI * 6450f * t) * 0.35f) * 0.10f * (0.5f + 0.5f * (chirpPhase / 0.36f));
+                float k = i / (float)fade;
+                v = src[i] * k + src[len + i] * (1f - k);
             }
-            data[i] = Mathf.Clamp(lp * 0.45f + chirp, -1f, 1f) * 0.55f;
+            else
+            {
+                v = src[i];
+            }
+            data[i] = v;
+            float a = Mathf.Abs(v);
+            if (a > peak) peak = a;
         }
-        CrossfadeLoop(data, Rate / 2);
-        return MakeClip("AmbienceNightClip", data);
-    }
+        float norm = 0.80f / peak;
+        for (int i = 0; i < len; i++) data[i] = Mathf.Clamp(data[i] * norm, -1f, 1f);
 
-    /// <summary>M41: шум дождя — отфильтрованный шум с каплями и мягкой модуляцией.</summary>
-    private static AudioClip MakeRainClip(float seconds)
-    {
-        int len = Mathf.CeilToInt(seconds * Rate);
-        var data = new float[len];
-        var rng = new System.Random(9123);
-        float lp = 0f, hp = 0f;
-        for (int i = 0; i < len; i++)
-        {
-            float t = i / (float)Rate;
-            float noise = (float)(rng.NextDouble() * 2.0 - 1.0);
-            lp += (noise - lp) * 0.35f;
-            hp += (lp - hp) * 0.02f;
-            float drops = rng.NextDouble() < 0.004 ? (float)(rng.NextDouble() * 2.0 - 1.0) * 0.35f : 0f;
-            float swell = 0.85f + 0.15f * Mathf.Sin(2f * Mathf.PI * 0.17f * t + 0.5f);
-            data[i] = Mathf.Clamp(((lp - hp) * 0.55f + drops) * swell, -1f, 1f) * 0.6f;
-        }
-        CrossfadeLoop(data, Rate / 2);
-        return MakeClip("AmbienceRainClip", data);
-    }
-
-    private static void CrossfadeLoop(float[] data, int fade)
-    {
-        fade = Mathf.Min(fade, data.Length / 4);
-        for (int i = 0; i < fade; i++)
-        {
-            float k = i / (float)fade;
-            data[i] = Mathf.Lerp(data[i], data[data.Length - fade + i], k * 0.5f);
-        }
-    }
-
-    private static AudioClip MakeClip(string name, float[] data)
-    {
-        var clip = AudioClip.Create(name, data.Length, 1, Rate, false);
+        var clip = AudioClip.Create(name, len, 1, Rate, false);
         clip.SetData(data, 0);
         return clip;
     }
