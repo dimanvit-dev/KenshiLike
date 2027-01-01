@@ -11,8 +11,9 @@ public class GameBootstrap : MonoBehaviour
 {
     private WorldGenerator _world;
 
-    [SerializeField] private int wolfCount = 20;
-    [SerializeField] private int banditCount = 12;   // одинокие бродяги; основные силы — в лагерях и у директора спавна
+    // M43: NPC в мире реже — меньше стартовых волков и бродяг, 2 каравана, 6 роботов в руинах
+    [SerializeField] private int wolfCount = 10;
+    [SerializeField] private int banditCount = 6;    // одинокие бродяги; основные силы — в лагерях и у директора спавна
 
     private void Awake()
     {
@@ -54,7 +55,7 @@ public class GameBootstrap : MonoBehaviour
         SpawnRuinsRobots();
         Cities.BuildAll(_world, _world.Seed); // города: стены, дома, рынок, стража и торговцы
         Tournament.Initialize(); // T-003: турниры на арене в городах
-        Caravan.SpawnAll(3); // караваны между городами (или лагерями, если городов нет)
+        Caravan.SpawnAll(2); // караваны между городами (или лагерями, если городов нет)
         NightWatch.Ensure();  // B-5: ночные стаи волков
         BountyHunters.Ensure(); // B-23: охотники за головами (месть фракций при репутации ≤ −25)
         AmbushManager.Ensure(); // B-32: бандитские засады на пустоши
@@ -738,7 +739,7 @@ public class GameBootstrap : MonoBehaviour
     /// <summary>
     /// Бандитские лагеря: мир теперь бесконечный — лагеря раскинуты кольцом
     /// вокруг точки появления (M28: 190–320 м, за пределами безопасной Долины новичка).
-    /// Вокруг каждого: 3-5 бандитов + торговец с нейтральной охраной.
+    /// Вокруг каждого: 2-3 бандита + торговец с нейтральной охраной.
     /// </summary>
     private void SpawnCamps()
     {
@@ -782,7 +783,7 @@ public class GameBootstrap : MonoBehaviour
             Faction campFaction = campFactions[i % campFactions.Length];
             BanditCamp.Build(center, _world, tier, campFaction);
 
-            int bandits = Random.Range(3, 6);
+            int bandits = Random.Range(2, 4);
             for (int b = 0; b < bandits; b++)
             {
                 float ang = Random.Range(0f, 360f) * Mathf.Deg2Rad;
@@ -816,7 +817,7 @@ public class GameBootstrap : MonoBehaviour
     /// </summary>
     private void SpawnRuinsRobots()
     {
-        const int count = 10;
+        const int count = 6;
         Vector3 home = new Vector3(BiomeMap.RuinsAnchor.x, _world.GetHeight(BiomeMap.RuinsAnchor.x, BiomeMap.RuinsAnchor.y),
                                    BiomeMap.RuinsAnchor.y);
 

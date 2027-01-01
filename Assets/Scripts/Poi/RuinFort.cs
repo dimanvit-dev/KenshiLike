@@ -195,7 +195,7 @@ namespace Poi
         private static void SpawnRobots(Vector3 center, Transform root)
         {
             // 1-2 робота: стражник уровня 5-10
-            int count = Random.Range(1, 3);
+            int count = 1;   // M43: один робот на форт (было 1-2) — NPC в мире реже
             for (int i = 0; i < count; i++)
             {
                 float x = center.x + Random.Range(-4f, 4f);

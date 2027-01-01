@@ -31,7 +31,7 @@ public class AmbushManager : MonoBehaviour
             return;
         }
         _instance = this;
-        _nextAmbushTime = Time.time + Random.Range(180f, 300f); // первые 3–5 минут
+        _nextAmbushTime = Time.time + Random.Range(240f, 420f); // M43: первые 4–7 минут — нападений реже
     }
 
     private void Update()
@@ -46,7 +46,7 @@ public class AmbushManager : MonoBehaviour
         Vector3 here = player.transform.position;
         if (BiomeMap.InStarterValley(here.x, here.z, 5f))
         {
-            _nextAmbushTime = Time.time + Random.Range(90f, 150f);
+            _nextAmbushTime = Time.time + Random.Range(180f, 300f);
             return;
         }
 
@@ -67,7 +67,7 @@ public class AmbushManager : MonoBehaviour
 
         // Засада: 2–4 бандита в 30–40 м за спиной героя
         SpawnAmbush(player.transform.position);
-        _nextAmbushTime = Time.time + Random.Range(180f, 300f);
+        _nextAmbushTime = Time.time + Random.Range(240f, 420f);
     }
 
     private bool IsNearCityOrCamp(Vector3 pos)
@@ -120,7 +120,7 @@ public class AmbushManager : MonoBehaviour
             behind = new Vector3(bx, wg != null ? wg.GetHeight(bx, bz) : 0f, bz);
         }
 
-        int count = Random.Range(2, 5); // 2–4
+        int count = Random.Range(2, 4); // M43: 2–3 бандита в засаде (было 2–4)
         _ambushBandits.Clear();
         for (int i = 0; i < count; i++)
         {

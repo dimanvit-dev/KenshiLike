@@ -100,7 +100,7 @@ namespace Poi
         private static void SpawnArchers(Vector3 center, Transform root)
         {
             // 2 лучника на площадке вышки (высота baseHeight + towerHeight = 1 + 5 = 6 м)
-            const int count = 2;
+            const int count = 1;   // M43: один лучник на башню (было 2) — NPC в мире реже
             float platformY = center.y + 6f;
             for (int i = 0; i < count; i++)
             {

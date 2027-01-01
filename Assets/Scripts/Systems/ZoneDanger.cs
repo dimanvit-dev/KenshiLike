@@ -25,7 +25,7 @@ public static class ZoneDanger
             default: biomeTier = 2; break;
         }
         float d = Mathf.Sqrt(x * x + z * z);
-        int distTier = Mathf.Clamp(1 + Mathf.FloorToInt(d / 320f), 1, 5);
+        int distTier = Mathf.Clamp(1 + Mathf.FloorToInt(d / 480f), 1, 5);   // M43: шаг под крупные биомы (BiomeScale 6)
         return Mathf.Clamp(Mathf.Max(biomeTier, distTier), MinTier, MaxTier);
     }
 

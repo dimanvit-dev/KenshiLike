@@ -11,7 +11,7 @@ using UnityEngine;
 public static class FactionVengeance
 {
     private static readonly Dictionary<Faction, float> _lastRetaliation = new Dictionary<Faction, float>();
-    private const float RetaliationInterval = 180f; // отряд мстителей раз в 3 минуты на фракцию
+    private const float RetaliationInterval = 300f; // M43: отряд мстителей раз в 5 минут на фракцию (было 3)
     private const int SquadSize = 3;
 
     /// <summary>Число отправленных отрядов мстителей (для тестов).</summary>

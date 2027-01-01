@@ -120,13 +120,13 @@ public class BanditCamp : MonoBehaviour
             Debug.Log($"[Camp] главарь лагеря {Factions.Russian(faction)} ({x:0},{z:0}): уровень {bandit.Level}, HP {bandit.HealthMax:0}");
     }
 
-    /// <summary>B-8: 1-2 лучника на лагерь (уровень как у остальных в этом лагере).</summary>
+    /// <summary>B-8: 1 лучник на лагерь (M43: реже — было 1-2; уровень как у остальных в этом лагере).</summary>
     private static void SpawnArchers(Vector3 center, WorldGenerator world, int tier, Faction faction)
     {
         if (world == null) return;
 
-        // 1-2 лучника на лагерь
-        int archerCount = Random.Range(1, 3); // 1..2
+        // M43: один лучник на лагерь — население мира стало реже
+        int archerCount = 1;
         for (int i = 0; i < archerCount; i++)
         {
             float ang = Random.Range(0f, 360f) * Mathf.Deg2Rad;

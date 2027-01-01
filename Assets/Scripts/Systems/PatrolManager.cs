@@ -78,7 +78,7 @@ public class PatrolManager : MonoBehaviour
         foreach (var p in _patrols)
         {
             p.members.RemoveAll(m => m == null || m.IsDead);
-            int want = DayNightCycle.IsNight ? 4 : 3;
+            int want = DayNightCycle.IsNight ? 2 : 1;   // M43: патрули лагерей реже (было 4/3)
             while (p.members.Count < want)
             {
                 var b = SpawnMember(p);

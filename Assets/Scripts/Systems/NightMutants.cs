@@ -11,7 +11,7 @@ using UnityEngine;
 public static class NightMutants
 {
     private static float _nextSpawnTime;
-    private const float MinInterval = 120f, MaxInterval = 300f; // 2–5 минут
+    private const float MinInterval = 180f, MaxInterval = 360f; // M43: 3–6 минут — мутанты реже (было 2–5)
     private static int _spawnCount;
 
     /// <summary>Число спавнов (для тестов).</summary>
@@ -40,7 +40,7 @@ public static class NightMutants
         if (player == null) return;
 
         Vector3 heroPos = player.transform.position;
-        int count = Random.Range(3, 6);
+        int count = Random.Range(2, 4);   // M43: 2–3 мутанта (было 3–5)
 
         for (int i = 0; i < count; i++)
         {

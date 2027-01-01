@@ -12,8 +12,8 @@ public enum Biome { Desert, Rocks, Jungle, Swamp, Ruins, Ash, Canyon, Salt, Vall
 
 public static class BiomeMap
 {
-    /// <summary>M33: остальные биомы в 4 раза крупнее (Долина новичка остаётся компактной обучающей зоной).</summary>
-    public const float BiomeScale = 4f;
+    /// <summary>M43: остальные биомы в 6 раз крупнее (Долина новичка остаётся компактной обучающей зоной).</summary>
+    public const float BiomeScale = 6f;
 
     /// <summary>Центр гарантированного «города-призрака» (заброшенные руины у старта).</summary>
     public static readonly Vector2 RuinsAnchor = new Vector2(-150f * BiomeScale, 120f * BiomeScale);

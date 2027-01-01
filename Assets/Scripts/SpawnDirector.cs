@@ -10,11 +10,12 @@ using UnityEngine;
 /// </summary>
 public class SpawnDirector : MonoBehaviour
 {
+    // M43: NPC в мире стали заметно реже — меньше цели населения, мельче волны и стычки
     [Header("Население")]
-    [SerializeField] private int banditTarget = 34;
-    [SerializeField] private int wolfTarget = 20;
-    [SerializeField] private int robotTarget = 8;      // стражи заброшенных руин
-    [SerializeField] private int maxPerWave = 4;
+    [SerializeField] private int banditTarget = 14;
+    [SerializeField] private int wolfTarget = 10;
+    [SerializeField] private int robotTarget = 5;      // стражи заброшенных руин
+    [SerializeField] private int maxPerWave = 3;
 
     [Header("Дистанции")]
     [SerializeField] private float minSpawnDistance = 70f;   // не появляемся на глазах
@@ -22,12 +23,12 @@ public class SpawnDirector : MonoBehaviour
     [SerializeField] private float cullDistance = 260f;
 
     [Header("Стычки фракций")]
-    [SerializeField] private float skirmishChance = 0.40f;
-    [SerializeField] private int skirmishGroup = 3;
+    [SerializeField] private float skirmishChance = 0.28f;
+    [SerializeField] private int skirmishGroup = 2;
 
     private WorldGenerator _world;
     private Transform _player;
-    private float _timer = 3f;
+    private float _timer = 4f;
 
     public void Init(WorldGenerator world) { _world = world; }
 
@@ -35,7 +36,7 @@ public class SpawnDirector : MonoBehaviour
     {
         _timer -= Time.deltaTime;
         if (_timer > 0f) return;
-        _timer = 3f;
+        _timer = 4f;
 
         if (_world == null)
         {
@@ -67,7 +68,7 @@ public class SpawnDirector : MonoBehaviour
         // Роботы живут только в заброшенных руинах: их не бывает в пустоши или джунглях
         int robots = WildRobots();
         if (robots < robotTarget && TryPickRuinsSpot(out Vector3 ruinsSpot))
-            SpawnRobotPack(ruinsSpot, Mathf.Clamp(robotTarget - robots, 1, 3));
+            SpawnRobotPack(ruinsSpot, Mathf.Clamp(robotTarget - robots, 1, 2));
     }
 
     // ----- Спавн -----

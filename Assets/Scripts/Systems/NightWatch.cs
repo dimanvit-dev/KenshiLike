@@ -151,9 +151,9 @@ public class NightWatch : MonoBehaviour
 
         int live = 0;
         foreach (var go in _nightWolves) if (go != null) live++;
-        if (live >= 8) return;
+        if (live >= 5) return;   // M43: ночных волков меньше (было до 8)
 
-        for (int i = 0; i < 2; i++)
+        for (int i = 0; i < 1; i++)   // M43: по одному волку за тик
         {
             float ang = Random.Range(0f, 360f) * Mathf.Deg2Rad;
             float dist = Random.Range(40f, 70f);

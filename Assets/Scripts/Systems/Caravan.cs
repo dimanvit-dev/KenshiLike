@@ -82,7 +82,7 @@ public class Caravan : MonoBehaviour
             group.route.Add(nodes[a]);
             group.route.Add(nodes[b]);
 
-            int size = Random.Range(2, 4);
+            int size = Random.Range(2, 3);   // M43: караван из 2 человек (лидер-торговец + 1 escort)
             for (int i = 0; i < size; i++)
             {
                 // старт — у ворот города/лагеря, с разбросом

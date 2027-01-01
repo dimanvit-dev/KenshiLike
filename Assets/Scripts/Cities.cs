@@ -378,8 +378,8 @@ public static class Cities
     /// <summary>Население города: стража, торговцы, горожане — все нейтральные.</summary>
     private static void SpawnPopulation(Transform root, Vector3 center, CityWatch watch)
     {
-        // стража у ворот и на площади
-        for (int i = 0; i < 3; i++)
+        // стража у ворот и на площади (M43: 2 стражника на город вместо 3 — NPC реже)
+        for (int i = 0; i < 2; i++)
         {
             float a = (30f + i * 120f) * Mathf.Deg2Rad;
             var go = new GameObject("CityGuard");
@@ -402,8 +402,8 @@ public static class Cities
             go.AddComponent<Trader>().Init(types[i], Faction.Neutral);
         }
 
-        // горожане
-        for (int i = 0; i < 3; i++)
+        // горожане (M43: 2 горожанина на город вместо 3)
+        for (int i = 0; i < 2; i++)
         {
             float a = (60f + i * 100f) * Mathf.Deg2Rad;
             var go = new GameObject("Citizen");
