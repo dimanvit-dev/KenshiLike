@@ -250,6 +250,9 @@ public class ControlsHint : MonoBehaviour
         // T-376 (HB21): HUD подземелья — название, этап/комнаты, таймер, модификаторы
         DrawDungeonHud();
 
+        // T-381 (HB22): лента навыков — всплывающие сообщения о навыках/рангах/качестве/находках
+        DrawSkillFeed();
+
                 // Полоска здоровья под строкой: цифры хороши, но глазами быстрее по бару
                 float ratio = combat != null ? Mathf.Clamp01(combat.Health / Mathf.Max(1f, combat.MaxHealth)) : 0f;
                 GUI.color = new Color(0.08f, 0.08f, 0.09f, 0.75f);
@@ -609,6 +612,29 @@ public class ControlsHint : MonoBehaviour
         string timeWarning = timeLeft < 30f ? " · ВРЕМЯ НА ИСЧЕРПАНИИ!" : "";
         GUI.Label(new Rect(0f, Screen.height - 60f, Screen.width, 24f),
             $"Подземелье T{tier} · Комнаты: {rooms}/{totalRooms} · Время: {timeLeft:0} с{timeWarning}{mods}", style);
+    }
+
+    /// <summary>T-381 (HB22): лента навыков — всплывающие сообщения (нижняя левая часть, стек снизу вверх, затухание по возрасту).</summary>
+    private void DrawSkillFeed()
+    {
+        if (!Settings.ShowHints) return;
+
+        var messages = SkillFeed.ActiveMessages();
+        if (messages.Count == 0) return;
+
+        var style = new GUIStyle(_labelStyle) { alignment = TextAnchor.LowerLeft, fontSize = 15, fontStyle = FontStyle.Bold };
+        float y = Screen.height - 90f;
+        // Стек снизу вверх: новые сообщения выше
+        for (int i = messages.Count - 1; i >= 0; i--)
+        {
+            var msg = messages[i];
+            // Затухание: альфа падает с возрастом
+            float fade = Mathf.Clamp01(1f - msg.age / msg.lifetime);
+            var color = msg.color;
+            color.a *= fade;
+            style.normal.textColor = color;
+            GUI.Label(new Rect(16f, y - i * 24f, 500f, 22f), msg.text, style);
+        }
     }
 
     /// <summary>T-357 (HB17): HUD опасности — красная рамка/плашка режима зоны, мигание при красной зоне, подсказка о потере лута.</summary>

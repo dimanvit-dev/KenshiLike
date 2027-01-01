@@ -32,6 +32,43 @@ public class AdventureStats : MonoBehaviour
     public static int RedZoneVisits { get; private set; }
     public static int BestRiskStreak { get; private set; }
 
+    // M40 (HB22, T-380): статистика забегов подземелий — число, победы/провалы, лучшее время, рекордная награда
+    public static int DungeonRuns { get; private set; }
+    public static int DungeonWins { get; private set; }
+    public static int DungeonLosses { get; private set; }
+    public static float BestDungeonTime { get; private set; }
+    public static int BestDungeonReward { get; private set; }
+
+    public static void RegisterDungeonRun(bool cleared, float time, int reward)
+    {
+        DungeonRuns++;
+        if (cleared)
+        {
+            DungeonWins++;
+            if (BestDungeonTime <= 0f || time < BestDungeonTime) BestDungeonTime = time;
+            if (reward > BestDungeonReward) BestDungeonReward = reward;
+        }
+        else DungeonLosses++;
+    }
+
+    public static void ResetDungeonStatsForNewGame()
+    {
+        DungeonRuns = 0;
+        DungeonWins = 0;
+        DungeonLosses = 0;
+        BestDungeonTime = 0f;
+        BestDungeonReward = 0;
+    }
+
+    public static void RestoreDungeonStats(int runs, int wins, int losses, float bestTime, int bestReward)
+    {
+        DungeonRuns = Mathf.Max(0, runs);
+        DungeonWins = Mathf.Max(0, wins);
+        DungeonLosses = Mathf.Max(0, losses);
+        BestDungeonTime = Mathf.Max(0f, bestTime);
+        BestDungeonReward = Mathf.Max(0, bestReward);
+    }
+
     public static void RegisterKnockout(int goldLost)
     {
         Knockouts++;
@@ -170,6 +207,11 @@ public class AdventureStats : MonoBehaviour
         Row(ref y, panel, "Золото застраховано", GoldInsured.ToString());
         Row(ref y, panel, "Посещения красных зон", RedZoneVisits.ToString());
         Row(ref y, panel, "Лучший риск-streak", BestRiskStreak.ToString());
+        // M40 (HB22, T-380): статистика забегов подземелий
+        Row(ref y, panel, "Забегов подземелий", DungeonRuns.ToString());
+        Row(ref y, panel, "Побед / провалов", $"{DungeonWins} / {DungeonLosses}");
+        Row(ref y, panel, "Лучшее время", BestDungeonTime > 0 ? $"{BestDungeonTime:0} с" : "—");
+        Row(ref y, panel, "Рекордная награда", BestDungeonReward > 0 ? BestDungeonReward.ToString() : "—");
         y += 6f;
 
         Row(ref y, panel, "Убито бандитов", GameProgress.BanditsKilled.ToString());

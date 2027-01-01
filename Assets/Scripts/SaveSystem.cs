@@ -80,6 +80,12 @@ public class SaveData
     public List<SaveStringList> hideoutWorkers = new List<SaveStringList>(); // HideoutWorkers: записи рабочих
     public List<SaveEntry> stashTabs = new List<SaveEntry>();               // StashTabs: key=категория|предмет, value=количество
     public int hideoutSatisfaction;
+    // M40 (HB22, T-380): статистика забегов подземелий
+    public int dungeonRuns;
+    public int dungeonWins;
+    public int dungeonLosses;
+    public float bestDungeonTime;
+    public int bestDungeonReward;
 }
 
 /// <summary>
@@ -173,7 +179,13 @@ public static class SaveSystem
             hideoutModules = HideoutModules.SnapshotActive(),
             hideoutWorkers = HideoutWorkers.SnapshotActive(),
             stashTabs = StashTabs.Snapshot(),
-            hideoutSatisfaction = HideoutUpkeep.Satisfaction
+            hideoutSatisfaction = HideoutUpkeep.Satisfaction,
+            // M40 (T-380): статистика забегов
+            dungeonRuns = AdventureStats.DungeonRuns,
+            dungeonWins = AdventureStats.DungeonWins,
+            dungeonLosses = AdventureStats.DungeonLosses,
+            bestDungeonTime = AdventureStats.BestDungeonTime,
+            bestDungeonReward = AdventureStats.BestDungeonReward
         };
         foreach (var kv in Inventory.Entries)
             data.items.Add(new SaveEntry { key = kv.Key, value = kv.Value });
@@ -257,6 +269,8 @@ public static class SaveSystem
             HideoutWorkers.RestoreActive(data.hideoutWorkers);
             StashTabs.Restore(data.stashTabs);
             HideoutUpkeep.SetSatisfaction(data.hideoutSatisfaction);
+            // M40 (T-380): статистика забегов
+            AdventureStats.RestoreDungeonStats(data.dungeonRuns, data.dungeonWins, data.dungeonLosses, data.bestDungeonTime, data.bestDungeonReward);
 
             var p = GameObject.Find("Player");
             if (p != null && data.playerPos != null && data.playerPos.Length == 3)

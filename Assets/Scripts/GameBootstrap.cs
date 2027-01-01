@@ -131,6 +131,7 @@ public class GameBootstrap : MonoBehaviour
         if (HasArg("-hb19test")) gameObject.AddComponent<HB19SelfTest>();
         if (HasArg("-hb20test")) gameObject.AddComponent<HB20SelfTest>();
         if (HasArg("-hb21test")) gameObject.AddComponent<HB21SelfTest>();
+        if (HasArg("-hb22test")) gameObject.AddComponent<HB22SelfTest>();
 
         // M28: самопроверка Долины новичка, Школы новичка и обучения
         if (HasArg("-tutorialtest")) gameObject.AddComponent<TutorialSelfTest>();
@@ -442,6 +443,12 @@ public class GameBootstrap : MonoBehaviour
         DungeonTimer.ResetForNewGame();
         DungeonEntrance.ResetForNewGame();
         DungeonRewards.ResetForNewGame();
+        // M40 (HB22): порталы, ловушки, лента навыков, звуки редкости, статистика забегов
+        DungeonPortals.ResetForNewGame();
+        DungeonTraps.ResetForNewGame();
+        SkillFeed.ResetForNewGame();
+        RaritySfx.ResetForNewGame();
+        AdventureStats.ResetDungeonStatsForNewGame();
         ZoneInfo.Reset();
         Equipment.ResetQualityAndEnchant();
         AdventureStats.ResetZonesForNewGame();
