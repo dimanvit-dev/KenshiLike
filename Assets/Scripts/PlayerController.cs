@@ -237,7 +237,7 @@ public class PlayerController : MonoBehaviour
             _dodgeTimer = dodgeDuration;
             _dodgeCd = dodgeCooldown;
             Dodges++; // M28: шаг обучения «Уклонение»
-            GameAudio.PlayAt(transform.position, GameAudio.Swing, 0.35f, 1.35f);
+            GameAudio.PlayAt(transform.position, GameAudio.Dodge, 0.38f, 1f);
             ThirdPersonCamera.Shake(0.05f);
         }
 
@@ -368,10 +368,12 @@ public class PlayerController : MonoBehaviour
         // Гравитация и прыжок (из скрытности не прыгают — сначала выпрямиться)
         if (_controller.isGrounded)        {
             // T-097: падение с высоты — травма (если падали с большой высоты)
+            if (_verticalVelocity < -7f) GameAudio.PlayAt(transform.position, GameAudio.Land, Mathf.Clamp01(-_verticalVelocity / 18f) * 0.6f + 0.25f, 1f);
             if (_verticalVelocity < -15f) FallInjuries.NoteFall(-_verticalVelocity * -_verticalVelocity / (2f * -gravity));
             if (!mapOpen && !Stealth.IsSneaking && (Input.GetButtonDown("Jump") || _externalJump))
             {
                 Jumps++; // M28: шаг обучения «Прыжок»
+                GameAudio.PlayAt(transform.position, GameAudio.Jump, 0.35f, Random.Range(0.95f, 1.08f));
                 _verticalVelocity = Mathf.Sqrt(2f * -gravity * jumpHeight);
             }
             else

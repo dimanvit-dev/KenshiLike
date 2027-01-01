@@ -28,6 +28,7 @@ public class SwordCombat : MonoBehaviour
     [SerializeField] private float regenPerSecond = 1.2f;  // медленно, чтобы перевязка оставалась нужной
 
     private float _lastDamageTime;
+    private float _lastHurtSfx;
     private bool _ignoreFacing;
     private float _blockStart = -10f;
     private bool _wasBlocking;
@@ -383,6 +384,7 @@ public class SwordCombat : MonoBehaviour
     {
         levels = Mathf.Max(1, levels);
         Health = Mathf.Min(MaxHealth, Health + 15f * levels);
+        GameAudio.Play2D(GameAudio.LevelUp, 0.55f, 1f);
         ControlsHint.Notice($"Уровень {GameProgress.PlayerLevel}: +{15 * levels} HP, урон {AttackDamage:0} (опыт {GameProgress.Xp}/{GameProgress.XpForNext})");
         Debug.Log($"[Level] игрок {GameProgress.PlayerLevel} ур.: +{15 * levels} HP, урон {AttackDamage:0}, опыт {GameProgress.Xp}/{GameProgress.XpForNext}");
     }
@@ -428,6 +430,11 @@ public class SwordCombat : MonoBehaviour
         bool perfect = IsBlocking && Time.time - _blockStart <= 0.28f;
 
         _lastDamageTime = Time.time;
+        if (Time.time - _lastHurtSfx > 0.45f && amount > 1f)
+        {
+            _lastHurtSfx = Time.time;
+            GameAudio.PlayAt(transform.position + Vector3.up * 0.5f, GameAudio.Hurt, 0.42f, Random.Range(0.95f, 1.08f));
+        }
         // T-302/T-308: мастерство брони усиливает защиту надетой брони
         float armorRed = Mathf.Min(0.75f, Equipment.Armor.Reduction * Equipment.ArmorReductionMul *
                                             ArmorMastery.ProtectionMultiplier(Equipment.ArmorId) * Equipment.ArmorQualityMul);
@@ -474,6 +481,7 @@ public class SwordCombat : MonoBehaviour
         {
             // Звон клинка: блок читается на слух
             GameAudio.PlayAt(transform.position + Vector3.up, GameAudio.Hit, 0.6f, 1.35f);
+            GameAudio.PlayAt(transform.position + Vector3.up, GameAudio.Block, 0.5f, 1f);
             ThirdPersonCamera.Shake(0.04f);
         }
         else

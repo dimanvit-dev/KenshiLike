@@ -97,7 +97,7 @@ public class Healing : MonoBehaviour
         _combat.Heal(healAmount);
         Inventory.Remove(BandageItem, 1);
         BandagesUsed++; // M28: шаг обучения «Перевязка»
-        GameAudio.PlayAt(transform.position, GameAudio.Step, 0.55f, 0.55f); // шорох ткани
+        GameAudio.PlayAt(transform.position, GameAudio.Heal, 0.5f, 1f); // шорох ткани и мягкий перезвон
 
         // Повязка заодно фиксирует перебитые конечности — иначе рана ноги
         // навсегда оставила бы героя хромающим без способа это исправить

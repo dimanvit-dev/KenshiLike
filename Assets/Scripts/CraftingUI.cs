@@ -60,7 +60,7 @@ public class CraftingUI : MonoBehaviour
         }
         _stationNoticeCooldown -= Time.deltaTime;
 
-        if (Input.GetKeyDown(KeyCode.K)) IsOpen = !IsOpen;
+        if (Input.GetKeyDown(KeyCode.K)) { IsOpen = !IsOpen; GameAudio.Play2D(IsOpen ? GameAudio.UiOpen : GameAudio.UiClose, 0.3f, 1f); }
         if (IsOpen && Input.GetKeyDown(KeyCode.F7)) _refining = !_refining;
 
         // При открытии выбираем первый доступный рядом рецепт — меньше кликов

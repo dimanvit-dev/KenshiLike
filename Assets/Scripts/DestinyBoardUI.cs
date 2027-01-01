@@ -25,6 +25,7 @@ public class DestinyBoardUI : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.F4))
         {
             IsOpen = !IsOpen;
+            GameAudio.Play2D(IsOpen ? GameAudio.UiOpen : GameAudio.UiClose, 0.3f, 1f);
             if (IsOpen) _message = "";
         }
 

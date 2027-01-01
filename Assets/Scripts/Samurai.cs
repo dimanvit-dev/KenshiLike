@@ -587,12 +587,12 @@ public class Samurai : MonoBehaviour
                 if (PlayerController.WaterDepth > 0.3f)
                 {
                     // брод: глухой шлепок и брызги у ног
-                    GameAudio.PlayAt(transform.position, GameAudio.Step, 0.5f, Random.Range(0.62f, 0.78f));
+                    GameAudio.Footstep(transform.position, "water", 0.5f);
                     BloodFX.Burst(transform.position + Vector3.up * 0.15f,
                                   new Color(0.72f, 0.82f, 0.88f), 5, 1.4f);
                 }
                 else
-                    GameAudio.PlayAt(transform.position, GameAudio.Step, 0.4f, Random.Range(0.9f, 1.12f));
+                    GameAudio.Footstep(transform.position, GameAudio.SurfaceAt(transform.position), 0.42f);
             }
         }
 

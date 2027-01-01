@@ -40,7 +40,10 @@ public class InventoryUI : MonoBehaviour
         if (MainMenu.IsOpen) { IsOpen = false; return; }
 
         if (Input.GetKeyDown(KeyCode.Tab))
+        {
             IsOpen = !IsOpen;
+            GameAudio.Play2D(IsOpen ? GameAudio.UiOpen : GameAudio.UiClose, 0.3f, 1f);
+        }
 
         if (IsOpen) HandleHotkeys();
     }

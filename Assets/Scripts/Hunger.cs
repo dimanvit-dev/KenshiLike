@@ -120,7 +120,7 @@ public class Hunger : MonoBehaviour
         if (_combat != null && heal > 0f) _combat.Heal(heal);
         _eatCd = eatCooldown;
 
-        GameAudio.PlayAt(transform.position + Vector3.up, GameAudio.Step, 0.4f, 0.7f);
+        GameAudio.Play2D(GameAudio.Eat, 0.45f, 1f);
         if (!silent) ControlsHint.Notice($"Съедено: {food} (+{gain:0} сытости)");
         return true;
     }

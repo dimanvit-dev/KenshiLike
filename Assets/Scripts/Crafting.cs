@@ -308,7 +308,7 @@ public static class Crafting
         // Звон молотка о наковальню
         var player = GameObject.Find("Player");
         if (player != null)
-            GameAudio.PlayAt(player.transform.position + Vector3.up, GameAudio.Hit, 0.35f, 1.55f);
+            GameAudio.PlayAt(player.transform.position + Vector3.up, GameAudio.Craft, 0.45f, 1f);
 
         Debug.Log($"[Craft] {r.Id}: создано «{ResultName(r)}»");
         return true;

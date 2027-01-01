@@ -61,6 +61,7 @@ public class BigMapUI : MonoBehaviour
             if (!IsOpen && (InventoryUI.IsOpen || CraftingUI.IsOpen || DialogueSystem.IsOpen || QuestEditor.IsOpen))
                 return; // другой экран уже открыт
             IsOpen = !IsOpen;
+            GameAudio.Play2D(IsOpen ? GameAudio.UiOpen : GameAudio.UiClose, 0.3f, 1f);
             if (IsOpen) { _terrainTimer = 0f; _dotTimer = 0f; }
         }
 
