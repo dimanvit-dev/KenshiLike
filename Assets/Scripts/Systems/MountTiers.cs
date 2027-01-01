@@ -79,4 +79,10 @@ public static class MountTiers
         _fedCount = 0;
         _restedCount = 0;
     }
+
+    /// <summary>T-340: восстановление усталости из сохранения.</summary>
+    public static void RestoreFatigue(float fatigue)
+    {
+        _fatigue = Mathf.Clamp(fatigue, 0f, 100f);
+    }
 }

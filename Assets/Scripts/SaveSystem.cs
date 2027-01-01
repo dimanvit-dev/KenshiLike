@@ -51,6 +51,14 @@ public class SaveData
     public List<SaveEntry> itemQuality = new List<SaveEntry>();
     public int maxZoneTier = 1;
     public List<SaveEntry> zoneVisits = new List<SaveEntry>();
+    // M40 (HB13/HB14, T-340): маунт, груз и повозка — тир, выносливость, загрузка, колёса
+    public bool mountHas = true;          // есть ли маунт
+    public int mountTier = 1;             // тир маунта (1–4)
+    public float mountStamina = 100f;     // выносливость маунта
+    public float mountFatigue;             // усталость маунта (T-332)
+    public bool wagonHas;                  // есть ли повозка (T-333)
+    public float wagonLoadKg;              // загрузка повозки, кг
+    public int wagonWheelsBroken;          // сломано колёс повозки
 }
 
 /// <summary>
@@ -120,7 +128,15 @@ public static class SaveSystem
             destinyNodes = DestinyBoard.ExportNodes(),
             itemQuality = Equipment.QualitySnapshot(),
             maxZoneTier = AdventureStats.MaxTier,
-            zoneVisits = AdventureStats.ZoneVisitsSnapshot()
+            zoneVisits = AdventureStats.ZoneVisitsSnapshot(),
+            // M40 (T-340): маунт, груз и повозка
+            mountHas = MountCarry.HasMount,
+            mountTier = MountCarry.Tier,
+            mountStamina = MountCarry.Stamina,
+            mountFatigue = MountTiers.Fatigue,
+            wagonHas = WagonTransport.HasWagon,
+            wagonLoadKg = WagonTransport.WagonLoadKg,
+            wagonWheelsBroken = WagonTransport.WheelsBroken
         };
         foreach (var kv in Inventory.Entries)
             data.items.Add(new SaveEntry { key = kv.Key, value = kv.Value });
@@ -186,6 +202,12 @@ public static class SaveSystem
             DestinyBoard.ImportNodes(data.destinyNodes);
             Equipment.RestoreQuality(data.itemQuality);
             AdventureStats.RestoreZones(data.maxZoneTier, data.zoneVisits);
+            // M40 (T-340): маунт, груз и повозка
+            MountCarry.SetHasMount(data.mountHas);
+            MountCarry.SetTier(data.mountTier);
+            MountCarry.SetStamina(data.mountStamina);
+            MountTiers.RestoreFatigue(data.mountFatigue);
+            WagonTransport.RestoreState(data.wagonHas, data.wagonLoadKg, data.wagonWheelsBroken);
 
             var p = GameObject.Find("Player");
             if (p != null && data.playerPos != null && data.playerPos.Length == 3)

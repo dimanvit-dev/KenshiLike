@@ -113,6 +113,7 @@ public class GameBootstrap : MonoBehaviour
         if (HasArg("-destinytest")) gameObject.AddComponent<DestinySelfTest>();
         if (HasArg("-hb12test")) gameObject.AddComponent<HB12SelfTest>();
         if (HasArg("-hb13test")) gameObject.AddComponent<HB13SelfTest>();
+        if (HasArg("-hb14test")) gameObject.AddComponent<HB14SelfTest>();
 
         // M28: самопроверка Долины новичка, Школы новичка и обучения
         if (HasArg("-tutorialtest")) gameObject.AddComponent<TutorialSelfTest>();
@@ -388,6 +389,11 @@ public class GameBootstrap : MonoBehaviour
         WagonTransport.ResetForNewGame();
         CargoRisk.ResetForNewGame();
         Caravan.ResetForNewGame();
+        // M40 (HB14): специализация городов, доска заказов, стойла, перевозка груза
+        CityEconomy.ResetForNewGame();
+        MarketOrders.ResetForNewGame();
+        Stables.ResetForNewGame();
+        TransportQuests.ResetForNewGame();
         ZoneInfo.Reset();
         Equipment.ResetQualityAndEnchant();
         AdventureStats.ResetZonesForNewGame();
