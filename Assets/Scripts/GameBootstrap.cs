@@ -115,6 +115,9 @@ public class GameBootstrap : MonoBehaviour
         // gameObject.AddComponent<MarketOrdersUI>();
         // M40 (HB17): драйвер предупреждений о зонах (T-356)
         gameObject.AddComponent<ZoneRiskWarningDriver>();
+        // M40 (HB19): визуальные модули убежища (T-366), экран убежища F6 (T-367)
+        gameObject.AddComponent<HideoutVisualDriver>();
+        gameObject.AddComponent<HideoutUI>();
         if (HasArg("-destinytest")) gameObject.AddComponent<DestinySelfTest>();
         if (HasArg("-hb12test")) gameObject.AddComponent<HB12SelfTest>();
         if (HasArg("-hb13test")) gameObject.AddComponent<HB13SelfTest>();
@@ -123,6 +126,7 @@ public class GameBootstrap : MonoBehaviour
         if (HasArg("-hb16test")) gameObject.AddComponent<HB16SelfTest>();
         if (HasArg("-hb17test")) gameObject.AddComponent<HB17SelfTest>();
         if (HasArg("-hb18test")) gameObject.AddComponent<HB18SelfTest>();
+        if (HasArg("-hb19test")) gameObject.AddComponent<HB19SelfTest>();
 
         // M28: самопроверка Долины новичка, Школы новичка и обучения
         if (HasArg("-tutorialtest")) gameObject.AddComponent<TutorialSelfTest>();
@@ -420,6 +424,11 @@ public class GameBootstrap : MonoBehaviour
         AdventureStats.ResetRiskStatsForNewGame();
         HideoutTiers.ResetForNewGame();
         HideoutModules.ResetForNewGame();
+        // M40 (HB19): рабочие убежища, содержание, склад, визуалы, UI
+        HideoutWorkers.ResetForNewGame();
+        HideoutUpkeep.ResetForNewGame();
+        StashTabs.ResetForNewGame();
+        HideoutVisuals.ResetForNewGame();
         ZoneInfo.Reset();
         Equipment.ResetQualityAndEnchant();
         AdventureStats.ResetZonesForNewGame();
