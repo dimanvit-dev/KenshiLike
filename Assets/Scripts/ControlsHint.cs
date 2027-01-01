@@ -247,6 +247,9 @@ public class ControlsHint : MonoBehaviour
         // T-368 (HB20): HUD убежища — тир, рабочие, довольство, предупреждение о нехватке еды/золота
         DrawHideoutHud();
 
+        // T-376 (HB21): HUD подземелья — название, этап/комнаты, таймер, модификаторы
+        DrawDungeonHud();
+
                 // Полоска здоровья под строкой: цифры хороши, но глазами быстрее по бару
                 float ratio = combat != null ? Mathf.Clamp01(combat.Health / Mathf.Max(1f, combat.MaxHealth)) : 0f;
                 GUI.color = new Color(0.08f, 0.08f, 0.09f, 0.75f);
@@ -581,6 +584,31 @@ public class ControlsHint : MonoBehaviour
         style.normal.textColor = warning.Length > 0 ? new Color(1f, 0.4f, 0.3f) : new Color(0.7f, 0.85f, 0.7f);
         GUI.Label(new Rect(Screen.width - 500f, 12f, 484f, 24f),
             $"Убежище: T{tier} · Рабочие: {workers}/{workerLimit} · Довольство: {satisfaction}{warning}", style);
+    }
+
+    /// <summary>T-376 (HB21): HUD подземелья — название, этап/комнаты, таймер, модификаторы, предупреждение о времени.</summary>
+    private void DrawDungeonHud()
+    {
+        if (!Settings.ShowHints) return;
+        if (!DungeonEntrance.InDungeon) return;
+
+        // Название и этап
+        int tier = DungeonRun.CurrentTier;
+        int rooms = DungeonRun.RoomsCleared;
+        int totalRooms = DungeonRun.TotalRooms;
+        float timeLeft = DungeonTimer.TimeRemaining;
+
+        var style = new GUIStyle(_labelStyle) { alignment = TextAnchor.LowerCenter, fontSize = 15, fontStyle = FontStyle.Bold };
+        style.normal.textColor = timeLeft < 30f ? new Color(1f, 0.3f, 0.25f) : new Color(0.9f, 0.8f, 0.5f);
+
+        string mods = "";
+        var modifiers = DungeonModifiers.ActiveModifiers();
+        if (modifiers.Count > 0)
+            mods = " · Модификаторы: " + string.Join(", ", modifiers.ConvertAll(m => m.name));
+
+        string timeWarning = timeLeft < 30f ? " · ВРЕМЯ НА ИСЧЕРПАНИИ!" : "";
+        GUI.Label(new Rect(0f, Screen.height - 60f, Screen.width, 24f),
+            $"Подземелье T{tier} · Комнаты: {rooms}/{totalRooms} · Время: {timeLeft:0} с{timeWarning}{mods}", style);
     }
 
     /// <summary>T-357 (HB17): HUD опасности — красная рамка/плашка режима зоны, мигание при красной зоне, подсказка о потере лута.</summary>

@@ -118,6 +118,8 @@ public class GameBootstrap : MonoBehaviour
         // M40 (HB19): визуальные модули убежища (T-366), экран убежища F6 (T-367)
         gameObject.AddComponent<HideoutVisualDriver>();
         gameObject.AddComponent<HideoutUI>();
+        // M40 (HB21): вход в подземелье по F (T-375)
+        gameObject.AddComponent<DungeonEntranceDriver>();
         if (HasArg("-destinytest")) gameObject.AddComponent<DestinySelfTest>();
         if (HasArg("-hb12test")) gameObject.AddComponent<HB12SelfTest>();
         if (HasArg("-hb13test")) gameObject.AddComponent<HB13SelfTest>();
@@ -128,6 +130,7 @@ public class GameBootstrap : MonoBehaviour
         if (HasArg("-hb18test")) gameObject.AddComponent<HB18SelfTest>();
         if (HasArg("-hb19test")) gameObject.AddComponent<HB19SelfTest>();
         if (HasArg("-hb20test")) gameObject.AddComponent<HB20SelfTest>();
+        if (HasArg("-hb21test")) gameObject.AddComponent<HB21SelfTest>();
 
         // M28: самопроверка Долины новичка, Школы новичка и обучения
         if (HasArg("-tutorialtest")) gameObject.AddComponent<TutorialSelfTest>();
@@ -434,6 +437,11 @@ public class GameBootstrap : MonoBehaviour
         HideoutRaids.ResetForNewGame();
         DungeonRun.ResetForNewGame();
         DungeonFloors.ResetForNewGame();
+        // M40 (HB21): модификаторы, таймер, вход в подземелье, награды
+        DungeonModifiers.ResetForNewGame();
+        DungeonTimer.ResetForNewGame();
+        DungeonEntrance.ResetForNewGame();
+        DungeonRewards.ResetForNewGame();
         ZoneInfo.Reset();
         Equipment.ResetQualityAndEnchant();
         AdventureStats.ResetZonesForNewGame();

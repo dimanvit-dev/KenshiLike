@@ -113,6 +113,9 @@ public static class DungeonRun
                 _rewardItems = _totalRooms / 2;
                 Inventory.Add("золото", _rewardGold, false);
                 if (_rewardItems > 0) Inventory.Add("целебное зелье", _rewardItems, false);
+                // T-377 (HB21): финальная награда и босс-дроп по тиру/модификаторам
+                DungeonRewards.GrantFinalReward(_currentTier, silent: true);
+                DungeonRewards.BossDrop(_currentTier, silent: true);
                 if (!silent) ControlsHint.Notice($"Забег подземелья T{_currentTier} очищен! Награда: +{_rewardGold} золота, +{_rewardItems} зелий");
                 Debug.Log($"[DungeonRun] забег очищен: тир {_currentTier}, награда +{_rewardGold} золота, +{_rewardItems} зелий");
                 break;
