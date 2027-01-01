@@ -6,6 +6,10 @@ using UnityEngine;
 [Serializable]
 public class SaveEntry { public string key; public int value; }
 
+/// <summary>M40 (HB16, T-350): контейнер списка строк для JsonUtility (ордера/заказы).</summary>
+[System.Serializable]
+public class SaveStringList { public List<string> values = new List<string>(); }
+
 [Serializable]
 public class SaveData
 {
@@ -59,6 +63,11 @@ public class SaveData
     public bool wagonHas;                  // есть ли повозка (T-333)
     public float wagonLoadKg;              // загрузка повозки, кг
     public int wagonWheelsBroken;          // сломано колёс повозки
+    // M40 (HB16, T-350): сохранение экономики — известные цены, активные заказы, ордера, специализация
+    // M40 (HB16, T-350): сохранение экономики — известные цены, активные заказы, ордера
+    public List<SaveEntry> knownPrices = new List<SaveEntry>();            // PriceIntel: key=город|категория, value=цена
+    public List<SaveStringList> activeOrders = new List<SaveStringList>(); // MarketOrders: записи принятых заказов
+    public List<SaveStringList> playerOrders = new List<SaveStringList>(); // PlayerOrders: записи активных ордеров
 }
 
 /// <summary>
@@ -136,7 +145,11 @@ public static class SaveSystem
             mountFatigue = MountTiers.Fatigue,
             wagonHas = WagonTransport.HasWagon,
             wagonLoadKg = WagonTransport.WagonLoadKg,
-            wagonWheelsBroken = WagonTransport.WheelsBroken
+            wagonWheelsBroken = WagonTransport.WheelsBroken,
+            // M40 (T-350): экономика — известные цены, активные заказы, ордера
+            knownPrices = PriceIntel.Snapshot(),
+            activeOrders = MarketOrders.SnapshotActive(),
+            playerOrders = PlayerOrders.SnapshotActive()
         };
         foreach (var kv in Inventory.Entries)
             data.items.Add(new SaveEntry { key = kv.Key, value = kv.Value });
@@ -208,6 +221,10 @@ public static class SaveSystem
             MountCarry.SetStamina(data.mountStamina);
             MountTiers.RestoreFatigue(data.mountFatigue);
             WagonTransport.RestoreState(data.wagonHas, data.wagonLoadKg, data.wagonWheelsBroken);
+            // M40 (T-350): экономика — известные цены, активные заказы, ордера
+            PriceIntel.Restore(data.knownPrices);
+            MarketOrders.RestoreActive(data.activeOrders);
+            PlayerOrders.RestoreActive(data.playerOrders);
 
             var p = GameObject.Find("Player");
             if (p != null && data.playerPos != null && data.playerPos.Length == 3)

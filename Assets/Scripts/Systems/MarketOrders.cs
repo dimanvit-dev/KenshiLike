@@ -133,4 +133,44 @@ public static class MarketOrders
         _completedCount = 0;
         Debug.Log("[MarketOrders] сброшено при новой игре");
     }
+
+    // M40 (HB16, T-350): сохранение активных заказов
+    /// <summary>Снапшот активных заказов для save.json: запись = id|город|предмет|количество|наградаЗолото|репутация|остатокСрока.</summary>
+    public static List<SaveStringList> SnapshotActive()
+    {
+        var result = new List<SaveStringList>();
+        foreach (var o in _active)
+        {
+            var sl = new SaveStringList();
+            sl.values.Add(string.Join("|", o.id, o.city, o.item, o.count, o.goldReward, o.reputationReward,
+                Mathf.Max(0f, o.deadline - Time.time).ToString("F0")));
+            result.Add(sl);
+        }
+        return result;
+    }
+
+    /// <summary>Восстановить активные заказы из save.json (срок отсчитывается заново от Time.time).</summary>
+    public static void RestoreActive(List<SaveStringList> records)
+    {
+        _active.Clear();
+        if (records == null) return;
+        foreach (var sl in records)
+        {
+            if (sl.values.Count == 0) continue;
+            var parts = sl.values[0].Split('|');
+            if (parts.Length < 7) continue;
+            var order = new Order
+            {
+                id = parts[0],
+                city = parts[1],
+                item = parts[2],
+                count = int.Parse(parts[3]),
+                goldReward = int.Parse(parts[4]),
+                reputationReward = int.Parse(parts[5]),
+                deadline = Time.time + float.Parse(parts[6]),
+                accepted = true
+            };
+            _active.Add(order);
+        }
+    }
 }

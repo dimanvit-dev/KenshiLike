@@ -830,20 +830,22 @@ public class Trader : MonoBehaviour
 
     // ---------------- B-18: торг у торговца ----------------
 
-    /// <summary>Цена покупки без торга: цена × репутация × регион × дефицит × специализация города (T-345).</summary>
+    /// <summary>Цена покупки без торга: цена × репутация × регион × дефицит × специализация города (T-345) × пошлина (T-349).</summary>
     private int BasePrice(TraderItem item)
     {
         float scarcity = GetScarcity(item.name);
         float cityMul = CityEconomy.BuyMul(CurrentCityName, transform.position, CategoryOf(item.name));
-        return Mathf.Max(1, Mathf.RoundToInt(item.price * Reputation.PriceMultiplier(TraderFaction) * _regionPriceMul * scarcity * cityMul));
+        float dutyMul = TradeDuty.DutyMultiplier(CurrentCityName, TraderFaction, item.price);
+        return Mathf.Max(1, Mathf.RoundToInt(item.price * Reputation.PriceMultiplier(TraderFaction) * _regionPriceMul * scarcity * cityMul * dutyMul));
     }
 
-    /// <summary>Цена покупки с репутацией, регионом, дефицитом, специализацией города и результатом торга; по ней же списывается золото.</summary>
+    /// <summary>Цена покупки с репутацией, регионом, дефицитом, специализацией города, пошлиной и результатом торга; по ней же списывается золото.</summary>
     private int PriceOf(TraderItem item)
     {
         float scarcity = GetScarcity(item.name);
         float cityMul = CityEconomy.BuyMul(CurrentCityName, transform.position, CategoryOf(item.name));
-        return Mathf.Max(1, Mathf.RoundToInt(item.price * Reputation.PriceMultiplier(TraderFaction) * _regionPriceMul * scarcity * cityMul * _haggleMul * FactionMembership.ShopMul)); // T-059: бандитская фракция −15%
+        float dutyMul = TradeDuty.DutyMultiplier(CurrentCityName, TraderFaction, item.price);
+        return Mathf.Max(1, Mathf.RoundToInt(item.price * Reputation.PriceMultiplier(TraderFaction) * _regionPriceMul * scarcity * cityMul * dutyMul * _haggleMul * FactionMembership.ShopMul)); // T-059: бандитская фракция −15%
     }
 
     // T-345 (HB15): специализация города — множители CityEconomy к ценам; текущий город и категория товара

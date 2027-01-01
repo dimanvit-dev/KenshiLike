@@ -70,4 +70,35 @@ public static class PriceIntel
         _prices.Clear();
         Debug.Log("[PriceIntel] сброшено при новой игре");
     }
+
+    // M40 (HB16, T-350): сохранение известных цен
+    /// <summary>Снапшот известных цен для save.json.</summary>
+    public static List<SaveEntry> Snapshot()
+    {
+        var result = new List<SaveEntry>();
+        foreach (var cityKv in _prices)
+            foreach (var catKv in cityKv.Value)
+                result.Add(new SaveEntry { key = cityKv.Key + "|" + catKv.Key, value = Mathf.RoundToInt(catKv.Value) });
+        return result;
+    }
+
+    /// <summary>Восстановить известные цены из save.json.</summary>
+    public static void Restore(List<SaveEntry> entries)
+    {
+        _prices.Clear();
+        if (entries == null) return;
+        foreach (var e in entries)
+        {
+            int sep = e.key.IndexOf('|');
+            if (sep <= 0) continue;
+            string city = e.key.Substring(0, sep);
+            string category = e.key.Substring(sep + 1);
+            if (!_prices.TryGetValue(city, out var catPrices))
+            {
+                catPrices = new Dictionary<string, float>();
+                _prices[city] = catPrices;
+            }
+            catPrices[category] = e.value;
+        }
+    }
 }

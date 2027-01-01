@@ -117,6 +117,7 @@ public class GameBootstrap : MonoBehaviour
         if (HasArg("-hb13test")) gameObject.AddComponent<HB13SelfTest>();
         if (HasArg("-hb14test")) gameObject.AddComponent<HB14SelfTest>();
         if (HasArg("-hb15test")) gameObject.AddComponent<HB15SelfTest>();
+        if (HasArg("-hb16test")) gameObject.AddComponent<HB16SelfTest>();
 
         // M28: самопроверка Долины новичка, Школы новичка и обучения
         if (HasArg("-tutorialtest")) gameObject.AddComponent<TutorialSelfTest>();
@@ -400,6 +401,11 @@ public class GameBootstrap : MonoBehaviour
         // M40 (HB15): разведка цен, слухи, торговая карта
         PriceIntel.ResetForNewGame();
         TradeRumors.ResetForNewGame();
+        // M40 (HB16): режимы зон, риск лута, ордера игрока, пошлины
+        ZoneRisk.ResetForNewGame();
+        LootRisk.ResetForNewGame();
+        PlayerOrders.ResetForNewGame();
+        TradeDuty.ResetForNewGame();
         ZoneInfo.Reset();
         Equipment.ResetQualityAndEnchant();
         AdventureStats.ResetZonesForNewGame();
