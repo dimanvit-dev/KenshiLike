@@ -84,7 +84,8 @@ public class GameBootstrap : MonoBehaviour
         // Poi.CaravanStop.Initialize(_world, _world.Seed);
 
         // Стартовое меню: для тестов и автопилота — флаг -skipmenu
-        bool skipMenu = HasArg("-skipmenu") || HasArg("-autopilot") || HasArg("--autopilot") || HasArg("-newgame");
+        bool skipMenu = HasArg("-skipmenu") || HasArg("-autopilot") || HasArg("--autopilot") || HasArg("-newgame")
+                        || HasArg("-playtestbot") || HasArg("-playbot");
 
         // Загружаем сохранение, если оно есть (F5/F9 — вручную).
         // С флагом -newgame (новая игра из командной строки) прогресс гарантированно не грузится.
@@ -108,6 +109,8 @@ public class GameBootstrap : MonoBehaviour
         // M31: самопроверки взмаха героя и видимости воды
         if (HasArg("-heroswingtest")) gameObject.AddComponent<HeroSwingTest>();
         if (HasArg("-watervisibilitytest")) gameObject.AddComponent<WaterVisibilityTest>();
+        // M39: бот-игрок для автоматического тестирования игры (см. Tools\playtest.ps1)
+        if (HasArg("-playtestbot") || HasArg("-playbot")) gameObject.AddComponent<PlaytestBot>();
 
         InvokeRepeating(nameof(Diagnose), 1.5f, 15f);
         InvokeRepeating(nameof(AutoSave), 120f, 120f);

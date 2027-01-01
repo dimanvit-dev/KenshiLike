@@ -943,6 +943,14 @@ powershell -ExecutionPolicy Bypass -File Tools\make_release.ps1 -Version v0.4
 - **Проверка:** `Tools\build.ps1` (зелёная сборка), `Tools\smoke.ps1` (запуск, скриншот,
   поиск исключений и строки `[DIAG]`). Логи: `Build\Logs\build.log`, `Build\Logs\player.log`;
   скриншоты — в `Build\Screenshots\` (`shot.png` у smoke, остальные по именам скриптов).
+- **Бот-игрок (M39):** `powershell -ExecutionPolicy Bypass -File Tools\playtest.ps1 -Seconds 45`
+  запускает `KenshiLike.exe -skipmenu -newgame -playtestbot -playbotseconds N`. Бот сам
+  играет: бежит по точкам, прыгает, уклоняется, ест (B), сражается со слабым тестовым
+  бандитом, лечится бинтом (H) и гуляет по Долине новичка; параллельно следит за
+  исключениями в логе, NaN/провалом под землю, зависаниями, game over и FPS, пишет
+  `Build\Logs\playbot_report.txt` и строки `[PlayBot]`. Код выхода 0 — все проверки PASS;
+  флаги: `-playtestbot`/`-playbot`, `-playbotseconds N`. Для внешнего управления добавлен
+  `PlayerController.RequestDodge()` (уклонение без нажатия клавиши).
 - **Диагностика в игре:** `[DIAG]` раз в 15 с печатает население, чанки, экипировку, статы,
   автопилот и `лицо_к_камере` (1 — герой смотрит от камеры, −1 — в камеру).
 - **Сохранение:** `%USERPROFILE%\AppData\LocalLow\KenshiLike\KenshiLike\save.json`

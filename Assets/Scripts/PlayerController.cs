@@ -76,6 +76,7 @@ public class PlayerController : MonoBehaviour
     private Vector3 _externalDir;
     private bool _externalRun;
     private bool _externalJump;
+    private bool _externalDodge;
     private int _externalFrame = -10;
     private float _stuckTime;
     private int _faceLockFrame = -10;
@@ -98,6 +99,9 @@ public class PlayerController : MonoBehaviour
 
     /// <summary>Прыжок по требованию автопилота (перелезть камень, выйти из залипания).</summary>
     public void RequestJump() => _externalJump = true;
+
+    /// <summary>M39: уклонение по требованию внешнего управления (бот-игрок); направление — из SetExternalInput.</summary>
+    public void RequestDodge() => _externalDodge = true;
 
     /// <summary>Развернуть корпус в точку — автопилоту нужно лицо к цели, а не к движению.</summary>
     public void FaceTowards(Vector3 worldPoint)
@@ -205,8 +209,9 @@ public class PlayerController : MonoBehaviour
         // Уклонение (V): рывок в сторону ввода, 0.32 с неуязвимости.
         // С перебитой ногой кувырок невозможен — клавиша отвечает отказом.
         _dodgeCd -= Time.deltaTime;
-        bool dodgePressed = !mapOpen && Input.GetKeyDown(KeyCode.V) &&
+        bool dodgePressed = !mapOpen && (Input.GetKeyDown(KeyCode.V) || _externalDodge) &&
                             !InventoryUI.IsOpen && !CraftingUI.IsOpen && !DialogueSystem.IsOpen && !QuestEditor.IsOpen;
+        _externalDodge = false;
         if (dodgePressed && Swimming)
         {
             ControlsHint.Notice("В воде не уклоняются");
