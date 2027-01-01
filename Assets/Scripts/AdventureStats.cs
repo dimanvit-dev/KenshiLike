@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -18,6 +19,38 @@ public class AdventureStats : MonoBehaviour
 
     /// <summary>Время в игре в секундах (без пауз).</summary>
     public static float Playtime { get; private set; }
+
+    /// <summary>T-320: максимальный достигнутый тир опасности зоны и счётчики посещений T1..T5.</summary>
+    public static int MaxTier { get; private set; } = 1;
+    private static readonly int[] ZoneVisits = new int[6];
+    private int _lastTier = 1;
+
+    public static List<SaveEntry> ZoneVisitsSnapshot()
+    {
+        var list = new List<SaveEntry>();
+        for (int t = 1; t <= 5; t++)
+            if (ZoneVisits[t] > 0) list.Add(new SaveEntry { key = "zv:" + t, value = ZoneVisits[t] });
+        return list;
+    }
+
+    public static void RestoreZones(int maxTier, System.Collections.Generic.List<SaveEntry> visits)
+    {
+        MaxTier = Mathf.Clamp(maxTier, 1, ZoneDanger.MaxTier);
+        for (int t = 0; t < ZoneVisits.Length; t++) ZoneVisits[t] = 0;
+        if (visits != null)
+            foreach (var e in visits)
+                if (e != null && e.key != null && e.key.StartsWith("zv:"))
+                {
+                    int t; if (int.TryParse(e.key.Substring(3), out t) && t >= 1 && t <= 5)
+                        ZoneVisits[t] = Mathf.Max(0, e.value);
+                }
+    }
+
+    public static void ResetZonesForNewGame()
+    {
+        MaxTier = 1;
+        for (int t = 0; t < ZoneVisits.Length; t++) ZoneVisits[t] = 0;
+    }
 
     private Vector3 _lastPos;
     private float _lastTimeOfDay = 8f;
@@ -44,6 +77,11 @@ public class AdventureStats : MonoBehaviour
 
         Playtime += Time.deltaTime;
 
+        // T-320: тир зоны и счётчики посещений
+        int tierNow = ZoneDanger.TierAt(pos.x, pos.z);
+        if (tierNow > MaxTier) MaxTier = tierNow;
+        if (tierNow != _lastTier) { _lastTier = tierNow; if (tierNow >= 1 && tierNow <= 5) ZoneVisits[tierNow]++; }
+
         // Сутки: полночь = переход через 24 -> 0
         if (_clock != null)
         {
@@ -64,7 +102,7 @@ public class AdventureStats : MonoBehaviour
         EnsureStyles();
 
         float w = 520f;
-        float h = Mathf.Min(540f, Screen.height - 30f);
+        float h = Mathf.Min(580f, Screen.height - 30f);
         var panel = new Rect(Screen.width * 0.5f - w * 0.5f, Screen.height * 0.5f - h * 0.5f, w, h);
 
         GUI.Box(panel, "", _dim);
@@ -75,6 +113,10 @@ public class AdventureStats : MonoBehaviour
         Row(ref y, panel, "Время суток", _clock != null ? $"{_clock.TimeOfDay:00}:00" : "?");
         Row(ref y, panel, "Пройдено", $"{Travelled / 1000f:0.00} км");
         Row(ref y, panel, "В игре", $"{Mathf.FloorToInt(Playtime / 60f)} мин");
+        Row(ref y, panel, "Макс. опасность зоны", $"{ZoneDanger.ShortName(MaxTier)} · {ZoneDanger.Name(MaxTier)}");
+        string visits = "";
+        for (int t = 1; t <= 5; t++) if (ZoneVisits[t] > 0) visits += $"T{t}:{ZoneVisits[t]}  ";
+        Row(ref y, panel, "Посещения зон", string.IsNullOrEmpty(visits) ? "—" : visits.Trim());
         y += 6f;
 
         Row(ref y, panel, "Убито бандитов", GameProgress.BanditsKilled.ToString());

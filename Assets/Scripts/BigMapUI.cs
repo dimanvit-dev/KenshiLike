@@ -104,7 +104,8 @@ public class BigMapUI : MonoBehaviour
         _tex.SetPixels32(_pixels);
         _tex.Apply(false);
 
-        _biomeName = BiomeMap.Russian(_world.BiomeAt(p.x, p.z));
+        int zoneTier = ZoneDanger.TierAt(p.x, p.z);
+        _biomeName = $"{BiomeMap.Russian(_world.BiomeAt(p.x, p.z))} · опасность {ZoneDanger.ShortName(zoneTier)}";
         _coords = $"{p.x:0}, {p.z:0}";
     }
 
@@ -143,20 +144,25 @@ public class BigMapUI : MonoBehaviour
             Add(camp.center, new Color(0.55f, 0.1f, 0.1f), 5.5f);
 
         foreach (var city in Cities.All)
-            Add(city.Center, new Color(1f, 0.95f, 0.72f), 7f, city.Name);
+            Add(city.Center, new Color(1f, 0.95f, 0.72f), 7f,
+                city.Name + " · " + ZoneDanger.ShortName(ZoneDanger.TierAt(city.Center.x, city.Center.z)));
 
         foreach (var station in CraftingStation.All)
             if (station != null) Add(station.transform.position, new Color(0.55f, 0.9f, 1f), 3.5f);
 
         // Ориентир: башня города-призрака
-        Add(new Vector3(BiomeMap.RuinsAnchor.x, 0f, BiomeMap.RuinsAnchor.y), new Color(0.86f, 0.76f, 0.58f), 7f, "Руины");
+        Add(new Vector3(BiomeMap.RuinsAnchor.x, 0f, BiomeMap.RuinsAnchor.y), new Color(0.86f, 0.76f, 0.58f), 7f,
+            "Руины · " + ZoneDanger.ShortName(ZoneDanger.TierAt(BiomeMap.RuinsAnchor.x, BiomeMap.RuinsAnchor.y)));
         // M26: ориентир пепельных земель
-        Add(new Vector3(BiomeMap.AshAnchor.x, 0f, BiomeMap.AshAnchor.y), new Color(0.92f, 0.55f, 0.35f), 7f, "Пепельные земли");
+        Add(new Vector3(BiomeMap.AshAnchor.x, 0f, BiomeMap.AshAnchor.y), new Color(0.92f, 0.55f, 0.35f), 7f,
+            "Пепельные земли · " + ZoneDanger.ShortName(ZoneDanger.TierAt(BiomeMap.AshAnchor.x, BiomeMap.AshAnchor.y)));
         // M27: ориентиры новых биомов
-        Add(new Vector3(BiomeMap.CanyonAnchor.x, 0f, BiomeMap.CanyonAnchor.y), new Color(0.85f, 0.35f, 0.22f), 7f, "Красные каньоны");
-        Add(new Vector3(BiomeMap.SaltAnchor.x, 0f, BiomeMap.SaltAnchor.y), new Color(0.95f, 0.93f, 0.86f), 7f, "Соляные равнины");
+        Add(new Vector3(BiomeMap.CanyonAnchor.x, 0f, BiomeMap.CanyonAnchor.y), new Color(0.85f, 0.35f, 0.22f), 7f,
+            "Красные каньоны · " + ZoneDanger.ShortName(ZoneDanger.TierAt(BiomeMap.CanyonAnchor.x, BiomeMap.CanyonAnchor.y)));
+        Add(new Vector3(BiomeMap.SaltAnchor.x, 0f, BiomeMap.SaltAnchor.y), new Color(0.95f, 0.93f, 0.86f), 7f,
+            "Соляные равнины · " + ZoneDanger.ShortName(ZoneDanger.TierAt(BiomeMap.SaltAnchor.x, BiomeMap.SaltAnchor.y)));
         // M28: стартовая обучающая долина и школа новичка
-        Add(new Vector3(BiomeMap.ValleyAnchor.x, 0f, BiomeMap.ValleyAnchor.y), new Color(0.45f, 0.85f, 0.45f), 8f, "Долина новичка");
+        Add(new Vector3(BiomeMap.ValleyAnchor.x, 0f, BiomeMap.ValleyAnchor.y), new Color(0.45f, 0.85f, 0.45f), 8f, "Долина новичка · T1");
         Add(new Vector3(TutorialCamp.CenterX, 0f, TutorialCamp.CenterZ), new Color(0.95f, 0.82f, 0.40f), 5f, "Школа новичка");
     }
 
@@ -253,6 +259,9 @@ public class BigMapUI : MonoBehaviour
         Legend(ref lx, ly, new Color(1f, 0.95f, 0.72f), "города");
         Legend(ref lx, ly, new Color(0.55f, 0.9f, 1f), "станции");
         Legend(ref lx, ly, new Color(0.55f, 0.1f, 0.1f), "лагеря");
+        // T-316: легенда тиров опасности зон
+        for (int t = 1; t <= 5; t++)
+            Legend(ref lx, ly, ZoneDanger.ColorOf(t), ZoneDanger.ShortName(t));
 
         GUI.Label(new Rect(0f, rect.yMax + 30f, Screen.width, 20f),
             "N — закрыть   |   ЛКМ — метка   |   ПКМ — снять   |   M — мини-карта", _hint);

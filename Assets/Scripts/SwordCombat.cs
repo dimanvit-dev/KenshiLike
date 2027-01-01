@@ -73,7 +73,8 @@ public class SwordCombat : MonoBehaviour
 
     public float AttackDamage => Equipment.Weapon.Damage * Stats.DamageMultiplier *
                                  (1f + 0.02f * (GameProgress.PlayerLevel - 1)) * Wounds.DamageMultiplier *
-                                 Equipment.WeaponDamageMul * Equipment.WeaponSharpMul * WeaponMastery.DamageMultiplier(Equipment.WeaponId);
+                                 Equipment.WeaponDamageMul * Equipment.WeaponSharpMul * WeaponMastery.DamageMultiplier(Equipment.WeaponId) *
+                                 Equipment.WeaponQualityMul;
 
     /// <summary>Задержка удара: оружие × ловкость × вес брони × поправка на рану руки.</summary>
     public float AttackCooldown =>
@@ -429,7 +430,7 @@ public class SwordCombat : MonoBehaviour
         _lastDamageTime = Time.time;
         // T-302/T-308: мастерство брони усиливает защиту надетой брони
         float armorRed = Mathf.Min(0.75f, Equipment.Armor.Reduction * Equipment.ArmorReductionMul *
-                                            ArmorMastery.ProtectionMultiplier(Equipment.ArmorId));
+                                            ArmorMastery.ProtectionMultiplier(Equipment.ArmorId) * Equipment.ArmorQualityMul);
         float mitigation = (1f - armorRed) * Stats.DamageTakenMultiplier;
         if (IsBlocking) mitigation *= perfect ? 0f : 0.35f;
         float mitigated = amount * mitigation;

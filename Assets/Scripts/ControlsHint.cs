@@ -235,6 +235,12 @@ public class ControlsHint : MonoBehaviour
                 GUI.Label(new Rect(16f, 12f, 1080f, 28f),
                     $"Здоровье: {hp}   |   Сытость: {Hunger.Value:0}   |   Тепло: {Temperature.Warmth:0}   |   Настроение: {HeroMood.Mood:0}   |   Волков убито: {Wolf.KillCount}   |   Уровень: {GameProgress.PlayerLevel} (опыт: {GameProgress.Xp}/{GameProgress.XpForNext})   |   Бандитов: {GameProgress.BanditsKilled}   |   Роботов: {Robot.KillCount}   |   Спутники: {Companion.AliveCount}/2{auto}", hpStyle);
 
+        // T-317: тир зоны и опасность в HUD (цвет по тиру)
+        var zoneStyle = new GUIStyle(_labelStyle) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
+        zoneStyle.normal.textColor = ZoneInfo.CurrentColor;
+        GUI.Label(new Rect(Screen.width * 0.5f - 280f, 10f, 560f, 24f),
+            $"Зона: {ZoneInfo.CurrentShortName} · {ZoneInfo.CurrentName}", zoneStyle);
+
                 // Полоска здоровья под строкой: цифры хороши, но глазами быстрее по бару
                 float ratio = combat != null ? Mathf.Clamp01(combat.Health / Mathf.Max(1f, combat.MaxHealth)) : 0f;
                 GUI.color = new Color(0.08f, 0.08f, 0.09f, 0.75f);

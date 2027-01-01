@@ -70,7 +70,62 @@ public static class Equipment
 
     // Заточка оружия 0..3: +5% урона за уровень, покупается у наковальни.
     private static readonly Dictionary<string, int> _weaponSharp = new Dictionary<string, int>();
+    // M40 (T-326): качество и зачарование предметов
+    private static readonly Dictionary<string, int> _weaponQuality = new Dictionary<string, int>();
+    private static readonly Dictionary<string, int> _armorQuality = new Dictionary<string, int>();
+    private static readonly Dictionary<string, int> _weaponEnchant = new Dictionary<string, int>();
+    private static readonly Dictionary<string, int> _armorEnchant = new Dictionary<string, int>();
     public const int MaxSharpen = 3;
+
+    public static int WeaponQuality { get { int v; return _weaponQuality.TryGetValue(WeaponId, out v) ? v : 0; } }
+    public static int ArmorQuality { get { int v; return _armorQuality.TryGetValue(ArmorId, out v) ? v : 0; } }
+    public static int WeaponEnchantLevel { get { int v; return _weaponEnchant.TryGetValue(WeaponId, out v) ? v : 0; } }
+    public static int ArmorEnchantLevel { get { int v; return _armorEnchant.TryGetValue(ArmorId, out v) ? v : 0; } }
+    public static float WeaponQualityMul => ItemQuality.DamageMul(WeaponQuality) * ItemEnchant.DamageMul(WeaponEnchantLevel);
+    public static float ArmorQualityMul => ItemQuality.ArmorMul(ArmorQuality) * ItemEnchant.ArmorMul(ArmorEnchantLevel);
+
+    public static string WeaponFullName(string id)
+    {
+        int q; _weaponQuality.TryGetValue(id, out q);
+        int e; _weaponEnchant.TryGetValue(id, out e);
+        string nm = WeaponName(id);
+        if (q > 0) nm += " [" + ItemQuality.Name(q) + "]";
+        return nm + ItemEnchant.Suffix(e);
+    }
+
+    public static void SetWeaponQuality(string id, int q) { if (!string.IsNullOrEmpty(id)) _weaponQuality[id] = Mathf.Clamp(q, 0, ItemQuality.Max); }
+    public static void SetArmorQuality(string id, int q) { if (!string.IsNullOrEmpty(id)) _armorQuality[id] = Mathf.Clamp(q, 0, ItemQuality.Max); }
+    public static void SetWeaponEnchant(string id, int e) { if (!string.IsNullOrEmpty(id)) _weaponEnchant[id] = ItemEnchant.Clamp(e); }
+    public static void SetArmorEnchant(string id, int e) { if (!string.IsNullOrEmpty(id)) _armorEnchant[id] = ItemEnchant.Clamp(e); }
+    public static int WeaponQualityOf(string id) { int v; return _weaponQuality.TryGetValue(id, out v) ? v : 0; }
+    public static int ArmorQualityOf(string id) { int v; return _armorQuality.TryGetValue(id, out v) ? v : 0; }
+
+    public static List<SaveEntry> QualitySnapshot()
+    {
+        var list = new List<SaveEntry>();
+        foreach (var kv in _weaponQuality) list.Add(new SaveEntry { key = "wq:" + kv.Key, value = kv.Value });
+        foreach (var kv in _armorQuality) list.Add(new SaveEntry { key = "aq:" + kv.Key, value = kv.Value });
+        foreach (var kv in _weaponEnchant) list.Add(new SaveEntry { key = "we:" + kv.Key, value = kv.Value });
+        foreach (var kv in _armorEnchant) list.Add(new SaveEntry { key = "ae:" + kv.Key, value = kv.Value });
+        return list;
+    }
+
+    public static void RestoreQuality(List<SaveEntry> saved)
+    {
+        _weaponQuality.Clear(); _armorQuality.Clear(); _weaponEnchant.Clear(); _armorEnchant.Clear();
+        if (saved == null) return;
+        foreach (var e in saved)
+        {
+            if (e == null || string.IsNullOrEmpty(e.key) || e.key.Length < 4) continue;
+            string id = e.key.Substring(3);
+            if (e.key.StartsWith("wq:")) _weaponQuality[id] = Mathf.Clamp(e.value, 0, ItemQuality.Max);
+            else if (e.key.StartsWith("aq:")) _armorQuality[id] = Mathf.Clamp(e.value, 0, ItemQuality.Max);
+            else if (e.key.StartsWith("we:")) _weaponEnchant[id] = ItemEnchant.Clamp(e.value);
+            else _armorEnchant[id] = ItemEnchant.Clamp(e.value);
+        }
+    }
+
+    public static void ResetQualityAndEnchant() { _weaponQuality.Clear(); _armorQuality.Clear(); _weaponEnchant.Clear(); _armorEnchant.Clear(); }
 
     public static WeaponDef Weapon => FindWeapon(_weaponId) ?? WeaponCatalog[0];
     public static ArmorDef Armor => FindArmor(_armorId) ?? ArmorCatalog[0];
@@ -92,7 +147,7 @@ public static class Equipment
     /// <summary>Износ оружия от удара (0.35% за попадание ≈ 285 ударов до нуля).</summary>
     public static void WearWeapon(float amount)
     {
-        float now = Mathf.Clamp01(WearOf(_weaponWear, WeaponId) - Mathf.Max(0f, amount));
+        float now = Mathf.Clamp01(WearOf(_weaponWear, WeaponId) - Mathf.Max(0f, amount) * ItemQuality.WearMul(WeaponQuality));
         _weaponWear[WeaponId] = now;
         if (now < 0.15f && Time.time - _lastWearNotice > 30f)
         {
@@ -104,7 +159,7 @@ public static class Equipment
     /// <summary>Износ брони от пропущенного урона.</summary>
     public static void WearArmor(float amount)
     {
-        float now = Mathf.Clamp01(WearOf(_armorWear, ArmorId) - Mathf.Max(0f, amount) * ArmorMastery.WearResist(ArmorId));
+        float now = Mathf.Clamp01(WearOf(_armorWear, ArmorId) - Mathf.Max(0f, amount) * ArmorMastery.WearResist(ArmorId) * ItemQuality.WearMul(ArmorQuality));
         _armorWear[ArmorId] = now;
         if (now < 0.15f && Time.time - _lastWearNotice > 30f)
         {
@@ -281,6 +336,10 @@ public static class Equipment
         EnsureDefaults();
         if (FindWeapon(id) == null || _ownedWeapons.Contains(id)) return false;
         _ownedWeapons.Add(id);
+        // T-326: качество и зачарование при получении/крафте
+        int q = ItemQuality.Roll(id, CraftMastery.QualityBonus("blacksmith"));
+        _weaponQuality[id] = q;
+        _weaponEnchant[id] = ItemEnchant.Roll(id, q);
         return true;
     }
 
@@ -289,6 +348,10 @@ public static class Equipment
         EnsureDefaults();
         if (FindArmor(id) == null || _ownedArmors.Contains(id)) return false;
         _ownedArmors.Add(id);
+        string branch = ArmorMastery.BranchOf(id) == "heavy" ? "blacksmith" : "tailor";
+        int q = ItemQuality.Roll(id, CraftMastery.QualityBonus(branch));
+        _armorQuality[id] = q;
+        _armorEnchant[id] = ItemEnchant.Roll(id, q);
         return true;
     }
 

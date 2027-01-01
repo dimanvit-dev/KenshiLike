@@ -11,6 +11,9 @@ public class BiomeNotice : MonoBehaviour
     private float _timer;
     private float _cooldown;
     private Biome _last = Biome.Desert;
+    private int _lastTier;
+    private bool _tierInit;
+    private float _tierCooldown;
 
     private void Update()
     {
@@ -26,7 +29,20 @@ public class BiomeNotice : MonoBehaviour
         }
 
         _cooldown -= step;
+        _tierCooldown -= step;
         Biome now = _world.BiomeAt(transform.position.x, transform.position.z);
+        // T-315: заголовок зоны при входе в область другого тира опасности
+        int tier = ZoneDanger.TierAt(transform.position.x, transform.position.z);
+        if (!_tierInit) { _tierInit = true; _lastTier = tier; }
+        else if (tier != _lastTier)
+        {
+            _lastTier = tier;
+            if (_tierCooldown <= 0f)
+            {
+                _tierCooldown = 12f;
+                ControlsHint.Notice($"{BiomeMap.Russian(now)} · опасность {ZoneDanger.ShortName(tier)} — {ZoneDanger.Name(tier)}");
+            }
+        }
         if (now == _last) return;
 
         _last = now;

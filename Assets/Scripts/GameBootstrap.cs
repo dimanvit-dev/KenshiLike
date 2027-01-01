@@ -372,6 +372,8 @@ public class GameBootstrap : MonoBehaviour
         CraftMastery.ResetAll();
         DestinyBoard.ResetAll();
         ZoneInfo.Reset();
+        Equipment.ResetQualityAndEnchant();
+        AdventureStats.ResetZonesForNewGame();
         HeroMood.ResetForNewGame();
         Temperature.ResetForNewGame();
         CaravanVisitor.ResetForNewGame();

@@ -47,6 +47,10 @@ public class SaveData
     public List<SaveEntry> armorMastery = new List<SaveEntry>();
     public List<SaveEntry> craftMastery = new List<SaveEntry>();
     public List<string> destinyNodes = new List<string>();
+    // M40 (T-326/T-320): качество/зачарование предметов и статистика зон
+    public List<SaveEntry> itemQuality = new List<SaveEntry>();
+    public int maxZoneTier = 1;
+    public List<SaveEntry> zoneVisits = new List<SaveEntry>();
 }
 
 /// <summary>
@@ -113,7 +117,10 @@ public static class SaveSystem
             weaponMastery = WeaponMastery.Snapshot(),
             armorMastery = ArmorMastery.Snapshot(),
             craftMastery = CraftMastery.Snapshot(),
-            destinyNodes = DestinyBoard.ExportNodes()
+            destinyNodes = DestinyBoard.ExportNodes(),
+            itemQuality = Equipment.QualitySnapshot(),
+            maxZoneTier = AdventureStats.MaxTier,
+            zoneVisits = AdventureStats.ZoneVisitsSnapshot()
         };
         foreach (var kv in Inventory.Entries)
             data.items.Add(new SaveEntry { key = kv.Key, value = kv.Value });
@@ -177,6 +184,8 @@ public static class SaveSystem
             ArmorMastery.Restore(data.armorMastery);
             CraftMastery.Restore(data.craftMastery);
             DestinyBoard.ImportNodes(data.destinyNodes);
+            Equipment.RestoreQuality(data.itemQuality);
+            AdventureStats.RestoreZones(data.maxZoneTier, data.zoneVisits);
 
             var p = GameObject.Find("Player");
             if (p != null && data.playerPos != null && data.playerPos.Length == 3)

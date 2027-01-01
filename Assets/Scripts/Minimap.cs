@@ -95,7 +95,8 @@ public class Minimap : MonoBehaviour
         _tex.SetPixels32(_pixels);
         _tex.Apply(false);
 
-        _biomeName = BiomeMap.Russian(_world.BiomeAt(p.x, p.z));
+        int zoneTier = ZoneDanger.TierAt(p.x, p.z);
+        _biomeName = $"{BiomeMap.Russian(_world.BiomeAt(p.x, p.z))} · {ZoneDanger.ShortName(zoneTier)}";
     }
 
     private void RebuildDots()
@@ -208,6 +209,9 @@ public class Minimap : MonoBehaviour
         GUIUtility.RotateAroundPivot(-yaw, center);
         GUI.color = Color.white;
 
+        // T-317: название биома и тир зоны цветом опасности
+        if (_biomeStyle != null && _world != null && _player != null)
+            _biomeStyle.normal.textColor = ZoneDanger.ColorOf(ZoneDanger.TierAt(_player.position.x, _player.position.z));
         GUI.Label(new Rect(rect.x, rect.yMax - 2f, size, 18f), _biomeName, _biomeStyle);
         GUI.Label(new Rect(rect.x, rect.yMax + 14f, size, 16f),
             $"{Mathf.RoundToInt(worldSize)} м   |   M — скрыть", _caption);
