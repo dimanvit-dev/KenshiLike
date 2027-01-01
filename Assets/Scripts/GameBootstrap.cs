@@ -127,6 +127,7 @@ public class GameBootstrap : MonoBehaviour
         if (HasArg("-hb17test")) gameObject.AddComponent<HB17SelfTest>();
         if (HasArg("-hb18test")) gameObject.AddComponent<HB18SelfTest>();
         if (HasArg("-hb19test")) gameObject.AddComponent<HB19SelfTest>();
+        if (HasArg("-hb20test")) gameObject.AddComponent<HB20SelfTest>();
 
         // M28: самопроверка Долины новичка, Школы новичка и обучения
         if (HasArg("-tutorialtest")) gameObject.AddComponent<TutorialSelfTest>();
@@ -429,6 +430,10 @@ public class GameBootstrap : MonoBehaviour
         HideoutUpkeep.ResetForNewGame();
         StashTabs.ResetForNewGame();
         HideoutVisuals.ResetForNewGame();
+        // M40 (HB20): рейды, DungeonRun, DungeonFloors
+        HideoutRaids.ResetForNewGame();
+        DungeonRun.ResetForNewGame();
+        DungeonFloors.ResetForNewGame();
         ZoneInfo.Reset();
         Equipment.ResetQualityAndEnchant();
         AdventureStats.ResetZonesForNewGame();

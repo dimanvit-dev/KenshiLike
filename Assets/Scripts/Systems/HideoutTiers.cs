@@ -94,4 +94,14 @@ public static class HideoutTiers
         _upgradesPerformed = 0;
         Debug.Log("[HideoutTiers] сброшено при новой игре");
     }
+
+    /// <summary>M40 (HB20, T-370): снимок текущего тира (для save.json).</summary>
+    public static int SnapshotTier() => _currentTier;
+
+    /// <summary>M40 (HB20, T-370): восстановление тира из save.json.</summary>
+    public static void SetTier(int tier)
+    {
+        _currentTier = Mathf.Clamp(tier, MinTier, MaxTier);
+        Debug.Log($"[HideoutTiers] восстановлен тир T{_currentTier}");
+    }
 }

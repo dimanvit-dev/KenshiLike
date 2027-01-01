@@ -152,4 +152,35 @@ public static class HideoutModules
         _removedCount = 0;
         Debug.Log("[HideoutModules] сброшено при новой игре");
     }
+
+    /// <summary>M40 (HB20, T-370): снимок активных модулей (для save.json): values=[тип, количество].</summary>
+    public static List<SaveStringList> SnapshotActive()
+    {
+        var list = new List<SaveStringList>();
+        var counts = new Dictionary<ModuleKind, int>();
+        foreach (var m in _modules)
+        {
+            if (!counts.ContainsKey(m.kind)) counts[m.kind] = 0;
+            counts[m.kind]++;
+        }
+        foreach (var kv in counts)
+            list.Add(new SaveStringList { values = new List<string> { kv.Key.ToString(), kv.Value.ToString() } });
+        return list;
+    }
+
+    /// <summary>M40 (HB20, T-370): восстановление модулей из save.json.</summary>
+    public static void RestoreActive(List<SaveStringList> data)
+    {
+        _modules.Clear();
+        if (data == null) return;
+        foreach (var entry in data)
+        {
+            if (entry == null || entry.values == null || entry.values.Count < 2) continue;
+            if (!System.Enum.TryParse(entry.values[0], out ModuleKind kind)) continue;
+            if (!int.TryParse(entry.values[1], out int count)) continue;
+            for (int i = 0; i < count; i++)
+                _modules.Add(new Module { kind = kind, builtAt = 0f, buildTime = 0f, completed = true });
+        }
+        Debug.Log($"[HideoutModules] восстановлено модулей: {_modules.Count}");
+    }
 }

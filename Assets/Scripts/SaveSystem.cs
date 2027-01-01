@@ -74,6 +74,12 @@ public class SaveData
     public int riskGoldInsured;
     public int riskRedZoneVisits;
     public int riskBestStreak;
+    // M40 (HB20, T-370): сохранение убежища — тир, модули, рабочие, склад, довольство
+    public int hideoutTier;
+    public List<SaveStringList> hideoutModules = new List<SaveStringList>(); // HideoutModules: записи модулей
+    public List<SaveStringList> hideoutWorkers = new List<SaveStringList>(); // HideoutWorkers: записи рабочих
+    public List<SaveEntry> stashTabs = new List<SaveEntry>();               // StashTabs: key=категория|предмет, value=количество
+    public int hideoutSatisfaction;
 }
 
 /// <summary>
@@ -161,7 +167,13 @@ public static class SaveSystem
             riskGoldLost = AdventureStats.GoldLostToRisk,
             riskGoldInsured = AdventureStats.GoldInsured,
             riskRedZoneVisits = AdventureStats.RedZoneVisits,
-            riskBestStreak = AdventureStats.BestRiskStreak
+            riskBestStreak = AdventureStats.BestRiskStreak,
+            // M40 (T-370): убежище
+            hideoutTier = HideoutTiers.CurrentTier,
+            hideoutModules = HideoutModules.SnapshotActive(),
+            hideoutWorkers = HideoutWorkers.SnapshotActive(),
+            stashTabs = StashTabs.Snapshot(),
+            hideoutSatisfaction = HideoutUpkeep.Satisfaction
         };
         foreach (var kv in Inventory.Entries)
             data.items.Add(new SaveEntry { key = kv.Key, value = kv.Value });
@@ -239,6 +251,12 @@ public static class SaveSystem
             PlayerOrders.RestoreActive(data.playerOrders);
             // M40 (T-360): статистика риска
             AdventureStats.RestoreRiskStats(data.riskKnockouts, data.riskGoldLost, data.riskGoldInsured, data.riskRedZoneVisits, data.riskBestStreak);
+            // M40 (T-370): убежище — тир, модули, рабочие, склад, довольство
+            HideoutTiers.SetTier(data.hideoutTier);
+            HideoutModules.RestoreActive(data.hideoutModules);
+            HideoutWorkers.RestoreActive(data.hideoutWorkers);
+            StashTabs.Restore(data.stashTabs);
+            HideoutUpkeep.SetSatisfaction(data.hideoutSatisfaction);
 
             var p = GameObject.Find("Player");
             if (p != null && data.playerPos != null && data.playerPos.Length == 3)

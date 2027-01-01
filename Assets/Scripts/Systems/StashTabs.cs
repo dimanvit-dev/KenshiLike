@@ -176,4 +176,32 @@ public static class StashTabs
         _expansionsBought = 0;
         Debug.Log("[StashTabs] сброшено при новой игре");
     }
+
+    /// <summary>M40 (HB20, T-370): снимок склада (для save.json): key=категория|предмет, value=количество.</summary&gt;
+    public static List<SaveEntry> Snapshot()
+    {
+        var list = new List<SaveEntry>();
+        foreach (var kv in _tabs)
+            foreach (var item in kv.Value.items)
+                if (item.Value > 0)
+                    list.Add(new SaveEntry { key = kv.Key + "|" + item.Key, value = item.Value });
+        return list;
+    }
+
+    /// <summary>M40 (HB20, T-370): восстановление склада из save.json.</summary&gt;
+    public static void Restore(List<SaveEntry> data)
+    {
+        foreach (var kv in _tabs) kv.Value.items.Clear();
+        if (data == null) return;
+        foreach (var entry in data)
+        {
+            if (entry == null || string.IsNullOrEmpty(entry.key)) continue;
+            string[] parts = entry.key.Split('|');
+            if (parts.Length != 2) continue;
+            if (!System.Enum.TryParse(parts[0], out StashCategory category)) continue;
+            var tab = GetTab(category);
+            tab.items[parts[1]] = entry.value;
+        }
+        Debug.Log($"[StashTabs] восстановлен склад: записей {data.Count}");
+    }
 }

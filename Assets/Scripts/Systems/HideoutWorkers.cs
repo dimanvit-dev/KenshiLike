@@ -225,4 +225,36 @@ public static class HideoutWorkers
         _totalFoodEaten = 0;
         Debug.Log("[HideoutWorkers] сброшено при новой игре");
     }
+
+    /// <summary>M40 (HB20, T-370): снимок активных рабочих (для save.json): values=[тип, количество].</summary&gt;
+    public static List<SaveStringList> SnapshotActive()
+    {
+        var list = new List<SaveStringList>();
+        var counts = new Dictionary<WorkerKind, int>();
+        foreach (var w in _workers)
+        {
+            if (!counts.ContainsKey(w.kind)) counts[w.kind] = 0;
+            counts[w.kind]++;
+        }
+        foreach (var kv in counts)
+            list.Add(new SaveStringList { values = new List<string> { kv.Key.ToString(), kv.Value.ToString() } });
+        return list;
+    }
+
+    /// <summary>M40 (HB20, T-370): восстановление рабочих из save.json.</summary&gt;
+    public static void RestoreActive(List<SaveStringList> data)
+    {
+        _workers.Clear();
+        if (data == null) return;
+        foreach (var entry in data)
+        {
+            if (entry == null || entry.values == null || entry.values.Count < 2) continue;
+            if (!System.Enum.TryParse(entry.values[0], out WorkerKind kind)) continue;
+            if (!int.TryParse(entry.values[1], out int count)) continue;
+            var (_, wage, food, workTime, _) = WorkerInfo(kind);
+            for (int i = 0; i < count; i++)
+                _workers.Add(new Worker { kind = kind, wage = wage, foodPerDay = food, progress = 0f, workTime = workTime });
+        }
+        Debug.Log($"[HideoutWorkers] восстановлено рабочих: {_workers.Count}");
+    }
 }

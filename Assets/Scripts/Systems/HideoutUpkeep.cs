@@ -119,4 +119,11 @@ public static class HideoutUpkeep
         _totalUpkeepPaid = 0;
         Debug.Log("[HideoutUpkeep] сброшено при новой игре");
     }
+
+    /// <summary>M40 (HB20, T-370): восстановление довольства из save.json.</summary&gt;
+    public static void SetSatisfaction(int value)
+    {
+        _satisfaction = Mathf.Clamp(value, 0, 100);
+        Debug.Log($"[HideoutUpkeep] восстановлено довольство: {_satisfaction}");
+    }
 }

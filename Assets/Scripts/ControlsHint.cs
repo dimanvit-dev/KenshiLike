@@ -244,6 +244,9 @@ public class ControlsHint : MonoBehaviour
         // T-357 (HB17): HUD опасности — красная рамка/плашка режима зоны, мигание при красной зоне
         DrawZoneRiskHud();
 
+        // T-368 (HB20): HUD убежища — тир, рабочие, довольство, предупреждение о нехватке еды/золота
+        DrawHideoutHud();
+
                 // Полоска здоровья под строкой: цифры хороши, но глазами быстрее по бару
                 float ratio = combat != null ? Mathf.Clamp01(combat.Health / Mathf.Max(1f, combat.MaxHealth)) : 0f;
                 GUI.color = new Color(0.08f, 0.08f, 0.09f, 0.75f);
@@ -555,6 +558,29 @@ public class ControlsHint : MonoBehaviour
     private void DrawSettingsBlock(float x, float y, float w)
     {
         SettingsPanel.DrawGame(x, y, w, _buttonStyle);
+    }
+
+    /// <summary>T-368 (HB20): HUD убежища — тир, рабочие, довольство, предупреждение о нехватке еды/золота.</summary>
+    private void DrawHideoutHud()
+    {
+        if (!Settings.ShowHints) return;
+
+        int tier = HideoutTiers.CurrentTier;
+        int workers = HideoutWorkers.TotalWorkers();
+        int workerLimit = HideoutTiers.Bonuses(tier).workerLimit;
+        int satisfaction = HideoutUpkeep.Satisfaction;
+        int food = Inventory.Get("еда");
+        int gold = Inventory.Get("золото");
+
+        // Предупреждение о нехватке еды/золота
+        string warning = "";
+        if (food <= 0 && workers > 0) warning = " · НЕТ ЕДЫ ДЛЯ РАБОЧИХ!";
+        else if (gold <= 0 && workers > 0) warning = " · НЕТ ЗОЛОТА НА зарплату!";
+
+        var style = new GUIStyle(_labelStyle) { alignment = TextAnchor.UpperRight, fontSize = 14 };
+        style.normal.textColor = warning.Length > 0 ? new Color(1f, 0.4f, 0.3f) : new Color(0.7f, 0.85f, 0.7f);
+        GUI.Label(new Rect(Screen.width - 500f, 12f, 484f, 24f),
+            $"Убежище: T{tier} · Рабочие: {workers}/{workerLimit} · Довольство: {satisfaction}{warning}", style);
     }
 
     /// <summary>T-357 (HB17): HUD опасности — красная рамка/плашка режима зоны, мигание при красной зоне, подсказка о потере лута.</summary>
