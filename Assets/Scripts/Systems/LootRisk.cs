@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -63,5 +64,31 @@ public static class LootRisk
         _totalGoldLost = 0f;
         _totalItemsLostFraction = 0f;
         Debug.Log("[LootRisk] сброшено при новой игре");
+    }
+
+    /// <summary>
+    /// T-353 (HB17): списание предметов по доле риска — для каждого предмета в инвентаре
+    /// chance = itemsLossFraction × количество; возвращается список потерянных предметов («имя ×N»).
+    /// Безопасная зона (fraction = 0) — без потерь.
+    /// </summary>
+    public static List<string> ApplyItemLoss(float itemsLossFraction)
+    {
+        var lost = new List<string>();
+        if (itemsLossFraction <= 0f) return lost;
+
+        foreach (var kv in new List<KeyValuePair<string, int>>(Inventory.Entries))
+        {
+            if (kv.Key == "золото" || kv.Value <= 0) continue;
+            // Шанс потери штуки = доля риска; детерминированно для теста — используем Random.value
+            int loseCount = 0;
+            for (int i = 0; i < kv.Value; i++)
+                if (Random.value < itemsLossFraction) loseCount++;
+            if (loseCount > 0)
+            {
+                Inventory.Remove(kv.Key, loseCount);
+                lost.Add($"{kv.Key} ×{loseCount}");
+            }
+        }
+        return lost;
     }
 }

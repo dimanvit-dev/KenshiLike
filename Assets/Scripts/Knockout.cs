@@ -73,11 +73,23 @@ public class Knockout : MonoBehaviour
         Hunger.Restore(Hunger.Value - hungerLoss);
 
         int gold = Inventory.Get("золото");
-        // T-352 (HB16): расчёт потери лута по режиму зоны (безопасная — 0, серая/красная — доля от тира)
-        var lootLoss = LootRisk.CalculateLootLoss(transform.position);
+        // T-353 (HB17): потеря лута в ядре — LootRisk по режиму зоны + страховка (ItemInsurance)
+        var lootLoss = LootRisk.CalculateLootLoss(transform.position, ItemInsurance.HasInsurance);
         int stolen = Mathf.FloorToInt(lootLoss.goldLoss);
         if (stolen <= 0) stolen = Mathf.FloorToInt(gold * goldLossPart); // fallback: базовые 25% если зона не определена
         if (stolen > 0) Inventory.Remove("золото", stolen);
+
+        // T-353: списание предметов по доле риска (безопасная зона — 0); список потерь в логе
+        var lostItems = LootRisk.ApplyItemLoss(lootLoss.itemsLossFraction);
+        // T-354: страховая выплата после поражения (если есть активные полисы)
+        int insurancePayout = ItemInsurance.OnDefeat();
+        if (stolen > 0 || lostItems.Count > 0 || insurancePayout > 0)
+        {
+            string lossLog = $"потери: золото -{stolen}" +
+                (lostItems.Count > 0 ? ", предметы: " + string.Join(", ", lostItems) : "") +
+                (insurancePayout > 0 ? ", страховая выплата +" + insurancePayout : "");
+            Debug.Log($"[Knockout] T-353: {lossLog}");
+        }
 
         ThirdPersonCamera.Shake(0.12f);
         ControlsHint.Notice(stolen > 0

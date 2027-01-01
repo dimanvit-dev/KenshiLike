@@ -241,6 +241,9 @@ public class ControlsHint : MonoBehaviour
         GUI.Label(new Rect(Screen.width * 0.5f - 280f, 10f, 560f, 24f),
             $"Зона: {ZoneInfo.CurrentShortName} · {ZoneInfo.CurrentName}", zoneStyle);
 
+        // T-357 (HB17): HUD опасности — красная рамка/плашка режима зоны, мигание при красной зоне
+        DrawZoneRiskHud();
+
                 // Полоска здоровья под строкой: цифры хороши, но глазами быстрее по бару
                 float ratio = combat != null ? Mathf.Clamp01(combat.Health / Mathf.Max(1f, combat.MaxHealth)) : 0f;
                 GUI.color = new Color(0.08f, 0.08f, 0.09f, 0.75f);
@@ -552,6 +555,43 @@ public class ControlsHint : MonoBehaviour
     private void DrawSettingsBlock(float x, float y, float w)
     {
         SettingsPanel.DrawGame(x, y, w, _buttonStyle);
+    }
+
+    /// <summary>T-357 (HB17): HUD опасности — красная рамка/плашка режима зоны, мигание при красной зоне, подсказка о потере лута.</summary>
+    private void DrawZoneRiskHud()
+    {
+        // Отключаемо в настройках (используем ShowHints как общий переключатель подсказок; отдельной настройки нет — упрощённо)
+        if (!Settings.ShowHints) return;
+
+        var mode = ZoneRiskWarningState.Current;
+        if (mode == ZoneRisk.RiskMode.Safe) return; // безопасная зона — без рамки
+
+        // Мигание при красной зоне: альфа пульсирует
+        float alpha = mode == ZoneRisk.RiskMode.Red
+            ? 0.35f + 0.25f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 3f)) // мигание 0.1..0.6
+            : 0.25f; // серая зона — статичная рамка
+
+        // Рамка по экрану (красная/оранжевая кайма)
+        Color frameColor = mode == ZoneRisk.RiskMode.Red
+            ? new Color(0.9f, 0.15f, 0.1f, alpha)
+            : new Color(0.9f, 0.6f, 0.2f, alpha);
+        GUI.color = frameColor;
+        const float border = 6f;
+        GUI.DrawTexture(new Rect(0f, 0f, Screen.width, border), Texture2D.whiteTexture); // верх
+        GUI.DrawTexture(new Rect(0f, Screen.height - border, Screen.width, border), Texture2D.whiteTexture); // низ
+        GUI.DrawTexture(new Rect(0f, 0f, border, Screen.height), Texture2D.whiteTexture); // лево
+        GUI.DrawTexture(new Rect(Screen.width - border, 0f, border, Screen.height), Texture2D.whiteTexture); // право
+        GUI.color = Color.white;
+
+        // Плашка режима зоны + подсказка о потере лута
+        var plateStyle = new GUIStyle(_labelStyle) { alignment = TextAnchor.UpperCenter, fontSize = 16, fontStyle = FontStyle.Bold };
+        plateStyle.normal.textColor = mode == ZoneRisk.RiskMode.Red
+            ? new Color(1f, 0.3f, 0.25f)
+            : new Color(1f, 0.7f, 0.3f);
+        string plateText = mode == ZoneRisk.RiskMode.Red
+            ? "КРАСНАЯ ЗОНА — при нокауте теряется до половины золота! Страхуйте снаряжение"
+            : "Серая зона — при нокауте потеря части золота (страховка снижает потери)";
+        GUI.Label(new Rect(0f, 40f, Screen.width, 22f), plateText, plateStyle);
     }
 
     private static Texture2D MakeTex(int w, int h, Color col)

@@ -601,6 +601,10 @@ public class Trader : MonoBehaviour
             "Снять ночлег — 15 золота (лечение, снятие ран, сытость −10)", btnStyle))
             StayAtInn();
         y += 38f;
+
+        // T-355 (HB17): страхование снаряжения — кнопка + список застрахованного
+        DrawInsuranceRow(new Rect(x0 + 8f, y, contentW - 16f, 30f), btnStyle);
+        y += 38f;
         if (GUI.Button(new Rect(x0 + 8f, y, contentW - 16f, 30f),
             "Купить карту сокровищ — 40 золота (метка на карте)", btnStyle))
             BuyTreasureMap();
@@ -1250,5 +1254,29 @@ public class Trader : MonoBehaviour
         float duration = Random.Range(60f, 120f);
 
         TradeRumors.SpreadRumor(cities[fromIdx].Name, category, cities[toIdx].Name, duration, expensive);
+    }
+
+    /// <summary>T-355 (HB17): строка страховки снаряжения в меню торговца — кнопка «Застраховать» + список полисов.</summary>
+    private void DrawInsuranceRow(Rect row, GUIStyle btnStyle)
+    {
+        var policies = ItemInsurance.ActivePolicies();
+        string label = policies.Count > 0
+            ? $"Застраховано: {policies.Count} предмет(ов) — выплата после поражения 50% стоимости"
+            : "Застраховать снаряжение (10–25% цены, выплата 50% после поражения)";
+
+        GUI.Label(row, label, GUI.skin.label);
+
+        // Кнопка страховки: страхуем экипированное оружие и броню (если есть и есть золото)
+        GUI.enabled = Inventory.Get("золото") >= 5; // минимальная премия 5 золота
+        if (GUI.Button(new Rect(row.xMax - 220f, row.y, 210f, 28f), "Застраховать экипировку", btnStyle))
+        {
+            bool any = false;
+            if (!string.IsNullOrEmpty(Equipment.WeaponId) && Equipment.WeaponId != "katana_rusty")
+                any |= ItemInsurance.Insure(Equipment.FindWeapon(Equipment.WeaponId).Name);
+            if (!string.IsNullOrEmpty(Equipment.ArmorId) && Equipment.ArmorId != "rags")
+                any |= ItemInsurance.Insure(Equipment.FindArmor(Equipment.ArmorId).Name);
+            if (!any) ControlsHint.Notice("Нечего страховать или не хватает золота");
+        }
+        GUI.enabled = true;
     }
 }

@@ -113,12 +113,15 @@ public class GameBootstrap : MonoBehaviour
         gameObject.AddComponent<ZoneMarkersDriver>();
         // M40 (HB15): UI доски заказов города (T-346, клавиша B) — отключено временно для отладки
         // gameObject.AddComponent<MarketOrdersUI>();
+        // M40 (HB17): драйвер предупреждений о зонах (T-356)
+        gameObject.AddComponent<ZoneRiskWarningDriver>();
         if (HasArg("-destinytest")) gameObject.AddComponent<DestinySelfTest>();
         if (HasArg("-hb12test")) gameObject.AddComponent<HB12SelfTest>();
         if (HasArg("-hb13test")) gameObject.AddComponent<HB13SelfTest>();
         if (HasArg("-hb14test")) gameObject.AddComponent<HB14SelfTest>();
         if (HasArg("-hb15test")) gameObject.AddComponent<HB15SelfTest>();
         if (HasArg("-hb16test")) gameObject.AddComponent<HB16SelfTest>();
+        if (HasArg("-hb17test")) gameObject.AddComponent<HB17SelfTest>();
 
         // M28: самопроверка Долины новичка, Школы новичка и обучения
         if (HasArg("-tutorialtest")) gameObject.AddComponent<TutorialSelfTest>();
@@ -407,6 +410,9 @@ public class GameBootstrap : MonoBehaviour
         LootRisk.ResetForNewGame();
         PlayerOrders.ResetForNewGame();
         TradeDuty.ResetForNewGame();
+        // M40 (HB17): страхование снаряжения, предупреждения о зонах
+        ItemInsurance.ResetForNewGame();
+        ZoneRiskWarningState.ResetForNewGame();
         ZoneInfo.Reset();
         Equipment.ResetQualityAndEnchant();
         AdventureStats.ResetZonesForNewGame();
