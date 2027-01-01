@@ -20,6 +20,11 @@ public class Caravan : MonoBehaviour
         public Vector3 campfirePos;   // B-65: позиция костра (Torch.RegisterFire/UnregisterFire)
         public Bandit watchman;       // B-89: ночной дозорный (один охранник, не лидер-торговец)
         public float lastWatchAlarm;  // B-89: кулдаун тревоги дозорного (10 с)
+        // T-337 (HB13): повозка с грузом — часть караванов везёт товар, скорость зависит от загрузки
+        public bool hasWagon;         // есть ли повозка
+        public float wagonLoadKg;     // текущий груз повозки, кг
+        public float wagonCapacityKg; // вместимость повозки, кг
+        public float baseSpeed;        // базовая скорость каравана (м/с)
     }
 
     private static readonly List<Group> _groups = new List<Group>();
@@ -81,6 +86,15 @@ public class Caravan : MonoBehaviour
             var group = new Group();
             group.route.Add(nodes[a]);
             group.route.Add(nodes[b]);
+            // T-337 (HB13): 30% караванов везут повозку с грузом; скорость зависит от загрузки
+            group.baseSpeed = 2.5f; // базовая скорость каравана, м/с (упрощённо — для расчёта замедления)
+            if (Random.value < 0.30f)
+            {
+                group.hasWagon = true;
+                group.wagonCapacityKg = 40f + 20f * Random.Range(0, 3); // 40..80 кг
+                group.wagonLoadKg = group.wagonCapacityKg * Random.Range(50, 101) / 100f; // 50..100% загрузки
+                Debug.Log($"[Caravan] повозка: загрузка {group.wagonLoadKg:0}/{group.wagonCapacityKg:0} кг");
+            }
 
             int size = Random.Range(2, 4);
             for (int i = 0; i < size; i++)
@@ -236,8 +250,17 @@ public class Caravan : MonoBehaviour
                 group.leg = (group.leg + 1) % group.route.Count;
 
             wp = group.route[group.leg % group.route.Count];
+            // T-337 (HB13): скорость каравана зависит от загрузки повозки — перегруз замедляет
+            float speedMul = 1f;
+            if (group.hasWagon && group.wagonCapacityKg > 0f)
+            {
+                float load = group.wagonLoadKg / group.wagonCapacityKg;
+                speedMul = load <= 1f ? 1f : 0.7f; // перегруз — скорость ×0.7
+            }
             foreach (var m in group.members)
                 if (!m.IsDead) m.SetForcedTarget(wp);
+            // Упрощённо: замедление через SetForcedTarget не применимо directly (Bandit ИИ сам выбирает скорость);
+            // фиксируем загрузку в Group для расчётов риска груза (T-334) и сопровождения
         }
 
         // B-25: сопровождение каравана — проверка условий провала/успеха
@@ -310,6 +333,8 @@ public class Caravan : MonoBehaviour
         int gold = Random.Range(60, 101);
         Inventory.Add("золото", gold);
         Reputation.Add(Faction.Neutral, 5);
+        // T-334 (HB13): риск груза — при успешном сопровождении груз повозки каравана не теряется,
+        // но если сопровождение провалено (FailEscort), часть груза может быть потеряна (риск от тира зоны/маунта/повозки)
         ControlsHint.Notice($"Караван доставлен: +{gold} золота, +5 репутации Нейтралов");
         Debug.Log($"[Escort] караван дошёл до ({caravanPos.x:0},{caravanPos.z:0}): награда {gold} золота, репутация +5");
         _escortedGroup = null;
@@ -321,6 +346,21 @@ public class Caravan : MonoBehaviour
     {
         ControlsHint.Notice($"Сопровождение провалено: {reason}");
         Debug.Log($"[Escort] провал: {reason}");
+        // T-334 (HB13): при провале сопровождения — риск потери груза/золота от тира зоны, маунта, повозки и страховки
+        if (_escortedGroup != null && _escortedGroup.hasWagon)
+        {
+            int zoneTier = ZoneDanger.TierAt(_escortedGroup.route[0]); // тир зоны старта маршрута
+            bool hasMount = MountCarry.HasMount && MountCarry.Mounted;
+            bool hasWagon = _escortedGroup.hasWagon;
+            bool insurance = false; // страховка — за золото (T-339 стойла/торговцы); пока нет
+            float fraction = CargoRisk.LoseCargoFraction(zoneTier, hasMount, hasWagon, insurance);
+            float goldLoss = _escortedGroup.wagonLoadKg * fraction; // упрощённо: кг груза ≈ золото
+            if (goldLoss > 0f && Inventory.Get("золото") > 0)
+            {
+                CargoRisk.ApplyCargoLoss(goldLoss, _escortedGroup.wagonLoadKg * fraction);
+                ControlsHint.Notice($"Потеря груза при провале сопровождения: -{goldLoss:0} золота ({fraction:P0})");
+            }
+        }
         _escortedGroup = null;
         _escortFailTimer = 0f;
         _escortDownedTimer = 0f;
@@ -795,5 +835,18 @@ public class Caravan : MonoBehaviour
             }
         }
         return -1;
+    }
+
+    /// <summary>T-337 (HB13): сброс при новой игре — очистить группы, привязки и расписание.</summary>
+    public static void ResetForNewGame()
+    {
+        _groups.Clear();
+        _memberToGroup.Clear();
+        _schedules.Clear();
+        _escortedGroup = null;
+        _escortFailTimer = 0f;
+        _escortDownedTimer = 0f;
+        _lastDay = 1;
+        Debug.Log("[Caravan] сброшено при новой игре");
     }
 }

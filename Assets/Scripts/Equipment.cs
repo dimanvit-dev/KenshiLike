@@ -147,7 +147,8 @@ public static class Equipment
     /// <summary>Износ оружия от удара (0.35% за попадание ≈ 285 ударов до нуля).</summary>
     public static void WearWeapon(float amount)
     {
-        float now = Mathf.Clamp01(WearOf(_weaponWear, WeaponId) - Mathf.Max(0f, amount) * ItemQuality.WearMul(WeaponQuality));
+        // T-329 (HB13): качество и зачарование снижают скорость износа
+        float now = Mathf.Clamp01(WearOf(_weaponWear, WeaponId) - QualityWear.ApplyWear(Mathf.Max(0f, amount), WeaponQuality, WeaponEnchantLevel) * ItemQuality.WearMul(WeaponQuality));
         _weaponWear[WeaponId] = now;
         if (now < 0.15f && Time.time - _lastWearNotice > 30f)
         {
@@ -159,7 +160,8 @@ public static class Equipment
     /// <summary>Износ брони от пропущенного урона.</summary>
     public static void WearArmor(float amount)
     {
-        float now = Mathf.Clamp01(WearOf(_armorWear, ArmorId) - Mathf.Max(0f, amount) * ArmorMastery.WearResist(ArmorId) * ItemQuality.WearMul(ArmorQuality));
+        // T-329 (HB13): качество и зачарование снижают скорость износа
+        float now = Mathf.Clamp01(WearOf(_armorWear, ArmorId) - QualityWear.ApplyWear(Mathf.Max(0f, amount), ArmorQuality, ArmorEnchantLevel) * ArmorMastery.WearResist(ArmorId) * ItemQuality.WearMul(ArmorQuality));
         _armorWear[ArmorId] = now;
         if (now < 0.15f && Time.time - _lastWearNotice > 30f)
         {
@@ -192,7 +194,8 @@ public static class Equipment
             return false;
         }
         // T-308: мастерство кузнеца снижает стоимость заточки
-        float costMul = CraftMastery.CostMultiplier("blacksmith");
+        // T-329 (HB13): качество и зачарование оружия тоже снижают стоимость
+        float costMul = CraftMastery.CostMultiplier("blacksmith") * QualityWear.SharpenCostMul(WeaponQuality, WeaponEnchantLevel);
         int ironCost = Mathf.Max(1, Mathf.RoundToInt(2f * costMul));
         int goldCost = Mathf.Max(5, Mathf.RoundToInt(30f * costMul));
         if (Inventory.Get("железо") < ironCost)
@@ -241,7 +244,9 @@ public static class Equipment
             return false;
         }
         // T-308: мастерство кузнеца снижает стоимость ремонта
-        float costMul = CraftMastery.CostMultiplier("blacksmith");
+        // T-329 (HB13): среднее качество/зачарование оружия и брони тоже снижает стоимость
+        float qualityMul = 0.5f * (QualityWear.RepairCostMul(WeaponQuality, WeaponEnchantLevel) + QualityWear.RepairCostMul(ArmorQuality, ArmorEnchantLevel));
+        float costMul = CraftMastery.CostMultiplier("blacksmith") * qualityMul;
         int ironCost = Mathf.Max(1, Mathf.RoundToInt(2f * costMul));
         if (Inventory.Get("железо") < ironCost)
         {

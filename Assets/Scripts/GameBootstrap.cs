@@ -112,6 +112,7 @@ public class GameBootstrap : MonoBehaviour
         gameObject.AddComponent<ZoneMarkersDriver>();
         if (HasArg("-destinytest")) gameObject.AddComponent<DestinySelfTest>();
         if (HasArg("-hb12test")) gameObject.AddComponent<HB12SelfTest>();
+        if (HasArg("-hb13test")) gameObject.AddComponent<HB13SelfTest>();
 
         // M28: самопроверка Долины новичка, Школы новичка и обучения
         if (HasArg("-tutorialtest")) gameObject.AddComponent<TutorialSelfTest>();
@@ -381,6 +382,12 @@ public class GameBootstrap : MonoBehaviour
         Tools.ResetForNewGame();
         ZoneResources.ResetForNewGame();
         ZoneMarkers.ClearForNewGame();
+        // M40 (HB13): качество/износ, тиры маунтов, повозка, риск груза, караваны
+        QualityWear.ResetForNewGame();
+        MountTiers.ResetForNewGame();
+        WagonTransport.ResetForNewGame();
+        CargoRisk.ResetForNewGame();
+        Caravan.ResetForNewGame();
         ZoneInfo.Reset();
         Equipment.ResetQualityAndEnchant();
         AdventureStats.ResetZonesForNewGame();
