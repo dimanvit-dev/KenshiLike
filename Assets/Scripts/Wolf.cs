@@ -64,6 +64,11 @@ public class Wolf : MonoBehaviour
     private CorpseLoot _corpse;   // B-17: труп с лутом (шкура и счёт kills остаются как раньше)
     private float _stagger;
     private float _howlTimer;
+    private static float _forcedHealthScale = 1f;
+    private static float _forcedDamageScale = 1f;
+    private float _zoneDamageMul = 1f;
+    public static void ForceNextHealthScale(float s) { _forcedHealthScale = Mathf.Clamp(s, 0.5f, 3f); }
+    public static void ForceNextDamageScale(float s) { _forcedDamageScale = Mathf.Clamp(s, 0.5f, 3f); }
 
     // B-13: стая — вожак воет и созывает стаю в 40 м, раненые отбегают
     private Wolf _packLeader;
@@ -109,6 +114,10 @@ public class Wolf : MonoBehaviour
         SpawnIndex = KillRegistry.NextIndex("wolf");
         _bleedId = ++_bleedIdSeq; // B-75: детерминированный ID (замена устаревшему GetInstanceID)
         _spawnPos = transform.position; // аудит B-1
+        _health = 80f * _forcedHealthScale;
+        _zoneDamageMul = _forcedDamageScale;
+        _forcedHealthScale = 1f;
+        _forcedDamageScale = 1f;
         _all.Add(this);
         _yaw = Random.Range(0f, 360f);
         _howlTimer = Random.Range(3f, 20f);
@@ -580,7 +589,7 @@ public class Wolf : MonoBehaviour
         if (_playerCombat != null)
         {
             // B-13: ночь — урон +15%
-            float damage = IsNightAggression() ? 13.8f : 12f;
+            float damage = (IsNightAggression() ? 13.8f : 12f) * _zoneDamageMul;
             _playerCombat.TakeDamage(damage, gameObject);
         }
     }

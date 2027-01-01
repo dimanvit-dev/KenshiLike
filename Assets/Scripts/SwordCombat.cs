@@ -68,16 +68,19 @@ public class SwordCombat : MonoBehaviour
         + healthPerPlayerLevel * (GameProgress.PlayerLevel - 1);
 
     /// <summary>Урон удара: оружие × сила × бонус уровня игрока × поправка на рану руки, износ и заточку.</summary>
+    /// <summary>T-307: шанс крита с учётом мастерства оружия.</summary>
+    private float CritChanceNow => Mathf.Min(0.5f, Stats.CritChance + WeaponMastery.CritBonus(Equipment.WeaponId));
+
     public float AttackDamage => Equipment.Weapon.Damage * Stats.DamageMultiplier *
                                  (1f + 0.02f * (GameProgress.PlayerLevel - 1)) * Wounds.DamageMultiplier *
-                                 Equipment.WeaponDamageMul * Equipment.WeaponSharpMul;
+                                 Equipment.WeaponDamageMul * Equipment.WeaponSharpMul * WeaponMastery.DamageMultiplier(Equipment.WeaponId);
 
     /// <summary>Задержка удара: оружие × ловкость × вес брони × поправка на рану руки.</summary>
     public float AttackCooldown =>
         Mathf.Max(0.20f, Equipment.Weapon.Cooldown * Stats.CooldownMultiplier *
                          Equipment.Armor.CooldownMul * Wounds.CooldownMultiplier);
 
-    public float AttackRange => Equipment.Weapon.Range;
+    public float AttackRange => Equipment.Weapon.Range * WeaponMastery.RangeMultiplier(Equipment.WeaponId);
 
     private void Awake()
     {
@@ -110,7 +113,7 @@ public class SwordCombat : MonoBehaviour
         }
 
         // Блок: меч поднят, удар в это время не начинается
-        IsBlocking = !InventoryUI.IsOpen && !CraftingUI.IsOpen && !BigMapUI.IsOpen &&
+        IsBlocking = !InventoryUI.IsOpen && !CraftingUI.IsOpen && !BigMapUI.IsOpen && !DestinyBoardUI.IsOpen &&
                      !DialogueSystem.IsOpen && !QuestEditor.IsOpen &&
                      Health > 0f && Input.GetKey(KeyCode.C);
 
@@ -122,13 +125,13 @@ public class SwordCombat : MonoBehaviour
         // Удар мечом (ЛКМ); автопилот вызывает TryAttack напрямую.
         // При открытом инвентаре ЛКМ работает как «взять предмет», а не удар.
         if (Input.GetMouseButtonDown(0) && !IsBlocking &&
-            !InventoryUI.IsOpen && !CraftingUI.IsOpen && !BigMapUI.IsOpen &&
+            !InventoryUI.IsOpen && !CraftingUI.IsOpen && !BigMapUI.IsOpen && !DestinyBoardUI.IsOpen &&
             !DialogueSystem.IsOpen && !QuestEditor.IsOpen)
             TryAttack();
 
         // X — сильный удар: медленнее, но в 1.8 раза больнее
         if (Input.GetKeyDown(KeyCode.X) && !IsBlocking &&
-            !InventoryUI.IsOpen && !CraftingUI.IsOpen && !BigMapUI.IsOpen &&
+            !InventoryUI.IsOpen && !CraftingUI.IsOpen && !BigMapUI.IsOpen && !DestinyBoardUI.IsOpen &&
             !DialogueSystem.IsOpen && !QuestEditor.IsOpen)
             TryAttack(false, true);
 
@@ -206,6 +209,7 @@ public class SwordCombat : MonoBehaviour
     private void ApplyAttack()
     {
         Attacks++;
+        int hitsBefore = HitsLanded;
         bool ignoreFacing = _ignoreFacing;
         _ignoreFacing = false;
 
@@ -275,7 +279,7 @@ public class SwordCombat : MonoBehaviour
                 }
             }
 
-            bool crit = Random.value < Stats.CritChance;
+            bool crit = Random.value < CritChanceNow;
             float dealt = crit ? damage * 1.6f : damage;
             // M24: удар в спину из скрытности — усиленный урон
             bool backstab = Stealth.IsBackstab(transform, bandit.transform);
@@ -287,6 +291,8 @@ public class SwordCombat : MonoBehaviour
 
             bool wasAlive = !bandit.IsDead;
             bandit.TakeDamage(dealt, transform.position, true);
+            float stunSec = WeaponMastery.StaggerSeconds(Equipment.WeaponId);
+            if (stunSec > 0f) bandit.Stagger(stunSec);
             HitsLanded++;
             Equipment.WearWeapon(0.0035f);
             DamagePopup.Show(bandit.transform.position + Vector3.up * 1.4f, dealt, crit || backstab);
@@ -328,7 +334,7 @@ public class SwordCombat : MonoBehaviour
                 }
             }
 
-            bool crit = Random.value < Stats.CritChance;
+            bool crit = Random.value < CritChanceNow;
             float dealt = crit ? damage * 1.6f : damage;
             // M24: удар в спину из скрытности — усиленный урон
             bool backstab = Stealth.IsBackstab(transform, robot.transform);
@@ -336,6 +342,8 @@ public class SwordCombat : MonoBehaviour
 
             bool robotAlive = !robot.IsDead;
             robot.TakeDamage(dealt, transform.position, true);
+            float stunRob = WeaponMastery.StaggerSeconds(Equipment.WeaponId);
+            if (stunRob > 0f) robot.Stagger(stunRob);
             HitsLanded++;
             Equipment.WearWeapon(0.0035f);
             DamagePopup.Show(robot.transform.position + Vector3.up * 1.5f, dealt, crit || backstab);
@@ -364,6 +372,9 @@ public class SwordCombat : MonoBehaviour
             Equipment.WearWeapon(0.001f);   // тренировка тупит клинок слабее настоящего боя
             ThirdPersonCamera.Shake(0.03f);
         }
+        // T-301/T-307: опыт ветки оружия за результативные попадания
+        if (HitsLanded > hitsBefore)
+            WeaponMastery.AddXpForWeapon(Equipment.WeaponId, 4f + damage * 0.05f);
     }
 
     /// <summary>M30: классический подъём уровня — лечение на +15 HP за уровень и уведомление (вызывает GameProgress.AddXp).</summary>
@@ -416,7 +427,10 @@ public class SwordCombat : MonoBehaviour
         bool perfect = IsBlocking && Time.time - _blockStart <= 0.28f;
 
         _lastDamageTime = Time.time;
-        float mitigation = (1f - Equipment.Armor.Reduction * Equipment.ArmorReductionMul) * Stats.DamageTakenMultiplier;
+        // T-302/T-308: мастерство брони усиливает защиту надетой брони
+        float armorRed = Mathf.Min(0.75f, Equipment.Armor.Reduction * Equipment.ArmorReductionMul *
+                                            ArmorMastery.ProtectionMultiplier(Equipment.ArmorId));
+        float mitigation = (1f - armorRed) * Stats.DamageTakenMultiplier;
         if (IsBlocking) mitigation *= perfect ? 0f : 0.35f;
         float mitigated = amount * mitigation;
         Health = Mathf.Max(0f, Health - mitigated);
@@ -431,6 +445,7 @@ public class SwordCombat : MonoBehaviour
 
         int toughnessBefore = Stats.Level(Stats.Kind.Toughness);
         Stats.AddXp(Stats.Kind.Toughness, mitigated * xpToughnessPerDamage);
+        ArmorMastery.AddXpForArmor(Equipment.ArmorId, mitigated * 0.35f);
 
         // Новый уровень стойкости немного лечит — иначе рост максимума не ощущается
         if (Stats.Level(Stats.Kind.Toughness) > toughnessBefore)

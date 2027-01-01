@@ -194,8 +194,8 @@ public class PlayerController : MonoBehaviour
         bool moving;
         Vector3 move = Vector3.zero;
 
-        // На большой карте герой стоит: ввод движения и прыжка игнорируется
-        bool mapOpen = BigMapUI.IsOpen;
+        // На большой карте / экране Destiny Board герой стоит: ввод движения и прыжка игнорируется
+        bool mapOpen = BigMapUI.IsOpen || DestinyBoardUI.IsOpen;
         if (mapOpen)
         {
             h = 0f;

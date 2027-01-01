@@ -103,6 +103,10 @@ public class GameBootstrap : MonoBehaviour
         }
 
         gameObject.AddComponent<ControlsHint>();
+        // M40 (T-306): экран Destiny Board (F4) и отслеживание зоны героя
+        gameObject.AddComponent<DestinyBoardUI>();
+        gameObject.AddComponent<ZoneInfoDriver>();
+        if (HasArg("-destinytest")) gameObject.AddComponent<DestinySelfTest>();
 
         // M28: самопроверка Долины новичка, Школы новичка и обучения
         if (HasArg("-tutorialtest")) gameObject.AddComponent<TutorialSelfTest>();
@@ -362,6 +366,12 @@ public class GameBootstrap : MonoBehaviour
         go.AddComponent<Hunger>();    // B — еда, сытость и истощение
         Wounds.Clear();               // новая игра: герой без ран
         Hunger.ResetForNewGame();
+        // M40 (T-310): сброс мастерства и Destiny Board в новой игре
+        WeaponMastery.ResetAll();
+        ArmorMastery.ResetAll();
+        CraftMastery.ResetAll();
+        DestinyBoard.ResetAll();
+        ZoneInfo.Reset();
         HeroMood.ResetForNewGame();
         Temperature.ResetForNewGame();
         CaravanVisitor.ResetForNewGame();

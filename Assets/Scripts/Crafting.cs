@@ -242,8 +242,21 @@ public static class Crafting
 
         CraftCount++; // T-059: цепочка отшельников
 
-        foreach (var ing in r.Ingredients)
-            Inventory.Remove(ing.Item, ing.Count);
+        // T-303/T-308: опыт ветки ремесла и шанс сэкономить материал
+        string craftBranch = CraftMastery.BranchForRecipe(r);
+        CraftMastery.AddXp(craftBranch, 18f + r.MinLevel * 4f);
+        int savedIdx = -1;
+        if (r.Ingredients != null && r.Ingredients.Length > 0 &&
+            Random.value < CraftMastery.MaterialSaveChance(craftBranch))
+            savedIdx = Random.Range(0, r.Ingredients.Length);
+        for (int i = 0; i < r.Ingredients.Length; i++)
+        {
+            int take = r.Ingredients[i].Count;
+            if (i == savedIdx && take > 0) take--;
+            if (take > 0) Inventory.Remove(r.Ingredients[i].Item, take);
+        }
+        if (savedIdx >= 0)
+            Debug.Log($"[Craft] мастерство {CraftMastery.BranchName(craftBranch)}: сэкономлен материал ({r.Ingredients[savedIdx].Item})");
 
         switch (r.Kind)
         {

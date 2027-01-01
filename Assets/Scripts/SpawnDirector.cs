@@ -119,6 +119,10 @@ public class SpawnDirector : MonoBehaviour
 
         Bandit.ForceNextFaction(faction);
         Bandit.ForceNextLevel(Mathf.Clamp(level, 1, 10));
+        // M40 (T-314): HP и урон масштабируются тиром зоны
+        int tier = ZoneDanger.TierAt(pos.x, pos.z);
+        Bandit.ForceNextHealthScale(ZoneDanger.EnemyHealthMul(tier));
+        Bandit.ForceNextDamageScale(ZoneDanger.EnemyDamageMul(tier));
         var bandit = go.AddComponent<Bandit>();
         if (homeRadius > 0f) bandit.SetHome(home, homeRadius);
         bandit.SetWild(true);   // M25: порождение директора — можно выгружать вдали
@@ -136,6 +140,10 @@ public class SpawnDirector : MonoBehaviour
             var go = new GameObject("Wolf");
             go.transform.position = new Vector3(pos.x, _world.GetHeight(pos.x, pos.z), pos.z);
             go.transform.localScale = Vector3.one * Random.Range(0.9f, 1.15f);
+            // M40 (T-314): HP и урон волков масштабируются тиром зоны
+            int wtier = ZoneDanger.TierAt(pos.x, pos.z);
+            Wolf.ForceNextHealthScale(ZoneDanger.EnemyHealthMul(wtier));
+            Wolf.ForceNextDamageScale(ZoneDanger.EnemyDamageMul(wtier));
             go.AddComponent<Wolf>();
         }
     }
@@ -266,6 +274,10 @@ public class SpawnDirector : MonoBehaviour
     {
         float d = DistanceFlat(pos, _player.position);
         int baseLevel = Mathf.RoundToInt(Mathf.Lerp(1f, 9f, Mathf.InverseLerp(60f, 200f, d)));
+        // M40 (T-314): тир зоны задаёт минимальный уровень врага (Долина — T1, слабые)
+        int tier = ZoneDanger.TierAt(pos.x, pos.z);
+        int zoneBase = tier <= 1 ? 1 : Mathf.Clamp(1 + (tier - 1) * 2, 1, 10);
+        baseLevel = Mathf.Max(baseLevel, zoneBase);
         return Mathf.Clamp(baseLevel + Random.Range(-1, 2), 1, 10);
     }
 

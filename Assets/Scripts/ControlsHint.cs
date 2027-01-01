@@ -45,6 +45,13 @@ public class ControlsHint : MonoBehaviour
 
         if (MainMenu.IsOpen) return;   // пока открыто стартовое меню, HUD не реагирует
 
+        // M40 (T-306): экран Destiny Board (F4) — ESC закрывает его, а не открывает паузу
+        if (DestinyBoardUI.IsOpen)
+        {
+            if (Input.GetKeyDown(KeyCode.Escape)) DestinyBoardUI.Close();
+            return;
+        }
+
         if (Input.GetKeyDown(KeyCode.F1))
             _helpOpen = !_helpOpen;
 

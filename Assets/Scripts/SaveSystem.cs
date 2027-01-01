@@ -42,6 +42,11 @@ public class SaveData
     public List<SaveEntry> wear = new List<SaveEntry>();   // износ снаряжения, проценты
     public List<string> companions = new List<string>();   // наёмники: "уровень|x|z"
     public int tutorialMask;       // M28: пройденные шаги обучения в Долине новичка
+    // M40 (T-310): Destiny Board — мастерство веток и открытые узлы
+    public List<SaveEntry> weaponMastery = new List<SaveEntry>();
+    public List<SaveEntry> armorMastery = new List<SaveEntry>();
+    public List<SaveEntry> craftMastery = new List<SaveEntry>();
+    public List<string> destinyNodes = new List<string>();
 }
 
 /// <summary>
@@ -104,7 +109,11 @@ public static class SaveSystem
             days = AdventureStats.Days,
             travelled = AdventureStats.Travelled,
             playtime = AdventureStats.Playtime,
-            tutorialMask = Tutorial.Mask // M28: прогресс обучения
+            tutorialMask = Tutorial.Mask, // M28: прогресс обучения
+            weaponMastery = WeaponMastery.Snapshot(),
+            armorMastery = ArmorMastery.Snapshot(),
+            craftMastery = CraftMastery.Snapshot(),
+            destinyNodes = DestinyBoard.ExportNodes()
         };
         foreach (var kv in Inventory.Entries)
             data.items.Add(new SaveEntry { key = kv.Key, value = kv.Value });
@@ -163,6 +172,11 @@ public static class SaveSystem
             Hunger.Restore(data.hunger);
             Tutorial.LoadMask(data.tutorialMask); // M28: прогресс обучения
             Equipment.RestoreWear(data.wear);
+            // M40 (T-310): мастерство и узлы Destiny Board
+            WeaponMastery.Restore(data.weaponMastery);
+            ArmorMastery.Restore(data.armorMastery);
+            CraftMastery.Restore(data.craftMastery);
+            DestinyBoard.ImportNodes(data.destinyNodes);
 
             var p = GameObject.Find("Player");
             if (p != null && data.playerPos != null && data.playerPos.Length == 3)

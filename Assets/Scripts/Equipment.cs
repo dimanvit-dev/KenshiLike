@@ -104,7 +104,7 @@ public static class Equipment
     /// <summary>Износ брони от пропущенного урона.</summary>
     public static void WearArmor(float amount)
     {
-        float now = Mathf.Clamp01(WearOf(_armorWear, ArmorId) - Mathf.Max(0f, amount));
+        float now = Mathf.Clamp01(WearOf(_armorWear, ArmorId) - Mathf.Max(0f, amount) * ArmorMastery.WearResist(ArmorId));
         _armorWear[ArmorId] = now;
         if (now < 0.15f && Time.time - _lastWearNotice > 30f)
         {
@@ -123,8 +123,8 @@ public static class Equipment
         }
     }
 
-    /// <summary>Множитель урона от заточки: +5% за уровень.</summary>
-    public static float WeaponSharpMul => 1f + 0.05f * WeaponSharpen;
+    /// <summary>Множитель урона от заточки: +5% за уровень (мастерство ветки усиливает эффект).</summary>
+    public static float WeaponSharpMul => 1f + 0.05f * WeaponSharpen * WeaponMastery.SharpeningBonus(WeaponId);
 
     /// <summary>
     /// Заточить оружие у наковальни: 2 железа и 30 золота за уровень, максимум 3 (+15% урона).
@@ -136,20 +136,25 @@ public static class Equipment
             if (!silent) ControlsHint.Notice($"{Weapon.Name} уже заточено до предела (+{MaxSharpen * 5}%)");
             return false;
         }
-        if (Inventory.Get("железо") < 2)
+        // T-308: мастерство кузнеца снижает стоимость заточки
+        float costMul = CraftMastery.CostMultiplier("blacksmith");
+        int ironCost = Mathf.Max(1, Mathf.RoundToInt(2f * costMul));
+        int goldCost = Mathf.Max(5, Mathf.RoundToInt(30f * costMul));
+        if (Inventory.Get("железо") < ironCost)
         {
-            if (!silent) ControlsHint.Notice("Для заточки нужно 2 железа");
+            if (!silent) ControlsHint.Notice($"Для заточки нужно {ironCost} железа");
             return false;
         }
-        if (Inventory.Get("золото") < 30)
+        if (Inventory.Get("золото") < goldCost)
         {
-            if (!silent) ControlsHint.Notice("Для заточки нужно 30 золота");
+            if (!silent) ControlsHint.Notice($"Для заточки нужно {goldCost} золота");
             return false;
         }
 
-        Inventory.Remove("железо", 2);
-        Inventory.Remove("золото", 30);
+        Inventory.Remove("железо", ironCost);
+        Inventory.Remove("золото", goldCost);
         _weaponSharp[WeaponId] = WeaponSharpen + 1;
+        CraftMastery.AddXp("blacksmith", 10f + WeaponSharpen * 4f);
 
         GameAudio.PlayAt(PlayerPos(), GameAudio.Hit, 0.45f, 1.5f);
         if (!silent) ControlsHint.Notice($"{Weapon.Name} заточено: +{WeaponSharpen * 5}% урона");
@@ -180,17 +185,22 @@ public static class Equipment
             if (!silent) ControlsHint.Notice("Снаряжение и так целое");
             return false;
         }
-        if (Inventory.Get("железо") < 2)
+        // T-308: мастерство кузнеца снижает стоимость ремонта
+        float costMul = CraftMastery.CostMultiplier("blacksmith");
+        int ironCost = Mathf.Max(1, Mathf.RoundToInt(2f * costMul));
+        if (Inventory.Get("железо") < ironCost)
         {
-            if (!silent) ControlsHint.Notice("Для ремонта нужно 2 железа");
+            if (!silent) ControlsHint.Notice($"Для ремонта нужно {ironCost} железа");
             return false;
         }
 
-        Inventory.Remove("железо", 2);
+        Inventory.Remove("железо", ironCost);
         _weaponWear[WeaponId] = 1f;
         _armorWear[ArmorId] = 1f;
+        CraftMastery.AddXp("blacksmith", 8f);
+        CraftMastery.AddXp(ArmorMastery.BranchOf(ArmorId) == "heavy" ? "blacksmith" : "tailor", 6f);
         GameAudio.PlayAt(PlayerPos(), GameAudio.Hit, 0.5f, 1.25f);
-        if (!silent) ControlsHint.Notice("Снаряжение отремонтировано (2 железа)");
+        if (!silent) ControlsHint.Notice($"Снаряжение отремонтировано ({ironCost} железа)");
         return true;
     }
 

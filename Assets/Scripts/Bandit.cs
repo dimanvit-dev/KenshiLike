@@ -55,6 +55,12 @@ public class Bandit : MonoBehaviour
     // (гарантия слабых бандитов первого уровня на старте).
     private static int _forcedLevel = -1;
     public static void ForceNextLevel(int lvl) { _forcedLevel = lvl; }
+    // M40 (T-314): масштаб HP/урона от тира зоны (сбрасывается после спавна)
+    private static float _forcedHealthScale = 1f;
+    private static float _forcedDamageScale = 1f;
+    private float _zoneDamageMul = 1f;
+    public static void ForceNextHealthScale(float s) { _forcedHealthScale = Mathf.Clamp(s, 0.5f, 3f); }
+    public static void ForceNextDamageScale(float s) { _forcedDamageScale = Mathf.Clamp(s, 0.5f, 3f); }
 
     // Для бутстрапа: жёстко задать фракцию следующему заспавненному бандиту
     private static Faction? _forcedFaction = null;
@@ -350,7 +356,10 @@ public class Bandit : MonoBehaviour
         if (_namedTrait == NamedTrait.Brave) hpMul *= 1.2f; // T-015: храбрец живуче
         if (_namedTrait == NamedTrait.Cautious) hpMul *= 1.15f; // T-062: осторожный воюет бережливо
         if (_demoralized) hpMul *= DemoralizedMul;
-        _healthMax = (40f + 20f * Level) * hpMul;
+        _healthMax = (40f + 20f * Level) * hpMul * _forcedHealthScale;
+        _zoneDamageMul = _forcedDamageScale;
+        _forcedHealthScale = 1f;
+        _forcedDamageScale = 1f;
 
         // B-20: лут главаря — редкое оружие и броня каталога Equipment по его уровню
         if (_isChieftain)
@@ -1544,7 +1553,7 @@ public class Bandit : MonoBehaviour
     /// <summary>Множитель силы удара: оружие × деморализация (B-20: новичок сломленного лагеря бьёт на 20% слабее);
     /// T-010: двуручник ×1.4 (тяжёлый замах), щитоносец ×0.8 (бьёт щитом);
     /// T-013: паника фракции ×0.8 (дрожат); T-015: снайпер ×1.3 (меткий выстрел).</summary>
-    private float PowerMul => _weaponMul * (_demoralized ? DemoralizedMul : 1f) * RoleDamageMul * TraitDamageMul * WoundDmgMul * Morale.PanicDamageMul(_faction);
+    private float PowerMul => _weaponMul * (_demoralized ? DemoralizedMul : 1f) * RoleDamageMul * TraitDamageMul * WoundDmgMul * Morale.PanicDamageMul(_faction) * _zoneDamageMul;
 
     /// <summary>T-015: множитель урона черты: снайпер ×1.3 (меткий выстрел с дистанции), прочие 1.</summary>
     private float TraitDamageMul => _namedTrait == NamedTrait.Sniper ? 1.3f : (_namedTrait == NamedTrait.Cruel ? 1.15f : 1f); // T-015/T-062: снайпер ×1.3, жестокий ×1.15
