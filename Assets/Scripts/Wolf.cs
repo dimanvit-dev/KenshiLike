@@ -135,7 +135,9 @@ public class Wolf : MonoBehaviour
         var hbGo = new GameObject("HealthBar");
         hbGo.transform.SetParent(transform, false);
         hbGo.transform.localPosition = new Vector3(0f, 1.45f, 0f);
-        hbGo.AddComponent<HealthBar>().Init(80f, () => Health);
+        var wolfBar = hbGo.AddComponent<HealthBar>();
+        wolfBar.Init(80f, () => Health);
+        wolfBar.SetRelation(UnitRelation.Enemy);   // M46: волки — враги (красные)
     }
 
     /// <summary>Тихое удаление без лута/счёта (KillRegistry после загрузки сохранения, D-04).</summary>

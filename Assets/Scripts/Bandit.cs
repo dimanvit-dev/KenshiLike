@@ -23,6 +23,20 @@ public class Bandit : MonoBehaviour
     public bool Hostile { get; private set; } = true;
     public Faction CurrentFaction => _faction;
 
+    /// <summary>
+    /// M46: принадлежность NPC для индикации над головой — свои (спутник/конвой) зелёные,
+    /// враждебные (Hostile) красные, остальные нейтралы голубые.
+    /// </summary>
+    public UnitRelation Relation
+    {
+        get
+        {
+            if (IsDead) return UnitRelation.Neutral;
+            if (_isCompanion || _heroEscort) return UnitRelation.Ally;
+            return Hostile ? UnitRelation.Enemy : UnitRelation.Neutral;
+        }
+    }
+
     /// <summary>Детерминированный индекс спавна (D-04: сохранение состояния мира).</summary>
     public int SpawnIndex { get; private set; }
     /// <summary>Позиция спавна — стабильный ключ KillRegistry (аудит B-1).</summary>
@@ -768,12 +782,16 @@ public class Bandit : MonoBehaviour
         var labelGo = new GameObject("LevelLabel");
         labelGo.transform.SetParent(transform, false);
         labelGo.transform.localPosition = new Vector3(0f, labelY, 0f);
-        labelGo.AddComponent<LevelLabel>().SetLevel(Level);
+        var levelLabel = labelGo.AddComponent<LevelLabel>();
+        levelLabel.SetLevel(Level);
+        levelLabel.SetRelationProvider(() => Relation);   // M46: цвет цифр по принадлежности
 
         var hbGo = new GameObject("HealthBar");
         hbGo.transform.SetParent(transform, false);
-        hbGo.transform.localPosition = new Vector3(0f, labelY + 0.35f, 0f);
-        hbGo.AddComponent<HealthBar>().Init(_healthMax, () => Health);
+        hbGo.transform.localPosition = new Vector3(0f, labelY + 0.38f, 0f);
+        var hb = hbGo.AddComponent<HealthBar>();
+        hb.Init(_healthMax, () => Health);
+        hb.SetRelationProvider(() => Relation);           // M46: цвет полоски и маркера по принадлежности
 
         // Руки: плечо -> локоть -> кисть; в правой — дубина
         for (int i = 0; i < 2; i++)

@@ -371,12 +371,16 @@ public class Robot : MonoBehaviour
         var labelGo = new GameObject("LevelLabel");
         labelGo.transform.SetParent(transform, false);
         labelGo.transform.localPosition = new Vector3(0f, labelY, 0f);
-        labelGo.AddComponent<LevelLabel>().SetLevel(Level);
+        var levelLabel = labelGo.AddComponent<LevelLabel>();
+        levelLabel.SetLevel(Level);
+        levelLabel.SetRelation(UnitRelation.Enemy);      // M46: роботы — враги (красные)
 
         var hbGo = new GameObject("HealthBar");
         hbGo.transform.SetParent(transform, false);
-        hbGo.transform.localPosition = new Vector3(0f, labelY + 0.35f, 0f);
-        hbGo.AddComponent<HealthBar>().Init(_healthMax, () => Health);
+        hbGo.transform.localPosition = new Vector3(0f, labelY + 0.38f, 0f);
+        var hb = hbGo.AddComponent<HealthBar>();
+        hb.Init(_healthMax, () => Health);
+        hb.SetRelation(UnitRelation.Enemy);
 
         // Руки: плечо -> локоть -> кисть; в правой — клинок
         for (int i = 0; i < 2; i++)

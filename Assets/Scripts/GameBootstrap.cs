@@ -697,6 +697,7 @@ public class GameBootstrap : MonoBehaviour
         var hb = hbGo.AddComponent<HealthBar>();
         hb.Init(100f, () => combat.Health, new Vector3(0f, 2.35f, 0f));
         hb.SetMaxProvider(() => combat.MaxHealth);
+        hb.SetRelation(UnitRelation.Ally);   // M46: полоска героя — зелёная (свой)
 
         // Небо с градиентом и облака
         go.AddComponent<SkyAndClouds>();
